@@ -33,8 +33,17 @@ test('style.css: 連続タップの拡大防止、切り欠き・ホームバー
   assert.match(c, /env\(safe-area-inset-bottom\)/);
   assert.match(c, /min-height:\s*56px/);
 });
+test('style.css: 入力欄は user-select: text で、文字が16px以上（iPhoneで入力でき、拡大されない）', () => {
+  const c = read('style.css');
+  assert.match(c, /user-select:\s*none/);                         // 全体は選択不可のまま
+  const rule = c.match(/(^|\n)textarea\s*\{[^}]*\}/);
+  assert.ok(rule, 'textarea のルールがある');
+  assert.match(rule[0], /-webkit-user-select:\s*text/);
+  assert.match(rule[0], /(^|[^-])user-select:\s*text/);
+  assert.ok(Number(rule[0].match(/font-size:\s*(\d+)px/)[1]) >= 16);
+});
 test('外部のURLを読み込まない', () => {
-  for (const f of ['index.html', 'style.css', 'js/ui.js', 'js/main.js']) {
+  for (const f of ['index.html', 'style.css', 'js/ui.js', 'js/main.js', 'js/persist.js', 'js/codec.js', 'js/teamio.js', 'js/idb.js', 'js/timeout.js']) {
     assert.doesNotMatch(read(f), /https?:\/\//);
   }
 });

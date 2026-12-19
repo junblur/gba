@@ -56,13 +56,19 @@ test('次の練習へ進んでも、鍛えた能力と戦績が残る', () => {
   f.dispatch({ type: 'PLAY' }); f.dispatch({ type: 'NEXT' });
   assert.deepEqual(f.getView().state.team, trained);
 });
-test('タイトルへ戻ると、能力も戦績も初期に戻る', () => {
+// 段階2から、タイトルへ戻っても初期化しない（自動保存と両立しないため。初期化は「はじめから」だけ）
+test('タイトルへ戻っても能力と戦績は残り、つづきからで同じ画面に戻る', () => {
   const f = newFlow(); f.dispatch({ type: 'START' }); f.dispatch({ type: 'TRAIN', menuId: 'batting' });
-  f.dispatch({ type: 'PLAY' }); f.dispatch({ type: 'TITLE' });
+  f.dispatch({ type: 'PLAY' });
+  const before = f.getView();
+  assert.equal(f.dispatch({ type: 'TITLE' }), true);
   const v = f.getView();
   assert.equal(v.screen, 'title');
-  assert.deepEqual(v.state.record, { win: 0, lose: 0, draw: 0 });
-  assert.equal(v.state.team.players[1].stats.contact, 45);
+  assert.deepEqual(v.state, before.state);
+  assert.equal(v.state.record.win + v.state.record.lose + v.state.record.draw, 1);
+  assert.equal(f.dispatch({ type: 'CONTINUE' }), true);
+  assert.equal(f.getView().screen, 'match');
+  assert.deepEqual(f.getView().match, before.match);
 });
 test('同じシードと同じ操作なら、同じ進行になる', () => {
   const run = () => {

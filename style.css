@@ -134,3 +134,50 @@ ul.plain {
   margin: 0 0 12px;
   padding-left: 20px;
 }
+
+/* 本文の中に置くボタン（バックアップ画面など） */
+.screen .btn {
+  margin: 0 0 16px;
+}
+
+/* 入力欄。body の user-select: none のままだと iPhone で入力・選択ができないため、ここだけ許可する。
+   文字は16px以上にする（それより小さいと、入力のたびに画面が拡大される）。 */
+textarea {
+  box-sizing: border-box;
+  display: block;
+  width: 100%;
+  margin: 0 0 12px;
+  padding: 8px;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.4;
+  color: var(--fg);
+  background: transparent;
+  border: 2px solid var(--fg);
+  border-radius: 8px;
+  -webkit-appearance: none;
+  appearance: none;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+textarea.mono {
+  font-family: ui-monospace, Menlo, monospace;
+  word-break: break-all;
+}
+
+/* お知らせ。文字がないときの #save-status は、場所を取らない */
+.notice {
+  padding: 8px 12px;
+  border: 2px solid var(--fg);
+  border-radius: 8px;
+}
+
+.status {
+  margin: 0;
+  font-size: 14px;
+}
+
+.status:empty {
+  display: none;
+}

@@ -1,7 +1,12 @@
 // 定数をまとめる。確率や上がり幅を変えたいときは、ここだけを直す。
 
-// 保存データの形のバージョン。形を変えるときは、移行の手順を作ってから上げる。
+// ゲームの状態（GameState）の形のバージョン。形を変えるときは、移行の手順を作ってから上げる。
 export const STATE_VERSION = 1;
+
+// 保存データ（端末に書くJSON）の外側の形のバージョンと、アプリの識別名。
+// GameStateや、保存する画面の情報の形を変えたら、SAVE_VERSIONを上げて persist.js の SAVE_MIGRATIONS に手順を足す。
+export const SAVE_VERSION = 1;
+export const SAVE_APP = 'haiiro-ground';
 
 // 能力値の範囲
 export const STAT_MIN = 1;
@@ -9,6 +14,16 @@ export const STAT_MAX = 99;
 
 // 試合のイニング数
 export const INNINGS = 9;
+
+// 打順と守備位置（先頭は投手）
+export const POSITIONS = ['投', '捕', '一', '二', '三', '遊', '左', '中', '右'];
+
+// 名前の長さの上限（書き出した文字列から読み込むチームの検証に使う）
+export const TEAM_NAME_MAX = 12;
+export const PLAYER_NAME_MAX = 10;
+
+// 読み込み欄に貼り付けられる文字数の上限（誤って巨大な文字列を貼ったときに、画面と処理が重くならないように）
+export const IMPORT_MAX_CHARS = 20000;
 
 // 能力の項目（データの形。speedは段階1の試合では使わない）
 export const STAT_KEYS = ['contact', 'power', 'speed', 'fielding', 'stuff', 'control'];
