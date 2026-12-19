@@ -17,6 +17,10 @@ test('index.html: ホーム画面追加と画面表示に必要な指定があ�
   assert.match(h, /rel="manifest"/);
   assert.match(h, /type="module"/);
 });
+test('index.html: 検索サイトに載せない指定（noindex, nofollow）がある', () => {
+  const h = read('index.html');
+  assert.match(h, /<meta\s+name="robots"\s+content="noindex,\s*nofollow"\s*>/);
+});
 test('manifest: standalone で、アイコンのファイルが実在し、大きさが合う', () => {
   const m = JSON.parse(read('manifest.webmanifest'));
   assert.equal(m.display, 'standalone');
