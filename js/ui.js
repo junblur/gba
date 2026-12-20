@@ -1,24 +1,48 @@
 import { FRONTS, MISSIONS, STATUS_DEFAULT, TOTAL_WEEKS } from './config.js';
 import { RETURN_ALLOW_WEEK, weeksUntilMatch } from './flow.js';
 
+// 本家準拠：最大10個のハート
 function renderHearts(stamina) {
-  const filled = Math.max(0, Math.min(5, Math.round(stamina / 20)));
-  return '♥'.repeat(filled) + '♡'.repeat(5 - filled);
+  const filled = Math.max(0, Math.min(10, Math.round(stamina / 10)));
+  return '♥'.repeat(filled) + '♡'.repeat(10 - filled);
 }
 
+// 本家準拠：最大10個の星（ツキは0〜10）
 function renderStars(luck) {
-  const filled = Math.max(0, Math.min(5, luck));
-  return '★'.repeat(filled) + '☆'.repeat(5 - filled);
+  const filled = Math.max(0, Math.min(10, luck));
+  return '★'.repeat(filled) + '☆'.repeat(10 - filled);
 }
 
 /**
- * 共通の下部メッセージ枠（左側に将来の顔アイコンスロットを常設）
+ * 上部ステータスバー（左：週数バッジ / 右：体力・ツキ10個表示）
  */
-function renderMessageBox(text, faceHtml = '') {
+function renderPawaHeader(state) {
   return `
-    <div class="msg-window">
-      <div class="face-slot" aria-hidden="true">${faceHtml || '顔'}</div>
-      <div class="msg-text">${text}</div>
+    <div class="pawa-hud">
+      <div class="pawa-week-box">
+        <span class="pawa-week-num">${state.week}</span><span class="pawa-week-unit">週</span>
+      </div>
+      <div class="pawa-meter-box">
+        <div class="pawa-meter-row">
+          <span class="pawa-label label-hp">体力</span>
+          <span class="pawa-icons hearts">${renderHearts(state.stamina)}</span>
+        </div>
+        <div class="pawa-meter-row">
+          <span class="pawa-label label-luck">ツキ</span>
+          <span class="pawa-icons stars">${renderStars(state.luck)}</span>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/**
+ * 共通の黒帯メッセージ枠
+ */
+function renderMessageBox(text) {
+  return `
+    <div class="pawa-msg-bar">
+      <div class="pawa-msg-inner">${text}</div>
     </div>
   `;
 }
@@ -38,108 +62,87 @@ export function renderTopBar(soundEnabled) {
 }
 
 /**
- * 司令室画面（戦線選択＋41週目以降の途中帰還）
+ * 司令室画面（出・昇・見・保 のような1文字ボタン配置）
  */
 export function renderCommandScreen(state) {
+  const canReturn = state.week >= RETURN_ALLOW_WEEK;
   const frontBtns = Object.values(FRONTS)
-    .map(
-      (f) => `
-      <button class="cmd-btn" data-action="select-front" data-front="${f.id}">
-        <span class="cursor">▶</span>
-        <span>${f.name}戦線<span class="sub">${f.desc}</span></span>
-      </button>
-    `
-    )
+    .map((f) => {
+      const char = f.name[0]; // 北・西・南
+      return `
+        <button class="pawa-tile-btn" data-action="select-front" data-front="${f.id}">
+          <span class="tile-char">${char}</span>
+          <span class="tile-sub">${f.name}</span>
+        </button>
+      `;
+    })
     .join('');
 
-  const canReturn = state.week >= RETURN_ALLOW_WEEK;
-  const returnBtn = canReturn
-    ? `
-      <button class="cmd-btn full" data-action="do-early-return">
-        <span class="cursor">▶</span>
-        <span>途中帰還する（クリア）</span>
-      </button>
-    `
-    : '';
-
   return `
-    <section class="gba-window">
-      <div class="gba-header">
-        <span>司令室（派遣先の選択）</span>
-        <span>第${state.week}週</span>
+    <section class="pawa-screen">
+      ${renderPawaHeader(state)}
+      <div class="pawa-stage stage-command">
+        <div class="stage-info">司令室（残り派遣前）<br>食糧 ${state.food} ／ 評価 ${state.rating}</div>
+        <div class="pawa-chara">兵</div>
       </div>
-      <div class="status-grid">
-        <div class="status-left">
-          <div class="week-label">第${state.week}週 / 全${TOTAL_WEEKS}週</div>
-          <span class="next-match">${canReturn ? '途中帰還 可能' : `帰還まであと${RETURN_ALLOW_WEEK - state.week}週`}</span>
-        </div>
-        <div class="status-right">
-          <span>体力</span><span class="hearts">${renderHearts(state.stamina)}</span>
-          <span>ツキ</span><span class="stars">${renderStars(state.luck)}</span>
-          <span>食糧</span><span>${state.food}</span>
-          <span>評価</span><span>${state.rating}</span>
-        </div>
-      </div>
-      <div class="cmd-grid">
+      ${renderMessageBox(state.message || '次の派遣先（4週間）を選べ！')}
+      <div class="pawa-dock">
         ${frontBtns}
-        <button class="cmd-btn" data-action="goto-roster">
-          <span class="cursor">▶</span>
-          <span>部隊名簿<span class="sub">能力・特能確認</span></span>
+        <button class="pawa-tile-btn" data-action="goto-roster">
+          <span class="tile-char">見</span>
+          <span class="tile-sub">名簿</span>
         </button>
-        ${returnBtn}
+        ${
+          canReturn
+            ? `<button class="pawa-tile-btn tile-return" data-action="do-early-return">
+                <span class="tile-char">帰</span>
+                <span class="tile-sub">帰還</span>
+               </button>`
+            : ''
+        }
       </div>
     </section>
-    ${renderMessageBox(state.message || '次の派遣先（4週間）を選べ！')}
   `;
 }
 
 /**
- * 現地拠点画面（回復コマンドなし・任務は安/普/危の3択メイン）
+ * 現地拠点画面（安・普・危・見 の1文字タイルボタン）
  */
 export function renderBaseScreen(state) {
   const front = FRONTS[state.front] || FRONTS.south;
   const remain = weeksUntilMatch(state.week);
-  const nextLabel = remain === 0 ? '今週が試合！' : `次試合まで あと${remain}週`;
   const left = state.tourWeeksLeft ?? 4;
 
   const missionBtns = Object.values(MISSIONS)
     .map(
       (m) => `
-      <button class="cmd-btn" data-action="do-mission" data-risk="${m.id}">
-        <span class="cursor">▶</span>
-        <span>任務：${m.label}<span class="sub">${m.sub}</span></span>
+      <button class="pawa-tile-btn" data-action="do-mission" data-risk="${m.id}">
+        <span class="tile-char">${m.label[0]}</span>
+        <span class="tile-sub">${m.label}</span>
       </button>
     `
     )
     .join('');
 
   return `
-    <section class="gba-window">
-      <div class="gba-header">
-        <span>${front.name}戦線（帰還まで残り${left}週）</span>
-        <span>士気 ${state.morale}</span>
-      </div>
-      <div class="status-grid">
-        <div class="status-left">
-          <div class="week-label">第${state.week}週 / 全${TOTAL_WEEKS}週</div>
-          <span class="next-match">${nextLabel}</span>
+    <section class="pawa-screen">
+      ${renderPawaHeader(state)}
+      <div class="pawa-stage stage-front">
+        <div class="stage-info">
+          ${front.name}戦線（帰還まで${left}週）<br>
+          次試合あと${remain}週 ／ 食糧${state.food}
         </div>
-        <div class="status-right">
-          <span>体力</span><span class="hearts">${renderHearts(state.stamina)}</span>
-          <span>ツキ</span><span class="stars">${renderStars(state.luck)}</span>
-          <span>食糧</span><span>${state.food}</span>
-          <span>評価</span><span>${state.rating}</span>
-        </div>
+        <div class="pawa-chara">兵</div>
       </div>
-      <div class="cmd-grid">
+      ${renderMessageBox(state.message || '今週の任務を選べ！')}
+      <div class="pawa-dock">
         ${missionBtns}
-        <button class="cmd-btn" data-action="goto-roster">
-          <span class="cursor">▶</span>
-          <span>部隊名簿<span class="sub">能力・特能確認</span></span>
+        <button class="pawa-tile-btn" data-action="goto-roster">
+          <span class="tile-char">見</span>
+          <span class="tile-sub">名簿</span>
         </button>
       </div>
     </section>
-    ${renderMessageBox(state.message || '今週の任務を選んで出撃せよ。')}
   `;
 }
 
@@ -147,32 +150,35 @@ export function renderBaseScreen(state) {
  * 爆撃4択イベント画面
  */
 export function renderBombScreen(state) {
-  const dirs = ['前（A）', '後（B）', '左（C）', '右（D）'];
+  const dirs = [
+    { char: '前', label: '前（A）' },
+    { char: '後', label: '後（B）' },
+    { char: '左', label: '左（C）' },
+    { char: '右', label: '右（D）' },
+  ];
   const btns = dirs
     .map(
-      (label, i) => `
-      <button class="cmd-btn" data-action="resolve-bomb" data-choice="${i}">
-        <span class="cursor">▶</span>
-        <span>${label}<span class="sub">ここへ退避</span></span>
+      (d, i) => `
+      <button class="pawa-tile-btn tile-danger" data-action="resolve-bomb" data-choice="${i}">
+        <span class="tile-char">${d.char}</span>
+        <span class="tile-sub">${d.label}</span>
       </button>
     `
     )
     .join('');
 
   return `
-    <section class="gba-window">
-      <div class="gba-header" style="background: linear-gradient(180deg, #b71c1c 0%, #7f0000 100%);">
-        <span>！敵機来襲！</span>
-        <span>爆撃回避</span>
+    <section class="pawa-screen">
+      ${renderPawaHeader(state)}
+      <div class="pawa-stage stage-bomb">
+        <div class="stage-info">！敵機来襲！<br>爆弾が落ちてくる！</div>
+        <div class="pawa-chara">！</div>
       </div>
-      <div style="padding:10px; font-weight:900; font-size:13px; text-align:center;">
-        爆弾が落ちてくる！どこへ逃げる？
-      </div>
-      <div class="cmd-grid">
+      ${renderMessageBox(state.message || 'どこへ逃げる！？')}
+      <div class="pawa-dock">
         ${btns}
       </div>
     </section>
-    ${renderMessageBox(state.message || '敵の爆撃だ！逃げる方向を選べ！')}
   `;
 }
 
@@ -186,26 +192,22 @@ export function renderMissionResultScreen(state) {
     .join('');
 
   return `
-    <section class="gba-window">
-      <div class="gba-header">
-        <span>任務結果（${m?.label || ''}）</span>
-        <span>第${state.week - 1}週</span>
+    <section class="pawa-screen">
+      ${renderPawaHeader(state)}
+      <div class="pawa-stage stage-result">
+        <div class="result-log">${logHtml}</div>
       </div>
-      <div style="padding:8px; font-weight:700; font-size:12px;">
-        ${logHtml}
-      </div>
-      <div class="cmd-grid">
-        <button class="cmd-btn full" data-action="close-mission">
-          <span class="cursor">▶</span>
-          <span>次へ進む</span>
+      ${renderMessageBox(
+        m?.gainedAbility
+          ? `${m.gainedAbility.name}が「${m.gainedAbility.ability.name}」を覚えた！`
+          : state.message || '次の週へ進む準備ができた。'
+      )}
+      <div class="pawa-dock">
+        <button class="pawa-tile-btn tile-wide" data-action="close-mission">
+          <span class="tile-char">次へ進む</span>
         </button>
       </div>
     </section>
-    ${renderMessageBox(
-      m?.gainedAbility
-        ? `${m.gainedAbility.name}が「${m.gainedAbility.ability.name}」を覚えた！`
-        : state.message || '次の週へ進む準備ができた。'
-    )}
   `;
 }
 
@@ -244,20 +246,16 @@ export function renderRosterScreen(state) {
     .join('');
 
   return `
-    <section class="gba-window">
-      <div class="gba-header">
-        <span>部隊名簿</span>
-        <span>${(state.team || []).length}名</span>
-      </div>
+    <section class="pawa-screen">
+      ${renderPawaHeader(state)}
       <div class="roster-list">${rows}</div>
-      <div class="cmd-grid">
-        <button class="cmd-btn full" data-action="goto-prev">
-          <span class="cursor">▶</span>
-          <span>戻る</span>
+      ${renderMessageBox('隊員の状態と特殊能力を確認できる。')}
+      <div class="pawa-dock">
+        <button class="pawa-tile-btn tile-wide" data-action="goto-prev">
+          <span class="tile-char">戻る</span>
         </button>
       </div>
     </section>
-    ${renderMessageBox('隊員の状態と特殊能力を確認できる。')}
   `;
 }
 
@@ -266,22 +264,21 @@ export function renderRosterScreen(state) {
  */
 export function renderEndScreen(state, isGameOver) {
   return `
-    <section class="gba-window">
-      <div class="gba-header" style="${isGameOver ? 'background: linear-gradient(180deg, #424242 0%, #111 100%);' : ''}">
-        <span>${isGameOver ? 'ゲームオーバー' : '生還・クリア'}</span>
-        <span>第${state.week}週</span>
+    <section class="pawa-screen">
+      ${renderPawaHeader(state)}
+      <div class="pawa-stage ${isGameOver ? 'stage-bomb' : 'stage-command'}">
+        <div class="result-log" style="text-align:center;">
+          <div style="font-size:16px; margin-bottom:6px;">${isGameOver ? 'ゲームオーバー' : '生還・クリア'}</div>
+          <div>${state.message}</div>
+          <div style="margin-top:6px;">最終評価：${state.rating} ／ 士気：${state.morale}</div>
+        </div>
       </div>
-      <div style="padding:12px; font-weight:900; font-size:13px; text-align:center;">
-        <div>${state.message}</div>
-        <div style="margin-top:6px; font-size:12px;">最終評価：${state.rating}／士気：${state.morale}</div>
-      </div>
-      <div class="cmd-grid">
-        <button class="cmd-btn full" data-action="restart">
-          <span class="cursor">▶</span>
-          <span>最初からやり直す</span>
+      ${renderMessageBox(isGameOver ? 'また挑戦してくれ。' : 'よく生き抜いた！')}
+      <div class="pawa-dock">
+        <button class="pawa-tile-btn tile-wide" data-action="restart">
+          <span class="tile-char">最初からやり直す</span>
         </button>
       </div>
     </section>
-    ${renderMessageBox(isGameOver ? 'また挑戦してくれ。' : 'よく生き抜いた！')}
   `;
 }
