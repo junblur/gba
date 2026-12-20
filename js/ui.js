@@ -1,5 +1,5 @@
 import { FRONTS, MISSIONS, STATUS_DEFAULT, TOTAL_WEEKS } from './config.js';
-import { weeksUntilMatch } from './flow.js';
+import { RETURN_ALLOW_WEEK, weeksUntilMatch } from './flow.js';
 
 function renderHearts(stamina) {
   const filled = Math.max(0, Math.min(5, Math.round(stamina / 20)));
@@ -38,17 +38,85 @@ export function renderTopBar(soundEnabled) {
 }
 
 /**
- * 週間拠点画面（1画面完結・個人の細かい能力は名簿へ分離）
+ * 司令室画面（戦線選択＋41週目以降の途中帰還）
+ */
+export function renderCommandScreen(state) {
+  const frontBtns = Object.values(FRONTS)
+    .map(
+      (f) => `
+      <button class="cmd-btn" data-action="select-front" data-front="${f.id}">
+        <span class="cursor">▶</span>
+        <span>${f.name}戦線<span class="sub">${f.desc}</span></span>
+      </button>
+    `
+    )
+    .join('');
+
+  const canReturn = state.week >= RETURN_ALLOW_WEEK;
+  const returnBtn = canReturn
+    ? `
+      <button class="cmd-btn full" data-action="do-early-return">
+        <span class="cursor">▶</span>
+        <span>途中帰還する（クリア）</span>
+      </button>
+    `
+    : '';
+
+  return `
+    <section class="gba-window">
+      <div class="gba-header">
+        <span>司令室（派遣先の選択）</span>
+        <span>第${state.week}週</span>
+      </div>
+      <div class="status-grid">
+        <div class="status-left">
+          <div class="week-label">第${state.week}週 / 全${TOTAL_WEEKS}週</div>
+          <span class="next-match">${canReturn ? '途中帰還 可能' : `帰還まであと${RETURN_ALLOW_WEEK - state.week}週`}</span>
+        </div>
+        <div class="status-right">
+          <span>体力</span><span class="hearts">${renderHearts(state.stamina)}</span>
+          <span>ツキ</span><span class="stars">${renderStars(state.luck)}</span>
+          <span>食糧</span><span>${state.food}</span>
+          <span>評価</span><span>${state.rating}</span>
+        </div>
+      </div>
+      <div class="cmd-grid">
+        ${frontBtns}
+        <button class="cmd-btn" data-action="goto-roster">
+          <span class="cursor">▶</span>
+          <span>部隊名簿<span class="sub">能力・特能確認</span></span>
+        </button>
+        ${returnBtn}
+      </div>
+    </section>
+    ${renderMessageBox(state.message || '次の派遣先（4週間）を選べ！')}
+  `;
+}
+
+/**
+ * 現地拠点画面（回復コマンドなし・任務は安/普/危の3択メイン）
  */
 export function renderBaseScreen(state) {
   const front = FRONTS[state.front] || FRONTS.south;
   const remain = weeksUntilMatch(state.week);
   const nextLabel = remain === 0 ? '今週が試合！' : `次試合まで あと${remain}週`;
+  const left = state.tourWeeksLeft ?? 4;
+
+  const missionBtns = Object.values(MISSIONS)
+    .map(
+      (m) => `
+      <button class="cmd-btn" data-action="do-mission" data-risk="${m.id}">
+        <span class="cursor">▶</span>
+        <span>任務：${m.label}<span class="sub">${m.sub}</span></span>
+      </button>
+    `
+    )
+    .join('');
 
   return `
     <section class="gba-window">
       <div class="gba-header">
-        <span>${front.name}戦線（${front.desc}）</span>
+        <span>${front.name}戦線（帰還まで残り${left}週）</span>
         <span>士気 ${state.morale}</span>
       </div>
       <div class="status-grid">
@@ -64,42 +132,28 @@ export function renderBaseScreen(state) {
         </div>
       </div>
       <div class="cmd-grid">
-        <button class="cmd-btn" data-action="goto-mission">
-          <span class="cursor">▶</span>
-          <span>出撃<span class="sub">任務（安・普・危）</span></span>
-        </button>
-        <button class="cmd-btn" data-action="do-rest">
-          <span class="cursor">▶</span>
-          <span>休養<span class="sub">体力回復・1週</span></span>
-        </button>
-        <button class="cmd-btn" data-action="do-maintain">
-          <span class="cursor">▶</span>
-          <span>陣地整備<span class="sub">士気・評価UP</span></span>
-        </button>
+        ${missionBtns}
         <button class="cmd-btn" data-action="goto-roster">
           <span class="cursor">▶</span>
           <span>部隊名簿<span class="sub">能力・特能確認</span></span>
         </button>
-        <button class="cmd-btn full" data-action="goto-map">
-          <span class="cursor">▶</span>
-          <span>転戦地図</span>
-        </button>
       </div>
     </section>
-    ${renderMessageBox(state.message || '今週の行動を選んでください。')}
+    ${renderMessageBox(state.message || '今週の任務を選んで出撃せよ。')}
   `;
 }
 
 /**
- * 出撃（任務）画面：長文説明を廃止し、ボタンに短い補足のみ添える
+ * 爆撃4択イベント画面
  */
-export function renderMissionScreen(state) {
-  const buttons = Object.values(MISSIONS)
+export function renderBombScreen(state) {
+  const dirs = ['前（A）', '後（B）', '左（C）', '右（D）'];
+  const btns = dirs
     .map(
-      (m) => `
-      <button class="cmd-btn" data-action="do-mission" data-risk="${m.id}">
+      (label, i) => `
+      <button class="cmd-btn" data-action="resolve-bomb" data-choice="${i}">
         <span class="cursor">▶</span>
-        <span>${m.label}<span class="sub">${m.sub}</span></span>
+        <span>${label}<span class="sub">ここへ退避</span></span>
       </button>
     `
     )
@@ -107,24 +161,23 @@ export function renderMissionScreen(state) {
 
   return `
     <section class="gba-window">
-      <div class="gba-header">
-        <span>出撃（任務選択）</span>
-        <span>1週経過</span>
+      <div class="gba-header" style="background: linear-gradient(180deg, #b71c1c 0%, #7f0000 100%);">
+        <span>！敵機来襲！</span>
+        <span>爆撃回避</span>
+      </div>
+      <div style="padding:10px; font-weight:900; font-size:13px; text-align:center;">
+        爆弾が落ちてくる！どこへ逃げる？
       </div>
       <div class="cmd-grid">
-        ${buttons}
-        <button class="cmd-btn" data-action="goto-base">
-          <span class="cursor">▶</span>
-          <span>戻る</span>
-        </button>
+        ${btns}
       </div>
     </section>
-    ${renderMessageBox('危険度を選んで出撃せよ。')}
+    ${renderMessageBox(state.message || '敵の爆撃だ！逃げる方向を選べ！')}
   `;
 }
 
 /**
- * 任務結果画面（試合ではなくサバイバル結果＋特能取得ログ）
+ * 任務結果画面
  */
 export function renderMissionResultScreen(state) {
   const m = state.lastMission;
@@ -144,20 +197,20 @@ export function renderMissionResultScreen(state) {
       <div class="cmd-grid">
         <button class="cmd-btn full" data-action="close-mission">
           <span class="cursor">▶</span>
-          <span>拠点へ戻る</span>
+          <span>次へ進む</span>
         </button>
       </div>
     </section>
     ${renderMessageBox(
       m?.gainedAbility
         ? `${m.gainedAbility.name}が「${m.gainedAbility.ability.name}」を覚えた！`
-        : '次の週へ進む準備ができた。'
+        : state.message || '次の週へ進む準備ができた。'
     )}
   `;
 }
 
 /**
- * 部隊名簿画面（重点選択を廃止し、状態・能力・特殊能力バッジを一覧表示）
+ * 部隊名簿画面
  */
 export function renderRosterScreen(state) {
   const rows = (state.team || [])
@@ -198,7 +251,7 @@ export function renderRosterScreen(state) {
       </div>
       <div class="roster-list">${rows}</div>
       <div class="cmd-grid">
-        <button class="cmd-btn full" data-action="goto-base">
+        <button class="cmd-btn full" data-action="goto-prev">
           <span class="cursor">▶</span>
           <span>戻る</span>
         </button>
@@ -209,35 +262,26 @@ export function renderRosterScreen(state) {
 }
 
 /**
- * 転戦地図画面（見るだけ）
+ * ゲームオーバー／エンディング画面
  */
-export function renderMapScreen(state) {
-  const list = Object.values(FRONTS)
-    .map((f) => {
-      const here = f.id === state.front ? ' 【現在地】' : '';
-      return `
-        <div class="roster-row">
-          <div class="roster-main"><span>${f.name}戦線${here}</span></div>
-          <div style="font-size:11px;">${f.desc}</div>
-        </div>
-      `;
-    })
-    .join('');
-
+export function renderEndScreen(state, isGameOver) {
   return `
     <section class="gba-window">
-      <div class="gba-header">
-        <span>転戦地図</span>
-        <span>全3戦線</span>
+      <div class="gba-header" style="${isGameOver ? 'background: linear-gradient(180deg, #424242 0%, #111 100%);' : ''}">
+        <span>${isGameOver ? 'ゲームオーバー' : '生還・クリア'}</span>
+        <span>第${state.week}週</span>
       </div>
-      <div class="roster-list">${list}</div>
+      <div style="padding:12px; font-weight:900; font-size:13px; text-align:center;">
+        <div>${state.message}</div>
+        <div style="margin-top:6px; font-size:12px;">最終評価：${state.rating}／士気：${state.morale}</div>
+      </div>
       <div class="cmd-grid">
-        <button class="cmd-btn full" data-action="goto-base">
+        <button class="cmd-btn full" data-action="restart">
           <span class="cursor">▶</span>
-          <span>戻る</span>
+          <span>最初からやり直す</span>
         </button>
       </div>
     </section>
-    ${renderMessageBox('転戦は今後の更新で開放される。')}
+    ${renderMessageBox(isGameOver ? 'また挑戦してくれ。' : 'よく生き抜いた！')}
   `;
 }
