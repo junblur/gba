@@ -1,5 +1,5 @@
 import { FRONTS, MISSIONS, STATUS_DEFAULT } from './config.js';
-import { RETURN_ALLOW_WEEK, weeksUntilMatch } from './flow.js';
+import { isCurseIslandUnlocked, RETURN_ALLOW_WEEK, weeksUntilMatch } from './flow.js';
 
 function renderHearts(stamina) {
   const filled = Math.max(0, Math.min(10, Math.round(stamina / 10)));
@@ -51,25 +51,32 @@ export function renderTopBar(soundEnabled) {
 }
 
 /**
- * 司令室画面（古地図で転戦先を選ぶ）
+ * 司令室画面（古地図で転戦先を選ぶ＋全戦線訪問で「呪い島」出現）
  */
 export function renderCommandScreen(state) {
   const canReturn = state.week >= RETURN_ALLOW_WEEK;
+  const curseUnlocked = isCurseIslandUnlocked(state);
   const activeFrontId = state.front || 'south';
-  const activeFront = FRONTS[activeFrontId] || FRONTS.south;
+  const activeFront =
+    activeFrontId === 'curse'
+      ? { id: 'curse', name: '呪い島', desc: '爆撃なし・経験点UP' }
+      : FRONTS[activeFrontId] || FRONTS.south;
 
   const pins = [
     { id: 'north', name: '北方戦線', top: '14%', left: '58%' },
     { id: 'west', name: '西方戦線', top: '40%', left: '25%' },
     { id: 'south', name: '南方戦線', top: '74%', left: '43%' },
   ];
+  if (curseUnlocked) {
+    pins.push({ id: 'curse', name: '呪い島', top: '78%', left: '78%' });
+  }
 
   const pinHtml = pins
     .map((p) => {
       const isSelected = p.id === activeFrontId;
       return `
         <button
-          class="map-pin ${isSelected ? 'is-selected' : ''}"
+          class="map-pin ${isSelected ? 'is-selected' : ''} ${p.id === 'curse' ? 'pin-curse' : ''}"
           style="top:${p.top}; left:${p.left};"
           data-action="select-front"
           data-front="${p.id}"
@@ -88,6 +95,8 @@ export function renderCommandScreen(state) {
       ? 'photo-north'
       : activeFrontId === 'west'
       ? 'photo-west'
+      : activeFrontId === 'curse'
+      ? 'photo-curse'
       : 'photo-south';
 
   return `
@@ -95,7 +104,7 @@ export function renderCommandScreen(state) {
       ${renderPawaHeader(state)}
       <div class="war-map-frame">
         <div class="war-map-paper">
-          <div class="war-map-plate">${activeFront.name}戦線</div>
+          <div class="war-map-plate">${activeFrontId === 'curse' ? '呪い島' : `${activeFront.name}戦線`}</div>
           ${pinHtml}
           <div class="war-map-photo ${photoClass}">
             <span class="photo-caption">${activeFront.desc}</span>
@@ -113,6 +122,11 @@ export function renderCommandScreen(state) {
         <button class="pawa-tile-btn" data-action="select-front" data-front="south">
           <span class="tile-char">南</span>
         </button>
+        ${curseUnlocked ? `
+          <button class="pawa-tile-btn tile-curse" data-action="select-front" data-front="curse">
+            <span class="tile-char">呪</span>
+          </button>
+        ` : ''}
         <button class="pawa-tile-btn" data-action="goto-upgrade">
           <span class="tile-char">昇</span>
         </button>
@@ -133,19 +147,23 @@ export function renderCommandScreen(state) {
 }
 
 /**
- * 現地画面（安 普 危 昇 見 保 の6タイル横並び）
+ * 現地画面（安 普 危 昇 見 保）
  */
 export function renderBaseScreen(state) {
-  const front = FRONTS[state.front] || FRONTS.south;
+  const isCurse = state.front === 'curse';
+  const front = isCurse
+    ? { name: '呪い島' }
+    : FRONTS[state.front] || FRONTS.south;
   const remain = weeksUntilMatch(state.week);
   const left = state.tourWeeksLeft ?? 4;
 
-  const stageClass =
-    state.front === 'north'
-      ? 'stage-north'
-      : state.front === 'west'
-      ? 'stage-west'
-      : 'stage-south';
+  const stageClass = isCurse
+    ? 'stage-curse'
+    : state.front === 'north'
+    ? 'stage-north'
+    : state.front === 'west'
+    ? 'stage-west'
+    : 'stage-south';
 
   const missionBtns = Object.values(MISSIONS)
     .map((m, idx) => `
