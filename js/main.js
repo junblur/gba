@@ -1,7 +1,8 @@
-import { INITIAL_STATE, STATUS_DEFAULT } from './config.js';
+import { INITIAL_STATE } from './config.js';
 import { migrateState } from './migrate.js';
 import {
   closeMissionResult,
+  createHeroAndTeam,
   doEarlyReturn,
   doMission,
   resolveBomb,
@@ -12,47 +13,43 @@ import {
   renderBaseScreen,
   renderBombScreen,
   renderCommandScreen,
+  renderCreateHeroScreen,
   renderEndScreen,
+  renderGbaControls,
   renderMissionResultScreen,
   renderRosterScreen,
   renderTopBar,
   renderUpgradeScreen,
 } from './ui.js';
 
-const STORAGE_KEY = 'haiiro.war.save.v3';
+const STORAGE_KEY = 'haiiro.war.save.v4';
 
-function createInitialState() {
+function createBlankState() {
   return {
     ...INITIAL_STATE,
-    screen: 'command',
+    screen: 'create_hero',
     prevScreen: 'command',
     tourWeeksLeft: 4,
-    points: 10, // 最初から少しだけ経験点あり
+    points: 10,
     visitedFronts: [],
-    message: '司令室へようこそ。派遣先（4週間）を選べ！',
+    message: '名前と守備位置を決めて入隊せよ！',
     lastMission: null,
-    team: [
-      { id: 'p1', name: '森下 剛', pos: '投', velocity: 45, control: 50, status: STATUS_DEFAULT, abilities: [] },
-      { id: 'p2', name: '高峰 勇', pos: '捕', meet: 45, power: 48, speed: 40, defense: 46, status: STATUS_DEFAULT, abilities: [] },
-      { id: 'p3', name: '佐伯 誠', pos: '一', meet: 44, power: 52, speed: 42, defense: 40, status: STATUS_DEFAULT, abilities: [] },
-      { id: 'p4', name: '黒田 健', pos: '遊', meet: 47, power: 40, speed: 54, defense: 48, status: STATUS_DEFAULT, abilities: [] },
-      { id: 'p5', name: '神谷 蓮', pos: '外', meet: 46, power: 44, speed: 52, defense: 44, status: STATUS_DEFAULT, abilities: [] },
-    ],
+    team: [],
   };
 }
 
 function loadState() {
   try {
     const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return createInitialState();
+    if (!raw) return createBlankState();
     const migrated = migrateState(JSON.parse(raw));
-    if (!migrated) return createInitialState();
+    if (!migrated) return createBlankState();
     if (typeof migrated.tourWeeksLeft !== 'number') migrated.tourWeeksLeft = 4;
     if (typeof migrated.points !== 'number') migrated.points = 10;
     if (!migrated.prevScreen) migrated.prevScreen = 'base';
     return migrated;
   } catch {
-    return createInitialState();
+    return createBlankState();
   }
 }
 
@@ -67,22 +64,25 @@ function saveState(state) {
 
 let state = loadState();
 let soundEnabled = false;
+let draftName = 'パワポケ';
+let draftPos = '投';
 
 function renderMatchIntroScreen(s) {
   return `
     <section class="pawa-screen">
       <div class="pawa-stage stage-result">
         <div class="result-log">
-          <div>第${s.week}週：将軍視察試合の日が来た！</div>
-          <div style="margin-top:4px; color:#555;">※ 試合パートの接続は次ステップで実装します。</div>
+          <div>第${s.week}週：方面軍司令官・御前試合！</div>
+          <div style="margin-top:4px;">現在の部隊員：${(s.team || []).length}名（不足分は補充兵が合流済み）</div>
+          <div style="margin-top:4px; color:#555;">※ 試合パートの詳細は次ステップで実装します。</div>
         </div>
       </div>
       <div class="pawa-msg-bar">
-        <div class="pawa-msg-inner">${s.message || '健闘を祈る！'}</div>
+        <div class="pawa-msg-inner">${s.message || '司令官の前で勝利を見せろ！'}</div>
       </div>
       <div class="pawa-dock">
         <button class="pawa-tile-btn tile-wide" data-action="finish-match-temp">
-          <span class="tile-char">試合を終えて戦線へ戻る（仮）</span>
+          <span class="tile-char">御前試合を終えて戻る（仮）</span>
         </button>
       </div>
     </section>
@@ -95,6 +95,9 @@ function render() {
 
   let body = '';
   switch (state.screen) {
+    case 'create_hero':
+      body = renderCreateHeroScreen(draftName, draftPos);
+      break;
     case 'command':
       body = renderCommandScreen(state);
       break;
@@ -126,9 +129,12 @@ function render() {
   }
 
   app.innerHTML = `
-    <div class="app-shell">
+    <div class="gba-shell">
       ${renderTopBar(soundEnabled)}
-      ${body}
+      <div class="gba-screen-bezel">
+        ${body}
+      </div>
+      ${renderGbaControls()}
     </div>
   `;
 }
@@ -138,6 +144,21 @@ function handleAction(action, target) {
     case 'toggle-sound':
       soundEnabled = !soundEnabled;
       break;
+    case 'pick-pos': {
+      const input = document.getElementById('hero-name-input');
+      if (input) draftName = input.value.trim() || 'パワポケ';
+      draftPos = target.dataset.pos || '投';
+      break;
+    }
+    case 'start-game': {
+      const input = document.getElementById('hero-name-input');
+      const finalName = (input ? input.value.trim() : draftName) || 'パワポケ';
+      state = createBlankState();
+      state.team = createHeroAndTeam(finalName, draftPos);
+      state.screen = 'command';
+      state.message = `${finalName}（${draftPos}）、入隊完了！派遣先を選べ！`;
+      break;
+    }
     case 'select-front': {
       const frontId = target.dataset.front || 'south';
       selectFront(state, frontId);
@@ -153,7 +174,7 @@ function handleAction(action, target) {
       break;
     case 'upgrade-hero': {
       const stat = target.dataset.stat;
-      if (stat) upgradeHero(state, stat, 5, 2);
+      if (stat) upgradeHero(state, stat, 5);
       break;
     }
     case 'goto-roster':
@@ -184,10 +205,10 @@ function handleAction(action, target) {
     case 'finish-match-temp':
       state.week += 1;
       state.screen = (state.tourWeeksLeft ?? 0) <= 0 ? 'command' : 'base';
-      state.message = '視察試合を終えた。';
+      state.message = '御前試合を終えた。';
       break;
     case 'restart':
-      state = createInitialState();
+      state = createBlankState();
       break;
     default:
       return;
