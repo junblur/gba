@@ -33,20 +33,20 @@ function renderFaceSlot(member) {
   `;
 }
 
-function renderPawaHeader(state) {
+function renderStatusHeader(state) {
   return `
-    <div class="pawa-hud">
-      <div class="pawa-week-box">
-        <span class="pawa-week-num">${state.week}</span><span class="pawa-week-unit">週</span>
+    <div class="hud-bar">
+      <div class="hud-week-box">
+        <span class="hud-week-num">${state.week}</span><span class="hud-week-unit">週</span>
       </div>
-      <div class="pawa-meter-box">
-        <div class="pawa-meter-row">
-          <span class="pawa-label label-hp">体力</span>
-          <span class="pawa-icons hearts">${renderHearts(state.stamina)}</span>
+      <div class="hud-meter-box">
+        <div class="hud-meter-row">
+          <span class="hud-label label-hp">体力</span>
+          <span class="hud-icons hearts">${renderHearts(state.stamina)}</span>
         </div>
-        <div class="pawa-meter-row">
-          <span class="pawa-label label-luck">ツキ</span>
-          <span class="pawa-icons stars">${renderStars(state.luck)}</span>
+        <div class="hud-meter-row">
+          <span class="hud-label label-luck">ツキ</span>
+          <span class="hud-icons stars">${renderStars(state.luck)}</span>
         </div>
       </div>
     </div>
@@ -55,18 +55,18 @@ function renderPawaHeader(state) {
 
 function renderMessageBox(text) {
   return `
-    <div class="pawa-msg-bar">
-      <div class="pawa-msg-inner">${text}</div>
+    <div class="msg-bar">
+      <div class="msg-inner">${text}</div>
     </div>
   `;
 }
 
 export function renderTopBar(soundEnabled) {
   return `
-    <div class="gba-top-bezel">
-      <span class="gba-power-led ${soundEnabled ? 'led-on' : ''}">●</span>
-      <span class="gba-brand">PAWAPOCKET WAR</span>
-      <button class="gba-switch ${soundEnabled ? 'is-on' : ''}" data-action="toggle-sound" aria-label="音声切替">
+    <div class="handheld-top-bezel">
+      <span class="power-led ${soundEnabled ? 'led-on' : ''}">●</span>
+      <span class="bezel-brand">NO NEWS FRONT</span>
+      <button class="sound-switch ${soundEnabled ? 'is-on' : ''}" data-action="toggle-sound" aria-label="音声切替">
         <span class="switch-label">音</span>
         <span class="switch-track"><span class="switch-knob"></span></span>
         <span class="switch-state">${soundEnabled ? 'ON' : 'OFF'}</span>
@@ -76,19 +76,19 @@ export function renderTopBar(soundEnabled) {
 }
 
 /**
- * 実際に押せる大型十字キー＆A/Bボタン（START/SELECTなし）
+ * 実際に押せる大型十字キー＆A/Bボタン
  */
-export function renderGbaControls() {
+export function renderHandheldControls() {
   return `
-    <div class="gba-controls">
-      <div class="gba-dpad-pad">
+    <div class="handheld-controls">
+      <div class="dpad-pad">
         <button type="button" class="dpad-btn dpad-up" data-action="pad-dir" data-dir="up" aria-label="上">▲</button>
         <button type="button" class="dpad-btn dpad-left" data-action="pad-dir" data-dir="left" aria-label="左">◀</button>
         <div class="dpad-center"></div>
         <button type="button" class="dpad-btn dpad-right" data-action="pad-dir" data-dir="right" aria-label="右">▶</button>
         <button type="button" class="dpad-btn dpad-down" data-action="pad-dir" data-dir="down" aria-label="下">▼</button>
       </div>
-      <div class="gba-ab-pad">
+      <div class="ab-pad">
         <button type="button" class="ab-btn btn-b" data-action="pad-b" aria-label="Bボタン（戻る）">B</button>
         <button type="button" class="ab-btn btn-a" data-action="pad-a" aria-label="Aボタン（決定）">A</button>
       </div>
@@ -96,7 +96,7 @@ export function renderGbaControls() {
   `;
 }
 
-export function renderCreateHeroScreen(draftName = 'パワポケ', draftPos = '投') {
+export function renderCreateHeroScreen(draftName = '前田', draftPos = '投') {
   const positions = ['投', '捕', '一', '二', '三', '遊', '外'];
   const posBtns = positions
     .map(
@@ -107,12 +107,12 @@ export function renderCreateHeroScreen(draftName = 'パワポケ', draftPos = '�
     .join('');
 
   return `
-    <section class="pawa-screen">
+    <section class="game-screen">
       <div class="create-panel">
-        <div class="create-title">入隊届（主人公作成）</div>
+        <div class="create-title">前線異状なし — 入隊届</div>
         <div class="create-field">
           <label for="hero-name-input">選手名</label>
-          <input id="hero-name-input" class="create-input" type="text" maxlength="8" value="${draftName}" placeholder="例：森下" />
+          <input id="hero-name-input" class="create-input" type="text" maxlength="8" value="${draftName}" placeholder="例：前田" />
         </div>
         <div class="create-field">
           <div class="create-label">ポジション</div>
@@ -120,8 +120,8 @@ export function renderCreateHeroScreen(draftName = 'パワポケ', draftPos = '�
         </div>
       </div>
       ${renderMessageBox('名前と守備位置を決めて入隊せよ！')}
-      <div class="pawa-dock">
-        <button class="pawa-tile-btn tile-wide is-cursor" data-action="start-game">
+      <div class="cmd-dock">
+        <button class="tile-btn tile-wide is-cursor" data-action="start-game">
           <span class="tile-char">この内容で入隊する</span>
         </button>
       </div>
@@ -176,15 +176,15 @@ export function renderCommandScreen(state, cursorIndex = 0) {
 
   const dockHtml = dockItems
     .map((it, idx) => `
-      <button class="pawa-tile-btn ${it.cls || ''} ${idx === cursorIndex ? 'is-cursor' : ''}" data-action="${it.action}" ${it.front ? `data-front="${it.front}"` : ''}>
+      <button class="tile-btn ${it.cls || ''} ${idx === cursorIndex ? 'is-cursor' : ''}" data-action="${it.action}" ${it.front ? `data-front="${it.front}"` : ''}>
         <span class="tile-char">${it.label}</span>
       </button>
     `)
     .join('');
 
   return `
-    <section class="pawa-screen">
-      ${renderPawaHeader(state)}
+    <section class="game-screen">
+      ${renderStatusHeader(state)}
       <div class="war-map-frame">
         <div class="war-map-paper">
           <div class="war-map-plate">${activeFrontId === 'curse' ? '呪い島' : `${activeFront.name}戦線`}</div>
@@ -195,7 +195,7 @@ export function renderCommandScreen(state, cursorIndex = 0) {
         </div>
       </div>
       ${renderMessageBox(state.message || '派遣する戦線（4週間）を選べ！')}
-      <div class="pawa-dock pawa-dock-6">${dockHtml}</div>
+      <div class="cmd-dock cmd-dock-6">${dockHtml}</div>
     </section>
   `;
 }
@@ -217,23 +217,23 @@ export function renderBaseScreen(state, cursorIndex = 0) {
 
   const dockHtml = dockItems
     .map((it, idx) => `
-      <button class="pawa-tile-btn ${idx === cursorIndex ? 'is-cursor' : ''}" data-action="${it.action}" ${it.risk ? `data-risk="${it.risk}"` : ''}>
+      <button class="tile-btn ${idx === cursorIndex ? 'is-cursor' : ''}" data-action="${it.action}" ${it.risk ? `data-risk="${it.risk}"` : ''}>
         <span class="tile-char">${it.label}</span>
       </button>
     `)
     .join('');
 
   return `
-    <section class="pawa-screen">
-      ${renderPawaHeader(state)}
-      <div class="pawa-stage ${stageClass}">
+    <section class="game-screen">
+      ${renderStatusHeader(state)}
+      <div class="game-stage ${stageClass}">
         <div class="stage-info">
           ${front.name}（あと${left}週）／ 御前試合あと${remain}週 ／ 経験点${state.points ?? 0}
         </div>
-        <div class="pawa-chara">兵</div>
+        <div class="stage-chara">兵</div>
       </div>
       ${renderMessageBox(state.message || '安全な任務をします')}
-      <div class="pawa-dock pawa-dock-6">${dockHtml}</div>
+      <div class="cmd-dock cmd-dock-6">${dockHtml}</div>
     </section>
   `;
 }
@@ -289,8 +289,8 @@ export function renderUpgradeScreen(state) {
     .join('');
 
   return `
-    <section class="pawa-screen">
-      ${renderPawaHeader(state)}
+    <section class="game-screen">
+      ${renderStatusHeader(state)}
       <div class="upgrade-panel">
         <div class="upgrade-head">
           <div style="display:flex;align-items:center;gap:6px;">
@@ -302,8 +302,8 @@ export function renderUpgradeScreen(state) {
         <div class="upgrade-list">${rows}</div>
       </div>
       ${renderMessageBox(state.message || '上げる能力を選んでください。')}
-      <div class="pawa-dock">
-        <button class="pawa-tile-btn tile-wide is-cursor" data-action="goto-prev"><span class="tile-char">戻る</span></button>
+      <div class="cmd-dock">
+        <button class="tile-btn tile-wide is-cursor" data-action="goto-prev"><span class="tile-char">戻る</span></button>
       </div>
     </section>
   `;
@@ -319,7 +319,7 @@ export function renderBombScreen(state, cursorIndex = 0) {
   const btns = dirs
     .map(
       (d, i) => `
-      <button class="pawa-tile-btn tile-danger ${i === cursorIndex ? 'is-cursor' : ''}" data-action="resolve-bomb" data-choice="${i}">
+      <button class="tile-btn tile-danger ${i === cursorIndex ? 'is-cursor' : ''}" data-action="resolve-bomb" data-choice="${i}">
         <span class="tile-char">${d.char}</span>
         <span class="tile-sub">${d.label}</span>
       </button>
@@ -328,14 +328,14 @@ export function renderBombScreen(state, cursorIndex = 0) {
     .join('');
 
   return `
-    <section class="pawa-screen">
-      ${renderPawaHeader(state)}
-      <div class="pawa-stage stage-bomb">
+    <section class="game-screen">
+      ${renderStatusHeader(state)}
+      <div class="game-stage stage-bomb">
         <div class="stage-info">！敵機来襲！爆弾が落ちてくる！</div>
-        <div class="pawa-chara">！</div>
+        <div class="stage-chara">！</div>
       </div>
       ${renderMessageBox(state.message || 'どこへ逃げる！？')}
-      <div class="pawa-dock">${btns}</div>
+      <div class="cmd-dock">${btns}</div>
     </section>
   `;
 }
@@ -345,9 +345,9 @@ export function renderMissionResultScreen(state) {
   const logHtml = (m?.logs || ['任務から帰還した。']).map((line) => `<div>・${line}</div>`).join('');
 
   return `
-    <section class="pawa-screen">
-      ${renderPawaHeader(state)}
-      <div class="pawa-stage stage-result">
+    <section class="game-screen">
+      ${renderStatusHeader(state)}
+      <div class="game-stage stage-result">
         <div class="result-log">${logHtml}</div>
       </div>
       ${renderMessageBox(
@@ -355,8 +355,8 @@ export function renderMissionResultScreen(state) {
           ? `${m.gainedAbility.name}が「${m.gainedAbility.ability.name}」を覚えた！`
           : state.message || '次の週へ進む準備ができた。'
       )}
-      <div class="pawa-dock">
-        <button class="pawa-tile-btn tile-wide is-cursor" data-action="close-mission"><span class="tile-char">次へ進む</span></button>
+      <div class="cmd-dock">
+        <button class="tile-btn tile-wide is-cursor" data-action="close-mission"><span class="tile-char">次へ進む</span></button>
       </div>
     </section>
   `;
@@ -393,12 +393,12 @@ export function renderRosterScreen(state) {
     .join('');
 
   return `
-    <section class="pawa-screen">
-      ${renderPawaHeader(state)}
+    <section class="game-screen">
+      ${renderStatusHeader(state)}
       <div class="roster-list">${rows}</div>
       ${renderMessageBox('隊員をタップすると詳細能力・特殊能力を確認できる。')}
-      <div class="pawa-dock">
-        <button class="pawa-tile-btn tile-wide is-cursor" data-action="goto-prev"><span class="tile-char">戻る</span></button>
+      <div class="cmd-dock">
+        <button class="tile-btn tile-wide is-cursor" data-action="goto-prev"><span class="tile-char">戻る</span></button>
       </div>
     </section>
   `;
@@ -446,8 +446,8 @@ export function renderMemberDetailScreen(state) {
       `;
 
   return `
-    <section class="pawa-screen">
-      ${renderPawaHeader(state)}
+    <section class="game-screen">
+      ${renderStatusHeader(state)}
       <div class="detail-panel">
         <div class="detail-head">
           ${renderFaceSlot(p)}
@@ -464,8 +464,8 @@ export function renderMemberDetailScreen(state) {
         </div>
       </div>
       ${renderMessageBox('Bボタンまたは「戻る」で名簿に戻ります。')}
-      <div class="pawa-dock">
-        <button class="pawa-tile-btn tile-wide is-cursor" data-action="goto-roster-back"><span class="tile-char">名簿へ戻る</span></button>
+      <div class="cmd-dock">
+        <button class="tile-btn tile-wide is-cursor" data-action="goto-roster-back"><span class="tile-char">名簿へ戻る</span></button>
       </div>
     </section>
   `;
@@ -473,9 +473,9 @@ export function renderMemberDetailScreen(state) {
 
 export function renderEndScreen(state, isGameOver) {
   return `
-    <section class="pawa-screen">
-      ${renderPawaHeader(state)}
-      <div class="pawa-stage ${isGameOver ? 'stage-bomb' : 'stage-command'}">
+    <section class="game-screen">
+      ${renderStatusHeader(state)}
+      <div class="game-stage ${isGameOver ? 'stage-bomb' : 'stage-command'}">
         <div class="result-log" style="text-align:center;">
           <div style="font-size:16px; margin-bottom:6px;">${isGameOver ? 'ゲームオーバー' : '生還・クリア'}</div>
           <div>${state.message}</div>
@@ -483,8 +483,8 @@ export function renderEndScreen(state, isGameOver) {
         </div>
       </div>
       ${renderMessageBox(isGameOver ? 'また挑戦してくれ。' : 'よく生き抜いた！')}
-      <div class="pawa-dock">
-        <button class="pawa-tile-btn tile-wide is-cursor" data-action="restart"><span class="tile-char">最初からやり直す</span></button>
+      <div class="cmd-dock">
+        <button class="tile-btn tile-wide is-cursor" data-action="restart"><span class="tile-char">最初からやり直す</span></button>
       </div>
     </section>
   `;
