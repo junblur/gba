@@ -2,27 +2,31 @@ import { INITIAL_STATE, STATUS_DEFAULT } from './config.js';
 import { migrateState } from './migrate.js';
 import {
   closeMissionResult,
-  doMaintain,
+  doEarlyReturn,
   doMission,
-  doRest,
+  resolveBomb,
+  selectFront,
 } from './flow.js';
 import {
   renderBaseScreen,
-  renderMapScreen,
+  renderBombScreen,
+  renderCommandScreen,
+  renderEndScreen,
   renderMissionResultScreen,
-  renderMissionScreen,
   renderRosterScreen,
   renderTopBar,
 } from './ui.js';
 
 const STORAGE_KEY = 'haiiro.war.save.v3';
 
-// 初期の仮部隊データ（セーブが無いとき用）
 function createInitialState() {
   return {
     ...INITIAL_STATE,
-    screen: 'base',
-    message: '今週の行動を選んでください。',
+    screen: 'command', // 最初は司令室からスタート
+    prevScreen: 'command',
+    tourWeeksLeft: 4,
+    visitedFronts: [],
+    message: '司令室へようこそ。最初の派遣先（4週間）を選べ！',
     lastMission: null,
     team: [
       { id: 'p1', name: '森下 剛', pos: '投', velocity: 45, control: 50, status: STATUS_DEFAULT, abilities: [] },
@@ -39,7 +43,10 @@ function loadState() {
     const raw = window.localStorage.getItem(STORAGE_KEY);
     if (!raw) return createInitialState();
     const migrated = migrateState(JSON.parse(raw));
-    return migrated || createInitialState();
+    if (!migrated) return createInitialState();
+    if (typeof migrated.tourWeeksLeft !== 'number') migrated.tourWeeksLeft = 4;
+    if (!migrated.prevScreen) migrated.prevScreen = 'base';
+    return migrated;
   } catch {
     return createInitialState();
   }
@@ -70,7 +77,7 @@ function renderMatchIntroScreen(s) {
       <div class="cmd-grid">
         <button class="cmd-btn full" data-action="finish-match-temp">
           <span class="cursor">▶</span>
-          <span>試合を終えて拠点へ戻る（仮）</span>
+          <span>試合を終えて戦線へ戻る（仮）</span>
         </button>
       </div>
     </section>
@@ -87,8 +94,11 @@ function render() {
 
   let body = '';
   switch (state.screen) {
-    case 'mission':
-      body = renderMissionScreen(state);
+    case 'command':
+      body = renderCommandScreen(state);
+      break;
+    case 'bomb':
+      body = renderBombScreen(state);
       break;
     case 'mission_result':
       body = renderMissionResultScreen(state);
@@ -96,11 +106,14 @@ function render() {
     case 'roster':
       body = renderRosterScreen(state);
       break;
-    case 'map':
-      body = renderMapScreen(state);
-      break;
     case 'match_intro':
       body = renderMatchIntroScreen(state);
+      break;
+    case 'gameover':
+      body = renderEndScreen(state, true);
+      break;
+    case 'ending':
+      body = renderEndScreen(state, false);
       break;
     default:
       state.screen = 'base';
@@ -121,28 +134,29 @@ function handleAction(action, target) {
     case 'toggle-sound':
       soundEnabled = !soundEnabled;
       break;
-    case 'goto-base':
-      state.screen = 'base';
-      state.message = '今週の行動を選んでください。';
+    case 'select-front': {
+      const frontId = target.dataset.front || 'south';
+      selectFront(state, frontId);
       break;
-    case 'goto-mission':
-      state.screen = 'mission';
+    }
+    case 'do-early-return':
+      doEarlyReturn(state);
       break;
     case 'goto-roster':
+      state.prevScreen = state.screen === 'command' ? 'command' : 'base';
       state.screen = 'roster';
       break;
-    case 'goto-map':
-      state.screen = 'map';
-      break;
-    case 'do-rest':
-      doRest(state);
-      break;
-    case 'do-maintain':
-      doMaintain(state);
+    case 'goto-prev':
+      state.screen = state.prevScreen || 'base';
       break;
     case 'do-mission': {
       const risk = target.dataset.risk || 'normal';
       doMission(state, risk);
+      break;
+    }
+    case 'resolve-bomb': {
+      const choice = Number(target.dataset.choice ?? 0);
+      resolveBomb(state, choice);
       break;
     }
     case 'close-mission':
@@ -150,8 +164,11 @@ function handleAction(action, target) {
       break;
     case 'finish-match-temp':
       state.week += 1;
-      state.screen = 'base';
-      state.message = '視察試合を終え、拠点に戻った。';
+      state.screen = (state.tourWeeksLeft ?? 0) <= 0 ? 'command' : 'base';
+      state.message = '視察試合を終えた。';
+      break;
+    case 'restart':
+      state = createInitialState();
       break;
     default:
       return;
