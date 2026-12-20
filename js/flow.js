@@ -9,8 +9,8 @@ import {
   WEEKLY_RATION,
 } from './config.js';
 
-export const TOUR_WEEKS = 4; // 1回の派遣期間（本家準拠の4週間）
-export const RETURN_ALLOW_WEEK = 41; // 途中帰還が可能になる週
+export const TOUR_WEEKS = 4;
+export const RETURN_ALLOW_WEEK = 41;
 
 function randInt(rng, min, max) {
   const r = typeof rng === 'function' ? rng() : Math.random();
@@ -27,17 +27,31 @@ export function weeksUntilMatch(week) {
 }
 
 /**
- * 司令室で戦線を選んで出発する（4週間の派遣開始）
+ * 呪い島が出現しているか（北・西・南を1回ずつ訪問済み）
+ */
+export function isCurseIslandUnlocked(state) {
+  const v = Array.isArray(state.visitedFronts) ? state.visitedFronts : [];
+  return v.includes('north') && v.includes('west') && v.includes('south');
+}
+
+/**
+ * 司令室で戦線を選んで出発する
  */
 export function selectFront(state, frontId) {
   state.front = frontId;
   state.tourWeeksLeft = TOUR_WEEKS;
   state.visitedFronts = Array.isArray(state.visitedFronts) ? state.visitedFronts : [];
-  if (!state.visitedFronts.includes(frontId)) {
+  if (
+    (frontId === 'north' || frontId === 'west' || frontId === 'south') &&
+    !state.visitedFronts.includes(frontId)
+  ) {
     state.visitedFronts.push(frontId);
   }
   state.screen = 'base';
-  state.message = `戦線へ到着。${TOUR_WEEKS}週間の任務を生き残れ！`;
+  state.message =
+    frontId === 'curse'
+      ? '呪い島に上陸した。爆撃は来ないが油断するな！'
+      : `戦線へ到着。${TOUR_WEEKS}週間の任務を生き残れ！`;
   return state;
 }
 
@@ -88,9 +102,9 @@ export function upgradeHero(state, statKey, cost = 5, amount = 2) {
  */
 export function doMission(state, riskId, rng = Math.random) {
   const m = MISSIONS[riskId] || MISSIONS.normal;
+  const isCurse = state.front === 'curse';
   const logs = [];
 
-  // 食糧消費と飢え
   const nextFood = state.food + m.food;
   let starved = false;
   if (nextFood < 0) {
@@ -106,20 +120,20 @@ export function doMission(state, riskId, rng = Math.random) {
   const foodEarned = randInt(rng, m.foodGain[0], m.foodGain[1]);
   const ratingEarned = randInt(rng, m.ratingGain[0], m.ratingGain[1]);
   const moraleEarned = randInt(rng, m.moraleGain[0], m.moraleGain[1]);
-  // 任務ごとに経験点（昇で使うポイント）を獲得
-  const ptsEarned =
+  // 呪い島は経験点ボーナス（+5）
+  const basePts =
     riskId === 'danger' ? randInt(rng, 10, 18) : riskId === 'normal' ? randInt(rng, 6, 12) : randInt(rng, 4, 8);
+  const ptsEarned = isCurse ? basePts + 5 : basePts;
 
   state.food = clamp(state.food + foodEarned, 0, 100);
   state.rating = clamp(state.rating + ratingEarned, 0, 100);
   state.morale = clamp(state.morale + moraleEarned, 0, 100);
   state.points = (state.points ?? 0) + ptsEarned;
 
-  logs.push(`任務（${m.label}）を遂行した。`);
+  logs.push(isCurse ? `呪い島での任務（${m.label}）を遂行した。` : `任務（${m.label}）を遂行した。`);
   logs.push(`経験点 +${ptsEarned}／食糧 +${foodEarned}／評価 +${ratingEarned}／士気 +${moraleEarned}`);
   if (starved) logs.push('食糧不足で体力を余分に削られた…');
 
-  // 隊員1名の成長・負傷・戦病・特殊能力
   let gainedAbility = null;
   let troubleMember = null;
   if (Array.isArray(state.team) && state.team.length > 0) {
@@ -171,7 +185,6 @@ export function doMission(state, riskId, rng = Math.random) {
     troubleMember,
   };
 
-  // 週を進める＆残り派遣週を減らす
   state.week += 1;
   state.food = clamp(state.food + WEEKLY_RATION, 0, 100);
   state.tourWeeksLeft = Math.max(0, (state.tourWeeksLeft ?? TOUR_WEEKS) - 1);
@@ -182,13 +195,15 @@ export function doMission(state, riskId, rng = Math.random) {
     return state;
   }
 
-  // ランダムで「爆撃4択イベント」が発生（ツキが高いほど発生率減）
-  const bombChance = Math.max(0.06, 0.25 - (state.luck || 0) * 0.02);
-  if (rng() < bombChance) {
-    state.bombSafeIndex = randInt(rng, 0, 3);
-    state.screen = 'bomb';
-    state.message = '敵の爆撃機だ！逃げる方向を選べ！';
-    return state;
+  // 呪い島にいる間は爆撃イベントが発生しない
+  if (!isCurse) {
+    const bombChance = Math.max(0.06, 0.25 - (state.luck || 0) * 0.02);
+    if (rng() < bombChance) {
+      state.bombSafeIndex = randInt(rng, 0, 3);
+      state.screen = 'bomb';
+      state.message = '敵の爆撃機だ！逃げる方向を選べ！';
+      return state;
+    }
   }
 
   state.message = logs[0];
@@ -197,7 +212,7 @@ export function doMission(state, riskId, rng = Math.random) {
 }
 
 /**
- * 爆撃4択の判定（ダメージ20・ツキ上限10）
+ * 爆撃4択の判定
  */
 export function resolveBomb(state, choiceIndex, rng = Math.random) {
   const hitIndex = randInt(rng, 0, 3);
@@ -234,7 +249,7 @@ export function resolveBomb(state, choiceIndex, rng = Math.random) {
 }
 
 /**
- * 任務結果画面を閉じて次へ進む（10週目の試合・4週目の司令室帰還を判定）
+ * 任務結果画面を閉じて次へ進む
  */
 export function closeMissionResult(state, rng = Math.random) {
   if (state.week > TOTAL_WEEKS) {
@@ -264,8 +279,11 @@ export function closeMissionResult(state, rng = Math.random) {
         }
       });
     }
+    const unlockedNow = isCurseIslandUnlocked(state);
     state.screen = 'command';
-    state.message = '司令室に帰還した。体力が回復した。次の戦線を選べ！';
+    state.message = unlockedNow
+      ? '司令室に帰還！地図の右下に「呪い島」が現れた！'
+      : '司令室に帰還した。体力が回復した。次の戦線を選べ！';
     return state;
   }
 
