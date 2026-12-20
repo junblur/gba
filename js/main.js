@@ -15,7 +15,7 @@ import {
   renderCommandScreen,
   renderCreateHeroScreen,
   renderEndScreen,
-  renderGbaControls,
+  renderHandheldControls,
   renderMemberDetailScreen,
   renderMissionResultScreen,
   renderRosterScreen,
@@ -23,7 +23,7 @@ import {
   renderUpgradeScreen,
 } from './ui.js';
 
-const STORAGE_KEY = 'haiiro.war.save.v5';
+const STORAGE_KEY = 'quietfront.save.v1';
 
 function createBlankState() {
   return {
@@ -66,25 +66,25 @@ function saveState(state) {
 
 let state = loadState();
 let soundEnabled = false;
-let draftName = 'パワポケ';
+let draftName = '前田';
 let draftPos = '投';
 let cursorIndex = 0;
 
 function renderMatchIntroScreen(s) {
   return `
-    <section class="pawa-screen">
-      <div class="pawa-stage stage-result">
+    <section class="game-screen">
+      <div class="game-stage stage-result">
         <div class="result-log">
           <div>第${s.week}週：方面軍司令官・御前試合！</div>
           <div style="margin-top:4px;">現在の部隊員：${(s.team || []).length}名（不足分は補充兵が合流済み）</div>
           <div style="margin-top:4px; color:#555;">※ 試合パートの詳細は次ステップで実装します。</div>
         </div>
       </div>
-      <div class="pawa-msg-bar">
-        <div class="pawa-msg-inner">${s.message || '司令官の前で勝利を見せろ！'}</div>
+      <div class="msg-bar">
+        <div class="msg-inner">${s.message || '司令官の前で勝利を見せろ！'}</div>
       </div>
-      <div class="pawa-dock">
-        <button class="pawa-tile-btn tile-wide is-cursor" data-action="finish-match-temp">
+      <div class="cmd-dock">
+        <button class="tile-btn tile-wide is-cursor" data-action="finish-match-temp">
           <span class="tile-char">御前試合を終えて戻る（仮）</span>
         </button>
       </div>
@@ -135,12 +135,12 @@ function render() {
   }
 
   app.innerHTML = `
-    <div class="gba-shell">
+    <div class="handheld-shell">
       ${renderTopBar(soundEnabled)}
-      <div class="gba-screen-bezel">
+      <div class="handheld-screen-bezel">
         ${body}
       </div>
-      ${renderGbaControls()}
+      ${renderHandheldControls()}
     </div>
   `;
 }
@@ -152,7 +152,7 @@ function handleAction(action, target) {
       break;
     case 'pad-dir': {
       const dir = target.dataset.dir;
-      const buttons = document.querySelectorAll('.pawa-dock .pawa-tile-btn');
+      const buttons = document.querySelectorAll('.cmd-dock .tile-btn');
       if (buttons.length > 0) {
         if (dir === 'right' || dir === 'down') {
           cursorIndex = (cursorIndex + 1) % buttons.length;
@@ -165,8 +165,8 @@ function handleAction(action, target) {
     }
     case 'pad-a': {
       const activeBtn =
-        document.querySelector('.pawa-dock .pawa-tile-btn.is-cursor') ||
-        document.querySelector('.pawa-dock .pawa-tile-btn');
+        document.querySelector('.cmd-dock .tile-btn.is-cursor') ||
+        document.querySelector('.cmd-dock .tile-btn');
       if (activeBtn && !activeBtn.disabled) {
         handleAction(activeBtn.dataset.action, activeBtn);
       }
@@ -182,13 +182,13 @@ function handleAction(action, target) {
     }
     case 'pick-pos': {
       const input = document.getElementById('hero-name-input');
-      if (input) draftName = input.value.trim() || 'パワポケ';
+      if (input) draftName = input.value.trim() || '前田';
       draftPos = target.dataset.pos || '投';
       break;
     }
     case 'start-game': {
       const input = document.getElementById('hero-name-input');
-      const finalName = (input ? input.value.trim() : draftName) || 'パワポケ';
+      const finalName = (input ? input.value.trim() : draftName) || '前田';
       state = createBlankState();
       state.team = createHeroAndTeam(finalName, draftPos);
       state.screen = 'command';
