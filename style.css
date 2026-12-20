@@ -1,14 +1,27 @@
-/* 外枠つきの画面。本体（灰）の中に、額縁つきの窓と、液晶の色の本文パネルを置く。
-   数字と色の置き場は js/layout.js（:root の値と同じ。tests/frame.test.js が一致を確かめる）。 */
+/* 外枠つきの画面。本体（灰）の中に、額縁つきの窓と、濃い紺の本文パネル（羊皮紙のカード、立体のボタン、ランクバッジ）を置く。
+   外枠の寸法と色の置き場は js/layout.js（:root の値と同じ。tests/frame.test.js が一致を確かめる）。
+   本文パネルの色は、ここだけが置き場（読める色の組は tests/theme.test.js が確かめる）。 */
 :root {
   --desk: #1b1d21;
   --shell: #c9c5bb;
   --bezel: #3a3c4a;
   --print: #b8bac8;
-  --lcd0: #0f380f;
-  --lcd1: #306230;
-  --lcd2: #8bac0f;
-  --lcd3: #9bbc0f;
+  /* 本文パネル: 紺の地と、その上の文字 */
+  --navy-0: #0b1226;
+  --navy-1: #16223f;
+  --navy-2: #2c4478;
+  --cream: #f4e8c4;
+  --cream-soft: #c9d3f0;
+  /* 羊皮紙のカードと、その上の文字・入力欄・見出しの帯 */
+  --paper: #f2e3b9;
+  --paper-hi: #fff4d0;
+  --paper-lo: #c5a76c;
+  --ink: #2a1a0e;
+  --ink-soft: #5c4528;
+  --edge: #4a3015;
+  --field: #fff8e4;
+  --bar: #2d4a8a;
+  --bar-text: #fff4d0;
   --shell-margin: 8px;
   --shell-pad: 12px;
   --bezel-pad: 15px;
@@ -100,12 +113,8 @@ body {
   pointer-events: none;
 }
 
-/* 本文パネル。液晶の色（最明の地に、最暗の文字だけ）。枠は内側の影（大きさを変えない）。中だけスクロールし、ボタンの列は下に残る */
+/* 本文パネル。濃い紺の地に、クリーム色の文字。枠は内側の影（大きさを変えない）。中だけスクロールし、ボタンの列は下に残る */
 .panel {
-  --bg: var(--lcd3);
-  --fg: var(--lcd0);
-  --btn-face: var(--lcd2);
-  --btn-text: var(--lcd0);
   box-sizing: border-box;
   flex: 1;
   min-height: 0;
@@ -113,57 +122,261 @@ body {
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  color: var(--fg);
-  background: var(--bg);
-  border-radius: 8px;
-  box-shadow: inset 0 0 0 3px var(--lcd1);
+  color: var(--cream);
+  background: var(--navy-1);
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 3px var(--navy-0), inset 0 0 0 5px var(--navy-2);
 }
 
 main.screen {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: var(--panel-pad) var(--panel-pad) 0;
+  padding: calc(var(--panel-pad) + 2px) calc(var(--panel-pad) + 2px) 0;
   -webkit-overflow-scrolling: touch;
   overscroll-behavior: contain;
 }
 
 h1 {
-  margin: 12px 0 8px;
-  font-size: 28px;
+  margin: 4px 0 8px;
+  font-size: 26px;
   line-height: 1.3;
 }
 
 h2 {
-  margin: 0 0 12px;
+  margin: 0 0 8px;
   font-size: 20px;
+  line-height: 1.4;
 }
 
 p {
   margin: 0 0 12px;
 }
 
-/* 薄い文字（opacity）は読みにくくなるので使わない。注記は、小さくして区別する */
+/* 薄い文字（opacity）は使わない。注記は、小さくして区別する */
 .muted {
   font-size: 14px;
 }
 
-.result-label {
-  margin: 8px 0;
-  font-size: 40px;
-  line-height: 1.2;
+/* 紺の地に直接置く一言 */
+.hint {
+  margin: 0 0 12px;
+  font-size: 14px;
+  color: var(--cream-soft);
 }
 
-/* ボタンの列は、本文パネルの下に置く（親指で押しやすくする） */
+/* ---- カード（羊皮紙）。太い縁、立体の縁（上と左が明るく、下と右が暗い）、下の影 ---- */
+.card {
+  box-sizing: border-box;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  color: var(--ink);
+  background: var(--paper);
+  border: 3px solid var(--edge);
+  border-radius: 10px;
+  box-shadow: inset 2px 2px 0 var(--paper-hi), inset -2px -2px 0 var(--paper-lo), 0 3px 0 var(--navy-0);
+}
+
+.card > :last-child {
+  margin-bottom: 0;
+}
+
+/* カードの上の見出しの帯 */
+.card-title {
+  margin: -10px -12px 8px;
+  padding: 2px 12px;
+  font-size: 14px;
+  line-height: 1.7;
+  letter-spacing: 0.1em;
+  color: var(--bar-text);
+  background: var(--bar);
+  border-radius: 6px 6px 0 0;
+}
+
+/* 部隊の帯（部隊名、第N週、戦績）。後から、戦線・食糧などの札を足せる */
+.unit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+
+.unit .name {
+  flex: 1 1 auto;
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.chip {
+  display: inline-block;
+  padding: 0 10px;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--cream);
+  background: var(--navy-1);
+  border: 2px solid var(--navy-0);
+  border-radius: 999px;
+}
+
+/* 能力の表。ラベル、ランクバッジ、数値を、1行にする。2列 */
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stats.one {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.stat {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.stat-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.stat .num {
+  min-width: 2ch;
+  font-weight: 700;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.stat .arrow {
+  flex: none;
+}
+
+/* ランクバッジ。番号 0（S）が最強、7（G）が最弱。色は、読める組（4.5以上）だけを使う */
+.rank {
+  --rk: #8a91a8;
+  --rk-on: #2a1a0e;
+  box-sizing: border-box;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 26px;
+  height: 24px;
+  padding: 0 4px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--rk-on);
+  background: var(--rk);
+  border: 2px solid var(--edge);
+  border-radius: 6px;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.55), inset 0 -2px 0 rgba(0, 0, 0, 0.25);
+}
+
+.rank[data-g="0"] { --rk: #f2c230; --rk-on: #2a1a0e; }
+.rank[data-g="1"] { --rk: #d6372f; --rk-on: #ffffff; }
+.rank[data-g="2"] { --rk: #f08a2a; --rk-on: #2a1a0e; }
+.rank[data-g="3"] { --rk: #f3dc3c; --rk-on: #2a1a0e; }
+.rank[data-g="4"] { --rk: #4fb35a; --rk-on: #2a1a0e; }
+.rank[data-g="5"] { --rk: #5ec3e8; --rk-on: #2a1a0e; }
+.rank[data-g="6"] { --rk: #4a56c9; --rk-on: #ffffff; }
+.rank[data-g="7"] { --rk: #8a91a8; --rk-on: #2a1a0e; }
+
+/* 結果の帯。勝敗（away 勝利・home 敗北・draw 引き分け）と、訓練の結果（great 会心・good 成果・fail 不首尾） */
+.result-label {
+  --vd: #566283;
+  --vd-on: #ffffff;
+  margin: 0 0 12px;
+  padding: 6px 12px;
+  font-size: 30px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.2em;
+  text-align: center;
+  color: var(--vd-on);
+  background: var(--vd);
+  border: 3px solid var(--navy-0);
+  border-radius: 10px;
+  box-shadow: inset 0 3px 0 rgba(255, 255, 255, 0.45), inset 0 -4px 0 rgba(0, 0, 0, 0.25), 0 3px 0 var(--navy-0);
+}
+
+.result-label[data-w="away"] { --vd: #f0b626; --vd-on: #2a1a0e; }
+.result-label[data-w="home"] { --vd: #b8322e; --vd-on: #ffffff; }
+.result-label[data-w="draw"] { --vd: #566283; --vd-on: #ffffff; }
+.result-label[data-w="great"] { --vd: #f0b626; --vd-on: #2a1a0e; }
+.result-label[data-w="good"] { --vd: #2f63c9; --vd-on: #ffffff; }
+.result-label[data-w="fail"] { --vd: #566283; --vd-on: #ffffff; }
+
+/* ---- ボタン。立体（上に明るい縁、下に暗い縁と影。押すと沈む）。色は役割ごとに tone-* で決める ---- */
+.btn {
+  --face: #566283;
+  --hi: #8f9cc0;
+  --lo: #343d57;
+  --on: #ffffff;
+  --ts: rgba(0, 0, 0, 0.35);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-height: var(--btn-h);
+  padding: 2px 8px;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  color: var(--on);
+  background: var(--face);
+  border: 3px solid var(--navy-0);
+  border-radius: 10px;
+  box-shadow: inset 0 3px 0 var(--hi), inset 0 -4px 0 var(--lo), 0 3px 0 var(--navy-0);
+  text-shadow: 0 1px 0 var(--ts);
+  touch-action: manipulation;
+}
+
+.btn.tone-gold   { --face: #f0b626; --hi: #ffe27a; --lo: #a8760c; --on: #2a1a0e; --ts: rgba(255, 255, 255, 0.4); }
+.btn.tone-blue   { --face: #2f63c9; --hi: #7aa5f2; --lo: #1a3a80; --on: #ffffff; --ts: rgba(0, 0, 0, 0.35); }
+.btn.tone-green  { --face: #247a36; --hi: #6fd084; --lo: #14502a; --on: #ffffff; --ts: rgba(0, 0, 0, 0.35); }
+.btn.tone-orange { --face: #e8812a; --hi: #ffbe7a; --lo: #a84f0c; --on: #2a1a0e; --ts: rgba(255, 255, 255, 0.4); }
+.btn.tone-red    { --face: #b8322e; --hi: #f08a83; --lo: #721a18; --on: #ffffff; --ts: rgba(0, 0, 0, 0.35); }
+.btn.tone-gray   { --face: #566283; --hi: #8f9cc0; --lo: #343d57; --on: #ffffff; --ts: rgba(0, 0, 0, 0.35); }
+
+/* 押している間は、沈む（上下の縁が入れ替わり、影が消える） */
+.btn:active {
+  transform: translateY(3px);
+  box-shadow: inset 0 3px 0 var(--lo), inset 0 -1px 0 var(--hi), 0 0 0 var(--navy-0);
+}
+
+.btn:focus-visible {
+  outline: 3px solid var(--cream);
+  outline-offset: 2px;
+}
+
+/* ボタンの列は、本文パネルの下に置く（親指で押しやすくする）。2列。全幅（.wide）と、奇数の最後は2列ぶん。どの画面も最大2行 */
 .actions {
   flex: none;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
-  padding: 12px var(--panel-pad) var(--panel-pad);
+  padding: 12px calc(var(--panel-pad) + 2px) calc(var(--panel-pad) + 2px);
 }
 
-/* 横向き（高さが低い画面）では、外枠をやめて、今までの見た目（暗い背景に、全幅の窓と、下にスクロールして押すボタン）に戻す */
+.actions > .wide, .actions > :last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
+/* 横向き（高さが低い画面）では、外枠をやめて、全幅の窓と、その下の本文にする（紺の本文パネルは、そのまま） */
 @media (orientation: landscape) and (max-height: 480px) {
   #app {
     height: auto;
@@ -190,53 +403,17 @@ p {
   }
 
   .panel {
-    --bg: var(--desk);
-    --fg: #e8e6e1;
-    --btn-face: #e8e6e1;
-    --btn-text: #1b1d21;
     display: block;
     overflow: visible;
-    background: transparent;
-    box-shadow: none;
-    border-radius: 0;
+    margin: 12px calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) calc(8px + env(safe-area-inset-left));
   }
 
   main.screen {
     overflow: visible;
-    padding: 16px calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left));
-  }
-
-  .actions {
-    padding: 12px calc(16px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(16px + env(safe-area-inset-left));
   }
 }
 
-.btn {
-  box-sizing: border-box;
-  width: 100%;
-  min-height: var(--btn-h);
-  padding: 8px 16px;
-  font: inherit;
-  font-size: 18px;
-  color: var(--btn-text);
-  background: var(--btn-face);
-  border: 3px solid var(--fg);
-  border-radius: 12px;
-  touch-action: manipulation;
-}
-
-.btn.secondary {
-  color: var(--fg);
-  background: transparent;
-}
-
-/* 押している間は、地と文字を反転する */
-.btn:active {
-  color: var(--bg);
-  background: var(--fg);
-}
-
-/* 能力の表と、得点表 */
+/* 能力の表と、得点表（カードの中） */
 table {
   width: 100%;
   margin-bottom: 12px;
@@ -265,12 +442,25 @@ table.score th, table.score td {
   padding: 4px 0;
 }
 
+table.score th {
+  color: var(--bar-text);
+  background: var(--bar);
+}
+
+table.score td {
+  border-bottom: 2px solid var(--paper-lo);
+}
+
 table.score th:first-child, table.score td:first-child {
   width: 28px;
 }
 
+table.score td:last-child, table.score th:last-child {
+  font-weight: 700;
+}
+
 ul.plain {
-  margin: 0 0 12px;
+  margin: 0;
   padding-left: 20px;
 }
 
@@ -290,9 +480,9 @@ textarea {
   font: inherit;
   font-size: 16px;
   line-height: 1.4;
-  color: var(--fg);
-  background: transparent;
-  border: 2px solid var(--fg);
+  color: var(--ink);
+  background: var(--field);
+  border: 2px solid var(--edge);
   border-radius: 8px;
   -webkit-appearance: none;
   appearance: none;
@@ -300,9 +490,9 @@ textarea {
   user-select: text;
 }
 
-/* 案内文は、入力した文字と見分けがつくよう斜めにする（色は同じ最暗。既定の灰色は、液晶の緑の上で読みにくい） */
+/* 案内文は、入力した文字と見分けがつくよう斜めにし、少し薄い茶にする（既定の灰色にはしない） */
 textarea::placeholder {
-  color: var(--lcd0);
+  color: var(--ink-soft);
   font-style: italic;
 }
 
@@ -311,10 +501,12 @@ textarea.mono {
   word-break: break-all;
 }
 
-/* お知らせ。文字がないときの #save-status は、場所を取らない */
+/* お知らせ（カードの中）。文字がないときの #save-status は、場所を取らない */
 .notice {
   padding: 8px 12px;
-  border: 2px solid var(--fg);
+  color: var(--ink);
+  background: var(--field);
+  border: 2px solid var(--edge);
   border-radius: 8px;
 }
 
@@ -327,6 +519,16 @@ textarea.mono {
   display: none;
 }
 
+/* 保存の失敗は、紺の地に埋もれないよう、明るい札で出す */
+.status:not(:empty) {
+  margin-bottom: 12px;
+  padding: 8px 12px;
+  color: var(--ink);
+  background: #ffd9a8;
+  border: 2px solid var(--edge);
+  border-radius: 8px;
+}
+
 /* 場面の窓（ドット絵）。額縁の中に置く。中の canvas の幅と左の余白は、js/scene.js が端末の画素で整数倍になるよう決める。 */
 .scene-wrap {
   margin: 0;
@@ -335,11 +537,12 @@ textarea.mono {
 
 /* 音の入／切。本文の終わりに、小さく右寄せで置く。押しやすさのため高さは48px以上 */
 .sound-row {
-  margin: 4px 0 0;
+  margin: 4px 0 12px;
   text-align: right;
 }
 
 .screen .sound-btn {
+  display: inline-flex;
   width: auto;
   min-width: 112px;
   min-height: 48px;
@@ -358,7 +561,7 @@ textarea.mono {
 
 .replay-body {
   margin: 0;
-  font-size: 20px;
+  font-size: 19px;
   line-height: 1.4;
   min-height: 2.8em;
 }
@@ -372,9 +575,10 @@ textarea.mono {
 
 /* 練習ボタンの中の、小さな絵 */
 .icon {
+  flex: none;
   display: inline-block;
   vertical-align: middle;
-  margin: 0 12px 0 0;
+  margin: 0;
   image-rendering: crisp-edges;
   image-rendering: pixelated;
 }

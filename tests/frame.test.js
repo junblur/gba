@@ -13,16 +13,17 @@ test('layout: 余白の合計（左右35）と、窓の外側の縦の合計（1
   assert.equal(LAYOUT.btnMin, 48);
   assert.equal(LAYOUT.btnMain, 64);
   assert.equal(LAYOUT.textMin, 150);
-  assert.equal(LAYOUT.actionsMin, 240);        // 4×48 + 3×12 + 上の余白12
-  assert.equal(LAYOUT.actionsMain, 304);       // 4×64 + 3×12 + 上の余白12
+  assert.equal(LAYOUT.actionsMin, 120);        // どの画面もボタンの列は最大2行: 2×48 + 行間12 + 上の余白12
+  assert.equal(LAYOUT.actionsMain, 152);       // 2×64 + 行間12 + 上の余白12
 });
 
-// 仕様 v3 の表の6行。本文が最低150（text）残るように、倍率を下げる（ただし窓は幅240以上）。主要ボタンは、64にしても150残るときだけ64
+// 仕様 3d2 の表の6行（手計算）。本文が最低150（textMin）残るように、倍率を下げる（ただし窓は幅240以上）。主要ボタンは、64にしても150残るときだけ64。
+// ボタンの列が2行になったので、3d v3 の表より、倍率を下げる端末が減り、主要ボタンが64になる端末が増えた。
 const ROWS = [
-  ['iPhone 14 ホーム画面から', { viewportWidth: 390, viewportHeight: 844, dpr: 3, safeTop: 47, safeBottom: 34 }, { k: 4, windowW: 320, windowH: 214, contentH: 436, btnH: 48 }],
+  ['iPhone 14 ホーム画面から', { viewportWidth: 390, viewportHeight: 844, dpr: 3, safeTop: 47, safeBottom: 34 }, { k: 4, windowW: 320, windowH: 214, contentH: 436, btnH: 64 }],
   ['iPhone 14 Pro Max ホーム画面から', { viewportWidth: 430, viewportHeight: 932, dpr: 3, safeTop: 59, safeBottom: 34 }, { k: 4, windowW: 320, windowH: 214, contentH: 512, btnH: 64 }],
-  ['iPhone 14 Safari', { viewportWidth: 390, viewportHeight: 664, dpr: 3 }, { k: 3, windowW: 240, windowH: 160, contentH: 391, btnH: 48 }],
-  ['iPhone SE 第3世代 ホーム画面から', { viewportWidth: 375, viewportHeight: 667, dpr: 2, safeTop: 20 }, { k: 2, windowW: 240, windowH: 160, contentH: 374, btnH: 48 }],
+  ['iPhone 14 Safari', { viewportWidth: 390, viewportHeight: 664, dpr: 3 }, { k: 4, windowW: 320, windowH: 214, contentH: 337, btnH: 64 }],
+  ['iPhone SE 第3世代 ホーム画面から', { viewportWidth: 375, viewportHeight: 667, dpr: 2, safeTop: 20 }, { k: 2, windowW: 240, windowH: 160, contentH: 374, btnH: 64 }],
   ['iPhone SE Safari', { viewportWidth: 375, viewportHeight: 553, dpr: 2 }, { k: 2, windowW: 240, windowH: 160, contentH: 280, btnH: 48 }],
   ['小さい旧機種', { viewportWidth: 320, viewportHeight: 568, dpr: 2, safeTop: 20 }, { k: 2, windowW: 240, windowH: 160, contentH: 275, btnH: 48 }],
 ];
@@ -74,13 +75,11 @@ test('frameLayout: 不正な入力でも例外を出さない（画面の大き�
   assert.ok([48, 64].includes(r.btnH));
 });
 
-test('色: 文字に使う組は比4.5以上、暗い緑の文字は4.5未満（枠と影だけに使う）', () => {
+test('色: 額縁の題名の印字は、額縁の地の上で比4.5以上。比の計算が、白と黒で約21になる', () => {
   const c = COLORS;
-  const ok = [[c.lcd0, c.lcd3], [c.lcd0, c.lcd2], [c.lcd3, c.lcd0], [c.print, c.bezel]];
-  for (const [a, b] of ok) assert.ok(contrast(a, b) >= 4.5, `${a}/${b}: ${contrast(a, b).toFixed(2)}`);
-  assert.ok(contrast(c.lcd1, c.lcd3) < 4.5);
-  assert.ok(Math.abs(contrast('#0f380f', '#9bbc0f') - 6.02) < 0.05);
-  assert.ok(Math.abs(contrast('#0f380f', '#8bac0f') - 5.03) < 0.05);
+  assert.ok(contrast(c.print, c.bezel) >= 4.5, `${c.print}/${c.bezel}: ${contrast(c.print, c.bezel).toFixed(2)}`);
+  assert.ok(Math.abs(contrast('#000000', '#ffffff') - 21) < 0.01);
+  assert.equal(contrast('#336699', '#336699'), 1);
 });
 
 test('style.css: :root の色と寸法が、js/layout.js と一致する', () => {
@@ -96,10 +95,6 @@ test('style.css: :root の色と寸法が、js/layout.js と一致する', () =>
   assert.equal(v('shell'), COLORS.shell);
   assert.equal(v('bezel'), COLORS.bezel);
   assert.equal(v('print'), COLORS.print);
-  assert.equal(v('lcd0'), COLORS.lcd0);
-  assert.equal(v('lcd1'), COLORS.lcd1);
-  assert.equal(v('lcd2'), COLORS.lcd2);
-  assert.equal(v('lcd3'), COLORS.lcd3);
   assert.equal(v('shell-margin'), LAYOUT.shellMargin + 'px');
   assert.equal(v('shell-pad'), LAYOUT.shellPad + 'px');
   assert.equal(v('bezel-pad'), LAYOUT.bezelPad + 'px');
@@ -132,11 +127,4 @@ test('style.css: 窓の枠（額縁）と本文パネル。横向きで外枠を
   assert.match(css, /\.panel\s*\{[^}]*min-height:\s*0/);
   assert.match(css, /main\.screen\s*\{[^}]*overflow-y:\s*auto/);
   assert.match(css, /@media \(orientation: landscape\) and \(max-height: 480px\)[^{]*\{[\s\S]*?\.shell/);
-});
-
-test('style.css: 入力欄の案内文（placeholder）は、最暗の色（既定の灰色だと、液晶の緑の上で読めない）', () => {
-  const css = read('style.css');
-  const r = css.match(/textarea::placeholder\s*\{[^}]*\}/);
-  assert.ok(r, 'textarea::placeholder の規則がある');
-  assert.match(r[0], /color:\s*var\(--lcd0\)/);
 });

@@ -2,6 +2,7 @@
 import { STAT_KEYS, STAT_LABELS, TRAINING_MENUS, TRAINING_TABLE, INNINGS, IMPORT_MAX_CHARS } from './config.js';
 import { teamAverages, createOpponentTeam } from './data.js';
 import { trainingCue, resultJingle } from './sound.js';
+import { rankIndex, rankLabel } from './rank.js';
 
 const OPPONENT_NAME = createOpponentTeam().name;
 
@@ -12,9 +13,14 @@ const esc = s => String(s).replace(/[&<>"']/g, c =>
 // 平均は小数1桁、整数ならそのまま表示する
 const fmt = n => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
-function button(label, action, { menu = '', secondary = false, icon = '' } = {}) {
+// tone: 色（gold 進む、blue、green、orange、red 取り消せない操作、gray 戻る）。指定がなければ、secondary は灰、それ以外は金。
+// wide: ボタンの列の2列ぶんを使う（確認の画面など）。
+const TONES = new Set(['gold', 'blue', 'green', 'orange', 'red', 'gray']);
+const toneOf = (tone, fallback) => (TONES.has(tone) ? tone : fallback);
+
+function button(label, action, { menu = '', secondary = false, icon = '', tone = '', wide = false } = {}) {
   const menuAttr = menu ? ` data-menu="${esc(menu)}"` : '';
-  const cls = secondary ? 'btn secondary' : 'btn';
+  const cls = ['btn', `tone-${toneOf(tone, secondary ? 'gray' : 'gold')}`, secondary && 'secondary', wide && 'wide'].filter(Boolean).join(' ');
   // 小さな絵（canvas）は、js/scene.js が描く。絵が壊れていても、文字のボタンは使える
   const pic = icon ? `<canvas class="icon" width="16" height="16" data-icon="${esc(icon)}" aria-hidden="true"></canvas>` : '';
   return `<button type="button" class="${cls}" data-action="${action}"${menuAttr}>${pic}${esc(label)}</button>`;
@@ -33,11 +39,24 @@ function sceneHtml(attrs, label) {
 const pick = (table, key, fallback) => (Object.prototype.hasOwnProperty.call(table, key) ? table[key] : fallback);
 const TRAINED_FACE = { great: 'kiai', good: 'smirk', fail: 'shock' };
 const MATCH_FACE = { away: 'kiai', home: 'cry', draw: 'base' };
+// 結果の帯の色の選び方（style.css の .result-label[data-w]）。知らない値は不首尾と同じ灰
+const RESULT_BAND = { great: 'great', good: 'good', fail: 'fail' };
+const WINNER_BAND = { away: 'away', home: 'home', draw: 'draw' };
 
 // 画面の中だけで処理するボタン（flowには渡さない）
-function uiButton(label, ui, { secondary = true } = {}) {
-  return `<button type="button" class="${secondary ? 'btn secondary' : 'btn'}" data-ui="${ui}">${esc(label)}</button>`;
+function uiButton(label, ui, { tone = 'gray' } = {}) {
+  return `<button type="button" class="btn tone-${toneOf(tone, 'gray')}" data-ui="${ui}">${esc(label)}</button>`;
 }
+
+// ランクバッジ（S〜G。js/rank.js）。色は style.css の .rank[data-g]。文字だけでも段階が分かる
+function rankBadge(value) {
+  const label = rankLabel(value);
+  return `<span class="rank" data-g="${rankIndex(value)}" role="img" aria-label="等級 ${label}">${label}</span>`;
+}
+
+// 羊皮紙のカード。title があれば、上に見出しの帯を付ける
+const card = (inner, { title = '', cls = '' } = {}) =>
+  `<section class="${cls ? `card ${cls}` : 'card'}">${title ? `<p class="card-title">${esc(title)}</p>` : ''}${inner}</section>`;
 
 // 場面のない画面（確認、バックアップなど）の窓には、宿営地に立つ主人公を出す
 const defaultScene = () => sceneHtml({ scene: 'camp', hero: 'base' }, '宿営地に立つ主人公');
@@ -53,12 +72,20 @@ function recordText(r) {
   return `${r.win}勝${r.lose}敗${r.draw}分`;
 }
 
-function statTable(team) {
+// 部隊の能力（打撃系は9人の平均、球威と制球は投手）。ラベル、ランクバッジ、数値を1行にして、2列に並べる
+function statList(team) {
   const a = teamAverages(team);
   const rows = STAT_KEYS.map(k =>
-    `<tr><td>${esc(STAT_LABELS[k])}</td><td class="num">${fmt(a[k])}</td></tr>`).join('');
-  return `<table>${rows}</table>`;
+    `<li class="stat"><span class="stat-name">${esc(STAT_LABELS[k])}</span>${rankBadge(a[k])}<span class="num">${fmt(a[k])}</span></li>`).join('');
+  return `<ul class="stats">${rows}</ul>`;
 }
+
+// 第N週 = 試合数 + 1（1週 = 訓練1回 + 試合1回）。戦績の項目から出した値で、専用の項目はまだない（4aで本物の週に置き換える）
+const weekOf = r => ['win', 'lose', 'draw'].reduce((n, k) => n + (Number.isFinite(r[k]) ? r[k] : 0), 0) + 1;
+
+// 部隊の帯（部隊名、第N週、戦績）
+const unitCard = state =>
+  `<section class="card unit"><h2 class="name">${esc(state.team.name)}</h2><span class="chip">第${weekOf(state.record)}週</span><span class="chip">戦績 ${recordText(state.record)}</span></section>`;
 
 const noticeHtml = view => (view.notice ? `<p class="notice">${esc(view.notice)}</p>` : '');
 
@@ -68,20 +95,20 @@ function renderTitle(view) {
     ? `<p>${esc(view.state.team.name)}　戦績 ${recordText(view.state.record)}</p>`
     : '';
   const actions = started
-    ? [button('原隊復帰', 'CONTINUE'), button('入隊し直す', 'NEW_ASK', { secondary: true }),
+    ? [button('原隊復帰', 'CONTINUE', { wide: true }), button('入隊し直す', 'NEW_ASK', { secondary: true }),
       button('バックアップ', 'BACKUP', { secondary: true })]
-    : [button('入隊', 'START'), button('バックアップ', 'BACKUP', { secondary: true })];
+    : [button('入隊', 'START', { wide: true }), button('バックアップ', 'BACKUP', { secondary: true, wide: true })];
   return screen(
-    `<h1>外野戦線異状なし</h1><p class="muted">外枠版 v1</p>${noticeHtml(view)}${record}`,
+    card(`<h1>外野戦線異状なし</h1><p class="muted">GBA風UI版 v1</p>${noticeHtml(view)}${record}`),
     actions);
 }
 
 function renderConfirmNew(view) {
   return screen(
-    `<h2>入隊し直しますか？</h2>
+    card(`<h2>入隊し直しますか？</h2>
      <p>いまの記録（${recordText(view.state.record)}）と、鍛えた能力が消えます。元に戻せません。</p>
-     <p class="muted">先にバックアップで部隊を書き出しておくと、部隊だけは戻せます。</p>`,
-    [button('やめる', 'NEW_NO'), button('消して、入隊し直す', 'NEW_YES', { secondary: true })]);
+     <p class="muted">先にバックアップで部隊を書き出しておくと、部隊だけは戻せます。</p>`),
+    [button('やめる', 'NEW_NO', { secondary: true, wide: true }), button('消して、入隊し直す', 'NEW_YES', { tone: 'red', wide: true })]);
 }
 
 // 保存の保護の状況（ブラウザが、保存データを自動で消さないと約束しているか）
@@ -95,51 +122,52 @@ const PERSIST_TEXT = {
 function renderBackup(view, persist) {
   const exportBlock = view.exportText
     ? `<textarea id="export-text" class="mono" readonly rows="6" aria-label="書き出した文字列">${esc(view.exportText)}</textarea>
-       ${uiButton('コピー', 'copy')}
+       ${uiButton('コピー', 'copy', { tone: 'blue' })}
        <p class="muted" id="copy-status" role="status"></p>
        <p class="muted">うまくコピーできないときは、文字列を長押しして「すべてを選択」→「コピー」を選びます。</p>`
     : '';
   return screen(
-    `<h2>バックアップ</h2>
+    card(`<h2>バックアップ</h2>
      <p>部隊の名前と能力を、文字列にして書き出せます。メモなどに貼って保管してください。ブラウザの保存データが消えたときや、端末やアドレスが変わるときに、読み込んで戻せます。</p>
      <p class="muted">書き出すのは部隊だけです。戦績と乱数の状態は含まれません。</p>
      ${noticeHtml(view)}
-     ${button('部隊を書き出す', 'EXPORT', { secondary: true })}
+     ${button('部隊を書き出す', 'EXPORT', { tone: 'blue' })}
      ${exportBlock}
      <h2>読み込む</h2>
      <textarea id="import-text" class="mono" rows="4" placeholder="書き出した文字列を貼り付け" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="読み込む文字列">${esc(view.importText)}</textarea>
-     ${button('読み込む', 'IMPORT_CHECK', { secondary: true })}
+     ${button('読み込む', 'IMPORT_CHECK', { tone: 'blue' })}
      <p class="muted" id="persist-status">${esc(PERSIST_TEXT[persist] || PERSIST_TEXT.unknown)}</p>
-     ${button('保存データを消す', 'ERASE_ASK', { secondary: true })}`,
+     ${button('保存データを消す', 'ERASE_ASK', { tone: 'red' })}`),
     [button('戻る', 'BACK', { secondary: true })]);
 }
 
 function renderConfirmImport(view) {
   return screen(
-    `<h2>この部隊を読み込みますか？</h2>
+    card(`<h2>この部隊を読み込みますか？</h2>
      <p>${esc(view.pendingImport.name)}</p>
-     ${statTable(view.pendingImport)}
-     <p>いまの部隊の能力は、この内容に置き換わります。戦績は変わりません。</p>`,
-    [button('やめる', 'IMPORT_NO'), button('この内容に置き換える', 'IMPORT_YES', { secondary: true })]);
+     ${statList(view.pendingImport)}
+     <p>いまの部隊の能力は、この内容に置き換わります。戦績は変わりません。</p>`),
+    [button('やめる', 'IMPORT_NO', { secondary: true, wide: true }), button('この内容に置き換える', 'IMPORT_YES', { tone: 'orange', wide: true })]);
 }
 
 function renderConfirmErase() {
   return screen(
-    `<h2>保存データを消しますか？</h2>
+    card(`<h2>保存データを消しますか？</h2>
      <p>部隊も戦績も、すべて消えます。元に戻せません。</p>
-     <p class="muted">先にバックアップで部隊を書き出しましたか？</p>`,
-    [button('やめる', 'ERASE_NO'), button('消す', 'ERASE_YES', { secondary: true })]);
+     <p class="muted">先にバックアップで部隊を書き出しましたか？</p>`),
+    [button('やめる', 'ERASE_NO', { secondary: true, wide: true }), button('消す', 'ERASE_YES', { tone: 'red', wide: true })]);
 }
+
+// 訓練メニューの色（打撃=橙、走塁・守備=緑、投球=青）
+const MENU_TONE = { batting: 'orange', defense: 'green', pitching: 'blue' };
 
 function renderTraining(view) {
   const { state } = view;
   const menus = Object.entries(TRAINING_MENUS).map(([id, m]) =>
-    button(m.label, 'TRAIN', { menu: id, icon: id }));
+    button(m.label, 'TRAIN', { menu: id, icon: id, tone: pick(MENU_TONE, id, 'blue') }));
   return screen(
-    `<h2>${esc(state.team.name)}</h2>
-     <p>戦績 ${recordText(state.record)}</p>
-     ${statTable(state.team)}
-     <p class="muted">訓練を1つ選ぶと、そのあと試合です。</p>`,
+    `${unitCard(state)}${card(statList(state.team), { title: '部隊の能力' })}
+     <p class="hint">訓練を1つ選ぶと、そのあと試合です。</p>`,
     [...menus, button('営門へ', 'TITLE', { secondary: true })]);
 }
 
@@ -154,13 +182,12 @@ function renderTrained(view) {
   const menu = TRAINING_MENUS[t.menuId];
   const before = teamAverages(t.before), after = teamAverages(t.after);
   const rows = menu.stats.map(k =>
-    `<tr><td>${esc(STAT_LABELS[k])}</td><td class="num">${fmt(before[k])} → ${fmt(after[k])}</td></tr>`).join('');
+    `<li class="stat"><span class="stat-name">${esc(STAT_LABELS[k])}</span>${rankBadge(before[k])}<span class="num">${fmt(before[k])}</span>`
+    + `<span class="arrow" aria-hidden="true">→</span>${rankBadge(after[k])}<span class="num">${fmt(after[k])}</span></li>`).join('');
   const gain = t.gain > 0 ? `+${t.gain}` : '変化なし';
   return screen(
-    `<h2>${esc(menu.label)}</h2>
-     <p class="result-label">${esc(resultLabel(t))}${t.resultId === 'great' ? '！' : ''}</p>
-     <p>${esc(gain)}</p>
-     <table>${rows}</table>`,
+    `<p data-w="${pick(RESULT_BAND, t.resultId, 'fail')}" class="result-label">${esc(resultLabel(t))}${t.resultId === 'great' ? '！' : ''}</p>
+     ${card(`<p>${esc(gain)}</p><ul class="stats one">${rows}</ul>`, { title: menu.label })}`,
     [button('試合へ', 'PLAY')],
     sceneHtml({ scene: 'camp', hero: pick(TRAINED_FACE, t.resultId, 'base') }, '訓練の結果に応じた主人公の表情'));
 }
@@ -187,12 +214,10 @@ function renderMatch(view) {
     scene: 'field', hero: pick(MATCH_FACE, match.winner, 'base'), opp: '1', own: match.score.away, rival: match.score.home,
   }, '密林の球場で向かい合う、主人公の部隊と他部隊。得点板つき');
   return screen(
-    `<h2>${esc(state.team.name)} ${match.score.away} - ${match.score.home} ${esc(OPPONENT_NAME)}</h2>
-     <p class="result-label">${verdict}</p>
-     ${renderScoreboard(match, state.team.name)}
-     <h2>得点の場面</h2>
-     ${highlights}
-     <p>戦績 ${recordText(state.record)}</p>`,
+    `<p data-w="${pick(WINNER_BAND, match.winner, 'draw')}" class="result-label">${verdict}</p>
+     ${card(`<h2>${esc(state.team.name)} ${match.score.away} - ${match.score.home} ${esc(OPPONENT_NAME)}</h2>${renderScoreboard(match, state.team.name)}`)}
+     ${card(highlights, { title: '得点の場面' })}
+     <p class="hint">戦績 ${recordText(state.record)}</p>`,
     [button('次の訓練へ', 'NEXT'), button('営門へ', 'TITLE', { secondary: true })],
     scene);
 }
@@ -203,8 +228,8 @@ const SPEED_LABEL = { 1: '駆け足', 2: '並足' };
 function renderReplay(speed) {
   const pic = `<div class="scene-wrap"><canvas class="scene" width="240" height="160" role="img" aria-label="試合の再生" data-replay="1"></canvas></div>`;
   return screen(
-    `<p class="replay-head" id="replay-head"></p><p class="replay-body" id="replay-body"></p>`,
-    [uiButton('省略', 'skip', { secondary: false }), uiButton(SPEED_LABEL[speed], 'speed')],
+    card(`<p class="replay-head" id="replay-head"></p><p class="replay-body" id="replay-body"></p>`, { title: '戦況' }),
+    [uiButton('省略', 'skip', { tone: 'orange' }), uiButton(SPEED_LABEL[speed], 'speed', { tone: 'blue' })],
     pic);
 }
 
@@ -212,7 +237,7 @@ function renderReplay(speed) {
 // 先頭は場面の窓が画面の端まで広がる場所なので避ける。文字は押すたびに、その場で書き換える。
 const soundLabel = on => (on ? '音：入' : '音：切');
 const soundRow = on =>
-  `<p class="sound-row"><button type="button" class="btn secondary sound-btn" data-ui="sound">${soundLabel(on)}</button></p>`;
+  `<p class="sound-row"><button type="button" class="btn tone-gray sound-btn" data-ui="sound">${soundLabel(on)}</button></p>`;
 // 「決定」の音を鳴らす操作。そのほかのボタンは「タップ」の音
 const DECIDE_ACTIONS = new Set(['START', 'CONTINUE', 'TRAIN', 'PLAY']);
 

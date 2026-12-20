@@ -10,9 +10,9 @@ export const LAYOUT = Object.freeze({
   maxShellWidth: 480,   // 本体の最大の幅（広い画面では中央に寄せる）
   btnMin: 48,           // 押せる大きさの最小
   btnMain: 64,          // 主要ボタン（本文の高さに余裕があるとき）
-  textMin: 150,         // 最も縦に長い画面（訓練の選択。ボタン4つ）で、本文（見出しと能力表）として最低限見える高さ
-  actionsMin: 240,      // ボタン4つの列の高さ（48のとき）= 4×48 + 3×12 + 上の余白12
-  actionsMain: 304,     // 同じ、64のとき = 4×64 + 3×12 + 上の余白12
+  textMin: 150,         // 最も縦に長い画面（訓練の選択。部隊の帯と能力のカード）で、本文として最低限見える高さ
+  actionsMin: 120,      // ボタンの列の高さ（どの画面も最大2行。48のとき）= 2×48 + 行間12 + 上の余白12
+  actionsMain: 152,     // 同じ、64のとき = 2×64 + 行間12 + 上の余白12
   logicalW: 240,        // 窓の絵の大きさ（ドット）
   logicalH: 160,
 });
@@ -24,8 +24,7 @@ export const SIDE = LAYOUT.shellMargin + LAYOUT.shellPad + LAYOUT.bezelPad;
 export const CHROME = 2 * (LAYOUT.shellMargin + LAYOUT.shellPad)
   + LAYOUT.bezelTop + LAYOUT.bezelPad + LAYOUT.panelGap + 2 * LAYOUT.panelPad;
 
-// 液晶風の4色（lcd0 が最暗、lcd3 が最明）。文字は lcd0 だけ。lcd1 は枠と影だけに使う
+// 外枠の色（本体、額縁、題名の印字、外の背景）。本文パネルの色は style.css の :root だけが置き場
 export const COLORS = Object.freeze({
   desk: '#1b1d21', shell: '#c9c5bb', bezel: '#3a3c4a', print: '#b8bac8',
-  lcd0: '#0f380f', lcd1: '#306230', lcd2: '#8bac0f', lcd3: '#9bbc0f',
 });

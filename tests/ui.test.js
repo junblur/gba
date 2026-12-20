@@ -202,5 +202,5 @@ test('タイトル画面の見出しは「外野戦線異状なし」で、旧�
   const { root } = setupUi();
   assert.match(root.innerHTML, /<h1>外野戦線異状なし<\/h1>/);
   assert.doesNotMatch(root.innerHTML, /灰色/);
-  assert.match(root.innerHTML, /外枠版 v1/);
+  assert.match(root.innerHTML, /GBA風UI版 v1/);
 });
