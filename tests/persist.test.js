@@ -215,3 +215,13 @@ test('persistAfter: ERASE_YES は clear、persisted が null なら何も書か�
   await persistAfter(store, samplePersisted('trained'), { type: 'TRAIN' });
   assert.deepEqual(calls, [['clear'], ['save', 'trained']]);
 });
+
+test('段階3b: 保存の中に試合の打席の記録（log）が紛れていても、読み込み時に捨てられる', () => {
+  const p = samplePersisted('match');
+  const o = JSON.parse(toSaveText(p));
+  o.persisted.match.log = [{ n: 1, result: 'HR' }];
+  const r = parseSave(JSON.stringify(o));
+  assert.equal(r.ok, true);
+  assert.equal(Object.prototype.hasOwnProperty.call(r.persisted.match, 'log'), false);
+  assert.deepEqual(r.persisted.match, p.match);
+});

@@ -15,6 +15,11 @@ export const STAT_MAX = 99;
 // 試合のイニング数
 export const INNINGS = 9;
 
+// 試合の再生（段階3b）。時間は秒。1打席 = ready + pitch + result。
+// fps: 窓を描くコマ数（1秒あたり）。holdRun: 得点が入った打席のあとの保持。change: 攻守交代の間。tail: 最後の「試合終了」の保持。
+// maxStep: 1回の更新で進める時間の上限（タブを隠して戻ったときに早送りしない）。
+export const REPLAY = { fps: 12, ready: 0.15, pitch: 0.22, result: 0.23, holdRun: 0.9, change: 0.5, tail: 0.8, maxStep: 0.1 };
+
 // 打順と守備位置（先頭は投手）
 export const POSITIONS = ['投', '捕', '一', '二', '三', '遊', '左', '中', '右'];
 

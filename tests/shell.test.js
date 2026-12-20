@@ -47,7 +47,26 @@ test('style.css: 入力欄は user-select: text で、文字が16px以上（iPho
   assert.ok(Number(rule[0].match(/font-size:\s*(\d+)px/)[1]) >= 16);
 });
 test('外部のURLを読み込まない', () => {
-  for (const f of ['index.html', 'style.css', 'js/ui.js', 'js/main.js', 'js/persist.js', 'js/codec.js', 'js/teamio.js', 'js/idb.js', 'js/timeout.js']) {
+  for (const f of ['index.html', 'style.css', 'js/ui.js', 'js/main.js', 'js/persist.js', 'js/codec.js', 'js/teamio.js', 'js/idb.js', 'js/timeout.js', 'js/art.js', 'js/pixels.js', 'js/fit.js', 'js/scene.js', 'js/replay.js', 'js/timeline.js']) {
     assert.doesNotMatch(read(f), /https?:\/\//);
   }
+});
+
+test('style.css: 場面の窓と小さな絵は image-rendering: pixelated（補間しない）で、窓は画面いっぱいに広げる', () => {
+  const c = read('style.css');
+  assert.match(c, /\.scene\s*\{[^}]*image-rendering:\s*pixelated/);
+  assert.match(c, /\.icon\s*\{[^}]*image-rendering:\s*pixelated/);
+  const wrap = c.match(/\.scene-wrap\s*\{[^}]*\}/);
+  assert.ok(wrap, '.scene-wrap のルールがある');
+  assert.match(wrap[0], /env\(safe-area-inset-left\)/);
+  assert.match(wrap[0], /env\(safe-area-inset-right\)/);
+});
+
+test('題名: index.html の title と manifest の name が「外野戦線異状なし」で、旧題名が残っていない', () => {
+  const h = read('index.html');
+  const m = JSON.parse(read('manifest.webmanifest'));
+  assert.match(h, /<title>外野戦線異状なし<\/title>/);
+  assert.equal(m.name, '外野戦線異状なし');
+  assert.ok(m.short_name && !m.short_name.includes('灰色'));
+  assert.doesNotMatch(h, /灰色/);
 });

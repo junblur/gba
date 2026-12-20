@@ -100,7 +100,11 @@ test('復元: title で resume が引き継がれ、CONTINUE で同じ画面・�
   assert.equal(b.getView().resume, 'match');
   run(b, 'CONTINUE');
   assert.equal(b.getView().screen, 'match');
-  assert.deepEqual(b.getView().match, a.getView().match);
+  // 打席の記録（log）は保存しないので、復元した試合結果には無い。それ以外は同じ
+  const { log, ...savedPart } = a.getView().match;
+  assert.ok(Array.isArray(log));
+  assert.deepEqual(b.getView().match, savedPart);
+  assert.equal(Object.prototype.hasOwnProperty.call(b.getView().match, 'log'), false);
   assert.deepEqual(b.getView().state, a.getView().state);
 });
 

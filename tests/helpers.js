@@ -50,7 +50,8 @@ export function samplePersisted(resume, seed = 7) {
       const game = playGame(after, createOpponentTeam(), rng);
       const key = { away: 'win', home: 'lose', draw: 'draw' }[game.winner];
       const s2 = { ...s1, rngState: rng.getState(), record: { ...s1.record, [key]: 1 } };
-      out = { resume, state: s2, trained, match: game };
+      const { log, ...saved } = game;   // 打席の記録は保存しない
+      out = { resume, state: s2, trained, match: saved };
     }
   }
   return JSON.parse(JSON.stringify(out));   // 試験側で自由に書き換えられるよう、独立した複製にする
@@ -70,6 +71,9 @@ export function makeFakeRoot() {
     '#export-text': { value: '', select() { this.selected = true; } },
     '#save-status': { textContent: '' },
     '#copy-status': { textContent: '' },
+    '#replay-head': { textContent: '' },
+    '#replay-body': { textContent: '' },
+    'canvas[data-replay]': { dataset: { replay: '1' }, style: {} },
   };
   let html = '';
   return {
@@ -88,7 +92,10 @@ export function makeFakeRoot() {
       }
     },
     addEventListener(type, fn) { this.handler = fn; },
-    querySelector(sel) { return html.includes(`id="${sel.slice(1)}"`) ? (els[sel] || null) : null; },
+    querySelector(sel) {
+      if (sel === 'canvas[data-replay]') return html.includes('data-replay') ? els[sel] : null;
+      return html.includes(`id="${sel.slice(1)}"`) ? (els[sel] || null) : null;
+    },
     // data-action を持つボタンを押した形
     tap(action, menu) {
       const dataset = menu ? { action, menu } : { action };

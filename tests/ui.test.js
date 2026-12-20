@@ -195,3 +195,12 @@ test('バックアップ画面に、保存の保護状況が出る', () => {
   assert.match(text('granted'), /保護/);
   assert.match(text('denied'), /消える/);
 });
+
+// ---- 段階3b: 題名 ----
+
+test('タイトル画面の見出しは「外野戦線異状なし」で、旧題名は出ない', () => {
+  const { root } = setupUi();
+  assert.match(root.innerHTML, /<h1>外野戦線異状なし<\/h1>/);
+  assert.doesNotMatch(root.innerHTML, /灰色/);
+  assert.match(root.innerHTML, /段階3b 試作/);
+});

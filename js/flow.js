@@ -6,8 +6,9 @@
 //   screen        いま見ている画面
 //   resume        「つづきから」で戻る画面（training / trained / match）。未開始なら null
 //   state         ゲームの状態（保存の対象）
-//   trained match 練習結果・試合結果の画面に出す内容（保存の対象）
+//   trained match 練習結果・試合結果の画面に出す内容（保存の対象）。match.log（打席の記録）は画面の中だけで、保存しない
 //   notice pendingImport exportText importText   一時的な表示用（保存しない）
+//   replayPending 試合の直後に、再生を1回だけ見せるための印（保存しない）。PLAY で true、REPLAY_DONE か、結果画面（match）を離れたら false。
 // 不変条件: screen が training / trained / match のとき、resume は screen と同じ。
 import { createInitialState, createOpponentTeam } from './data.js';
 import { createRng } from './rng.js';
@@ -110,8 +111,14 @@ function buildTransitions(makeSeed) {
           ...v, screen: 'match', resume: 'match',
           state: { ...v.state, rngState, record: { ...v.state.record, [key]: v.state.record[key] + 1 } },
           match: game,
+          replayPending: Array.isArray(game.log) && game.log.length > 0,
         };
       },
+    },
+    // 再生が終わった（または飛ばした）。結果の画面を見せる。内容は変えない
+    REPLAY_DONE: {
+      from: ['match'], when: v => v.replayPending === true,
+      run: v => ({ ...v, replayPending: false }),
     },
     // 能力と戦績は引き継ぐ
     NEXT: {
@@ -131,11 +138,13 @@ export function createFlow(makeSeed, persisted = null, opts = {}) {
     ? {
       screen: 'title', resume: persisted.resume,
       state: clone(persisted.state), trained: clone(persisted.trained), match: clone(persisted.match),
+      replayPending: false,
       ...transient(opts.notice),
     }
     : {
       screen: 'title', resume: null,
       state: createInitialState(makeSeed()), trained: null, match: null,
+      replayPending: false,
       ...transient(opts.notice),
     };
 
@@ -147,14 +156,19 @@ export function createFlow(makeSeed, persisted = null, opts = {}) {
   // 保存すべき部分。未開始（保存するものがない）なら null。
   function getPersisted() {
     if (view.resume === null) return null;
-    return clone({ resume: view.resume, state: view.state, trained: view.trained, match: view.match });
+    // 試合結果の打席の記録（log）は、画面の中だけのもの。保存には含めない。
+    let match = view.match;
+    if (match) { const { log, ...rest } = match; match = rest; }
+    return clone({ resume: view.resume, state: view.state, trained: view.trained, match });
   }
 
   function dispatch(action) {
     const t = action && hasOwn(TRANSITIONS, action.type) ? TRANSITIONS[action.type] : null;
     if (!t || !t.from.includes(view.screen)) return false;
     if (t.when && !t.when(view, action)) return false;
-    view = t.run({ ...view, notice: null }, action);
+    const next = t.run({ ...view, notice: null }, action);
+    // 再生の印は、試合の結果画面にいる間だけ有効
+    view = { ...next, replayPending: next.screen === 'match' && next.replayPending === true };
     return true;
   }
 

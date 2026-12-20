@@ -11,15 +11,31 @@ const esc = s => String(s).replace(/[&<>"']/g, c =>
 // 平均は小数1桁、整数ならそのまま表示する
 const fmt = n => (Number.isInteger(n) ? String(n) : n.toFixed(1));
 
-function button(label, action, { menu = '', secondary = false } = {}) {
+function button(label, action, { menu = '', secondary = false, icon = '' } = {}) {
   const menuAttr = menu ? ` data-menu="${esc(menu)}"` : '';
   const cls = secondary ? 'btn secondary' : 'btn';
-  return `<button type="button" class="${cls}" data-action="${action}"${menuAttr}>${esc(label)}</button>`;
+  // 小さな絵（canvas）は、js/scene.js が描く。絵が壊れていても、文字のボタンは使える
+  const pic = icon ? `<canvas class="icon" width="16" height="16" data-icon="${esc(icon)}" aria-hidden="true"></canvas>` : '';
+  return `<button type="button" class="${cls}" data-action="${action}"${menuAttr}>${pic}${esc(label)}</button>`;
 }
 
+// 場面の窓（240x160のドット絵）。絵の選び方は data- 属性で渡し、描くのは js/scene.js（mount の paint）。
+// attrs: scene（camp|field）、hero（主人公の表情）、opp（他部隊を出す）、own・rival（得点板）。null は出さない。
+function sceneHtml(attrs, label) {
+  const data = Object.entries(attrs)
+    .filter(([, v]) => v !== null && v !== undefined)
+    .map(([k, v]) => ` data-${k}="${esc(v)}"`).join('');
+  return `<div class="scene-wrap"><canvas class="scene" width="240" height="160" role="img" aria-label="${esc(label)}"${data}></canvas></div>`;
+}
+
+// 表にあるキーだけを引く（保存データに知らない値があっても、基本の表情にする）
+const pick = (table, key, fallback) => (Object.prototype.hasOwnProperty.call(table, key) ? table[key] : fallback);
+const TRAINED_FACE = { great: 'kiai', good: 'smirk', fail: 'shock' };
+const MATCH_FACE = { away: 'kiai', home: 'cry', draw: 'base' };
+
 // 画面の中だけで処理するボタン（flowには渡さない）
-function uiButton(label, ui) {
-  return `<button type="button" class="btn secondary" data-ui="${ui}">${esc(label)}</button>`;
+function uiButton(label, ui, { secondary = true } = {}) {
+  return `<button type="button" class="${secondary ? 'btn secondary' : 'btn'}" data-ui="${ui}">${esc(label)}</button>`;
 }
 
 // 本文とボタンを、1画面の形にまとめる。#save-status は、保存の失敗を出す場所。
@@ -50,7 +66,7 @@ function renderTitle(view) {
       button('バックアップ', 'BACKUP', { secondary: true })]
     : [button('はじめる', 'START'), button('バックアップ', 'BACKUP', { secondary: true })];
   return screen(
-    `<h1>灰色のグラウンド（仮）</h1><p class="muted">段階2 試作</p>${noticeHtml(view)}${record}`,
+    `<h1>外野戦線異状なし</h1><p class="muted">段階3b 試作</p>${noticeHtml(view)}${record}`,
     actions);
 }
 
@@ -112,9 +128,10 @@ function renderConfirmErase() {
 function renderTraining(view) {
   const { state } = view;
   const menus = Object.entries(TRAINING_MENUS).map(([id, m]) =>
-    button(m.label, 'TRAIN', { menu: id }));
+    button(m.label, 'TRAIN', { menu: id, icon: id }));
   return screen(
-    `<h2>${esc(state.team.name)}</h2>
+    `${sceneHtml({ scene: 'camp', hero: 'base' }, '野営地に立つ主人公')}
+     <h2>${esc(state.team.name)}</h2>
      <p>戦績 ${recordText(state.record)}</p>
      ${statTable(state.team)}
      <p class="muted">練習を1つ選ぶと、そのあと試合です。</p>`,
@@ -129,7 +146,8 @@ function renderTrained(view) {
     `<tr><td>${esc(STAT_LABELS[k])}</td><td class="num">${fmt(before[k])} → ${fmt(after[k])}</td></tr>`).join('');
   const gain = t.gain > 0 ? `+${t.gain}` : '変化なし';
   return screen(
-    `<h2>${esc(menu.label)}</h2>
+    `${sceneHtml({ scene: 'camp', hero: pick(TRAINED_FACE, t.resultId, 'base') }, '練習の結果に応じた主人公の表情')}
+     <h2>${esc(menu.label)}</h2>
      <p class="result-label">${esc(t.label)}${t.resultId === 'great' ? '！' : ''}</p>
      <p>${esc(gain)}</p>
      <table>${rows}</table>`,
@@ -154,14 +172,28 @@ function renderMatch(view) {
   const highlights = match.highlights.length
     ? `<ul class="plain">${match.highlights.map(h => `<li>${esc(h)}</li>`).join('')}</ul>`
     : `<p>両チームとも、得点なし。</p>`;
+  const scene = sceneHtml({
+    scene: 'field', hero: pick(MATCH_FACE, match.winner, 'base'), opp: '1', own: match.score.away, rival: match.score.home,
+  }, '密林の球場で向かい合う、主人公の部隊と他部隊。得点板つき');
   return screen(
-    `<h2>${esc(state.team.name)} ${match.score.away} - ${match.score.home} ${esc(OPPONENT_NAME)}</h2>
+    `${scene}
+     <h2>${esc(state.team.name)} ${match.score.away} - ${match.score.home} ${esc(OPPONENT_NAME)}</h2>
      <p class="result-label">${verdict}</p>
      ${renderScoreboard(match, state.team.name)}
      <h2>得点の場面</h2>
      ${highlights}
      <p>戦績 ${recordText(state.record)}</p>`,
     [button('次の練習へ', 'NEXT'), button('タイトルへ', 'TITLE', { secondary: true })]);
+}
+
+// 試合直後の再生の画面。絵は canvas[data-replay]（replay が描く）、文字は #replay-head（回・アウト・走者）と #replay-body（打者と結果）。
+// 「次の練習へ」「タイトルへ」は出さない（再生が終わるか、とばすと、結果の画面になる）。
+const SPEED_LABEL = { 1: '2倍速', 2: '1倍速' };
+function renderReplay(speed) {
+  const pic = `<div class="scene-wrap"><canvas class="scene" width="240" height="160" role="img" aria-label="試合の再生" data-replay="1"></canvas></div>`;
+  return screen(
+    `${pic}<p class="replay-head" id="replay-head"></p><p class="replay-body" id="replay-body"></p>`,
+    [uiButton('とばす', 'skip', { secondary: false }), uiButton(SPEED_LABEL[speed], 'speed')]);
 }
 
 function renderView(view, persist) {
@@ -208,12 +240,19 @@ async function defaultCopyText(text) {
 // （ダブルタップの2回目が、次の画面の同じ位置にあるボタン、たとえば「タイトルへ」を押すのを防ぐ）
 // onChange(view, action): 受け付けた操作のあとに呼ぶ（保存など）。Promise が失敗したら、保存の失敗を画面に出す。
 // copyText(text): 書き出した文字列のコピー。env.persist: 保存の保護状況（granted / denied / unsupported / unknown）。
+// paint(root): 描き直したあとに呼ぶ（canvas に絵を貼る。js/scene.js の paintAll）。例外は握りつぶし、操作は止めない。
+// makeReplay({canvas, log, names, onCaption, onDone}) → {start, skip, setSpeed, stop, redraw}: 試合直後の再生（js/replay.js）を作る。
+//   渡さない、または reduceMotion が true のときは、再生せず、すぐ結果の画面を出す。再生の作成・開始が失敗しても、結果の画面になる。
+// 戻り値の repaint(): 画面は変えずに、絵だけを描き直す（画面の大きさが変わったとき用。再生中は再生のコマも）。
 export function mount(root, flow, {
-  now = () => performance.now(), lockMs = 400, onChange = null, copyText = defaultCopyText, env = {},
+  now = () => performance.now(), lockMs = 400, onChange = null, copyText = defaultCopyText, env = {}, paint = null,
+  makeReplay = null, reduceMotion = false,
 } = {}) {
   let lockedUntil = -Infinity;
   let saveStatus = '';
   const persist = env.persist || 'unknown';
+  let active = null;      // 再生中なら { replay } の札。終わった再生からの遅れた通知を、この札で見分けて無視する
+  let speed = 1;
 
   const setText = (selector, text) => {
     const el = root.querySelector(selector);
@@ -221,18 +260,65 @@ export function mount(root, flow, {
   };
   const setSaveStatus = text => { saveStatus = text; setText('#save-status', text); };
 
-  const draw = () => {
+  const repaint = () => {
+    if (active && active.replay) { try { active.replay.redraw(); } catch { /* 再生のコマが描けなくても、続ける */ } }
+    if (!paint) return;
+    try { paint(root); } catch { /* 絵が描けなくても、文字の画面と操作は使える */ }
+  };
+
+  const canReplay = view => !!makeReplay && !reduceMotion
+    && !!view.match && Array.isArray(view.match.log) && view.match.log.length > 0;
+
+  // 再生を終わらせて、結果の画面を出す。札が合わない（もう終わった再生）なら何もしない。
+  // 結果の画面の「次の練習へ」を、とばしたタップの続きで押さないよう、しばらくタップを受け付けない。
+  const endReplay = token => {
+    if (active !== token) return;
+    active = null;
+    flow.dispatch({ type: 'REPLAY_DONE' });
+    draw();
+    lockedUntil = now() + lockMs;
+  };
+
+  const startReplay = view => {
+    const token = { replay: null };
+    active = token;
+    try {
+      const canvas = root.querySelector('canvas[data-replay]');
+      token.replay = makeReplay({
+        canvas, log: view.match.log,
+        names: { away: view.state.team.name, home: OPPONENT_NAME },
+        onCaption: ({ head, body }) => { setText('#replay-head', head); setText('#replay-body', body); },
+        onDone: () => endReplay(token),
+      });
+      token.replay.start();
+    } catch {
+      endReplay(token);        // 作れない・始められないときは、再生を飛ばして結果の画面へ
+    }
+  };
+
+  function draw() {
+    // 画面を作り直すときは、前の再生の札を捨てる（その再生からの遅れた通知を無視する）
+    active = null;
     // 描き直しで、貼り付け中の文字が消えないようにする
     const prev = root.querySelector('#import-text');
     const typed = prev ? prev.value : null;
-    const view = flow.getView();
-    root.innerHTML = renderView(view, persist);
+    let view = flow.getView();
+    // 再生できない環境（再生の部品がない、動きを減らす設定、記録がない）では、再生を飛ばして結果の画面にする
+    if (view.screen === 'match' && view.replayPending && !canReplay(view)) {
+      flow.dispatch({ type: 'REPLAY_DONE' });
+      view = flow.getView();
+    }
+    const replaying = view.screen === 'match' && view.replayPending;
+    if (replaying) speed = 1;
+    root.innerHTML = replaying ? renderReplay(speed) : renderView(view, persist);
     if (typed !== null && view.importText === '' && typed.length <= IMPORT_MAX_CHARS) {
       const el = root.querySelector('#import-text');
       if (el) el.value = typed;
     }
     setText('#save-status', saveStatus);
-  };
+    repaint();
+    if (replaying) startReplay(view);
+  }
 
   // 保存の結果を待つ。失敗したら #save-status の文字だけを更新する（画面全体は描き直さない）
   const notify = action => {
@@ -254,6 +340,15 @@ export function mount(root, flow, {
     const btn = e.target.closest('[data-action],[data-ui]');
     if (!btn) return;
     if (btn.dataset.ui === 'copy') { copy(); return; }
+    if (btn.dataset.ui === 'skip') { if (active && active.replay) active.replay.skip(); return; }
+    if (btn.dataset.ui === 'speed') {
+      if (!active || !active.replay) return;
+      speed = speed === 1 ? 2 : 1;
+      active.replay.setSpeed(speed);
+      btn.textContent = SPEED_LABEL[speed];
+      return;
+    }
+    if (active && btn.dataset.action) return;     // 再生中は、再生のボタンだけを受け付ける
     const action = { type: btn.dataset.action };
     if (btn.dataset.menu) action.menuId = btn.dataset.menu;
     if (action.type === 'IMPORT_CHECK') {
@@ -267,4 +362,5 @@ export function mount(root, flow, {
     }
   });
   draw();
+  return { repaint };
 }

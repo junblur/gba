@@ -65,44 +65,98 @@ function fieldingAverage(team) {
   return team.players.reduce((sum, p) => sum + p.stats.fielding, 0) / team.players.length;
 }
 
-// 試合を9回まで行う。away（自チーム）が表、home（相手）が裏。
-// 打順は回をまたいで続く。同点は引き分け。
-export function playGame(away, home, rng) {
-  const teams = { away, home };
-  const innings = { away: [], home: [] };
-  const order = { away: 0, home: 0 };
-  const highlights = [];
+// 試合の状態を作る。away（自チーム）が表、home（相手）が裏。
+// 1打席ずつ stepPlateAppearance で進める。打席の記録は game.log に積まれる。
+export function createGame(away, home) {
+  return {
+    teams: { away, home },
+    inning: 1,
+    side: 'away',
+    outs: 0,
+    bases: [false, false, false],
+    halfRuns: 0,
+    order: { away: 0, home: 0 },
+    innings: { away: [], home: [] },
+    score: { away: 0, home: 0 },
+    highlights: [],
+    log: [],
+    done: false,
+  };
+}
 
-  for (let inning = 1; inning <= INNINGS; inning++) {
-    for (const side of ['away', 'home']) {
-      const offense = teams[side];
-      const defense = side === 'away' ? home : away;
-      const pitcher = defense.players.find(p => p.pos === '投');
-      const fielding = fieldingAverage(defense);
+// 1打席ぶん進め、その打席の記録を返す（game.log にも積む）。終わった試合に呼ぶとエラー。
+// 打席の結果の決め方と乱数を引く順番は plateAppearance のまま。
+// 段階4bで、止まる場面の打席だけ、ここを差し替えられるように、1打席の処理はこの1か所にまとめる。
+export function stepPlateAppearance(game, rng) {
+  if (game.done) throw new Error('試合は終わっています');
+  const side = game.side;
+  const offense = game.teams[side];
+  const defense = game.teams[side === 'away' ? 'home' : 'away'];
+  const pitcher = defense.players.find(p => p.pos === '投');
+  const roster = offense.players;
+  const idx = game.order[side] % roster.length;
+  const batter = roster[idx];
+  game.order[side]++;
 
-      let outs = 0;
-      let bases = [false, false, false];
-      let runs = 0;
-      // 3アウトになるまで、打席を繰り返す
-      while (outs < 3) {
-        const batter = offense.players[order[side] % offense.players.length];
-        order[side]++;
-        const result = plateAppearance(batter, pitcher, fielding, rng);
-        if (result === 'K' || result === 'OUT') {
-          outs++;
-        } else {
-          const moved = advanceRunners(bases, result);
-          bases = moved.bases;
-          runs += moved.runs;
-        }
-      }
-      innings[side].push(runs);
-      if (runs > 0) highlights.push(`${inning}回${side === 'away' ? '表' : '裏'} ${runs}点`);
+  const outsBefore = game.outs;
+  const basesBefore = [...game.bases];
+  const result = plateAppearance(batter, pitcher, fieldingAverage(defense), rng);
+  let runs = 0;
+  if (result === 'K' || result === 'OUT') {
+    game.outs++;
+  } else {
+    const moved = advanceRunners(game.bases, result);
+    game.bases = moved.bases;
+    runs = moved.runs;
+  }
+  game.halfRuns += runs;
+  game.score[side] += runs;
+
+  const halfEnded = game.outs >= 3;
+  const event = {
+    n: game.log.length + 1,
+    inning: game.inning,
+    side,
+    batter: batter.name,
+    order: idx + 1,
+    pitcher: pitcher.name,
+    result,
+    outsBefore,
+    outsAfter: game.outs,
+    basesBefore,
+    basesAfter: halfEnded ? [false, false, false] : [...game.bases],
+    runs,
+    score: { away: game.score.away, home: game.score.home },
+    halfEnded,
+  };
+  game.log.push(event);
+
+  if (halfEnded) {
+    game.innings[side].push(game.halfRuns);
+    if (game.halfRuns > 0) game.highlights.push(`${game.inning}回${side === 'away' ? '表' : '裏'} ${game.halfRuns}点`);
+    game.outs = 0;
+    game.bases = [false, false, false];
+    game.halfRuns = 0;
+    if (side === 'away') {
+      game.side = 'home';
+    } else if (game.inning >= INNINGS) {
+      game.done = true;
+    } else {
+      game.side = 'away';
+      game.inning++;
     }
   }
+  return event;
+}
 
+// 試合を9回まで行う。away（自チーム）が表、home（相手）が裏。
+// 打順は回をまたいで続く。同点は引き分け。log は打席ごとの記録（保存しない）。
+export function playGame(away, home, rng) {
+  const game = createGame(away, home);
+  while (!game.done) stepPlateAppearance(game, rng);
+  const { innings, highlights, log } = game;
   const sum = a => a.reduce((x, y) => x + y, 0);
   const score = { away: sum(innings.away), home: sum(innings.home) };
   const winner = score.away > score.home ? 'away' : score.away < score.home ? 'home' : 'draw';
-  return { score, innings, winner, highlights };
+  return { score, innings, winner, highlights, log };
 }
