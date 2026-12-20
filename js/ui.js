@@ -1,5 +1,7 @@
 import { FRONTS, MISSIONS, STATUS_DEFAULT } from './config.js';
 import {
+  ALL_BREAKING_BALLS,
+  getUpgradeCost,
   isCurseIslandUnlocked,
   RETURN_ALLOW_WEEK,
   toRank,
@@ -59,9 +61,6 @@ function renderMessageBox(text) {
   `;
 }
 
-/**
- * GBA風スライド式音声スイッチ付きヘッダー
- */
 export function renderTopBar(soundEnabled) {
   return `
     <div class="gba-top-bezel">
@@ -77,41 +76,32 @@ export function renderTopBar(soundEnabled) {
 }
 
 /**
- * GBA本体の下部ボタン飾り
+ * 実際に押せる大型十字キー＆A/Bボタン（START/SELECTなし）
  */
 export function renderGbaControls() {
   return `
     <div class="gba-controls">
-      <div class="gba-dpad" aria-hidden="true">
-        <span class="dpad-h"></span>
-        <span class="dpad-v"></span>
+      <div class="gba-dpad-pad">
+        <button type="button" class="dpad-btn dpad-up" data-action="pad-dir" data-dir="up" aria-label="上">▲</button>
+        <button type="button" class="dpad-btn dpad-left" data-action="pad-dir" data-dir="left" aria-label="左">◀</button>
+        <div class="dpad-center"></div>
+        <button type="button" class="dpad-btn dpad-right" data-action="pad-dir" data-dir="right" aria-label="右">▶</button>
+        <button type="button" class="dpad-btn dpad-down" data-action="pad-dir" data-dir="down" aria-label="下">▼</button>
       </div>
-      <div class="gba-start-select" aria-hidden="true">
-        <span class="pill-btn">SELECT</span>
-        <span class="pill-btn">START</span>
-      </div>
-      <div class="gba-ab" aria-hidden="true">
-        <span class="ab-btn btn-b">B</span>
-        <span class="ab-btn btn-a">A</span>
+      <div class="gba-ab-pad">
+        <button type="button" class="ab-btn btn-b" data-action="pad-b" aria-label="Bボタン（戻る）">B</button>
+        <button type="button" class="ab-btn btn-a" data-action="pad-a" aria-label="Aボタン（決定）">A</button>
       </div>
     </div>
   `;
 }
 
-/**
- * 主人公作成画面（選手名・ポジション選択）
- */
 export function renderCreateHeroScreen(draftName = 'パワポケ', draftPos = '投') {
   const positions = ['投', '捕', '一', '二', '三', '遊', '外'];
   const posBtns = positions
     .map(
       (p) => `
-      <button
-        type="button"
-        class="pos-chip ${p === draftPos ? 'is-active' : ''}"
-        data-action="pick-pos"
-        data-pos="${p}"
-      >${p}</button>
+      <button type="button" class="pos-chip ${p === draftPos ? 'is-active' : ''}" data-action="pick-pos" data-pos="${p}">${p}</button>
     `
     )
     .join('');
@@ -131,7 +121,7 @@ export function renderCreateHeroScreen(draftName = 'パワポケ', draftPos = '�
       </div>
       ${renderMessageBox('名前と守備位置を決めて入隊せよ！')}
       <div class="pawa-dock">
-        <button class="pawa-tile-btn tile-wide" data-action="start-game">
+        <button class="pawa-tile-btn tile-wide is-cursor" data-action="start-game">
           <span class="tile-char">この内容で入隊する</span>
         </button>
       </div>
@@ -139,10 +129,7 @@ export function renderCreateHeroScreen(draftName = 'パワポケ', draftPos = '�
   `;
 }
 
-/**
- * 司令室画面（古地図で転戦先を選ぶ＋全戦線訪問で「呪い島」出現）
- */
-export function renderCommandScreen(state) {
+export function renderCommandScreen(state, cursorIndex = 0) {
   const canReturn = state.week >= RETURN_ALLOW_WEEK;
   const curseUnlocked = isCurseIslandUnlocked(state);
   const activeFrontId = state.front || 'south';
@@ -156,21 +143,13 @@ export function renderCommandScreen(state) {
     { id: 'west', name: '西方戦線', top: '44%', left: '25%' },
     { id: 'south', name: '南方戦線', top: '74%', left: '43%' },
   ];
-  if (curseUnlocked) {
-    pins.push({ id: 'curse', name: '呪い島', top: '78%', left: '78%' });
-  }
+  if (curseUnlocked) pins.push({ id: 'curse', name: '呪い島', top: '78%', left: '78%' });
 
   const pinHtml = pins
     .map((p) => {
       const isSelected = p.id === activeFrontId;
       return `
-        <button
-          class="map-pin ${isSelected ? 'is-selected' : ''} ${p.id === 'curse' ? 'pin-curse' : ''}"
-          style="top:${p.top}; left:${p.left};"
-          data-action="select-front"
-          data-front="${p.id}"
-          aria-label="${p.name}へ出撃"
-        >
+        <button class="map-pin ${isSelected ? 'is-selected' : ''} ${p.id === 'curse' ? 'pin-curse' : ''}" style="top:${p.top}; left:${p.left};" data-action="select-front" data-front="${p.id}">
           <span class="pin-dot"></span>
           <span class="pin-label">${p.name}</span>
           ${isSelected ? '<span class="pin-bubble">兵</span>' : ''}
@@ -180,13 +159,28 @@ export function renderCommandScreen(state) {
     .join('');
 
   const photoClass =
-    activeFrontId === 'north'
-      ? 'photo-north'
-      : activeFrontId === 'west'
-      ? 'photo-west'
-      : activeFrontId === 'curse'
-      ? 'photo-curse'
-      : 'photo-south';
+    activeFrontId === 'north' ? 'photo-north' : activeFrontId === 'west' ? 'photo-west' : activeFrontId === 'curse' ? 'photo-curse' : 'photo-south';
+
+  const dockItems = [
+    { label: '北', action: 'select-front', front: 'north' },
+    { label: '西', action: 'select-front', front: 'west' },
+    { label: '南', action: 'select-front', front: 'south' },
+  ];
+  if (curseUnlocked) dockItems.push({ label: '呪', action: 'select-front', front: 'curse', cls: 'tile-curse' });
+  dockItems.push(
+    { label: '昇', action: 'goto-upgrade' },
+    { label: '見', action: 'goto-roster' },
+    { label: '保', action: 'manual-save' }
+  );
+  if (canReturn) dockItems.push({ label: '帰', action: 'do-early-return', cls: 'tile-return' });
+
+  const dockHtml = dockItems
+    .map((it, idx) => `
+      <button class="pawa-tile-btn ${it.cls || ''} ${idx === cursorIndex ? 'is-cursor' : ''}" data-action="${it.action}" ${it.front ? `data-front="${it.front}"` : ''}>
+        <span class="tile-char">${it.label}</span>
+      </button>
+    `)
+    .join('');
 
   return `
     <section class="pawa-screen">
@@ -201,45 +195,32 @@ export function renderCommandScreen(state) {
         </div>
       </div>
       ${renderMessageBox(state.message || '派遣する戦線（4週間）を選べ！')}
-      <div class="pawa-dock pawa-dock-6">
-        <button class="pawa-tile-btn" data-action="select-front" data-front="north"><span class="tile-char">北</span></button>
-        <button class="pawa-tile-btn" data-action="select-front" data-front="west"><span class="tile-char">西</span></button>
-        <button class="pawa-tile-btn" data-action="select-front" data-front="south"><span class="tile-char">南</span></button>
-        ${curseUnlocked ? `<button class="pawa-tile-btn tile-curse" data-action="select-front" data-front="curse"><span class="tile-char">呪</span></button>` : ''}
-        <button class="pawa-tile-btn" data-action="goto-upgrade"><span class="tile-char">昇</span></button>
-        <button class="pawa-tile-btn" data-action="goto-roster"><span class="tile-char">見</span></button>
-        <button class="pawa-tile-btn" data-action="manual-save"><span class="tile-char">保</span></button>
-        ${canReturn ? `<button class="pawa-tile-btn tile-return" data-action="do-early-return"><span class="tile-char">帰</span></button>` : ''}
-      </div>
+      <div class="pawa-dock pawa-dock-6">${dockHtml}</div>
     </section>
   `;
 }
 
-/**
- * 現地画面（安 普 危 昇 見 保）
- */
-export function renderBaseScreen(state) {
+export function renderBaseScreen(state, cursorIndex = 0) {
   const isCurse = state.front === 'curse';
   const front = isCurse ? { name: '呪い島' } : FRONTS[state.front] || FRONTS.south;
   const remain = weeksUntilMatch(state.week);
   const left = state.tourWeeksLeft ?? 4;
 
-  const stageClass = isCurse
-    ? 'stage-curse'
-    : state.front === 'north'
-    ? 'stage-north'
-    : state.front === 'west'
-    ? 'stage-west'
-    : 'stage-south';
+  const stageClass = isCurse ? 'stage-curse' : state.front === 'north' ? 'stage-north' : state.front === 'west' ? 'stage-west' : 'stage-south';
 
-  const missionBtns = Object.values(MISSIONS)
-    .map(
-      (m, idx) => `
-      <button class="pawa-tile-btn ${idx === 0 ? 'is-selected' : ''}" data-action="do-mission" data-risk="${m.id}">
-        <span class="tile-char">${m.label[0]}</span>
+  const dockItems = [
+    ...Object.values(MISSIONS).map((m) => ({ label: m.label[0], action: 'do-mission', risk: m.id })),
+    { label: '昇', action: 'goto-upgrade' },
+    { label: '見', action: 'goto-roster' },
+    { label: '保', action: 'manual-save' },
+  ];
+
+  const dockHtml = dockItems
+    .map((it, idx) => `
+      <button class="pawa-tile-btn ${idx === cursorIndex ? 'is-cursor' : ''}" data-action="${it.action}" ${it.risk ? `data-risk="${it.risk}"` : ''}>
+        <span class="tile-char">${it.label}</span>
       </button>
-    `
-    )
+    `)
     .join('');
 
   return `
@@ -252,19 +233,11 @@ export function renderBaseScreen(state) {
         <div class="pawa-chara">兵</div>
       </div>
       ${renderMessageBox(state.message || '安全な任務をします')}
-      <div class="pawa-dock pawa-dock-6">
-        ${missionBtns}
-        <button class="pawa-tile-btn" data-action="goto-upgrade"><span class="tile-char">昇</span></button>
-        <button class="pawa-tile-btn" data-action="goto-roster"><span class="tile-char">見</span></button>
-        <button class="pawa-tile-btn" data-action="manual-save"><span class="tile-char">保</span></button>
-      </div>
+      <div class="pawa-dock pawa-dock-6">${dockHtml}</div>
     </section>
   `;
 }
 
-/**
- * 能力アップ画面（昇：主人公のみ・投手球速＆変化球／野手弾道＆6項目）
- */
 export function renderUpgradeScreen(state) {
   const hero = state.team && state.team[0];
   const pts = state.points ?? 0;
@@ -273,44 +246,46 @@ export function renderUpgradeScreen(state) {
   const items =
     hero.pos === '投'
       ? [
-          { key: 'speedKmh', label: '球速', disp: `${hero.speedKmh ?? 136}km/h`, btn: '+2km/h', max: (hero.speedKmh ?? 136) >= 165 },
-          { key: 'control', label: '制球', disp: renderRankBadge(hero.control ?? 45), btn: '+3', max: (hero.control ?? 45) >= 100 },
-          { key: 'staminaStat', label: 'スタミナ', disp: renderRankBadge(hero.staminaStat ?? 45), btn: '+3', max: (hero.staminaStat ?? 45) >= 100 },
-          {
-            key: 'breaking',
-            label: hero.breakingBalls?.[0]?.name || 'スライダー',
-            disp: `Lv${hero.breakingBalls?.[0]?.lv ?? 1}`,
-            btn: '+1Lv',
-            max: (hero.breakingBalls?.[0]?.lv ?? 1) >= 7,
-          },
+          { key: 'speedKmh', label: '球速', disp: `${hero.speedKmh ?? 134}km/h`, btn: '+1km/h', max: (hero.speedKmh ?? 134) >= 165 },
+          { key: 'control', label: '制球', disp: renderRankBadge(hero.control ?? 42), btn: '+2', max: (hero.control ?? 42) >= 100 },
+          { key: 'staminaStat', label: 'スタミナ', disp: renderRankBadge(hero.staminaStat ?? 42), btn: '+2', max: (hero.staminaStat ?? 42) >= 100 },
+          ...ALL_BREAKING_BALLS.map((bb) => {
+            const found = (hero.breakingBalls || []).find((b) => b.name === bb.name);
+            const lv = found ? found.lv : 0;
+            return {
+              key: `break:${bb.name}`,
+              label: bb.name,
+              disp: lv > 0 ? `Lv${lv}` : '未習得',
+              btn: lv > 0 ? '+1Lv' : '習得',
+              max: lv >= 7,
+            };
+          }),
         ]
       : [
           { key: 'trajectory', label: '弾道', disp: `${hero.trajectory ?? 2}`, btn: '+1', max: (hero.trajectory ?? 2) >= 4 },
-          { key: 'meet', label: 'ミート', disp: renderRankBadge(hero.meet ?? 42), btn: '+3', max: (hero.meet ?? 42) >= 100 },
-          { key: 'power', label: 'パワー', disp: renderRankBadge(hero.power ?? 45), btn: '+3', max: (hero.power ?? 45) >= 100 },
-          { key: 'speed', label: '走力', disp: renderRankBadge(hero.speed ?? 48), btn: '+3', max: (hero.speed ?? 48) >= 100 },
-          { key: 'arm', label: '肩力', disp: renderRankBadge(hero.arm ?? 44), btn: '+3', max: (hero.arm ?? 44) >= 100 },
-          { key: 'defense', label: '守備力', disp: renderRankBadge(hero.defense ?? 44), btn: '+3', max: (hero.defense ?? 44) >= 100 },
-          { key: 'errorAvoid', label: 'エラー回避', disp: renderRankBadge(hero.errorAvoid ?? 42), btn: '+3', max: (hero.errorAvoid ?? 42) >= 100 },
+          { key: 'meet', label: 'ミート', disp: renderRankBadge(hero.meet ?? 40), btn: '+2', max: (hero.meet ?? 40) >= 100 },
+          { key: 'power', label: 'パワー', disp: renderRankBadge(hero.power ?? 42), btn: '+2', max: (hero.power ?? 42) >= 100 },
+          { key: 'speed', label: '走力', disp: renderRankBadge(hero.speed ?? 44), btn: '+2', max: (hero.speed ?? 44) >= 100 },
+          { key: 'arm', label: '肩力', disp: renderRankBadge(hero.arm ?? 42), btn: '+2', max: (hero.arm ?? 42) >= 100 },
+          { key: 'defense', label: '守備力', disp: renderRankBadge(hero.defense ?? 42), btn: '+2', max: (hero.defense ?? 42) >= 100 },
+          { key: 'errorAvoid', label: 'エラー回避', disp: renderRankBadge(hero.errorAvoid ?? 40), btn: '+2', max: (hero.errorAvoid ?? 40) >= 100 },
         ];
 
   const rows = items
-    .map(
-      (s) => `
-      <div class="upgrade-row">
-        <div class="upgrade-info">
-          <span class="upgrade-name">${s.label}</span>
-          <span class="upgrade-val">${s.disp}</span>
+    .map((s) => {
+      const cost = getUpgradeCost(hero, s.key);
+      return `
+        <div class="upgrade-row">
+          <div class="upgrade-info">
+            <span class="upgrade-name">${s.label}</span>
+            <span class="upgrade-val">${s.disp}</span>
+          </div>
+          <button class="upgrade-btn" data-action="upgrade-hero" data-stat="${s.key}" ${pts < cost || s.max ? 'disabled' : ''}>
+            ${s.max ? 'MAX' : `${s.btn}（${cost}pt）`}
+          </button>
         </div>
-        <button
-          class="upgrade-btn"
-          data-action="upgrade-hero"
-          data-stat="${s.key}"
-          ${pts < 5 || s.max ? 'disabled' : ''}
-        >${s.btn}（5pt）</button>
-      </div>
-    `
-    )
+      `;
+    })
     .join('');
 
   return `
@@ -328,16 +303,13 @@ export function renderUpgradeScreen(state) {
       </div>
       ${renderMessageBox(state.message || '上げる能力を選んでください。')}
       <div class="pawa-dock">
-        <button class="pawa-tile-btn tile-wide" data-action="goto-prev"><span class="tile-char">戻る</span></button>
+        <button class="pawa-tile-btn tile-wide is-cursor" data-action="goto-prev"><span class="tile-char">戻る</span></button>
       </div>
     </section>
   `;
 }
 
-/**
- * 爆撃4択イベント画面
- */
-export function renderBombScreen(state) {
+export function renderBombScreen(state, cursorIndex = 0) {
   const dirs = [
     { char: '前', label: 'A' },
     { char: '後', label: 'B' },
@@ -347,7 +319,7 @@ export function renderBombScreen(state) {
   const btns = dirs
     .map(
       (d, i) => `
-      <button class="pawa-tile-btn tile-danger" data-action="resolve-bomb" data-choice="${i}">
+      <button class="pawa-tile-btn tile-danger ${i === cursorIndex ? 'is-cursor' : ''}" data-action="resolve-bomb" data-choice="${i}">
         <span class="tile-char">${d.char}</span>
         <span class="tile-sub">${d.label}</span>
       </button>
@@ -368,9 +340,6 @@ export function renderBombScreen(state) {
   `;
 }
 
-/**
- * 任務結果画面
- */
 export function renderMissionResultScreen(state) {
   const m = state.lastMission;
   const logHtml = (m?.logs || ['任務から帰還した。']).map((line) => `<div>・${line}</div>`).join('');
@@ -387,15 +356,12 @@ export function renderMissionResultScreen(state) {
           : state.message || '次の週へ進む準備ができた。'
       )}
       <div class="pawa-dock">
-        <button class="pawa-tile-btn tile-wide" data-action="close-mission"><span class="tile-char">次へ進む</span></button>
+        <button class="pawa-tile-btn tile-wide is-cursor" data-action="close-mission"><span class="tile-char">次へ進む</span></button>
       </div>
     </section>
   `;
 }
 
-/**
- * 部隊名簿画面（見：顔ドット枠・G〜Sランク・変化球・野手6項目）
- */
 export function renderRosterScreen(state) {
   const rows = (state.team || [])
     .map((p, idx) => {
@@ -406,30 +372,11 @@ export function renderRosterScreen(state) {
 
       const statsHtml =
         p.pos === '投'
-          ? `
-            <div class="stat-line">
-              <span>球速<b>${p.speedKmh ?? 132}km</b></span>
-              <span>制${renderRankBadge(p.control ?? 40)}</span>
-              <span>ス${renderRankBadge(p.staminaStat ?? 40)}</span>
-            </div>
-            <div class="stat-line">変化球：${(p.breakingBalls || [{ name: 'なし', lv: 0 }]).map((b) => `${b.name}${b.lv > 0 ? `Lv${b.lv}` : ''}`).join('・')}</div>
-          `
-          : `
-            <div class="stat-line">
-              <span>弾<b>${p.trajectory ?? 2}</b></span>
-              <span>ミ${renderRankBadge(p.meet ?? 40)}</span>
-              <span>パ${renderRankBadge(p.power ?? 40)}</span>
-              <span>走${renderRankBadge(p.speed ?? 40)}</span>
-            </div>
-            <div class="stat-line">
-              <span>肩${renderRankBadge(p.arm ?? 40)}</span>
-              <span>守${renderRankBadge(p.defense ?? 40)}</span>
-              <span>エ${renderRankBadge(p.errorAvoid ?? 40)}</span>
-            </div>
-          `;
+          ? `<div class="stat-line"><span>球速<b>${p.speedKmh ?? 132}km</b></span><span>制${renderRankBadge(p.control ?? 40)}</span><span>ス${renderRankBadge(p.staminaStat ?? 40)}</span></div>`
+          : `<div class="stat-line"><span>弾<b>${p.trajectory ?? 2}</b></span><span>ミ${renderRankBadge(p.meet ?? 40)}</span><span>パ${renderRankBadge(p.power ?? 40)}</span><span>走${renderRankBadge(p.speed ?? 40)}</span></div>`;
 
       return `
-        <div class="roster-row">
+        <button class="roster-row roster-btn" data-action="open-member" data-index="${idx}">
           ${renderFaceSlot(p)}
           <div class="roster-body">
             <div class="roster-main">
@@ -439,7 +386,8 @@ export function renderRosterScreen(state) {
             ${statsHtml}
             ${abBadges ? `<div style="margin-top:2px;">${abBadges}</div>` : ''}
           </div>
-        </div>
+          <span class="detail-arrow">▶</span>
+        </button>
       `;
     })
     .join('');
@@ -448,9 +396,76 @@ export function renderRosterScreen(state) {
     <section class="pawa-screen">
       ${renderPawaHeader(state)}
       <div class="roster-list">${rows}</div>
-      ${renderMessageBox('隊員の顔・能力・特殊能力を確認できる。')}
+      ${renderMessageBox('隊員をタップすると詳細能力・特殊能力を確認できる。')}
       <div class="pawa-dock">
-        <button class="pawa-tile-btn tile-wide" data-action="goto-prev"><span class="tile-char">戻る</span></button>
+        <button class="pawa-tile-btn tile-wide is-cursor" data-action="goto-prev"><span class="tile-char">戻る</span></button>
+      </div>
+    </section>
+  `;
+}
+
+export function renderMemberDetailScreen(state) {
+  const idx = state.selectedMemberIndex ?? 0;
+  const p = (state.team || [])[idx];
+  if (!p) return renderRosterScreen(state);
+
+  const statusCls = (p.status || STATUS_DEFAULT) === STATUS_DEFAULT ? 'badge-ok' : 'badge-warn';
+  const abList = (p.abilities || []).length
+    ? p.abilities
+        .map(
+          (a) => `
+          <div class="detail-ab-row">
+            <span class="badge ${a.kind === 'pos' ? 'badge-pos' : 'badge-neg'}">${a.name}</span>
+            <span class="detail-ab-desc">${a.desc || (a.kind === 'pos' ? '試合で有利に働く特殊能力。' : '試合で不利に働く特殊能力。')}</span>
+          </div>
+        `
+        )
+        .join('')
+    : '<div style="font-size:11px;color:#555;">特殊能力なし</div>';
+
+  const statsDetail =
+    p.pos === '投'
+      ? `
+        <div class="detail-grid">
+          <div>球速：<b>${p.speedKmh ?? 132} km/h</b></div>
+          <div>制球：${renderRankBadge(p.control ?? 40)}</div>
+          <div>スタミナ：${renderRankBadge(p.staminaStat ?? 40)}</div>
+        </div>
+        <div class="detail-sub">変化球：${(p.breakingBalls || []).length ? p.breakingBalls.map((b) => `${b.name} Lv${b.lv}`).join(' ／ ') : 'なし'}</div>
+      `
+      : `
+        <div class="detail-grid">
+          <div>弾道：<b>${p.trajectory ?? 2}</b></div>
+          <div>ミート：${renderRankBadge(p.meet ?? 40)}</div>
+          <div>パワー：${renderRankBadge(p.power ?? 42)}</div>
+          <div>走力：${renderRankBadge(p.speed ?? 44)}</div>
+          <div>肩力：${renderRankBadge(p.arm ?? 42)}</div>
+          <div>守備力：${renderRankBadge(p.defense ?? 42)}</div>
+          <div>エラー回避：${renderRankBadge(p.errorAvoid ?? 40)}</div>
+        </div>
+      `;
+
+  return `
+    <section class="pawa-screen">
+      ${renderPawaHeader(state)}
+      <div class="detail-panel">
+        <div class="detail-head">
+          ${renderFaceSlot(p)}
+          <div style="flex:1;">
+            <div style="font-weight:900;font-size:14px;">${p.name}（${p.pos}）</div>
+            <div style="font-size:10px;">${p.isUnique !== false ? '固有キャラクター' : '補充兵（モブ）'}</div>
+          </div>
+          <span class="badge ${statusCls}">${p.status || STATUS_DEFAULT}</span>
+        </div>
+        ${statsDetail}
+        <div class="detail-ab-box">
+          <div class="detail-sub" style="margin-bottom:4px;">特殊能力</div>
+          ${abList}
+        </div>
+      </div>
+      ${renderMessageBox('Bボタンまたは「戻る」で名簿に戻ります。')}
+      <div class="pawa-dock">
+        <button class="pawa-tile-btn tile-wide is-cursor" data-action="goto-roster-back"><span class="tile-char">名簿へ戻る</span></button>
       </div>
     </section>
   `;
@@ -469,7 +484,7 @@ export function renderEndScreen(state, isGameOver) {
       </div>
       ${renderMessageBox(isGameOver ? 'また挑戦してくれ。' : 'よく生き抜いた！')}
       <div class="pawa-dock">
-        <button class="pawa-tile-btn tile-wide" data-action="restart"><span class="tile-char">最初からやり直す</span></button>
+        <button class="pawa-tile-btn tile-wide is-cursor" data-action="restart"><span class="tile-char">最初からやり直す</span></button>
       </div>
     </section>
   `;
