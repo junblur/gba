@@ -6,6 +6,7 @@ import {
   doMission,
   resolveBomb,
   selectFront,
+  upgradeHero,
 } from './flow.js';
 import {
   renderBaseScreen,
@@ -15,6 +16,7 @@ import {
   renderMissionResultScreen,
   renderRosterScreen,
   renderTopBar,
+  renderUpgradeScreen,
 } from './ui.js';
 
 const STORAGE_KEY = 'haiiro.war.save.v3';
@@ -22,11 +24,12 @@ const STORAGE_KEY = 'haiiro.war.save.v3';
 function createInitialState() {
   return {
     ...INITIAL_STATE,
-    screen: 'command', // 最初は司令室からスタート
+    screen: 'command',
     prevScreen: 'command',
     tourWeeksLeft: 4,
+    points: 10, // 最初から少しだけ経験点あり
     visitedFronts: [],
-    message: '司令室へようこそ。最初の派遣先（4週間）を選べ！',
+    message: '司令室へようこそ。派遣先（4週間）を選べ！',
     lastMission: null,
     team: [
       { id: 'p1', name: '森下 剛', pos: '投', velocity: 45, control: 50, status: STATUS_DEFAULT, abilities: [] },
@@ -45,6 +48,7 @@ function loadState() {
     const migrated = migrateState(JSON.parse(raw));
     if (!migrated) return createInitialState();
     if (typeof migrated.tourWeeksLeft !== 'number') migrated.tourWeeksLeft = 4;
+    if (typeof migrated.points !== 'number') migrated.points = 10;
     if (!migrated.prevScreen) migrated.prevScreen = 'base';
     return migrated;
   } catch {
@@ -55,8 +59,9 @@ function loadState() {
 function saveState(state) {
   try {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    return true;
   } catch {
-    // 保存できなくても進行は止めない
+    return false;
   }
 }
 
@@ -65,26 +70,22 @@ let soundEnabled = false;
 
 function renderMatchIntroScreen(s) {
   return `
-    <section class="gba-window">
-      <div class="gba-header">
-        <span>定期試合（第${s.week}週）</span>
-        <span>将軍視察試合</span>
+    <section class="pawa-screen">
+      <div class="pawa-stage stage-result">
+        <div class="result-log">
+          <div>第${s.week}週：将軍視察試合の日が来た！</div>
+          <div style="margin-top:4px; color:#555;">※ 試合パートの接続は次ステップで実装します。</div>
+        </div>
       </div>
-      <div style="padding:10px; font-weight:700; font-size:12px;">
-        <div>10週ごとの将軍視察試合の日が来た！</div>
-        <div style="margin-top:4px; color:#555;">※ 試合パートの接続は次ステップで実装します。</div>
+      <div class="pawa-msg-bar">
+        <div class="pawa-msg-inner">${s.message || '健闘を祈る！'}</div>
       </div>
-      <div class="cmd-grid">
-        <button class="cmd-btn full" data-action="finish-match-temp">
-          <span class="cursor">▶</span>
-          <span>試合を終えて戦線へ戻る（仮）</span>
+      <div class="pawa-dock">
+        <button class="pawa-tile-btn tile-wide" data-action="finish-match-temp">
+          <span class="tile-char">試合を終えて戦線へ戻る（仮）</span>
         </button>
       </div>
     </section>
-    <div class="msg-window">
-      <div class="face-slot" aria-hidden="true">顔</div>
-      <div class="msg-text">${s.message || '健闘を祈る！'}</div>
-    </div>
   `;
 }
 
@@ -96,6 +97,9 @@ function render() {
   switch (state.screen) {
     case 'command':
       body = renderCommandScreen(state);
+      break;
+    case 'upgrade':
+      body = renderUpgradeScreen(state);
       break;
     case 'bomb':
       body = renderBombScreen(state);
@@ -142,6 +146,16 @@ function handleAction(action, target) {
     case 'do-early-return':
       doEarlyReturn(state);
       break;
+    case 'goto-upgrade':
+      state.prevScreen = state.screen === 'command' ? 'command' : 'base';
+      state.screen = 'upgrade';
+      state.message = '上げる能力を選んでください。';
+      break;
+    case 'upgrade-hero': {
+      const stat = target.dataset.stat;
+      if (stat) upgradeHero(state, stat, 5, 2);
+      break;
+    }
     case 'goto-roster':
       state.prevScreen = state.screen === 'command' ? 'command' : 'base';
       state.screen = 'roster';
@@ -149,6 +163,11 @@ function handleAction(action, target) {
     case 'goto-prev':
       state.screen = state.prevScreen || 'base';
       break;
+    case 'manual-save': {
+      const ok = saveState(state);
+      state.message = ok ? '現在の進行状況をセーブしました！' : 'セーブに失敗しました…';
+      break;
+    }
     case 'do-mission': {
       const risk = target.dataset.risk || 'normal';
       doMission(state, risk);
@@ -180,7 +199,7 @@ function handleAction(action, target) {
 
 document.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-action]');
-  if (!btn) return;
+  if (!btn || btn.disabled) return;
   handleAction(btn.dataset.action, btn);
 });
 
