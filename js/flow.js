@@ -21,22 +21,121 @@ function clamp(v, min, max) {
   return Math.max(min, Math.min(max, v));
 }
 
+/**
+ * 数値(1〜100)をパワプロ風の G〜S ランクに変換
+ */
+export function toRank(val) {
+  if (val >= 90) return 'S';
+  if (val >= 80) return 'A';
+  if (val >= 70) return 'B';
+  if (val >= 60) return 'C';
+  if (val >= 50) return 'D';
+  if (val >= 40) return 'E';
+  if (val >= 30) return 'F';
+  return 'G';
+}
+
 export function weeksUntilMatch(week) {
   const rem = week % MATCH_INTERVAL;
   return rem === 0 ? 0 : MATCH_INTERVAL - rem;
 }
 
-/**
- * 呪い島が出現しているか（北・西・南を1回ずつ訪問済み）
- */
 export function isCurseIslandUnlocked(state) {
   const v = Array.isArray(state.visitedFronts) ? state.visitedFronts : [];
   return v.includes('north') && v.includes('west') && v.includes('south');
 }
 
 /**
- * 司令室で戦線を選んで出発する
+ * 主人公を作成して初期チームを組む
  */
+export function createHeroAndTeam(name, pos) {
+  const isPitcher = pos === '投';
+  const hero = isPitcher
+    ? {
+        id: 'hero',
+        name: name || '主人公',
+        pos: '投',
+        isUnique: true,
+        speedKmh: 136,
+        control: 45,
+        staminaStat: 45,
+        breakingBalls: [{ name: 'スライダー', lv: 1 }, { name: 'カーブ', lv: 1 }],
+        status: STATUS_DEFAULT,
+        abilities: [],
+      }
+    : {
+        id: 'hero',
+        name: name || '主人公',
+        pos,
+        isUnique: true,
+        trajectory: 2,
+        meet: 42,
+        power: 45,
+        speed: 48,
+        arm: 44,
+        defense: 44,
+        errorAvoid: 42,
+        status: STATUS_DEFAULT,
+        abilities: [],
+      };
+
+  const uniqueMates = [
+    { id: 'u1', name: '森下 剛', pos: '投', isUnique: true, speedKmh: 138, control: 52, staminaStat: 50, breakingBalls: [{ name: 'フォーク', lv: 2 }], status: STATUS_DEFAULT, abilities: [] },
+    { id: 'u2', name: '高峰 勇', pos: '捕', isUnique: true, trajectory: 2, meet: 48, power: 50, speed: 38, arm: 56, defense: 52, errorAvoid: 48, status: STATUS_DEFAULT, abilities: [] },
+    { id: 'u3', name: '佐伯 誠', pos: '一', isUnique: true, trajectory: 3, meet: 45, power: 58, speed: 40, arm: 44, defense: 42, errorAvoid: 40, status: STATUS_DEFAULT, abilities: [] },
+    { id: 'u4', name: '黒田 健', pos: '遊', isUnique: true, trajectory: 2, meet: 50, power: 40, speed: 58, arm: 50, defense: 54, errorAvoid: 50, status: STATUS_DEFAULT, abilities: [] },
+    { id: 'u5', name: '神谷 蓮', pos: '外', isUnique: true, trajectory: 2, meet: 48, power: 46, speed: 55, arm: 52, defense: 46, errorAvoid: 44, status: STATUS_DEFAULT, abilities: [] },
+  ];
+
+  // 主人公と被らないようにユニーク仲間を4人まで混ぜて初期5名構成にする（試合で9名まで自動補充）
+  const mates = uniqueMates.slice(0, 4);
+  return [hero, ...mates];
+}
+
+/**
+ * 試合前に部隊員が9名未満なら、弱めの能力の補充兵（モブ顔）で9名まで埋める
+ */
+export function ensureNineMembers(state) {
+  state.team = Array.isArray(state.team) ? state.team : [];
+  const fillPositions = ['投', '二', '三', '左', '中', '右', '捕', '一', '遊'];
+  let idx = 1;
+  while (state.team.length < 9) {
+    const pos = fillPositions[state.team.length % fillPositions.length];
+    if (pos === '投') {
+      state.team.push({
+        id: `mob_${Date.now()}_${idx}`,
+        name: `補充兵${idx}`,
+        pos: '投',
+        isUnique: false,
+        speedKmh: 124 + (idx % 4) * 2,
+        control: 28,
+        staminaStat: 30,
+        breakingBalls: [{ name: 'カーブ', lv: 1 }],
+        status: STATUS_DEFAULT,
+        abilities: [],
+      });
+    } else {
+      state.team.push({
+        id: `mob_${Date.now()}_${idx}`,
+        name: `補充兵${idx}`,
+        pos,
+        isUnique: false,
+        trajectory: 1,
+        meet: 28,
+        power: 30,
+        speed: 32,
+        arm: 30,
+        defense: 30,
+        errorAvoid: 26,
+        status: STATUS_DEFAULT,
+        abilities: [],
+      });
+    }
+    idx += 1;
+  }
+  return state;
+}
+
 export function selectFront(state, frontId) {
   state.front = frontId;
   state.tourWeeksLeft = TOUR_WEEKS;
@@ -55,9 +154,6 @@ export function selectFront(state, frontId) {
   return state;
 }
 
-/**
- * 途中帰還（41週目以降・司令室のみ）
- */
 export function doEarlyReturn(state) {
   state.screen = 'ending';
   state.message = `第${state.week}週で無事帰還した！（途中帰還クリア）`;
@@ -67,7 +163,7 @@ export function doEarlyReturn(state) {
 /**
  * 主人公（team[0]）の能力を経験点で上げる
  */
-export function upgradeHero(state, statKey, cost = 5, amount = 2) {
+export function upgradeHero(state, statKey, cost = 5) {
   const hero = state.team && state.team[0];
   if (!hero) return state;
 
@@ -77,29 +173,63 @@ export function upgradeHero(state, statKey, cost = 5, amount = 2) {
     return state;
   }
 
-  const current = hero[statKey] ?? 45;
+  if (statKey === 'speedKmh') {
+    if ((hero.speedKmh ?? 136) >= 165) {
+      state.message = '球速はもう限界だ！';
+      return state;
+    }
+    state.points -= cost;
+    hero.speedKmh = clamp((hero.speedKmh ?? 136) + 2, 120, 165);
+    state.message = `${hero.name} の球速が ${hero.speedKmh}km/h になった！`;
+    return state;
+  }
+
+  if (statKey === 'breaking') {
+    hero.breakingBalls = hero.breakingBalls || [{ name: 'スライダー', lv: 1 }];
+    const b = hero.breakingBalls[0];
+    if (b.lv >= 7) {
+      state.message = '変化球はもう最大レベルだ！';
+      return state;
+    }
+    state.points -= cost;
+    b.lv += 1;
+    state.message = `${b.name} が Lv${b.lv} に上がった！`;
+    return state;
+  }
+
+  if (statKey === 'trajectory') {
+    if ((hero.trajectory ?? 2) >= 4) {
+      state.message = '弾道はもう最大（4）だ！';
+      return state;
+    }
+    state.points -= cost;
+    hero.trajectory = (hero.trajectory ?? 2) + 1;
+    state.message = `弾道が ${hero.trajectory} に上がった！`;
+    return state;
+  }
+
+  const current = hero[statKey] ?? 40;
   if (current >= 100) {
     state.message = 'これ以上は上げられない！';
     return state;
   }
 
   state.points -= cost;
-  hero[statKey] = clamp(current + amount, 1, 100);
+  hero[statKey] = clamp(current + 3, 1, 100);
   const labels = {
-    velocity: '球威',
     control: '制球',
+    staminaStat: 'スタミナ',
     meet: 'ミート',
     power: 'パワー',
     speed: '走力',
+    arm: '肩力',
     defense: '守備力',
+    errorAvoid: 'エラー回避',
   };
-  state.message = `${hero.name} の${labels[statKey] || statKey}が +${amount} 上がった！`;
+  state.message = `${hero.name} の${labels[statKey] || statKey}が +3 上がった！（${toRank(hero[statKey])}）`;
   return state;
 }
 
-/**
- * 任務（安・普・危）を実行する
- */
 export function doMission(state, riskId, rng = Math.random) {
   const m = MISSIONS[riskId] || MISSIONS.normal;
   const isCurse = state.front === 'curse';
@@ -120,7 +250,6 @@ export function doMission(state, riskId, rng = Math.random) {
   const foodEarned = randInt(rng, m.foodGain[0], m.foodGain[1]);
   const ratingEarned = randInt(rng, m.ratingGain[0], m.ratingGain[1]);
   const moraleEarned = randInt(rng, m.moraleGain[0], m.moraleGain[1]);
-  // 呪い島は経験点ボーナス（+5）
   const basePts =
     riskId === 'danger' ? randInt(rng, 10, 18) : riskId === 'normal' ? randInt(rng, 6, 12) : randInt(rng, 4, 8);
   const ptsEarned = isCurse ? basePts + 5 : basePts;
@@ -142,11 +271,12 @@ export function doMission(state, riskId, rng = Math.random) {
     if (rng() < m.statGainChance) {
       const up = randInt(rng, m.statGainRange[0], m.statGainRange[1]);
       if (member.pos === '投') {
-        member.velocity = clamp((member.velocity || 45) + up, 1, 100);
+        member.speedKmh = clamp((member.speedKmh || 132) + 1, 120, 165);
+        logs.push(`${member.name} の球速が +1km/h 上がった！`);
       } else {
-        member.power = clamp((member.power || 45) + up, 1, 100);
+        member.power = clamp((member.power || 40) + up, 1, 100);
+        logs.push(`${member.name} のパワーが +${up} 上がった！`);
       }
-      logs.push(`${member.name} の能力が +${up} 上がった！`);
     }
 
     const rTrouble = rng();
@@ -162,17 +292,13 @@ export function doMission(state, riskId, rng = Math.random) {
 
     if (rng() < m.abilityChance) {
       const isPositive = rng() < (riskId === 'danger' ? 0.55 : 0.70);
-      const pool = isPositive
-        ? SPECIAL_ABILITIES.positive
-        : SPECIAL_ABILITIES.negative;
+      const pool = isPositive ? SPECIAL_ABILITIES.positive : SPECIAL_ABILITIES.negative;
       const pick = pool[randInt(rng, 0, pool.length - 1)];
       member.abilities = Array.isArray(member.abilities) ? member.abilities : [];
       if (!member.abilities.some((a) => a.id === pick.id)) {
         member.abilities.push(pick);
         gainedAbility = { name: member.name, ability: pick };
-        logs.push(
-          `${member.name} が特殊能力「${pick.name}」${isPositive ? 'を取得！' : 'になった…'}`
-        );
+        logs.push(`${member.name} が特殊能力「${pick.name}」${isPositive ? 'を取得！' : 'になった…'}`);
       }
     }
   }
@@ -195,7 +321,6 @@ export function doMission(state, riskId, rng = Math.random) {
     return state;
   }
 
-  // 呪い島にいる間は爆撃イベントが発生しない
   if (!isCurse) {
     const bombChance = Math.max(0.06, 0.25 - (state.luck || 0) * 0.02);
     if (rng() < bombChance) {
@@ -211,9 +336,6 @@ export function doMission(state, riskId, rng = Math.random) {
   return state;
 }
 
-/**
- * 爆撃4択の判定
- */
 export function resolveBomb(state, choiceIndex, rng = Math.random) {
   const hitIndex = randInt(rng, 0, 3);
   if (choiceIndex === hitIndex) {
@@ -248,9 +370,6 @@ export function resolveBomb(state, choiceIndex, rng = Math.random) {
   return state;
 }
 
-/**
- * 任務結果画面を閉じて次へ進む
- */
 export function closeMissionResult(state, rng = Math.random) {
   if (state.week > TOTAL_WEEKS) {
     state.screen = 'ending';
@@ -259,8 +378,9 @@ export function closeMissionResult(state, rng = Math.random) {
   }
 
   if (state.week % MATCH_INTERVAL === 0) {
+    ensureNineMembers(state); // 9人未満なら補充兵で埋める
     state.screen = 'match_intro';
-    state.message = `第${state.week}週：将軍視察試合の時間だ！`;
+    state.message = `第${state.week}週：方面軍司令官・御前試合だ！`;
     return state;
   }
 
