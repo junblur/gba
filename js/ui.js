@@ -63,8 +63,8 @@ export function renderCommandScreen(state) {
       : FRONTS[activeFrontId] || FRONTS.south;
 
   const pins = [
-    { id: 'north', name: '北方戦線', top: '14%', left: '58%' },
-    { id: 'west', name: '西方戦線', top: '40%', left: '25%' },
+    { id: 'north', name: '北方戦線', top: '28%', left: '58%' },
+    { id: 'west', name: '西方戦線', top: '44%', left: '25%' },
     { id: 'south', name: '南方戦線', top: '74%', left: '43%' },
   ];
   if (curseUnlocked) {
