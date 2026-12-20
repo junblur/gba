@@ -8,7 +8,7 @@ import { deepFreeze } from './helpers.js';
 
 const trainedTeam = () => applyTraining(applyTraining(createOwnTeam(), 'batting', 3), 'pitching', 1);
 
-test('書き出して読み込むと、同じチームに戻る（初期チームと、練習後のチーム）', () => {
+test('書き出して読み込むと、同じ部隊に戻る（初期部隊と、訓練後の部隊）', () => {
   for (const team of [createOwnTeam(), trainedTeam()]) {
     const r = importTeam(exportTeam(team));
     assert.equal(r.ok, true);
@@ -37,7 +37,7 @@ test('別の種類は kind、新しい版は newer、版が欠けているか不
     assert.equal(importTeam(encodeExport({ kind: 'team', version, team })).code, 'unknown', String(version));
   }
 });
-test('外側が正しくても、チームの中身が不正なら team', () => {
+test('外側が正しくても、部隊の中身が不正なら team', () => {
   const team = createOwnTeam();
   team.players[0].stats.contact = 100;
   const r = importTeam(encodeExport({ kind: 'team', version: 1, team }));
@@ -50,7 +50,7 @@ test('文字列のエラーは、そのまま code と message で返る', () =>
   const s = exportTeam(createOwnTeam());
   assert.equal(importTeam(s.slice(0, -3)).ok, false);
 });
-test('exportTeam: 不正なチームは例外。凍結したチームは書き出せる', () => {
+test('exportTeam: 不正な部隊は例外。凍結した部隊は書き出せる', () => {
   const bad = createOwnTeam(); bad.players.pop();
   assert.throws(() => exportTeam(bad));
   assert.equal(typeof exportTeam(deepFreeze(createOwnTeam())), 'string');

@@ -55,8 +55,8 @@ test('音のボタン: どの画面にも出る。切のときは「音：切」
       assert.ok(html.includes(`>${label}</button>`), `${where}の文字 ${label}`);
     };
     check('タイトル');
-    ctx.steps('START'); check('練習');
-    ctx.steps(['TRAIN', 'batting']); check('練習の結果');
+    ctx.steps('START'); check('訓練');
+    ctx.steps(['TRAIN', 'batting']); check('訓練の結果');
     ctx.steps('PLAY'); check('再生');
     ctx.root.tapUi('skip'); check('試合の結果');
   }
@@ -99,7 +99,7 @@ test('音のボタン: 画面は描き直さない。再生中に押しても、
   assert.equal(sound.isOn(), true);
 });
 
-test('操作の音: はじめる・つづきから・試合へは「決定」、そのほかのボタンは「タップ」', () => {
+test('操作の音: 入隊・原隊復帰・試合へは「決定」、そのほかのボタンは「タップ」', () => {
   const sound = fakeSound({ on: true });
   const ctx = setupUi({ sound });
   ctx.steps('START');
@@ -107,13 +107,13 @@ test('操作の音: はじめる・つづきから・試合へは「決定」、
   sound.reset(); ctx.steps('TITLE');
   assert.deepEqual(sound.names(), ['tap']);
   sound.reset(); ctx.steps('CONTINUE');
-  assert.deepEqual(sound.names(), ['decide'], 'つづきから');
+  assert.deepEqual(sound.names(), ['decide'], '原隊復帰');
   sound.reset(); ctx.steps(['TRAIN', 'batting'], 'PLAY');
   sound.reset(); ctx.steps('NEXT');
   assert.deepEqual(sound.names(), ['tap']);
 });
 
-test('つづきから: 結果の画面に戻っても、結果の音は鳴らさない（開いた直後に勝敗の音が鳴らないように）', () => {
+test('原隊復帰: 結果の画面に戻っても、結果の音は鳴らさない（開いた直後に勝敗の音が鳴らないように）', () => {
   const sound = fakeSound({ on: true });
   const ctx = setupUi({ sound, persisted: samplePersisted('match') });
   ctx.steps('CONTINUE');
@@ -121,7 +121,7 @@ test('つづきから: 結果の画面に戻っても、結果の音は鳴らさ
   assert.deepEqual(sound.names(), ['decide']);
 });
 
-test('練習の結果: 練習の結果に合う音を1つだけ鳴らす（決定の音は重ねない）', () => {
+test('訓練の結果: 訓練の結果に合う音を1つだけ鳴らす（決定の音は重ねない）', () => {
   const seen = new Set();
   for (let seed = 1; seed < 80 && seen.size < 3; seed++) {
     const sound = fakeSound({ on: true });
@@ -184,7 +184,7 @@ test('再生が終わる: 結果の音を鳴らす。そのあとに遅れて来
   assert.deepEqual(sound.names(), [], '終わった再生からの合図・終了は無視');
 });
 
-test('とばす: タップで再開してから、鳴っている音を止める。そのあとで結果の音を1つ鳴らす（残った音は出さない）', () => {
+test('省略: タップで再開してから、鳴っている音を止める。そのあとで結果の音を1つ鳴らす（残った音は出さない）', () => {
   const sound = fakeSound({ on: true });
   const { make, made } = fakeMaker();
   const ctx = setupUi({ sound, makeReplay: make });
@@ -209,7 +209,7 @@ test('再生を始められなかったとき: 結果の画面になり、結果
   assert.deepEqual(sound.names(), [JINGLE[ctx.flow.getView().match.winner]]);
 });
 
-test('2倍速のボタン: タップの音だけ。再生のコマの進みには関わらない', () => {
+test('駆け足のボタン: タップの音だけ。再生のコマの進みには関わらない', () => {
   const sound = fakeSound({ on: true });
   const { make, made } = fakeMaker();
   const ctx = setupUi({ sound, makeReplay: make });
@@ -230,10 +230,10 @@ test('タップで再開: 受け付けたタップは、音を鳴らす前に un
   assert.deepEqual(sound.calls, [['play', 'pitch'], ['play', 'hit']], '合図では unlock しない');
   ctx.advance(500); sound.reset();
   ctx.root.tapUi('speed');
-  assert.deepEqual(sound.calls, [['unlock'], ['play', 'tap']], '2倍速のタップ');
+  assert.deepEqual(sound.calls, [['unlock'], ['play', 'tap']], '駆け足のタップ');
   ctx.advance(500); sound.reset();
   ctx.root.tapUi('skip');
-  assert.deepEqual(sound.calls[0], ['unlock'], 'とばすのタップ');
+  assert.deepEqual(sound.calls[0], ['unlock'], '省略のタップ');
 });
 
 test('受け付けなかったタップ（連打ロック中）では、鳴らさない', () => {
@@ -256,7 +256,7 @@ test('音の部品が例外を出しても、画面と操作は止まらない',
     ctx.advance(500);
     assert.doesNotThrow(() => ctx.root.tapUi('sound'), `ボタン ${throwOn}`);
     ctx.advance(500);
-    assert.doesNotThrow(() => ctx.root.tapUi('skip'), `とばす ${throwOn}`);
+    assert.doesNotThrow(() => ctx.root.tapUi('skip'), `省略 ${throwOn}`);
     assert.equal(ctx.flow.getView().screen, 'match');
     assert.equal(ctx.flow.getView().replayPending, false);
   }

@@ -63,7 +63,7 @@ test('不変条件: 操作を無作為に流しても、受理された操作の
   assert.deepEqual(all.filter(t => !acceptedTypes.has(t)), []);
 });
 
-test('はじめから: NEW_NO で何も変わらない。NEW_YES で能力・戦績が初期になり、新しい乱数で練習選択になる', () => {
+test('入隊し直す: NEW_NO で何も変わらない。NEW_YES で能力・戦績が初期になり、新しい乱数で訓練選択になる', () => {
   const seeds = [11, 22]; let i = 0;
   const f = createFlow(() => seeds[i++]);
   run(f, 'START', A('TRAIN', { menuId: 'batting' }), 'PLAY', 'NEXT', 'TITLE', 'NEW_ASK');
@@ -115,7 +115,7 @@ test('復元時の notice は title に出て、次の操作で消える', () =>
   assert.equal(f.getView().notice, null);
 });
 
-test('再読み込みで抽選は変わらない（練習選択）: 同じ練習でも別の練習でも、結果が同じ', () => {
+test('再読み込みで抽選は変わらない（訓練選択）: 同じ訓練でも別の訓練でも、結果が同じ', () => {
   const a = newFlow(5);
   run(a, 'START');
   const p = json(a.getPersisted());
@@ -128,7 +128,7 @@ test('再読み込みで抽選は変わらない（練習選択）: 同じ練習
   assert.equal(viaReload('pitching').trained.resultId, direct.trained.resultId);
 });
 
-test('再読み込みで結果は変わらない（練習結果・試合結果）', () => {
+test('再読み込みで結果は変わらない（訓練結果・試合結果）', () => {
   const a = newFlow(8);
   run(a, 'START', A('TRAIN', { menuId: 'batting' }));
   const b = createFlow(() => 999, json(a.getPersisted()));
@@ -140,7 +140,7 @@ test('再読み込みで結果は変わらない（練習結果・試合結果�
   assert.deepEqual(b.getView().state, a.getView().state);
 });
 
-test('EXPORT は backup でだけ働き、exportText がチームの書き出しと一致する', () => {
+test('EXPORT は backup でだけ働き、exportText が部隊の書き出しと一致する', () => {
   const f = run(newFlow(), 'START', A('TRAIN', { menuId: 'batting' }), 'PLAY', 'NEXT');
   assert.equal(f.dispatch(A('EXPORT')), false);
   run(f, 'TITLE', 'BACKUP');
@@ -152,7 +152,7 @@ test('EXPORT は backup でだけ働き、exportText がチームの書き出し
   assert.equal(f.getView().exportText, null);
 });
 
-test('IMPORT_CHECK: 不正な文字列は notice が入って backup のまま、チームは変わらず、importText が残る', () => {
+test('IMPORT_CHECK: 不正な文字列は notice が入って backup のまま、部隊は変わらず、importText が残る', () => {
   const f = run(newFlow(), 'BACKUP');
   const team = f.getView().state.team;
   assert.equal(f.dispatch(A('IMPORT_CHECK', { text: 'abc' })), true);
@@ -170,7 +170,7 @@ test('IMPORT_CHECK: 不正な文字列は notice が入って backup のまま�
   assert.equal(f.getView().importText, '');
 });
 
-test('IMPORT: 確認画面でやめれば何も変わらず、置き換えるとチームだけが変わる', () => {
+test('IMPORT: 確認画面でやめれば何も変わらず、置き換えると部隊だけが変わる', () => {
   const f = run(newFlow(), 'START', A('TRAIN', { menuId: 'defense' }), 'PLAY', 'NEXT', 'TITLE', 'BACKUP');
   const before = f.getView().state;
   run(f, IMPORT_OK);
@@ -230,10 +230,10 @@ test('各画面で受け付ける操作は表のとおりで、それ以外は�
   const screens = {
     'タイトル（未開始）': { path: [], allow: ['START', 'BACKUP'] },
     'タイトル（保存あり）': { path: ['START', 'TITLE'], allow: ['CONTINUE', 'NEW_ASK', 'BACKUP'] },
-    '練習選択': { path: ['START'], allow: ['TRAIN', 'TITLE'] },
-    '練習結果': { path: ['START', A('TRAIN', { menuId: 'batting' })], allow: ['PLAY'] },
+    '訓練選択': { path: ['START'], allow: ['TRAIN', 'TITLE'] },
+    '訓練結果': { path: ['START', A('TRAIN', { menuId: 'batting' })], allow: ['PLAY'] },
     '試合結果': { path: ['START', A('TRAIN', { menuId: 'batting' }), 'PLAY'], allow: ['NEXT', 'TITLE'] },
-    'はじめからの確認': { path: ['START', 'TITLE', 'NEW_ASK'], allow: ['NEW_YES', 'NEW_NO'] },
+    '入隊し直すの確認': { path: ['START', 'TITLE', 'NEW_ASK'], allow: ['NEW_YES', 'NEW_NO'] },
     'バックアップ': { path: ['BACKUP'], allow: ['BACK', 'EXPORT', 'IMPORT_CHECK', 'ERASE_ASK'] },
     '読み込みの確認': { path: ['BACKUP', IMPORT_OK], allow: ['IMPORT_YES', 'IMPORT_NO'] },
     '消去の確認': { path: ['BACKUP', 'ERASE_ASK'], allow: ['ERASE_YES', 'ERASE_NO'] },

@@ -10,7 +10,7 @@ const RESUMES = ['training', 'trained', 'match'];
 const mut = (text, fn) => { const o = JSON.parse(text); fn(o); return JSON.stringify(o); };
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 
-test('保存して読み込むと同じになる（練習選択・練習結果・試合結果）', () => {
+test('保存して読み込むと同じになる（訓練選択・訓練結果・試合結果）', () => {
   for (const resume of RESUMES) {
     const p = samplePersisted(resume);
     const r = parseSave(toSaveText(p));
@@ -58,7 +58,7 @@ test('古い版は移行されてから読まれる', () => {
   assert.deepEqual(r.persisted, p);
   assert.equal(parseSave(old).ok, false);   // 移行の手順がなければ読めない
 });
-test('項目の検証: 乱数の状態・戦績・チーム・resume', () => {
+test('項目の検証: 乱数の状態・戦績・部隊・resume', () => {
   const good = toSaveText(samplePersisted('trained'));
   const cases = {
     '乱数が-1': o => { o.persisted.state.rngState = -1; },
@@ -68,7 +68,7 @@ test('項目の検証: 乱数の状態・戦績・チーム・resume', () => {
     '戦績が負': o => { o.persisted.state.record.win = -1; },
     '戦績が小数': o => { o.persisted.state.record.lose = 0.5; },
     '戦績の欠け': o => { delete o.persisted.state.record.draw; },
-    'チームが不正': o => { o.persisted.state.team.players.pop(); },
+    '部隊が不正': o => { o.persisted.state.team.players.pop(); },
     'stateの版が違う': o => { o.persisted.state.version = 2; },
     'resumeがtitle': o => { o.persisted.resume = 'title'; },
     'resumeが未知': o => { o.persisted.resume = 'x'; },
@@ -80,7 +80,7 @@ test('項目の検証: 乱数の状態・戦績・チーム・resume', () => {
     assert.equal(r.code, 'corrupt', label);
   }
 });
-test('練習結果・試合結果が不正なら、練習選択に落ちる。練習選択なら結果は捨てる', () => {
+test('訓練結果・試合結果が不正なら、訓練選択に落ちる。訓練選択なら結果は捨てる', () => {
   const trainedBad = parseSave(mut(toSaveText(samplePersisted('trained')), o => { o.persisted.trained.gain = -1; }));
   assert.equal(trainedBad.ok, true);
   assert.equal(trainedBad.persisted.resume, 'training');
@@ -98,10 +98,10 @@ test('練習結果・試合結果が不正なら、練習選択に落ちる。�
   assert.equal(extra.persisted.match, null);
 
   const stale = parseSave(mut(toSaveText(samplePersisted('match')), o => { o.persisted.resume = 'trained'; }));
-  assert.equal(stale.persisted.resume, 'trained');     // 練習結果が正しければ、そのまま練習結果の画面
-  assert.equal(stale.persisted.match, null);           // 練習結果の画面に、試合結果は要らない
+  assert.equal(stale.persisted.resume, 'trained');     // 訓練結果が正しければ、そのまま訓練結果の画面
+  assert.equal(stale.persisted.match, null);           // 訓練結果の画面に、試合結果は要らない
 });
-test('練習結果の各項目の検証', () => {
+test('訓練結果の各項目の検証', () => {
   const good = toSaveText(samplePersisted('trained'));
   const bad = {
     '未知のメニュー': o => { o.persisted.trained.menuId = 'nothing'; },
@@ -109,8 +109,8 @@ test('練習結果の各項目の検証', () => {
     '増分が文字列': o => { o.persisted.trained.gain = '1'; },
     'ラベルが文字列でない': o => { o.persisted.trained.label = 5; },
     'ラベルが長すぎる': o => { o.persisted.trained.label = 'あ'.repeat(21); },
-    '練習前のチームが不正': o => { o.persisted.trained.before.players = []; },
-    '練習後のチームが不正': o => { delete o.persisted.trained.after; },
+    '訓練前の部隊が不正': o => { o.persisted.trained.before.players = []; },
+    '訓練後の部隊が不正': o => { delete o.persisted.trained.after; },
   };
   for (const [label, fn] of Object.entries(bad)) {
     assert.equal(parseSave(mut(good, fn)).persisted.resume, 'training', label);

@@ -1,4 +1,4 @@
-// テスト用のチームを作る。全員の打撃系4項目がv。投手はstuffとcontrolもv、投手以外は20。
+// テスト用の部隊を作る。全員の打撃系4項目がv。投手はstuffとcontrolもv、投手以外は20。
 const POS = ['投', '捕', '一', '二', '三', '遊', '左', '中', '右'];
 
 export function makeTeam(v) {
@@ -26,7 +26,7 @@ export function deepFreeze(o) {
   return o;
 }
 
-// ---- 保存の試験用: 練習選択・練習結果・試合結果の各画面の「保存すべき部分」を、実際の関数で組み立てる ----
+// ---- 保存の試験用: 訓練選択・訓練結果・試合結果の各画面の「保存すべき部分」を、実際の関数で組み立てる ----
 import { createInitialState, createOpponentTeam } from '../js/data.js';
 import { createRng } from '../js/rng.js';
 import { rollTraining, applyTraining } from '../js/training.js';

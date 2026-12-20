@@ -26,7 +26,7 @@ async function boot() {
     // 保存先が使えない: 今回は端末に残らない。バックアップを勧める
     store = createSaveStore(createMemoryBackend());
     loaded = { status: 'none' };
-    notice = 'この端末では、進行を保存できません。バックアップでチームを書き出しておくと安心です。';
+    notice = 'この端末では、進行を保存できません。バックアップで部隊を書き出しておくと安心です。';
   }
 
   let flow;

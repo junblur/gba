@@ -27,10 +27,10 @@ const HIT_PATH = {
 
 function runnersText(bases) {
   const n = bases.filter(Boolean).length;
-  if (n === 0) return 'ランナーなし';
-  if (n === 3) return 'ランナー満塁';
+  if (n === 0) return '走者なし';
+  if (n === 3) return '走者満塁';
   const names = ['一', '二', '三'].filter((_, i) => bases[i]);
-  return `ランナー${names.join('、')}塁`;
+  return `走者${names.join('、')}塁`;
 }
 
 const headText = (inning, side, outs, bases) =>
@@ -72,7 +72,7 @@ export function buildTimeline(log, names) {
   if (!Array.isArray(log)) throw new Error('打席の記録が配列ではありません');
   const team = {
     away: (names && typeof names.away === 'string' && names.away) || '自軍',
-    home: (names && typeof names.home === 'string' && names.home) || '相手',
+    home: (names && typeof names.home === 'string' && names.home) || '他部隊',
   };
 
   // 区間（セグメント）を時刻順に並べる

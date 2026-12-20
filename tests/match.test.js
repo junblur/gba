@@ -73,10 +73,10 @@ test('同じ力（50対50）: 勝率は0.45〜0.55、平均得点は3.5〜5.5', 
   assert.ok(r.winRate > 0.45 && r.winRate < 0.55);
   assert.ok(r.avgRuns > 3.5 && r.avgRuns < 5.5);
 });
-test('強いチーム（65対50）の勝率は0.70より上', () => {
+test('強い部隊（65対50）の勝率は0.70より上', () => {
   assert.ok(rate(65, 50, 2000).winRate > 0.70);
 });
-test('弱いチーム（35対50）の勝率は0.20未満', () => {
+test('弱い部隊（35対50）の勝率は0.20未満', () => {
   assert.ok(rate(35, 50, 2000).winRate < 0.20);
 });
 
@@ -177,7 +177,7 @@ test('打席の記録: 番号・状態のつながり・打順・半回の終わ
     checkLog(g, teams);
   }
 });
-test('打席の記録: 極端なチーム（全員99対全員1、全員1対全員99）でも、終わって、結果と合う', () => {
+test('打席の記録: 極端な部隊（全員99対全員1、全員1対全員99）でも、終わって、結果と合う', () => {
   for (const [a, b] of [[99, 1], [1, 99]]) {
     const teams = { away: makeTeam(a), home: makeTeam(b) };
     const g = playGame(teams.away, teams.home, createRng(5));
@@ -194,7 +194,7 @@ test('終わった試合に stepPlateAppearance を呼ぶと、エラーにな�
   assert.equal(g.log.length, n);
   assert.equal(rng.getState(), before);
 });
-test('入力のチームを書き換えない（書き換え不可にしても動く）', () => {
+test('入力の部隊を書き換えない（書き換え不可にしても動く）', () => {
   const a = deepFreeze(makeTeam(60)), b = deepFreeze(makeTeam(45));
   assert.doesNotThrow(() => playGame(a, b, createRng(3)));
 });

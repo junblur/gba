@@ -43,14 +43,14 @@ export const STAT_LABELS = {
 
 // 練習の結果の表。weightは重み（合計100）、gainは上がる量。
 export const TRAINING_TABLE = [
-  { id: 'great', label: '大成功', weight: 15, gain: 3 },
-  { id: 'good', label: '成功', weight: 60, gain: 1 },
-  { id: 'fail', label: '失敗', weight: 25, gain: 0 },
+  { id: 'great', label: '会心', weight: 15, gain: 3 },
+  { id: 'good', label: '成果', weight: 60, gain: 1 },
+  { id: 'fail', label: '不首尾', weight: 25, gain: 0 },
 ];
 
 // 練習メニュー。targetは対象（allは全員、pitcherは投手のみ）。
 export const TRAINING_MENUS = {
-  batting: { label: '打撃練習', stats: ['contact', 'power'], target: 'all' },
-  defense: { label: '走塁・守備練習', stats: ['speed', 'fielding'], target: 'all' },
-  pitching: { label: '投球練習', stats: ['stuff', 'control'], target: 'pitcher' },
+  batting: { label: '打撃訓練', stats: ['contact', 'power'], target: 'all' },
+  defense: { label: '走塁・守備訓練', stats: ['speed', 'fielding'], target: 'all' },
+  pitching: { label: '投球訓練', stats: ['stuff', 'control'], target: 'pitcher' },
 };

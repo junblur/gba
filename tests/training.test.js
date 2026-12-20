@@ -5,7 +5,7 @@ import { createInitialState } from '../js/data.js';
 import { TRAINING_TABLE } from '../js/config.js';
 import { rollTraining, applyTraining } from '../js/training.js';
 
-test('練習結果の重みは15・60・25で、合計100', () => {
+test('訓練結果の重みは15・60・25で、合計100', () => {
   assert.deepEqual(TRAINING_TABLE.map(r => r.weight), [15, 60, 25]);
   assert.deepEqual(TRAINING_TABLE.map(r => r.gain), [3, 1, 0]);
 });
@@ -22,20 +22,20 @@ test('10000回で、割合は表のとおり（±3ポイント）', () => {
 test('不正なメニューは例外', () => {
   assert.throws(() => rollTraining(createRng(1), 'nothing'));
 });
-test('打撃練習: 全員のミートとパワーが増え、走力と守備は変わらない', () => {
+test('打撃訓練: 全員のミートとパワーが増え、走力と守備は変わらない', () => {
   const t = createInitialState(1).team, after = applyTraining(t, 'batting', 3);
   for (const p of after.players) {
     assert.equal(p.stats.contact, 48); assert.equal(p.stats.power, 48);
     assert.equal(p.stats.speed, 45); assert.equal(p.stats.fielding, 45);
   }
 });
-test('投球練習: 投手の球威と制球だけが増える', () => {
+test('投球訓練: 投手の球威と制球だけが増える', () => {
   const t = createInitialState(1).team, after = applyTraining(t, 'pitching', 1);
   assert.equal(after.players[0].stats.stuff, 46);
   assert.equal(after.players[0].stats.control, 51);
   assert.equal(after.players[1].stats.stuff, 20);
 });
-test('元のチームを書き換えない', () => {
+test('元の部隊を書き換えない', () => {
   const t = createInitialState(1).team, before = JSON.stringify(t);
   applyTraining(t, 'batting', 3);
   assert.equal(JSON.stringify(t), before);

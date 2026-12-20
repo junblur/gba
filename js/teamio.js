@@ -19,7 +19,7 @@ export function importTeam(text) {
   const d = decodeExport(text);
   if (!d.ok) return d;
   const payload = d.payload;
-  if (payload.kind !== 'team') return { ok: false, code: 'kind', message: 'チームの文字列ではありません。' };
+  if (payload.kind !== 'team') return { ok: false, code: 'kind', message: '部隊の文字列ではありません。' };
   const m = migrate(payload, payload.version, TEAM_EXPORT_VERSION, TEAM_MIGRATIONS);
   if (!m.ok) return m;
   return parseTeam(m.data.team);

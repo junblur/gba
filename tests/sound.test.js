@@ -47,7 +47,7 @@ test('対応表: 打席の結果6種すべてに効果音がある。知らな�
   assert.equal(resultCue('toString'), null);      // 表にない名前（Object の持ち物）を拾わない
 });
 
-test('対応表: 試合の結果と練習の結果は、すべて効果音に対応する。知らない値は null', () => {
+test('対応表: 試合の結果と訓練の結果は、すべて効果音に対応する。知らない値は null', () => {
   assert.deepEqual(['away', 'home', 'draw'].map(resultJingle), ['win', 'lose', 'draw']);
   assert.deepEqual(['great', 'good', 'fail'].map(trainingCue), ['train_great', 'train_ok', 'train_fail']);
   for (const n of [...['away', 'home', 'draw'].map(resultJingle), ...['great', 'good', 'fail'].map(trainingCue)]) {

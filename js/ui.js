@@ -1,5 +1,5 @@
 // flowの状態（View）を画面（DOM）に描画する。ここには試合や練習のルールを書かない。
-import { STAT_KEYS, STAT_LABELS, TRAINING_MENUS, INNINGS, IMPORT_MAX_CHARS } from './config.js';
+import { STAT_KEYS, STAT_LABELS, TRAINING_MENUS, TRAINING_TABLE, INNINGS, IMPORT_MAX_CHARS } from './config.js';
 import { teamAverages, createOpponentTeam } from './data.js';
 import { trainingCue, resultJingle } from './sound.js';
 
@@ -63,20 +63,20 @@ function renderTitle(view) {
     ? `<p>${esc(view.state.team.name)}　戦績 ${recordText(view.state.record)}</p>`
     : '';
   const actions = started
-    ? [button('つづきから', 'CONTINUE'), button('はじめから', 'NEW_ASK', { secondary: true }),
+    ? [button('原隊復帰', 'CONTINUE'), button('入隊し直す', 'NEW_ASK', { secondary: true }),
       button('バックアップ', 'BACKUP', { secondary: true })]
-    : [button('はじめる', 'START'), button('バックアップ', 'BACKUP', { secondary: true })];
+    : [button('入隊', 'START'), button('バックアップ', 'BACKUP', { secondary: true })];
   return screen(
-    `<h1>外野戦線異状なし</h1><p class="muted">段階3c 試作 v2</p>${noticeHtml(view)}${record}`,
+    `<h1>外野戦線異状なし</h1><p class="muted">言葉づかい版 v1</p>${noticeHtml(view)}${record}`,
     actions);
 }
 
 function renderConfirmNew(view) {
   return screen(
-    `<h2>はじめからにしますか？</h2>
+    `<h2>入隊し直しますか？</h2>
      <p>いまの記録（${recordText(view.state.record)}）と、鍛えた能力が消えます。元に戻せません。</p>
-     <p class="muted">先にバックアップでチームを書き出しておくと、チームだけは戻せます。</p>`,
-    [button('やめる', 'NEW_NO'), button('消して、はじめから', 'NEW_YES', { secondary: true })]);
+     <p class="muted">先にバックアップで部隊を書き出しておくと、部隊だけは戻せます。</p>`,
+    [button('やめる', 'NEW_NO'), button('消して、入隊し直す', 'NEW_YES', { secondary: true })]);
 }
 
 // 保存の保護の状況（ブラウザが、保存データを自動で消さないと約束しているか）
@@ -96,10 +96,10 @@ function renderBackup(view, persist) {
     : '';
   return screen(
     `<h2>バックアップ</h2>
-     <p>チームの名前と能力を、文字列にして書き出せます。メモなどに貼って保管してください。ブラウザの保存データが消えたときや、端末やアドレスが変わるときに、読み込んで戻せます。</p>
-     <p class="muted">書き出すのはチームだけです。戦績と乱数の状態は含まれません。</p>
+     <p>部隊の名前と能力を、文字列にして書き出せます。メモなどに貼って保管してください。ブラウザの保存データが消えたときや、端末やアドレスが変わるときに、読み込んで戻せます。</p>
+     <p class="muted">書き出すのは部隊だけです。戦績と乱数の状態は含まれません。</p>
      ${noticeHtml(view)}
-     ${button('チームを書き出す', 'EXPORT', { secondary: true })}
+     ${button('部隊を書き出す', 'EXPORT', { secondary: true })}
      ${exportBlock}
      <h2>読み込む</h2>
      <textarea id="import-text" class="mono" rows="4" placeholder="書き出した文字列を貼り付け" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="読み込む文字列">${esc(view.importText)}</textarea>
@@ -111,18 +111,18 @@ function renderBackup(view, persist) {
 
 function renderConfirmImport(view) {
   return screen(
-    `<h2>このチームを読み込みますか？</h2>
+    `<h2>この部隊を読み込みますか？</h2>
      <p>${esc(view.pendingImport.name)}</p>
      ${statTable(view.pendingImport)}
-     <p>いまのチームの能力は、この内容に置き換わります。戦績は変わりません。</p>`,
+     <p>いまの部隊の能力は、この内容に置き換わります。戦績は変わりません。</p>`,
     [button('やめる', 'IMPORT_NO'), button('この内容に置き換える', 'IMPORT_YES', { secondary: true })]);
 }
 
 function renderConfirmErase() {
   return screen(
     `<h2>保存データを消しますか？</h2>
-     <p>チームも戦績も、すべて消えます。元に戻せません。</p>
-     <p class="muted">先にバックアップでチームを書き出しましたか？</p>`,
+     <p>部隊も戦績も、すべて消えます。元に戻せません。</p>
+     <p class="muted">先にバックアップで部隊を書き出しましたか？</p>`,
     [button('やめる', 'ERASE_NO'), button('消す', 'ERASE_YES', { secondary: true })]);
 }
 
@@ -131,12 +131,18 @@ function renderTraining(view) {
   const menus = Object.entries(TRAINING_MENUS).map(([id, m]) =>
     button(m.label, 'TRAIN', { menu: id, icon: id }));
   return screen(
-    `${sceneHtml({ scene: 'camp', hero: 'base' }, '野営地に立つ主人公')}
+    `${sceneHtml({ scene: 'camp', hero: 'base' }, '宿営地に立つ主人公')}
      <h2>${esc(state.team.name)}</h2>
      <p>戦績 ${recordText(state.record)}</p>
      ${statTable(state.team)}
-     <p class="muted">練習を1つ選ぶと、そのあと試合です。</p>`,
-    [...menus, button('タイトルへ', 'TITLE', { secondary: true })]);
+     <p class="muted">訓練を1つ選ぶと、そのあと試合です。</p>`,
+    [...menus, button('営門へ', 'TITLE', { secondary: true })]);
+}
+
+// 訓練の結果の言葉。保存された文字（古い版の言葉のことがある）ではなく、いまの表の言葉を出す。表にない印なら、保存された文字を出す
+function resultLabel(t) {
+  const row = TRAINING_TABLE.find(r => r.id === t.resultId);
+  return row ? row.label : t.label;
 }
 
 function renderTrained(view) {
@@ -147,9 +153,9 @@ function renderTrained(view) {
     `<tr><td>${esc(STAT_LABELS[k])}</td><td class="num">${fmt(before[k])} → ${fmt(after[k])}</td></tr>`).join('');
   const gain = t.gain > 0 ? `+${t.gain}` : '変化なし';
   return screen(
-    `${sceneHtml({ scene: 'camp', hero: pick(TRAINED_FACE, t.resultId, 'base') }, '練習の結果に応じた主人公の表情')}
+    `${sceneHtml({ scene: 'camp', hero: pick(TRAINED_FACE, t.resultId, 'base') }, '訓練の結果に応じた主人公の表情')}
      <h2>${esc(menu.label)}</h2>
-     <p class="result-label">${esc(t.label)}${t.resultId === 'great' ? '！' : ''}</p>
+     <p class="result-label">${esc(resultLabel(t))}${t.resultId === 'great' ? '！' : ''}</p>
      <p>${esc(gain)}</p>
      <table>${rows}</table>`,
     [button('試合へ', 'PLAY')]);
@@ -162,17 +168,17 @@ function renderScoreboard(match, ownName) {
   return `<table class="score">
     <tr><th></th>${head}<th>計</th></tr>
     ${row('自', match.innings.away, match.score.away)}
-    ${row('相', match.innings.home, match.score.home)}
+    ${row('他', match.innings.home, match.score.home)}
   </table>
-  <p class="muted">自: ${esc(ownName)}（表）／相: ${esc(OPPONENT_NAME)}（裏）</p>`;
+  <p class="muted">自: ${esc(ownName)}（表）／他: ${esc(OPPONENT_NAME)}（裏）</p>`;
 }
 
 function renderMatch(view) {
   const { match, state } = view;
-  const verdict = { away: '勝ち', home: '負け', draw: '引き分け' }[match.winner];
+  const verdict = { away: '勝利', home: '敗北', draw: '引き分け' }[match.winner];
   const highlights = match.highlights.length
     ? `<ul class="plain">${match.highlights.map(h => `<li>${esc(h)}</li>`).join('')}</ul>`
-    : `<p>両チームとも、得点なし。</p>`;
+    : `<p>両部隊とも、得点なし。</p>`;
   const scene = sceneHtml({
     scene: 'field', hero: pick(MATCH_FACE, match.winner, 'base'), opp: '1', own: match.score.away, rival: match.score.home,
   }, '密林の球場で向かい合う、主人公の部隊と他部隊。得点板つき');
@@ -184,17 +190,17 @@ function renderMatch(view) {
      <h2>得点の場面</h2>
      ${highlights}
      <p>戦績 ${recordText(state.record)}</p>`,
-    [button('次の練習へ', 'NEXT'), button('タイトルへ', 'TITLE', { secondary: true })]);
+    [button('次の訓練へ', 'NEXT'), button('営門へ', 'TITLE', { secondary: true })]);
 }
 
 // 試合直後の再生の画面。絵は canvas[data-replay]（replay が描く）、文字は #replay-head（回・アウト・走者）と #replay-body（打者と結果）。
 // 「次の練習へ」「タイトルへ」は出さない（再生が終わるか、とばすと、結果の画面になる）。
-const SPEED_LABEL = { 1: '2倍速', 2: '1倍速' };
+const SPEED_LABEL = { 1: '駆け足', 2: '並足' };
 function renderReplay(speed) {
   const pic = `<div class="scene-wrap"><canvas class="scene" width="240" height="160" role="img" aria-label="試合の再生" data-replay="1"></canvas></div>`;
   return screen(
     `${pic}<p class="replay-head" id="replay-head"></p><p class="replay-body" id="replay-body"></p>`,
-    [uiButton('とばす', 'skip', { secondary: false }), uiButton(SPEED_LABEL[speed], 'speed')]);
+    [uiButton('省略', 'skip', { secondary: false }), uiButton(SPEED_LABEL[speed], 'speed')]);
 }
 
 // 音の入／切ボタン。音の部品（sound）を渡したときだけ、どの画面の本文の終わり（保存の失敗を出す場所の前）に出す。
@@ -219,7 +225,7 @@ function renderView(view, persist) {
   }
 }
 
-const SAVE_FAILED_TEXT = '自動保存に失敗しました。このまま閉じると、進行が戻ることがあります。バックアップでチームを書き出してください。';
+const SAVE_FAILED_TEXT = '自動保存に失敗しました。このまま閉じると、進行が戻ることがあります。バックアップで部隊を書き出してください。';
 const COPY_OK_TEXT = 'コピーしました。メモなどに貼り付けて保管してください。';
 const COPY_NG_TEXT = 'コピーできませんでした。文字列を長押しして、すべてを選択してコピーしてください。';
 

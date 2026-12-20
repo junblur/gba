@@ -9,7 +9,7 @@ const sceneTag = html => { const m = html.match(/<canvas class="scene"[^>]*>/); 
 const attr = (tag, name) => { const m = tag && tag.match(new RegExp(` data-${name}="([^"]*)"`)); return m ? m[1] : null; };
 const count = (html, re) => (html.match(re) || []).length;
 
-test('練習画面に、camp と hero=base の場面が出る。練習ボタン3つに、batting・defense・pitching の絵の印が付く', () => {
+test('訓練画面に、camp と hero=base の場面が出る。訓練ボタン3つに、batting・defense・pitching の絵の印が付く', () => {
   const { root } = setupUi();
   root.tap('START');
   const tag = sceneTag(root.innerHTML);
@@ -23,7 +23,7 @@ test('練習画面に、camp と hero=base の場面が出る。練習ボタン3
   assert.equal(count(root.innerHTML, /data-icon=/g), 3);
 });
 
-test('練習結果は、結果に応じた表情（great→kiai、good→smirk、fail→shock）で、camp の場面', () => {
+test('訓練結果は、結果に応じた表情（great→kiai、good→smirk、fail→shock）で、camp の場面', () => {
   for (const [id, face] of [['great', 'kiai'], ['good', 'smirk'], ['fail', 'shock']]) {
     const p = samplePersisted('trained'); p.trained.resultId = id;
     const { root } = setupUi({ persisted: p });
@@ -34,7 +34,7 @@ test('練習結果は、結果に応じた表情（great→kiai、good→smirk�
   }
 });
 
-test('練習結果の種類が表にないとき（壊れた保存・古い版）は、基本の表情にする', () => {
+test('訓練結果の種類が表にないとき（壊れた保存・古い版）は、基本の表情にする', () => {
   for (const id of ['weird', 'constructor', '__proto__']) {
     const p = samplePersisted('trained'); p.trained.resultId = id;
     const { root } = setupUi({ persisted: p });
@@ -67,7 +67,7 @@ test('タイトル・確認・バックアップ画面には、場面が出な�
   const { root, advance } = setupUi({ persisted: samplePersisted('training') });
   assert.doesNotMatch(root.innerHTML, /<canvas/);            // タイトル
   root.tap('NEW_ASK'); advance();
-  assert.match(root.innerHTML, /はじめからにしますか/); assert.doesNotMatch(root.innerHTML, /<canvas/);
+  assert.match(root.innerHTML, /入隊し直しますか/); assert.doesNotMatch(root.innerHTML, /<canvas/);
   root.tap('NEW_NO'); advance();
   root.tap('BACKUP');
   assert.match(root.innerHTML, /バックアップ/); assert.doesNotMatch(root.innerHTML, /<canvas/);
@@ -91,9 +91,9 @@ test('受け付けなかった操作（連打のロック中、いまの画面�
   setTime(100);                                  // ロック中
   root.tap('TRAIN', 'batting');
   assert.equal(calls.length, n);
-  setTime(1000);                                 // ロックは切れたが、練習選択の画面に PLAY はない
+  setTime(1000);                                 // ロックは切れたが、訓練選択の画面に PLAY はない
   root.tap('PLAY');
-  assert.match(root.innerHTML, /打撃練習/);
+  assert.match(root.innerHTML, /打撃訓練/);
   assert.equal(calls.length, n);
 });
 
@@ -102,13 +102,13 @@ test('paint が例外を投げても、画面の操作は続く（次のボタ�
   steps('START', ['TRAIN', 'batting']);
   assert.match(root.innerHTML, /試合へ/);
   steps('PLAY');
-  assert.match(root.innerHTML, /次の練習へ/);
+  assert.match(root.innerHTML, /次の訓練へ/);
 });
 
 test('paint なしでも、これまでどおり動く', () => {
   const { root, steps } = setupUi();
   steps('START', ['TRAIN', 'batting'], 'PLAY');
-  assert.match(root.innerHTML, /次の練習へ/);
+  assert.match(root.innerHTML, /次の訓練へ/);
 });
 
 test('mount は repaint を返し、呼ぶと paint が1回呼ばれる（画面の大きさが変わったときの描き直し用）', () => {
@@ -123,7 +123,7 @@ test('mount は repaint を返し、呼ぶと paint が1回呼ばれる（画面
   assert.doesNotThrow(() => m2.repaint());
 });
 
-test('タイトルに「段階3c 試作 v2」が出る', () => {
+test('タイトルに「言葉づかい版 v1」が出る', () => {
   const { root } = setupUi();
-  assert.match(root.innerHTML, /段階3c 試作 v2/);
+  assert.match(root.innerHTML, /言葉づかい版 v1/);
 });

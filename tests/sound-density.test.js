@@ -1,4 +1,4 @@
-// 全打席の効果音の合図を、本物の audio.js に流して、1倍速・2倍速でも落ちずに鳴るか確かめる。
+// 全打席の効果音の合図を、本物の audio.js に流して、並足・駆け足でも落ちずに鳴るか確かめる。
 // 同時に鳴る音符の上限（maxVoices）や、同じ音の最小間隔（minGapMs）に当たって、音が抜けないことを見る。
 import test from 'node:test';
 import assert from 'node:assert/strict';

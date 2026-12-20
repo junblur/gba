@@ -88,7 +88,7 @@ test('再生: 合図は、全部、1回ずつ、順番どおりに出る', () =>
   assert.equal(done, 1);
 });
 
-test('再生: 2倍速でも、コマが飛んでも、合図を落とさず、順番を変えない', () => {
+test('再生: 駆け足でも、コマが飛んでも、合図を落とさず、順番を変えない', () => {
   const tl = buildTimeline(fullLog(), NAMES).cues.map(c => c.name);
   assert.deepEqual(run({ speed: 2 }).cues, tl);
   assert.deepEqual(run({ speed: 2, dtMs: REPLAY.maxStep * 1000 }).cues, tl, '最大の刻みで進めても');

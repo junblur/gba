@@ -24,21 +24,21 @@ function fakeMaker(opts = {}) {
 // 試合の結果まで進める（再生の画面が出る）
 const toReplay = ctx => { ctx.steps('START', ['TRAIN', 'batting'], 'PLAY'); };
 
-test('再生の画面: 試合の直後は、再生用の canvas と「とばす」「2倍速」が出る。「次の練習へ」「タイトルへ」は出ない', () => {
+test('再生の画面: 試合の直後は、再生用の canvas と「省略」「駆け足」が出る。「次の訓練へ」「営門へ」は出ない', () => {
   const { make, made } = fakeMaker();
   const ctx = setupUi({ makeReplay: make });
   toReplay(ctx);
   const html = ctx.root.innerHTML;
   assert.match(html, /<canvas[^>]*data-replay/);
   assert.match(html, /data-ui="skip"/); assert.match(html, /data-ui="speed"/);
-  assert.match(html, /とばす/); assert.match(html, /2倍速/);
-  assert.doesNotMatch(html, /次の練習へ/); assert.doesNotMatch(html, /タイトルへ/);
+  assert.match(html, /省略/); assert.match(html, /駆け足/);
+  assert.doesNotMatch(html, /次の訓練へ/); assert.doesNotMatch(html, /営門へ/);
   assert.match(html, /id="replay-head"/); assert.match(html, /id="replay-body"/);
   assert.equal(ctx.flow.getView().replayPending, true);
   assert.equal(made.length, 1); assert.equal(made[0].started, 1);
 });
 
-test('再生の画面: makeReplay には canvas・打席の記録・チーム名が渡る', () => {
+test('再生の画面: makeReplay には canvas・打席の記録・部隊名が渡る', () => {
   const { make, made } = fakeMaker();
   const ctx = setupUi({ makeReplay: make });
   toReplay(ctx);
@@ -54,13 +54,13 @@ test('再生の画面: onCaption の文字が、見出しと本文に出る（�
   const { make, made } = fakeMaker();
   const ctx = setupUi({ makeReplay: make });
   toReplay(ctx);
-  made[0].args.onCaption({ head: '1回表 0アウト ランナーなし', body: '自軍 1番 森下 剛' });
-  assert.equal(ctx.root.els['#replay-head'].textContent, '1回表 0アウト ランナーなし');
+  made[0].args.onCaption({ head: '1回表 0アウト 走者なし', body: '自軍 1番 森下 剛' });
+  assert.equal(ctx.root.els['#replay-head'].textContent, '1回表 0アウト 走者なし');
   assert.equal(ctx.root.els['#replay-body'].textContent, '自軍 1番 森下 剛');
   assert.equal(made.length, 1, '再生を作り直していない');
 });
 
-test('再生の画面: 「とばす」で再生が止まり、結果の画面（次の練習へ・タイトルへ）になる。再生の印は消える', () => {
+test('再生の画面: 「省略」で再生が止まり、結果の画面（次の訓練へ・営門へ）になる。再生の印は消える', () => {
   const { make, made } = fakeMaker();
   const ctx = setupUi({ makeReplay: make });
   toReplay(ctx);
@@ -68,7 +68,7 @@ test('再生の画面: 「とばす」で再生が止まり、結果の画面（
   ctx.root.tapUi('skip');
   assert.equal(made[0].skipped, 1);
   const html = ctx.root.innerHTML;
-  assert.match(html, /次の練習へ/); assert.match(html, /タイトルへ/);
+  assert.match(html, /次の訓練へ/); assert.match(html, /営門へ/);
   assert.doesNotMatch(html, /data-replay/);
   assert.equal(ctx.flow.getView().screen, 'match');
   assert.equal(ctx.flow.getView().replayPending, false);
@@ -82,7 +82,7 @@ test('再生の画面: 自然に終わっても（onDone）、結果の画面に
   assert.equal(a.root.innerHTML, b.root.innerHTML);
 });
 
-test('再生の画面: 終わった直後の連打で、結果の画面の「次の練習へ」を押さない。ロックが切れれば押せる', () => {
+test('再生の画面: 終わった直後の連打で、結果の画面の「次の訓練へ」を押さない。ロックが切れれば押せる', () => {
   const { make, made } = fakeMaker();
   const ctx = setupUi({ makeReplay: make, lockMs: 400 });
   toReplay(ctx);
@@ -96,7 +96,7 @@ test('再生の画面: 終わった直後の連打で、結果の画面の「次
   assert.equal(ctx.flow.getView().screen, 'training');
 });
 
-test('再生の画面: 「試合へ」の直後（ロック中）の「とばす」は無視される', () => {
+test('再生の画面: 「試合へ」の直後（ロック中）の「省略」は無視される', () => {
   const { make, made } = fakeMaker();
   const ctx = setupUi({ makeReplay: make, lockMs: 400 });
   ctx.steps('START', ['TRAIN', 'batting']);
@@ -119,7 +119,7 @@ test('再生の画面: 再生中は、flow の操作（NEXT・TITLE・PLAY な�
   assert.equal(made.length, 1);
 });
 
-test('再生の画面: 「2倍速」で setSpeed(2)、もう一度で setSpeed(1)', () => {
+test('再生の画面: 「駆け足」で setSpeed(2)、もう一度で setSpeed(1)', () => {
   const { make, made } = fakeMaker();
   const ctx = setupUi({ makeReplay: make });
   toReplay(ctx); ctx.advance(500);
@@ -127,24 +127,24 @@ test('再生の画面: 「2倍速」で setSpeed(2)、もう一度で setSpeed(1
   assert.deepEqual(made[0].speeds, [2, 1, 2]);
 });
 
-test('再生の画面: 次の試合の再生は、いつも等速から始まる（前の2倍速を引きずらない）', () => {
+test('再生の画面: 次の試合の再生は、いつも等速から始まる（前の駆け足を引きずらない）', () => {
   const { make, made } = fakeMaker();
   const ctx = setupUi({ makeReplay: make });
   toReplay(ctx); ctx.advance(500);
-  ctx.root.tapUi('speed');                  // 2倍速
+  ctx.root.tapUi('speed');                  // 駆け足
   ctx.root.tapUi('skip'); ctx.advance(500);
   ctx.root.tap('NEXT'); ctx.advance(500);
   ctx.root.tap('TRAIN', 'batting'); ctx.advance(500);
   ctx.root.tap('PLAY');
-  assert.match(ctx.root.innerHTML, /2倍速/, 'ボタンの文字が等速に戻っている');
-  assert.doesNotMatch(ctx.root.innerHTML, /1倍速/);
+  assert.match(ctx.root.innerHTML, /駆け足/, 'ボタンの文字が等速に戻っている');
+  assert.doesNotMatch(ctx.root.innerHTML, /並足/);
   assert.equal(made.length, 2);
 });
 
 test('再生の画面: makeReplay が渡されていなければ、再生せず、結果の画面を出す（再生の印も消える）', () => {
   const ctx = setupUi();
   toReplay(ctx);
-  assert.match(ctx.root.innerHTML, /次の練習へ/);
+  assert.match(ctx.root.innerHTML, /次の訓練へ/);
   assert.equal(ctx.flow.getView().replayPending, false);
 });
 
@@ -154,14 +154,14 @@ test('再生の画面: 端末の「動きを減らす」設定は見ない。red
   toReplay(ctx);
   assert.equal(made.length, 1);
   assert.equal(ctx.flow.getView().replayPending, true);
-  assert.match(ctx.root.innerHTML, /とばす/);
+  assert.match(ctx.root.innerHTML, /省略/);
 });
 
 test('再生の画面: makeReplay が例外でも、結果の画面になる（例外は外へ出ない）', () => {
   const { make } = fakeMaker({ throwOnMake: true });
   const ctx = setupUi({ makeReplay: make });
   assert.doesNotThrow(() => toReplay(ctx));
-  assert.match(ctx.root.innerHTML, /次の練習へ/);
+  assert.match(ctx.root.innerHTML, /次の訓練へ/);
   assert.equal(ctx.flow.getView().replayPending, false);
 });
 
@@ -169,7 +169,7 @@ test('再生の画面: start() が例外でも、結果の画面になる', () =
   const { make } = fakeMaker({ throwOnStart: true });
   const ctx = setupUi({ makeReplay: make });
   assert.doesNotThrow(() => toReplay(ctx));
-  assert.match(ctx.root.innerHTML, /次の練習へ/);
+  assert.match(ctx.root.innerHTML, /次の訓練へ/);
   assert.equal(ctx.flow.getView().replayPending, false);
 });
 
@@ -177,7 +177,7 @@ test('再生の画面: start() のなかで onDone（絵が壊れているとき
   const { make } = fakeMaker({ doneInStart: true });
   const ctx = setupUi({ makeReplay: make });
   assert.doesNotThrow(() => toReplay(ctx));
-  assert.match(ctx.root.innerHTML, /次の練習へ/);
+  assert.match(ctx.root.innerHTML, /次の訓練へ/);
   assert.doesNotMatch(ctx.root.innerHTML, /data-replay/);
 });
 
@@ -199,22 +199,22 @@ test('再生の画面: onDone を2回呼んでも、1回しか効かない（結
   assert.equal(paints, before);
 });
 
-test('再生の画面: 保存から復元した試合結果（つづきから）は、再生せず結果の画面', () => {
+test('再生の画面: 保存から復元した試合結果（原隊復帰）は、再生せず結果の画面', () => {
   const { make, made } = fakeMaker();
   const ctx = setupUi({ persisted: samplePersisted('match'), makeReplay: make });
   ctx.root.tap('CONTINUE');
-  assert.match(ctx.root.innerHTML, /次の練習へ/);
+  assert.match(ctx.root.innerHTML, /次の訓練へ/);
   assert.equal(made.length, 0);
 });
 
-test('再生の画面: 再生を見ずにタイトルへ戻る方法はない。結果の画面で「タイトルへ」→「つづきから」は、再生しない', () => {
+test('再生の画面: 再生を見ずに営門へ戻る方法はない。結果の画面で「営門へ」→「原隊復帰」は、再生しない', () => {
   const { make, made } = fakeMaker();
   const ctx = setupUi({ makeReplay: make });
   toReplay(ctx); ctx.advance(500);
   ctx.root.tapUi('skip'); ctx.advance(500);
   ctx.root.tap('TITLE'); ctx.advance(500);
   ctx.root.tap('CONTINUE');
-  assert.match(ctx.root.innerHTML, /次の練習へ/);
+  assert.match(ctx.root.innerHTML, /次の訓練へ/);
   assert.equal(made.length, 1);
 });
 

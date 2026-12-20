@@ -24,7 +24,7 @@ test('守備位置は9つで重複なし、打順の先頭は投手', () => {
   const pos = createInitialState(1).team.players.map(p => p.pos);
   assert.deepEqual(pos, ['投', '捕', '一', '二', '三', '遊', '左', '中', '右']);
 });
-test('初期能力（自チーム）', () => {
+test('初期能力（自部隊）', () => {
   const [pit, ...rest] = createInitialState(1).team.players;
   assert.deepEqual(pit.stats, { contact: 45, power: 45, speed: 45, fielding: 45, stuff: 45, control: 50 });
   assert.deepEqual(rest[0].stats, { contact: 45, power: 45, speed: 45, fielding: 45, stuff: 20, control: 20 });
@@ -53,22 +53,22 @@ test('clampStat: 範囲外を収め、小数は四捨五入する', () => {
   assert.equal(clampStat(45.6), 46);
 });
 
-// ---- parseTeam（読み込むチームの検証と作り直し） ----
+// ---- parseTeam（読み込む部隊の検証と作り直し） ----
 const clone = o => JSON.parse(JSON.stringify(o));
 const withTeam = fn => { const t = clone(createOwnTeam()); fn(t); return parseTeam(t); };
 
-test('parseTeam: 自チームの初期値が通り、元と同じ内容になる', () => {
+test('parseTeam: 自部隊の初期値が通り、元と同じ内容になる', () => {
   const r = parseTeam(createOwnTeam());
   assert.equal(r.ok, true);
   assert.deepEqual(r.team, createOwnTeam());
 });
-test('parseTeam: 練習後のチームも通る', () => {
+test('parseTeam: 訓練後の部隊も通る', () => {
   const trained = applyTraining(createOwnTeam(), 'batting', 3);
   const r = parseTeam(trained);
   assert.equal(r.ok, true);
   assert.deepEqual(r.team, trained);
 });
-test('parseTeam: 不正なチームは、すべて code が team で、日本語の message 付きで断る', () => {
+test('parseTeam: 不正な部隊は、すべて code が team で、日本語の message 付きで断る', () => {
   const cases = {
     'null': () => parseTeam(null),
     '配列': () => parseTeam([]),
@@ -89,9 +89,9 @@ test('parseTeam: 不正なチームは、すべて code が team で、日本語
     '能力が文字列': () => withTeam(t => { t.players[0].stats.contact = '45'; }),
     '能力がNaN': () => withTeam(t => { t.players[0].stats.contact = NaN; }),
     '能力が無限大': () => withTeam(t => { t.players[0].stats.contact = Infinity; }),
-    'チーム名が空': () => withTeam(t => { t.name = '   '; }),
-    'チーム名が13文字': () => withTeam(t => { t.name = '一二三四五六七八九十一二三'; }),
-    'チーム名が文字列でない': () => withTeam(t => { t.name = 5; }),
+    '部隊名が空': () => withTeam(t => { t.name = '   '; }),
+    '部隊名が13文字': () => withTeam(t => { t.name = '一二三四五六七八九十一二三'; }),
+    '部隊名が文字列でない': () => withTeam(t => { t.name = 5; }),
     '選手名が空': () => withTeam(t => { t.players[0].name = ''; }),
     '選手名が11文字': () => withTeam(t => { t.players[0].name = '一二三四五六七八九十一'; }),
     '選手名に制御文字': () => withTeam(t => { t.players[0].name = '選\u0000手'; }),

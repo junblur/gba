@@ -26,7 +26,7 @@ test('順序違いの操作は無視され、状態は変わらない', () => {
   }
   assert.equal(snap(f), before);
 });
-test('練習の連打: 2回目は無視され、練習は1回しか効かない', () => {
+test('訓練の連打: 2回目は無視され、訓練は1回しか効かない', () => {
   const f = newFlow(); f.dispatch({ type: 'START' }); f.dispatch({ type: 'TRAIN', menuId: 'batting' });
   const after1 = snap(f);
   assert.equal(f.dispatch({ type: 'TRAIN', menuId: 'batting' }), false);
@@ -50,14 +50,14 @@ test('戦績は試合の勝敗と一致する', () => {
   const v = f.getView(), key = { away: 'win', home: 'lose', draw: 'draw' }[v.match.winner];
   assert.equal(v.state.record[key], 1);
 });
-test('次の練習へ進んでも、鍛えた能力と戦績が残る', () => {
+test('次の訓練へ進んでも、鍛えた能力と戦績が残る', () => {
   const f = newFlow(); f.dispatch({ type: 'START' }); f.dispatch({ type: 'TRAIN', menuId: 'batting' });
   const trained = f.getView().trained.after;
   f.dispatch({ type: 'PLAY' }); f.dispatch({ type: 'NEXT' });
   assert.deepEqual(f.getView().state.team, trained);
 });
-// 段階2から、タイトルへ戻っても初期化しない（自動保存と両立しないため。初期化は「はじめから」だけ）
-test('タイトルへ戻っても能力と戦績は残り、つづきからで同じ画面に戻る', () => {
+// 段階2から、営門へ戻っても初期化しない（自動保存と両立しないため。初期化は「入隊し直す」だけ）
+test('営門へ戻っても能力と戦績は残り、原隊復帰で同じ画面に戻る', () => {
   const f = newFlow(); f.dispatch({ type: 'START' }); f.dispatch({ type: 'TRAIN', menuId: 'batting' });
   f.dispatch({ type: 'PLAY' });
   const before = f.getView();
@@ -78,7 +78,7 @@ test('同じシードと同じ操作なら、同じ進行になる', () => {
   };
   assert.equal(run(), run());
 });
-test('乱数の状態は、練習と試合のたびに進む', () => {
+test('乱数の状態は、訓練と試合のたびに進む', () => {
   const f = newFlow(); f.dispatch({ type: 'START' });
   const s0 = f.getView().state.rngState;
   f.dispatch({ type: 'TRAIN', menuId: 'batting' });
@@ -131,12 +131,12 @@ test('再生: REPLAY_DONE は、試合の結果画面以外では受け付けな
   const f = newFlow(); let before = snap(f);
   assert.equal(f.dispatch({ type: 'REPLAY_DONE' }), false); assert.equal(snap(f), before);   // タイトル
   f.dispatch({ type: 'START' }); before = snap(f);
-  assert.equal(f.dispatch({ type: 'REPLAY_DONE' }), false); assert.equal(snap(f), before);   // 練習
+  assert.equal(f.dispatch({ type: 'REPLAY_DONE' }), false); assert.equal(snap(f), before);   // 訓練
   f.dispatch({ type: 'TRAIN', menuId: 'batting' }); before = snap(f);
-  assert.equal(f.dispatch({ type: 'REPLAY_DONE' }), false); assert.equal(snap(f), before);   // 練習の結果
+  assert.equal(f.dispatch({ type: 'REPLAY_DONE' }), false); assert.equal(snap(f), before);   // 訓練の結果
 });
 
-test('再生: 再生を見ないまま「次の練習へ」「タイトルへ」で離れても、戻ったとき（つづきから）は再生しない', () => {
+test('再生: 再生を見ないまま「次の訓練へ」「営門へ」で離れても、戻ったとき（原隊復帰）は再生しない', () => {
   const f = newFlow(); toMatch(f);
   assert.equal(f.dispatch({ type: 'TITLE' }), true);
   assert.equal(f.getView().replayPending, false);
@@ -170,7 +170,7 @@ test('再生: 2試合目の PLAY でも、また再生する（1試合ごとに1
   assert.equal(f.getView().replayPending, true);
 });
 
-test('再生: 「はじめから」「保存データを消す」「読み込み」の後も、再生の印は残らない', () => {
+test('再生: 「入隊し直す」「保存データを消す」「読み込み」の後も、再生の印は残らない', () => {
   const f = newFlow(); toMatch(f);
   f.dispatch({ type: 'TITLE' }); f.dispatch({ type: 'NEW_ASK' }); f.dispatch({ type: 'NEW_YES' });
   assert.equal(f.getView().replayPending, false);

@@ -118,7 +118,7 @@ test('createReplay: setSpeed は 1 と 2 だけ受け付ける。ほかの値は
   for (const bad of [0, -1, 3, NaN, Infinity, '2', null, undefined, {}]) a.replay.setSpeed(bad);
   const n = a.run(1000 / 60);
   const b = harness(); b.replay.start(); const m = b.run(1000 / 60);
-  assert.ok(n < m * 0.6, `2倍速のまま: ${n} と ${m}`);
+  assert.ok(n < m * 0.6, `駆け足のまま: ${n} と ${m}`);
   a.replay.setSpeed(1);   // 戻せる
 });
 

@@ -9,10 +9,10 @@ import { createOwnTeam } from '../js/data.js';
 test('画面が切り替わった直後のタップは無視される（連打で次の画面のボタンを押さない）', () => {
   const { root, setTime } = setupUi();
   root.tap('START');
-  assert.match(root.innerHTML, /打撃練習/);
+  assert.match(root.innerHTML, /打撃訓練/);
   setTime(100);                       // 切り替えの直後（ロック中）
   root.tap('TRAIN', 'batting');
-  assert.match(root.innerHTML, /打撃練習/);   // 練習選択のまま
+  assert.match(root.innerHTML, /打撃訓練/);   // 訓練選択のまま
   assert.doesNotMatch(root.innerHTML, /試合へ/);
 });
 test('ロックが切れたあとのタップは受け付けられる', () => {
@@ -22,43 +22,43 @@ test('ロックが切れたあとのタップは受け付けられる', () => {
   root.tap('TRAIN', 'batting');
   assert.match(root.innerHTML, /試合へ/);
 });
-test('試合へ進んだ直後の連打で、タイトルへ戻らない', () => {
+test('試合へ進んだ直後の連打で、営門へ戻らない', () => {
   const { root, setTime } = setupUi();
   root.tap('START'); setTime(500);
   root.tap('TRAIN', 'batting'); setTime(1000);
   root.tap('PLAY');
-  assert.match(root.innerHTML, /次の練習へ/);
+  assert.match(root.innerHTML, /次の訓練へ/);
   setTime(1050);
   root.tap('TITLE');                  // 直後の誤タップ
-  assert.match(root.innerHTML, /次の練習へ/);   // 試合結果のまま
+  assert.match(root.innerHTML, /次の訓練へ/);   // 試合結果のまま
 });
 
 // ---- 段階2: タイトル・確認・バックアップ ----
 
-test('タイトル（未開始）: はじめる・バックアップがあり、つづきからはない', () => {
+test('タイトル（未開始）: 入隊・バックアップがあり、原隊復帰はない', () => {
   const { root } = setupUi();
-  assert.match(root.innerHTML, /はじめる/);
+  assert.match(root.innerHTML, /入隊/);
   assert.match(root.innerHTML, /バックアップ/);
-  assert.doesNotMatch(root.innerHTML, /つづきから/);
+  assert.doesNotMatch(root.innerHTML, /原隊復帰/);
 });
-test('タイトル（保存あり）: つづきから・はじめから・戦績が出る。notice も出る', () => {
+test('タイトル（保存あり）: 原隊復帰・入隊し直す・戦績が出る。notice も出る', () => {
   const persisted = samplePersisted('match');
   const r = persisted.state.record;
   const { root } = setupUi({ persisted, notice: '前回のデータは読み込めませんでした。' });
-  assert.match(root.innerHTML, /つづきから/);
-  assert.match(root.innerHTML, /はじめから/);
-  assert.doesNotMatch(root.innerHTML, /はじめる/);
+  assert.match(root.innerHTML, /原隊復帰/);
+  assert.match(root.innerHTML, /入隊し直す/);
+  assert.doesNotMatch(root.innerHTML, /data-action="START"/);   // 開始の「入隊」ボタンは出ない（「入隊し直す」は出る）
   assert.ok(root.innerHTML.includes(`戦績 ${r.win}勝${r.lose}敗${r.draw}分`));
   assert.match(root.innerHTML, /前回のデータは読み込めませんでした。/);
 });
-test('はじめから: 1回のタップでは消えない（確認画面になり、状態が変わらない）。「やめる」が先に並ぶ', () => {
+test('入隊し直す: 1回のタップでは消えない（確認画面になり、状態が変わらない）。「やめる」が先に並ぶ', () => {
   const persisted = samplePersisted('match');
   const { root, flow } = setupUi({ persisted });
   root.tap('NEW_ASK');
   assert.equal(flow.getView().screen, 'confirmNew');
   assert.deepEqual(flow.getView().state, persisted.state);
   const html = root.innerHTML;
-  assert.ok(html.indexOf('やめる') > -1 && html.indexOf('やめる') < html.indexOf('消して、はじめから'));
+  assert.ok(html.indexOf('やめる') > -1 && html.indexOf('やめる') < html.indexOf('消して、入隊し直す'));
 });
 test('確認画面に切り替わった直後の連打（NEW_YES）は無視される', () => {
   const persisted = samplePersisted('match');
@@ -80,7 +80,7 @@ test('読み込み: 入力欄の値が IMPORT_CHECK に渡る。正しければ�
   ok.root.els['#import-text'].value = exportTeam(createOwnTeam());
   ok.steps('IMPORT_CHECK');
   assert.equal(ok.flow.getView().screen, 'confirmImport');
-  assert.match(ok.root.innerHTML, /このチームを読み込みますか/);
+  assert.match(ok.root.innerHTML, /この部隊を読み込みますか/);
   assert.match(ok.root.innerHTML, /灰ヶ丘中/);
 
   const ng = setupUi();
@@ -98,7 +98,7 @@ test('書き出しを押しても、貼り付けて入力中の文字は消え�
   steps('EXPORT');
   assert.equal(root.els['#import-text'].value, '貼り付け中の文字');
 });
-test('HTMLの記号は文字として表示される（チーム名、お知らせ、入力欄）', () => {
+test('HTMLの記号は文字として表示される（部隊名、お知らせ、入力欄）', () => {
   const evil = { ...createOwnTeam(), name: '<img src=x>' };
   const a = setupUi();
   a.steps('BACKUP');
@@ -126,7 +126,7 @@ test('onChange は、受け付けた操作のあとにだけ呼ばれ、(view, a
   const { root, setTime, advance } = setupUi({ onChange: (v, a) => { calls.push([v.screen, a.type]); } });
   root.tap('START');
   setTime(50); root.tap('TRAIN', 'batting');   // ロック中: 無視
-  advance(); root.tap('PLAY');                 // 練習選択で PLAY は受け付けない: 無視
+  advance(); root.tap('PLAY');                 // 訓練選択で PLAY は受け付けない: 無視
   advance(); root.tap('TRAIN', 'batting');
   assert.deepEqual(calls, [['training', 'START'], ['trained', 'TRAIN']]);
 });
@@ -202,5 +202,5 @@ test('タイトル画面の見出しは「外野戦線異状なし」で、旧�
   const { root } = setupUi();
   assert.match(root.innerHTML, /<h1>外野戦線異状なし<\/h1>/);
   assert.doesNotMatch(root.innerHTML, /灰色/);
-  assert.match(root.innerHTML, /段階3c 試作 v2/);
+  assert.match(root.innerHTML, /言葉づかい版 v1/);
 });

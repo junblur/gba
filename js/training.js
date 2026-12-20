@@ -4,7 +4,7 @@ import { clampStat } from './data.js';
 
 // 練習メニューを選んだときの結果を、表の重みに従って1つ引く。
 export function rollTraining(rng, menuId) {
-  if (!TRAINING_MENUS[menuId]) throw new Error(`不明な練習メニュー: ${menuId}`);
+  if (!TRAINING_MENUS[menuId]) throw new Error(`不明な訓練メニュー: ${menuId}`);
   const total = TRAINING_TABLE.reduce((sum, row) => sum + row.weight, 0);
   let x = rng.next() * total;
   // 表の順に重みを引いていき、最初に0未満になった行を選ぶ
@@ -20,7 +20,7 @@ export function rollTraining(rng, menuId) {
 // 練習の結果を能力に足した、新しいチームを返す。元のチームは変えない。
 export function applyTraining(team, menuId, gain) {
   const menu = TRAINING_MENUS[menuId];
-  if (!menu) throw new Error(`不明な練習メニュー: ${menuId}`);
+  if (!menu) throw new Error(`不明な訓練メニュー: ${menuId}`);
   return {
     ...team,
     players: team.players.map(p => {

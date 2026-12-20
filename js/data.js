@@ -74,7 +74,7 @@ export function teamAverages(team) {
 const BAD_CHARS = /[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u2028-\u202e\u2066-\u2069\ufeff]/;
 
 const isPlain = v => v !== null && typeof v === 'object' && !Array.isArray(v);
-const badTeam = detail => ({ ok: false, code: 'team', message: `チームの内容が正しくありません（${detail}）。` });
+const badTeam = detail => ({ ok: false, code: 'team', message: `部隊の内容が正しくありません（${detail}）。` });
 
 // 前後の空白を除いた名前を返す。長さ（1〜max文字）か文字の種類が不正なら null。
 function cleanName(raw, max) {
@@ -89,7 +89,7 @@ function cleanName(raw, max) {
 export function parseTeam(raw) {
   if (!isPlain(raw)) return badTeam('形式');
   const name = cleanName(raw.name, TEAM_NAME_MAX);
-  if (name === null) return badTeam(`チーム名は1〜${TEAM_NAME_MAX}文字`);
+  if (name === null) return badTeam(`部隊名は1〜${TEAM_NAME_MAX}文字`);
   if (!Array.isArray(raw.players) || raw.players.length !== POSITIONS.length) {
     return badTeam(`選手は${POSITIONS.length}人`);
   }

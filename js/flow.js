@@ -75,7 +75,7 @@ function buildTransitions(makeSeed) {
       run: v => ({
         ...v, screen: 'title', resume: 'training',
         state: { ...v.state, team: v.pendingImport }, trained: null, match: null,
-        ...transient('チームを読み込みました。'),
+        ...transient('部隊を読み込みました。'),
       }),
     },
     ERASE_ASK: { from: ['backup'], run: v => ({ ...v, screen: 'confirmErase' }) },

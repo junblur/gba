@@ -47,7 +47,7 @@ test('手書きの記録: 構え（ready）の打席の前の状態と文字', (
   assert.equal(f.pitcherPose, 'ready');
   assert.equal(f.ball, null);
   assert.deepEqual(f.hud, { own: 0, opp: 0, outs: 0, bases: [false, false, false] });
-  assert.deepEqual(f.caption, { head: '1回表 0アウト ランナーなし', body: '自軍 1番 A' });
+  assert.deepEqual(f.caption, { head: '1回表 0アウト 走者なし', body: '自軍 1番 A' });
 });
 
 test('手書きの記録: 投球（pitch）の後半は投手が投げ終わり、ボールが大きい', () => {
@@ -73,7 +73,7 @@ test('手書きの記録: 三振の結果（result）: 空振り、アウトが1
   assert.equal(f.phase, 'result');
   assert.equal(f.batterPose, 'swing');
   assert.equal(f.hud.outs, 1);
-  assert.deepEqual(f.caption, { head: '1回表 1アウト ランナーなし', body: '自軍 1番 A ― 三振' });
+  assert.deepEqual(f.caption, { head: '1回表 1アウト 走者なし', body: '自軍 1番 A ― 三振' });
 });
 
 test('手書きの記録: 本塁打の結果と、そのあとの保持（hold）で、得点が入り、点の文字が出る', () => {
@@ -99,7 +99,7 @@ test('手書きの記録: 3アウトのあとの攻守交代（change）は、�
   assert.equal(f.idx, 4);
   assert.equal(f.batting, 'home');
   assert.deepEqual(f.hud, { own: 1, opp: 0, outs: 0, bases: [false, false, false] });
-  assert.deepEqual(f.caption, { head: '1回裏 0アウト ランナーなし', body: '攻守交代' });
+  assert.deepEqual(f.caption, { head: '1回裏 0アウト 走者なし', body: '攻守交代' });
   assert.equal(f.ball, null);
 });
 
@@ -112,7 +112,7 @@ test('手書きの記録: 裏の先頭打者（相手の色の側）と、単打
   const f = tl.frameAt(4.30);
   assert.equal(f.phase, 'result');
   assert.deepEqual(f.hud.bases, [true, false, false]);
-  assert.deepEqual(f.caption, { head: '1回裏 0アウト ランナー一塁', body: '相手 1番 X ― 単打' });
+  assert.deepEqual(f.caption, { head: '1回裏 0アウト 走者一塁', body: '相手 1番 X ― 単打' });
 });
 
 test('手書きの記録: 最後は「試合終了」で止まり、範囲外の時刻は端に丸められる', () => {
@@ -135,12 +135,12 @@ test('四球は、打者が構えたまま（振らない）。走者の文字�
     basesBefore: [true, false, true], basesAfter: [true, true, true], score: { away: 0, home: 0 } })];
   const tl = buildTimeline(log, NAMES);
   const ready = tl.frameAt(0.05);
-  assert.equal(ready.caption.head, '2回表 1アウト ランナー一、三塁');
+  assert.equal(ready.caption.head, '2回表 1アウト 走者一、三塁');
   assert.deepEqual(ready.hud.bases, [true, false, true]);
   const r = tl.frameAt(0.15 + 0.22 + 0.12);
   assert.equal(r.phase, 'result');
   assert.equal(r.batterPose, 'ready');
-  assert.equal(r.caption.head, '2回表 1アウト ランナー満塁');
+  assert.equal(r.caption.head, '2回表 1アウト 走者満塁');
   assert.equal(r.caption.body, '自軍 1番 A ― 四球');
 });
 
@@ -149,14 +149,14 @@ test('走者の文字: 7通りと、なし', () => {
     const log = [ev({ n: 1, inning: 1, side: 'away', batter: 'A', order: 1, result: 'K', outsBefore: 0, outsAfter: 1, basesBefore: bases, basesAfter: bases })];
     return buildTimeline(log, NAMES).frameAt(0.05).caption.head;
   };
-  assert.equal(head([false, false, false]), '1回表 0アウト ランナーなし');
-  assert.equal(head([true, false, false]), '1回表 0アウト ランナー一塁');
-  assert.equal(head([false, true, false]), '1回表 0アウト ランナー二塁');
-  assert.equal(head([false, false, true]), '1回表 0アウト ランナー三塁');
-  assert.equal(head([true, true, false]), '1回表 0アウト ランナー一、二塁');
-  assert.equal(head([true, false, true]), '1回表 0アウト ランナー一、三塁');
-  assert.equal(head([false, true, true]), '1回表 0アウト ランナー二、三塁');
-  assert.equal(head([true, true, true]), '1回表 0アウト ランナー満塁');
+  assert.equal(head([false, false, false]), '1回表 0アウト 走者なし');
+  assert.equal(head([true, false, false]), '1回表 0アウト 走者一塁');
+  assert.equal(head([false, true, false]), '1回表 0アウト 走者二塁');
+  assert.equal(head([false, false, true]), '1回表 0アウト 走者三塁');
+  assert.equal(head([true, true, false]), '1回表 0アウト 走者一、二塁');
+  assert.equal(head([true, false, true]), '1回表 0アウト 走者一、三塁');
+  assert.equal(head([false, true, true]), '1回表 0アウト 走者二、三塁');
+  assert.equal(head([true, true, true]), '1回表 0アウト 走者満塁');
 });
 
 test('結果ごとのボール: 三振は本塁を過ぎて下へ、本塁打は上へ消える、安打は遠くへ行く', () => {
@@ -188,7 +188,7 @@ test('記録が配列でないと、エラー', () => {
   assert.throws(() => buildTimeline({}, NAMES), Error);
 });
 
-test('チーム名が無くても動く（自軍・相手）', () => {
+test('部隊名が無くても動く（自軍・相手）', () => {
   const f = buildTimeline(SMALL, {}).frameAt(0.05);
   assert.equal(f.caption.body, '自軍 1番 A');
 });
@@ -227,7 +227,7 @@ function checkTimeline(game, away, home) {
   return tl;
 }
 
-test('実際の試合（シード1〜20、初期チーム対相手）: 長さは40〜90秒、時間軸が矛盾しない', () => {
+test('実際の試合（シード1〜20、初期部隊対相手）: 長さは40〜90秒、時間軸が矛盾しない', () => {
   for (let seed = 1; seed <= 20; seed++) {
     const game = playGame(createInitialState(7).team, createOpponentTeam(), createRng(seed));
     const tl = checkTimeline(game);
@@ -235,13 +235,13 @@ test('実際の試合（シード1〜20、初期チーム対相手）: 長さは
   }
 });
 
-test('実際の試合（能力が離れたチーム）でも、時間軸が矛盾しない', () => {
+test('実際の試合（能力が離れた部隊）でも、時間軸が矛盾しない', () => {
   for (const [a, b] of [[70, 40], [30, 80], [60, 60]]) for (const seed of [1, 2, 3]) {
     checkTimeline(playGame(makeTeam(a), makeTeam(b), createRng(seed)));
   }
 });
 
-test('極端なチーム（全員99対全員1、全員1対全員99）でも、例外が出ず、長さが有限', () => {
+test('極端な部隊（全員99対全員1、全員1対全員99）でも、例外が出ず、長さが有限', () => {
   for (const [a, b] of [[99, 1], [1, 99]]) {
     const game = playGame(makeTeam(a), makeTeam(b), createRng(5));
     const tl = checkTimeline(game);
