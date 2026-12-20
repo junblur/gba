@@ -1,21 +1,16 @@
-import { FRONTS, MISSIONS, STATUS_DEFAULT, TOTAL_WEEKS } from './config.js';
+import { FRONTS, MISSIONS, STATUS_DEFAULT } from './config.js';
 import { RETURN_ALLOW_WEEK, weeksUntilMatch } from './flow.js';
 
-// 本家準拠：最大10個のハート
 function renderHearts(stamina) {
   const filled = Math.max(0, Math.min(10, Math.round(stamina / 10)));
   return '♥'.repeat(filled) + '♡'.repeat(10 - filled);
 }
 
-// 本家準拠：最大10個の星（ツキは0〜10）
 function renderStars(luck) {
   const filled = Math.max(0, Math.min(10, luck));
   return '★'.repeat(filled) + '☆'.repeat(10 - filled);
 }
 
-/**
- * 上部ステータスバー（左：週数バッジ / 右：体力・ツキ10個表示）
- */
 function renderPawaHeader(state) {
   return `
     <div class="pawa-hud">
@@ -36,9 +31,6 @@ function renderPawaHeader(state) {
   `;
 }
 
-/**
- * 共通の黒帯メッセージ枠
- */
 function renderMessageBox(text) {
   return `
     <div class="pawa-msg-bar">
@@ -47,9 +39,6 @@ function renderMessageBox(text) {
   `;
 }
 
-/**
- * ヘッダーバー（音：切ボタンを右端に固定）
- */
 export function renderTopBar(soundEnabled) {
   return `
     <div class="top-bar">
@@ -62,84 +51,193 @@ export function renderTopBar(soundEnabled) {
 }
 
 /**
- * 司令室画面（出・昇・見・保 のような1文字ボタン配置）
+ * 司令室画面（古地図で転戦先を選ぶ）
  */
 export function renderCommandScreen(state) {
   const canReturn = state.week >= RETURN_ALLOW_WEEK;
-  const frontBtns = Object.values(FRONTS)
-    .map((f) => {
-      const char = f.name[0]; // 北・西・南
+  const activeFrontId = state.front || 'south';
+  const activeFront = FRONTS[activeFrontId] || FRONTS.south;
+
+  const pins = [
+    { id: 'north', name: '北方戦線', top: '14%', left: '58%' },
+    { id: 'west', name: '西方戦線', top: '40%', left: '25%' },
+    { id: 'south', name: '南方戦線', top: '74%', left: '43%' },
+  ];
+
+  const pinHtml = pins
+    .map((p) => {
+      const isSelected = p.id === activeFrontId;
       return `
-        <button class="pawa-tile-btn" data-action="select-front" data-front="${f.id}">
-          <span class="tile-char">${char}</span>
-          <span class="tile-sub">${f.name}</span>
+        <button
+          class="map-pin ${isSelected ? 'is-selected' : ''}"
+          style="top:${p.top}; left:${p.left};"
+          data-action="select-front"
+          data-front="${p.id}"
+          aria-label="${p.name}へ出撃"
+        >
+          <span class="pin-dot"></span>
+          <span class="pin-label">${p.name}</span>
+          ${isSelected ? '<span class="pin-bubble">兵</span>' : ''}
         </button>
       `;
     })
     .join('');
 
+  const photoClass =
+    activeFrontId === 'north'
+      ? 'photo-north'
+      : activeFrontId === 'west'
+      ? 'photo-west'
+      : 'photo-south';
+
   return `
     <section class="pawa-screen">
       ${renderPawaHeader(state)}
-      <div class="pawa-stage stage-command">
-        <div class="stage-info">司令室（残り派遣前）<br>食糧 ${state.food} ／ 評価 ${state.rating}</div>
-        <div class="pawa-chara">兵</div>
+      <div class="war-map-frame">
+        <div class="war-map-paper">
+          <div class="war-map-plate">${activeFront.name}戦線</div>
+          ${pinHtml}
+          <div class="war-map-photo ${photoClass}">
+            <span class="photo-caption">${activeFront.desc}</span>
+          </div>
+        </div>
       </div>
-      ${renderMessageBox(state.message || '次の派遣先（4週間）を選べ！')}
-      <div class="pawa-dock">
-        ${frontBtns}
+      ${renderMessageBox(state.message || '派遣する戦線（4週間）を選べ！')}
+      <div class="pawa-dock pawa-dock-6">
+        <button class="pawa-tile-btn" data-action="select-front" data-front="north">
+          <span class="tile-char">北</span>
+        </button>
+        <button class="pawa-tile-btn" data-action="select-front" data-front="west">
+          <span class="tile-char">西</span>
+        </button>
+        <button class="pawa-tile-btn" data-action="select-front" data-front="south">
+          <span class="tile-char">南</span>
+        </button>
+        <button class="pawa-tile-btn" data-action="goto-upgrade">
+          <span class="tile-char">昇</span>
+        </button>
         <button class="pawa-tile-btn" data-action="goto-roster">
           <span class="tile-char">見</span>
-          <span class="tile-sub">名簿</span>
         </button>
-        ${
-          canReturn
-            ? `<button class="pawa-tile-btn tile-return" data-action="do-early-return">
-                <span class="tile-char">帰</span>
-                <span class="tile-sub">帰還</span>
-               </button>`
-            : ''
-        }
+        <button class="pawa-tile-btn" data-action="manual-save">
+          <span class="tile-char">保</span>
+        </button>
+        ${canReturn ? `
+          <button class="pawa-tile-btn tile-return" data-action="do-early-return">
+            <span class="tile-char">帰</span>
+          </button>
+        ` : ''}
       </div>
     </section>
   `;
 }
 
 /**
- * 現地拠点画面（安・普・危・見 の1文字タイルボタン）
+ * 現地画面（安 普 危 昇 見 保 の6タイル横並び）
  */
 export function renderBaseScreen(state) {
   const front = FRONTS[state.front] || FRONTS.south;
   const remain = weeksUntilMatch(state.week);
   const left = state.tourWeeksLeft ?? 4;
 
+  const stageClass =
+    state.front === 'north'
+      ? 'stage-north'
+      : state.front === 'west'
+      ? 'stage-west'
+      : 'stage-south';
+
   const missionBtns = Object.values(MISSIONS)
-    .map(
-      (m) => `
-      <button class="pawa-tile-btn" data-action="do-mission" data-risk="${m.id}">
+    .map((m, idx) => `
+      <button class="pawa-tile-btn ${idx === 0 ? 'is-selected' : ''}" data-action="do-mission" data-risk="${m.id}">
         <span class="tile-char">${m.label[0]}</span>
-        <span class="tile-sub">${m.label}</span>
       </button>
-    `
-    )
+    `)
     .join('');
 
   return `
     <section class="pawa-screen">
       ${renderPawaHeader(state)}
-      <div class="pawa-stage stage-front">
+      <div class="pawa-stage ${stageClass}">
         <div class="stage-info">
-          ${front.name}戦線（帰還まで${left}週）<br>
-          次試合あと${remain}週 ／ 食糧${state.food}
+          ${front.name}（あと${left}週）／ 次試合${remain}週 ／ 経験点${state.points ?? 0}
         </div>
         <div class="pawa-chara">兵</div>
       </div>
-      ${renderMessageBox(state.message || '今週の任務を選べ！')}
-      <div class="pawa-dock">
+      ${renderMessageBox(state.message || '安全な任務をします')}
+      <div class="pawa-dock pawa-dock-6">
         ${missionBtns}
+        <button class="pawa-tile-btn" data-action="goto-upgrade">
+          <span class="tile-char">昇</span>
+        </button>
         <button class="pawa-tile-btn" data-action="goto-roster">
           <span class="tile-char">見</span>
-          <span class="tile-sub">名簿</span>
+        </button>
+        <button class="pawa-tile-btn" data-action="manual-save">
+          <span class="tile-char">保</span>
+        </button>
+      </div>
+    </section>
+  `;
+}
+
+/**
+ * 能力アップ画面（昇：主人公のみ）
+ */
+export function renderUpgradeScreen(state) {
+  const hero = state.team && state.team[0];
+  const pts = state.points ?? 0;
+
+  if (!hero) {
+    return renderBaseScreen(state);
+  }
+
+  const statList =
+    hero.pos === '投'
+      ? [
+          { key: 'velocity', label: '球威', val: hero.velocity ?? 45 },
+          { key: 'control', label: '制球', val: hero.control ?? 45 },
+        ]
+      : [
+          { key: 'meet', label: 'ミート', val: hero.meet ?? 45 },
+          { key: 'power', label: 'パワー', val: hero.power ?? 45 },
+          { key: 'speed', label: '走力', val: hero.speed ?? 45 },
+          { key: 'defense', label: '守備力', val: hero.defense ?? 45 },
+        ];
+
+  const rows = statList
+    .map((s) => `
+      <div class="upgrade-row">
+        <div class="upgrade-info">
+          <span class="upgrade-name">${s.label}</span>
+          <span class="upgrade-val">${s.val}</span>
+        </div>
+        <button
+          class="upgrade-btn"
+          data-action="upgrade-hero"
+          data-stat="${s.key}"
+          ${pts < 5 || s.val >= 100 ? 'disabled' : ''}
+        >
+          ＋2（消費5）
+        </button>
+      </div>
+    `)
+    .join('');
+
+  return `
+    <section class="pawa-screen">
+      ${renderPawaHeader(state)}
+      <div class="upgrade-panel">
+        <div class="upgrade-head">
+          <span>主人公：${hero.name}（${hero.pos}）</span>
+          <span class="upgrade-pts">経験点：${pts}</span>
+        </div>
+        <div class="upgrade-list">${rows}</div>
+      </div>
+      ${renderMessageBox(state.message || '上げる能力を選んでください。')}
+      <div class="pawa-dock">
+        <button class="pawa-tile-btn tile-wide" data-action="goto-prev">
+          <span class="tile-char">戻る</span>
         </button>
       </div>
     </section>
@@ -151,27 +249,25 @@ export function renderBaseScreen(state) {
  */
 export function renderBombScreen(state) {
   const dirs = [
-    { char: '前', label: '前（A）' },
-    { char: '後', label: '後（B）' },
-    { char: '左', label: '左（C）' },
-    { char: '右', label: '右（D）' },
+    { char: '前', label: 'A' },
+    { char: '後', label: 'B' },
+    { char: '左', label: 'C' },
+    { char: '右', label: 'D' },
   ];
   const btns = dirs
-    .map(
-      (d, i) => `
+    .map((d, i) => `
       <button class="pawa-tile-btn tile-danger" data-action="resolve-bomb" data-choice="${i}">
         <span class="tile-char">${d.char}</span>
         <span class="tile-sub">${d.label}</span>
       </button>
-    `
-    )
+    `)
     .join('');
 
   return `
     <section class="pawa-screen">
       ${renderPawaHeader(state)}
       <div class="pawa-stage stage-bomb">
-        <div class="stage-info">！敵機来襲！<br>爆弾が落ちてくる！</div>
+        <div class="stage-info">！敵機来襲！爆弾が落ちてくる！</div>
         <div class="pawa-chara">！</div>
       </div>
       ${renderMessageBox(state.message || 'どこへ逃げる！？')}
@@ -212,20 +308,14 @@ export function renderMissionResultScreen(state) {
 }
 
 /**
- * 部隊名簿画面
+ * 部隊名簿画面（見）
  */
 export function renderRosterScreen(state) {
   const rows = (state.team || [])
-    .map((p) => {
-      const statusCls =
-        (p.status || STATUS_DEFAULT) === STATUS_DEFAULT
-          ? 'badge-ok'
-          : 'badge-warn';
+    .map((p, idx) => {
+      const statusCls = (p.status || STATUS_DEFAULT) === STATUS_DEFAULT ? 'badge-ok' : 'badge-warn';
       const abBadges = (p.abilities || [])
-        .map(
-          (a) =>
-            `<span class="badge ${a.kind === 'pos' ? 'badge-pos' : 'badge-neg'}">${a.name}</span>`
-        )
+        .map((a) => `<span class="badge ${a.kind === 'pos' ? 'badge-pos' : 'badge-neg'}">${a.name}</span>`)
         .join('');
       const stats =
         p.pos === '投'
@@ -235,7 +325,7 @@ export function renderRosterScreen(state) {
       return `
         <div class="roster-row">
           <div class="roster-main">
-            <span>${p.name}（${p.pos}）</span>
+            <span>${idx === 0 ? '★ ' : ''}${p.name}（${p.pos}）</span>
             <span class="badge ${statusCls}">${p.status || STATUS_DEFAULT}</span>
           </div>
           <div style="font-size:11px;">${stats}</div>
