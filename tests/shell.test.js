@@ -35,7 +35,7 @@ test('style.css: 連続タップの拡大防止、切り欠き・ホームバー
   const c = read('style.css');
   assert.match(c, /touch-action:\s*manipulation/);
   assert.match(c, /env\(safe-area-inset-bottom\)/);
-  assert.match(c, /min-height:\s*56px/);
+  assert.match(c, /min-height:\s*var\(--btn-h\)/);
 });
 test('style.css: 入力欄は user-select: text で、文字が16px以上（iPhoneで入力でき、拡大されない）', () => {
   const c = read('style.css');
@@ -52,14 +52,14 @@ test('外部のURLを読み込まない', () => {
   }
 });
 
-test('style.css: 場面の窓と小さな絵は image-rendering: pixelated（補間しない）で、窓は画面いっぱいに広げる', () => {
+test('style.css: 場面の窓と小さな絵は image-rendering: pixelated（補間しない）で、窓は額縁の中（画面の端まで広げない）', () => {
   const c = read('style.css');
   assert.match(c, /\.scene\s*\{[^}]*image-rendering:\s*pixelated/);
   assert.match(c, /\.icon\s*\{[^}]*image-rendering:\s*pixelated/);
   const wrap = c.match(/\.scene-wrap\s*\{[^}]*\}/);
   assert.ok(wrap, '.scene-wrap のルールがある');
-  assert.match(wrap[0], /env\(safe-area-inset-left\)/);
-  assert.match(wrap[0], /env\(safe-area-inset-right\)/);
+  assert.doesNotMatch(wrap[0], /env\(safe-area-inset/);      // 外枠の内側なので、安全領域の分を打ち消さない
+  assert.doesNotMatch(wrap[0], /margin:\s*-/);
 });
 
 test('題名: index.html の title と manifest の name が「外野戦線異状なし」で、旧題名が残っていない', () => {
@@ -92,4 +92,15 @@ test('style.css: 音のボタンは押しやすい大きさ（高さ44px以上�
   assert.ok(rule, '.screen .sound-btn のルールがある');
   assert.ok(Number(rule[0].match(/min-height:\s*(\d+)px/)[1]) >= 44);
   assert.match(rule[0], /width:\s*auto/);
+});
+
+test('main.js: 窓の大きさは frameLayout で決め、安全領域を env() で読み、#app の data-room を書き、画面の大きさが変わったら呼び直す', () => {
+  const m = read('js/main.js');
+  assert.match(m, /import \{ frameLayout \} from '\.\/frame\.js'/);
+  assert.match(m, /env\(safe-area-inset-top\)/);
+  assert.match(m, /env\(safe-area-inset-bottom\)/);
+  assert.match(m, /dataset\.room/);
+  assert.match(m, /matchMedia\('\(orientation: landscape\) and \(max-height: 480px\)'\)/);
+  assert.match(m, /fitWidth/);
+  assert.match(m, /addEventListener\('resize'/);
 });

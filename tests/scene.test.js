@@ -171,3 +171,10 @@ test('paintImage: canvas が使えなければ Error（呼ぶ側が受け止め�
   paintImage(cv, img, env); paintImage(cv, img, env);
   assert.deepEqual(Array.from(cv.puts[0].im.data), Array.from(cv.puts[1].im.data));
 });
+
+test('paintImage: env.maxK で倍率を下げられる（本文の高さを確保するため）。窓は額縁の幅の中央', () => {
+  const cv = fakeCanvas({});
+  paintImage(cv, solidImage(240, 160, [1, 2, 3, 255]), { ...env, viewportWidth: 320, dpr: 3, maxK: 3 });
+  assert.equal(cv.width, 720);
+  assert.equal(cv.style.width, '240px'); assert.equal(cv.style.marginLeft, '40px');
+});

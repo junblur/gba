@@ -2,11 +2,12 @@
 
 // viewportWidth は CSS px、dpr は端末の画素比。
 // 戻り値 k = 倍率（論理1ドット = 端末の k 画素）、cssWidth = 窓の幅（CSS px）、left = 左の余白（整数のCSS px）
-export function fitScale({ viewportWidth, dpr, logicalWidth = 240, maxCssWidth = 480 }) {
+export function fitScale({ viewportWidth, dpr, logicalWidth = 240, maxCssWidth = 480, maxK = Infinity }) {
   const d = Number.isFinite(dpr) && dpr > 0 ? dpr : 1;
   const vw = Number.isFinite(viewportWidth) && viewportWidth > 0 ? viewportWidth : logicalWidth;
   // 浮動小数の誤差で1つ小さくならないよう、ごく小さな値を足す
-  const k = Math.max(1, Math.floor(Math.min(vw, maxCssWidth) * d / logicalWidth + 1e-9));
+  // maxK は、倍率の上限（本文の高さを確保するために、外枠が窓を小さくするとき）。1未満でも、倍率は1以上
+  const k = Math.max(1, Math.min(Math.floor(Math.min(vw, maxCssWidth) * d / logicalWidth + 1e-9), Math.floor(maxK)));
   const cssWidth = k * logicalWidth / d;
   // 左の余白は整数のCSS px にする（Chrome は 7.5px を 8px に丸めて描くので、最初から整数にして、どのブラウザでも同じ位置にする）
   const left = Math.max(0, Math.floor((vw - cssWidth) / 2 + 1e-9));

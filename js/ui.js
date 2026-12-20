@@ -39,9 +39,14 @@ function uiButton(label, ui, { secondary = true } = {}) {
   return `<button type="button" class="${secondary ? 'btn secondary' : 'btn'}" data-ui="${ui}">${esc(label)}</button>`;
 }
 
-// 本文とボタンを、1画面の形にまとめる。#save-status は、保存の失敗を出す場所。
-function screen(body, actions) {
-  return `<main class="screen">${body}<p class="status" id="save-status" role="status"></p></main><div class="actions">${actions.join('')}</div>`;
+// 場面のない画面（確認、バックアップなど）の窓には、宿営地に立つ主人公を出す
+const defaultScene = () => sceneHtml({ scene: 'camp', hero: 'base' }, '宿営地に立つ主人公');
+
+// 1画面の形にまとめる。本体（.shell）の中に、額縁つきの窓（.bezel）と、本文パネル（.panel。本文とボタンの列）を置く。
+// 額縁の電源ランプと印字は飾りで、押せない。#save-status は、保存の失敗を出す場所。
+function screen(body, actions, scene = defaultScene()) {
+  return `<div class="shell"><header class="bezel"><span class="lamp" aria-hidden="true"></span><p class="print" aria-hidden="true">外野戦線異状なし</p>${scene}</header>`
+    + `<div class="panel"><main class="screen">${body}<p class="status" id="save-status" role="status"></p></main><div class="actions">${actions.join('')}</div></div></div>`;
 }
 
 function recordText(r) {
@@ -67,7 +72,7 @@ function renderTitle(view) {
       button('バックアップ', 'BACKUP', { secondary: true })]
     : [button('入隊', 'START'), button('バックアップ', 'BACKUP', { secondary: true })];
   return screen(
-    `<h1>外野戦線異状なし</h1><p class="muted">人物描き直し版 v3</p>${noticeHtml(view)}${record}`,
+    `<h1>外野戦線異状なし</h1><p class="muted">外枠版 v1</p>${noticeHtml(view)}${record}`,
     actions);
 }
 
@@ -131,8 +136,7 @@ function renderTraining(view) {
   const menus = Object.entries(TRAINING_MENUS).map(([id, m]) =>
     button(m.label, 'TRAIN', { menu: id, icon: id }));
   return screen(
-    `${sceneHtml({ scene: 'camp', hero: 'base' }, '宿営地に立つ主人公')}
-     <h2>${esc(state.team.name)}</h2>
+    `<h2>${esc(state.team.name)}</h2>
      <p>戦績 ${recordText(state.record)}</p>
      ${statTable(state.team)}
      <p class="muted">訓練を1つ選ぶと、そのあと試合です。</p>`,
@@ -153,12 +157,12 @@ function renderTrained(view) {
     `<tr><td>${esc(STAT_LABELS[k])}</td><td class="num">${fmt(before[k])} → ${fmt(after[k])}</td></tr>`).join('');
   const gain = t.gain > 0 ? `+${t.gain}` : '変化なし';
   return screen(
-    `${sceneHtml({ scene: 'camp', hero: pick(TRAINED_FACE, t.resultId, 'base') }, '訓練の結果に応じた主人公の表情')}
-     <h2>${esc(menu.label)}</h2>
+    `<h2>${esc(menu.label)}</h2>
      <p class="result-label">${esc(resultLabel(t))}${t.resultId === 'great' ? '！' : ''}</p>
      <p>${esc(gain)}</p>
      <table>${rows}</table>`,
-    [button('試合へ', 'PLAY')]);
+    [button('試合へ', 'PLAY')],
+    sceneHtml({ scene: 'camp', hero: pick(TRAINED_FACE, t.resultId, 'base') }, '訓練の結果に応じた主人公の表情'));
 }
 
 function renderScoreboard(match, ownName) {
@@ -183,14 +187,14 @@ function renderMatch(view) {
     scene: 'field', hero: pick(MATCH_FACE, match.winner, 'base'), opp: '1', own: match.score.away, rival: match.score.home,
   }, '密林の球場で向かい合う、主人公の部隊と他部隊。得点板つき');
   return screen(
-    `${scene}
-     <h2>${esc(state.team.name)} ${match.score.away} - ${match.score.home} ${esc(OPPONENT_NAME)}</h2>
+    `<h2>${esc(state.team.name)} ${match.score.away} - ${match.score.home} ${esc(OPPONENT_NAME)}</h2>
      <p class="result-label">${verdict}</p>
      ${renderScoreboard(match, state.team.name)}
      <h2>得点の場面</h2>
      ${highlights}
      <p>戦績 ${recordText(state.record)}</p>`,
-    [button('次の訓練へ', 'NEXT'), button('営門へ', 'TITLE', { secondary: true })]);
+    [button('次の訓練へ', 'NEXT'), button('営門へ', 'TITLE', { secondary: true })],
+    scene);
 }
 
 // 試合直後の再生の画面。絵は canvas[data-replay]（replay が描く）、文字は #replay-head（回・アウト・走者）と #replay-body（打者と結果）。
@@ -199,8 +203,9 @@ const SPEED_LABEL = { 1: '駆け足', 2: '並足' };
 function renderReplay(speed) {
   const pic = `<div class="scene-wrap"><canvas class="scene" width="240" height="160" role="img" aria-label="試合の再生" data-replay="1"></canvas></div>`;
   return screen(
-    `${pic}<p class="replay-head" id="replay-head"></p><p class="replay-body" id="replay-body"></p>`,
-    [uiButton('省略', 'skip', { secondary: false }), uiButton(SPEED_LABEL[speed], 'speed')]);
+    `<p class="replay-head" id="replay-head"></p><p class="replay-body" id="replay-body"></p>`,
+    [uiButton('省略', 'skip', { secondary: false }), uiButton(SPEED_LABEL[speed], 'speed')],
+    pic);
 }
 
 // 音の入／切ボタン。音の部品（sound）を渡したときだけ、どの画面の本文の終わり（保存の失敗を出す場所の前）に出す。

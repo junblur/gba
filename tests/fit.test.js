@@ -88,3 +88,11 @@ test('boxSize: 壊れた倍率でも、整数の有限な値を返す', () => {
     assert.ok(Number.isInteger(b.cssW) && Number.isInteger(b.devH), String(d));
   }
 });
+
+test('fitScale: maxK で倍率の上限を決められる（上限が自然な倍率より小さいときだけ効く）。窓は残りの幅の中央に寄る', () => {
+  const a = fitScale({ viewportWidth: 320, dpr: 3, maxK: 3 });
+  assert.equal(a.k, 3); assert.equal(a.cssWidth, 240); assert.equal(a.left, 40);
+  const b = fitScale({ viewportWidth: 320, dpr: 3, maxK: 9 });
+  assert.deepEqual(b, fitScale({ viewportWidth: 320, dpr: 3 }));
+  assert.equal(fitScale({ viewportWidth: 320, dpr: 3, maxK: 0 }).k, 1);        // 上限が1未満でも、倍率は1以上
+});

@@ -9,11 +9,33 @@ import { paintAll, paintImage } from './scene.js';
 import { composePlay } from './pixels.js';
 import { createReplay } from './replay.js';
 import { createAudio } from './audio.js';
+import { frameLayout } from './frame.js';
 
 // 保存先が応答しないとき（iPhoneで、まれに起きる）に、画面が出ないままになるのを防ぐ
 const BOOT_TIMEOUT_MS = 4000;
 // 保存の保護の確認は、表示のためだけ。応答がなければ「不明」で先へ進む
 const PERSIST_TIMEOUT_MS = 1500;
+
+// 安全領域の大きさは CSS の env() でしか読めないので、見えない要素に写して測る。読めなければ 0
+function readSafeArea() {
+  try {
+    const el = document.createElement('div');
+    el.style.cssText = 'position:fixed;top:0;left:0;visibility:hidden;pointer-events:none;'
+      + 'padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)';
+    document.body.appendChild(el);
+    const cs = window.getComputedStyle(el);
+    const r = { safeTop: parseFloat(cs.paddingTop) || 0, safeBottom: parseFloat(cs.paddingBottom) || 0 };
+    el.remove();
+    return r;
+  } catch {
+    return { safeTop: 0, safeBottom: 0 };
+  }
+}
+
+// 横向き（高さが低い画面）は外枠なし（style.css の横向きの規則と同じ条件）
+function isFlat() {
+  try { return window.matchMedia('(orientation: landscape) and (max-height: 480px)').matches; } catch { return false; }
+}
 
 async function boot() {
   const makeSeed = () => Date.now() >>> 0;
@@ -41,13 +63,25 @@ async function boot() {
   const env = {
     persist: await orFallback(async () => { await requestPersist(); return getPersistState(); }, PERSIST_TIMEOUT_MS, 'unknown'),
   };
-  // 画面の幅と端末の画素は、描くたびに読む（向きや大きさが変わっても合うように）
-  const screenEnv = () => ({
-    viewportWidth: document.documentElement.clientWidth || window.innerWidth,
-    dpr: window.devicePixelRatio || 1,
-  });
-  // 場面の窓の絵を、画面の幅と端末の画素に合わせて貼る
-  const paint = root => paintAll(root, { art: ART, ...screenEnv() });
+  // 外枠の寸法。画面の大きさ、端末の画素、安全領域（切り欠きとホームバー）、向きから決める（js/frame.js）。
+  // 窓の絵の倍率は、額縁の内側の幅（fitWidth）で決める。大きさや向きが変わったら、描き直す前に読み直す（refresh）。
+  let layout = null;
+  const refresh = () => {
+    layout = frameLayout({
+      viewportWidth: document.documentElement.clientWidth || window.innerWidth,
+      viewportHeight: window.innerHeight,
+      dpr: window.devicePixelRatio || 1,
+      ...readSafeArea(),
+      flat: isFlat(),
+    });
+    // 本文の高さに余裕がない画面は、主要ボタンを48にする（style.css の #app[data-room="tight"]）
+    const app = document.getElementById('app');
+    if (app) app.dataset.room = layout.btnH >= 64 ? 'roomy' : 'tight';
+  };
+  refresh();
+  const screenEnv = () => ({ viewportWidth: layout.fitWidth, dpr: window.devicePixelRatio || 1, maxK: layout.k });
+  // 場面の窓の絵を、額縁の内側の幅と端末の画素に合わせて貼る
+  const paint = root => { refresh(); return paintAll(root, { art: ART, ...screenEnv() }); };
   // 試合直後の再生。1コマずつ composePlay で絵にして、再生用の canvas に貼る
   const makeReplay = ({ canvas, log, names, onCaption, onDone, onCue }) => createReplay({
     log, names, onCaption, onDone, onCue,
@@ -76,9 +110,10 @@ async function boot() {
   // アプリが裏に回ったら音を止め、AudioContext も止める。戻っても勝手には鳴らさず、次のタップで再開する
   document.addEventListener('visibilitychange', () => { if (document.hidden) sound.suspend(); });
   window.addEventListener('pagehide', () => sound.suspend());
-  // 画面の向きや大きさが変わったら、絵だけを描き直す
-  window.addEventListener('resize', ui.repaint);
-  window.addEventListener('orientationchange', ui.repaint);
+  // 画面の向きや大きさが変わったら、寸法を読み直して、絵だけを描き直す
+  const onResize = () => { refresh(); ui.repaint(); };
+  window.addEventListener('resize', onResize);
+  window.addEventListener('orientationchange', onResize);
 }
 
 boot().catch(() => {

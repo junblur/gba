@@ -63,14 +63,16 @@ test('得点が10点以上でも、data-own・data-rival にそのまま入る',
   assert.equal(attr(tag, 'own'), '12'); assert.equal(attr(tag, 'rival'), '10');
 });
 
-test('タイトル・確認・バックアップ画面には、場面が出ない', () => {
+test('タイトル・確認・バックアップ画面の窓には、宿営地の基本の表情の主人公が出る（外枠版から。前は窓がなかった）', () => {
   const { root, advance } = setupUi({ persisted: samplePersisted('training') });
-  assert.doesNotMatch(root.innerHTML, /<canvas/);            // タイトル
+  const camp = () => { const t = sceneTag(root.innerHTML); return t && attr(t, 'scene') === 'camp' && attr(t, 'hero') === 'base'; };
+  assert.ok(camp(), '題名');
   root.tap('NEW_ASK'); advance();
-  assert.match(root.innerHTML, /入隊し直しますか/); assert.doesNotMatch(root.innerHTML, /<canvas/);
+  assert.match(root.innerHTML, /入隊し直しますか/); assert.ok(camp(), '入隊し直しの確認');
   root.tap('NEW_NO'); advance();
   root.tap('BACKUP');
-  assert.match(root.innerHTML, /バックアップ/); assert.doesNotMatch(root.innerHTML, /<canvas/);
+  assert.match(root.innerHTML, /バックアップ/); assert.ok(camp(), 'バックアップ');
+  assert.equal(count(root.innerHTML, /<canvas class="scene"/g), 1);
 });
 
 test('paint は、描き直すたびに root を渡されて呼ばれる（画面遷移3回で、最初の描画と合わせて4回以上）', () => {
@@ -123,7 +125,7 @@ test('mount は repaint を返し、呼ぶと paint が1回呼ばれる（画面
   assert.doesNotThrow(() => m2.repaint());
 });
 
-test('タイトルに「人物描き直し版 v3」が出る', () => {
+test('タイトルに「外枠版 v1」が出る', () => {
   const { root } = setupUi();
-  assert.match(root.innerHTML, /人物描き直し版 v3/);
+  assert.match(root.innerHTML, /外枠版 v1/);
 });

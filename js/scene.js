@@ -20,9 +20,9 @@ function specOf(dataset) {
 // 画像 img（RGBA）を1つの canvas に貼る。絵を k 倍にして、箱の大きさの canvas に貼り、箱の CSS の大きさを決める。
 // canvas の大きさを変えると中身が消えるので、先に大きさを決める。
 // 再生（replay）が毎コマ呼ぶ。そのとき viewportWidth と dpr は、そのときの画面の値を渡す。
-export function paintImage(cv, img, { viewportWidth, dpr, makeImageData }) {
+export function paintImage(cv, img, { viewportWidth, dpr, maxK, makeImageData }) {
   const make = makeImageData || ((data, w, h) => new ImageData(data, w, h));
-  const fit = fitScale({ viewportWidth, dpr });
+  const fit = fitScale({ viewportWidth, dpr, maxK });
   const box = boxSize({ w: img.w, h: img.h, k: fit.k, dpr });
   const big = upscale(img, fit.k, box.devW, box.devH);
   cv.width = big.w; cv.height = big.h;
@@ -36,9 +36,9 @@ export function paintImage(cv, img, { viewportWidth, dpr, makeImageData }) {
 
 // root の中の canvas[data-scene] と canvas[data-icon] を描く。
 // makeImageData(data, w, h) は試験用の差し替え口（既定は new ImageData）。
-export function paintAll(root, { art, viewportWidth, dpr, makeImageData }) {
+export function paintAll(root, { art, viewportWidth, dpr, maxK, makeImageData }) {
   let painted = 0, failed = 0;
-  const env = { viewportWidth, dpr, makeImageData };
+  const env = { viewportWidth, dpr, maxK, makeImageData };
 
   // 小さな絵（アイコン）は、場面と同じ倍率で貼る。余白（marginLeft）は付けない
   const drawIcon = (cv, img) => {
