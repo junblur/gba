@@ -1,6 +1,7 @@
 // flowの状態（View）を画面（DOM）に描画する。ここには試合や練習のルールを書かない。
 import { STAT_KEYS, STAT_LABELS, TRAINING_MENUS, INNINGS, IMPORT_MAX_CHARS } from './config.js';
 import { teamAverages, createOpponentTeam } from './data.js';
+import { trainingCue, resultJingle } from './sound.js';
 
 const OPPONENT_NAME = createOpponentTeam().name;
 
@@ -66,7 +67,7 @@ function renderTitle(view) {
       button('バックアップ', 'BACKUP', { secondary: true })]
     : [button('はじめる', 'START'), button('バックアップ', 'BACKUP', { secondary: true })];
   return screen(
-    `<h1>外野戦線異状なし</h1><p class="muted">段階3b 試作</p>${noticeHtml(view)}${record}`,
+    `<h1>外野戦線異状なし</h1><p class="muted">段階3c 試作</p>${noticeHtml(view)}${record}`,
     actions);
 }
 
@@ -196,6 +197,14 @@ function renderReplay(speed) {
     [uiButton('とばす', 'skip', { secondary: false }), uiButton(SPEED_LABEL[speed], 'speed')]);
 }
 
+// 音の入／切ボタン。音の部品（sound）を渡したときだけ、どの画面の本文の終わり（保存の失敗を出す場所の前）に出す。
+// 先頭は場面の窓が画面の端まで広がる場所なので避ける。文字は押すたびに、その場で書き換える。
+const soundLabel = on => (on ? '音：入' : '音：切');
+const soundRow = on =>
+  `<p class="sound-row"><button type="button" class="btn secondary sound-btn" data-ui="sound">${soundLabel(on)}</button></p>`;
+// 「決定」の音を鳴らす操作。そのほかのボタンは「タップ」の音
+const DECIDE_ACTIONS = new Set(['START', 'CONTINUE', 'TRAIN', 'PLAY']);
+
 function renderView(view, persist) {
   switch (view.screen) {
     case 'title': return renderTitle(view);
@@ -243,16 +252,28 @@ async function defaultCopyText(text) {
 // paint(root): 描き直したあとに呼ぶ（canvas に絵を貼る。js/scene.js の paintAll）。例外は握りつぶし、操作は止めない。
 // makeReplay({canvas, log, names, onCaption, onDone}) → {start, skip, setSpeed, stop, redraw}: 試合直後の再生（js/replay.js）を作る。
 //   渡さない、または reduceMotion が true のときは、再生せず、すぐ結果の画面を出す。再生の作成・開始が失敗しても、結果の画面になる。
+// sound: 効果音の部品（js/audio.js の createAudio の戻り値: isOn / setOn / play / stop）。渡さなければ、音のボタンも音もない。
+//   音の部品が例外を出しても、画面と操作は止めない。
 // 戻り値の repaint(): 画面は変えずに、絵だけを描き直す（画面の大きさが変わったとき用。再生中は再生のコマも）。
 export function mount(root, flow, {
   now = () => performance.now(), lockMs = 400, onChange = null, copyText = defaultCopyText, env = {}, paint = null,
-  makeReplay = null, reduceMotion = false,
+  makeReplay = null, reduceMotion = false, sound = null,
 } = {}) {
   let lockedUntil = -Infinity;
   let saveStatus = '';
   const persist = env.persist || 'unknown';
   let active = null;      // 再生中なら { replay } の札。終わった再生からの遅れた通知を、この札で見分けて無視する
   let speed = 1;
+  let announced = false;  // 今のタップで、結果の音（試合の勝敗）をもう鳴らしたか
+
+  // 音の部品の呼び出し。例外は握りつぶす（音が鳴らないだけで、画面と操作は止めない）
+  const withSound = fn => { if (!sound) return undefined; try { return fn(sound); } catch { return undefined; } };
+  const play = name => { if (name) withSound(s => s.play(name)); };
+  const soundOn = () => !!withSound(s => s.isOn());
+  const playMatchResult = () => {
+    const v = flow.getView();
+    if (v.screen === 'match' && v.match && !v.replayPending) { announced = true; play(resultJingle(v.match.winner)); }
+  };
 
   const setText = (selector, text) => {
     const el = root.querySelector(selector);
@@ -277,6 +298,7 @@ export function mount(root, flow, {
     flow.dispatch({ type: 'REPLAY_DONE' });
     draw();
     lockedUntil = now() + lockMs;
+    playMatchResult();
   };
 
   const startReplay = view => {
@@ -289,6 +311,7 @@ export function mount(root, flow, {
         names: { away: view.state.team.name, home: OPPONENT_NAME },
         onCaption: ({ head, body }) => { setText('#replay-head', head); setText('#replay-body', body); },
         onDone: () => endReplay(token),
+        onCue: name => { if (active === token) play(name); },   // 終わった再生の合図は鳴らさない
       });
       token.replay.start();
     } catch {
@@ -310,7 +333,10 @@ export function mount(root, flow, {
     }
     const replaying = view.screen === 'match' && view.replayPending;
     if (replaying) speed = 1;
-    root.innerHTML = replaying ? renderReplay(speed) : renderView(view, persist);
+    const html = replaying ? renderReplay(speed) : renderView(view, persist);
+    root.innerHTML = sound
+      ? html.replace('<p class="status"', () => `${soundRow(soundOn())}<p class="status"`)
+      : html;
     if (typed !== null && view.importText === '' && typed.length <= IMPORT_MAX_CHARS) {
       const el = root.querySelector('#import-text');
       if (el) el.value = typed;
@@ -335,17 +361,49 @@ export function mount(root, flow, {
       .then(ok => setText('#copy-status', ok ? COPY_OK_TEXT : COPY_NG_TEXT));
   };
 
+  // 押した音の入／切を変える。画面は描き直さない（再生中でも再生を作り直さない）。入にしたときだけ、確認の音を鳴らす。
+  const toggleSound = btn => {
+    if (!sound) return;
+    withSound(s => s.setOn(!s.isOn()));
+    const on = soundOn();
+    btn.textContent = soundLabel(on);
+    if (on) play('tap');
+  };
+
+  // 受け付けた操作に鳴らす音。練習の結果と、再生なしの試合の結果は、その結果の音。それ以外は決定／タップ。
+  const soundFor = action => {
+    const v = flow.getView();
+    if (action.type === 'TRAIN' && v.screen === 'trained' && v.trained) {
+      const name = trainingCue(v.trained.resultId);
+      if (name) return name;
+    }
+    if (action.type === 'PLAY' && v.screen === 'match' && v.match && !v.replayPending) {
+      const name = resultJingle(v.match.winner);
+      if (name) return name;
+    }
+    return DECIDE_ACTIONS.has(action.type) ? 'decide' : 'tap';
+  };
+
   root.addEventListener('click', e => {
     if (now() < lockedUntil) return;
     const btn = e.target.closest('[data-action],[data-ui]');
     if (!btn) return;
-    if (btn.dataset.ui === 'copy') { copy(); return; }
-    if (btn.dataset.ui === 'skip') { if (active && active.replay) active.replay.skip(); return; }
+    if (btn.dataset.ui === 'sound') { toggleSound(btn); return; }
+    withSound(s => s.unlock());          // 受け付けたタップの中で、止めていた音を再開する（裏に回ったあとなど）
+    if (btn.dataset.ui === 'copy') { play('tap'); copy(); return; }
+    if (btn.dataset.ui === 'skip') {
+      if (active && active.replay) {
+        withSound(s => s.stop());        // 鳴っている再生の音を切ってから、結果の音（endReplay）を鳴らす
+        active.replay.skip();
+      }
+      return;
+    }
     if (btn.dataset.ui === 'speed') {
       if (!active || !active.replay) return;
       speed = speed === 1 ? 2 : 1;
       active.replay.setSpeed(speed);
       btn.textContent = SPEED_LABEL[speed];
+      play('tap');
       return;
     }
     if (active && btn.dataset.action) return;     // 再生中は、再生のボタンだけを受け付ける
@@ -355,10 +413,12 @@ export function mount(root, flow, {
       const input = root.querySelector('#import-text');
       action.text = input ? input.value : '';
     }
+    announced = false;
     if (flow.dispatch(action)) {
       draw();
       lockedUntil = now() + lockMs;
       notify(action);
+      if (!announced) play(soundFor(action));
     }
   });
   draw();

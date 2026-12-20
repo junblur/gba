@@ -3,7 +3,9 @@
 //
 // 1打席 = ready（構え）→ pitch（投球）→ result（結果）。得点が入った打席のあとは hold（保持）。
 // 半回の最後の打席のあとは change（攻守交代）、記録の最後の打席のあとは end（試合終了）。
+// 効果音の合図（cues）: 投球の始め、結果の始め（結果の種類別）、得点の保持の始め、攻守交代の始め。
 import { REPLAY } from './config.js';
+import { resultCue } from './sound.js';
 
 const R = REPLAY;
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
@@ -64,7 +66,8 @@ function resultBall(e, q) {
 }
 
 // log: match.js の打席の記録。names: { away: 自軍のチーム名, home: 相手のチーム名 }
-// 戻り値: { duration（秒）, frameAt(t) }。frameAt の t は秒。範囲外は端に丸める。
+// 戻り値: { duration（秒）, frameAt(t), cues }。frameAt の t は秒。範囲外は端に丸める。
+// cues: [{ t（秒）, name（sound.js の効果音の名前） }]。時刻順。書き換えできない。
 export function buildTimeline(log, names) {
   if (!Array.isArray(log)) throw new Error('打席の記録が配列ではありません');
   const team = {
@@ -76,13 +79,17 @@ export function buildTimeline(log, names) {
   const segs = [];
   let total = 0;
   const push = (phase, i, dur) => { segs.push({ start: total, end: total + dur, phase, i }); total += dur; };
+  const cues = [];
+  const cue = name => { if (name) cues.push(Object.freeze({ t: total, name })); };   // いまの時刻（次の区間の始め）に合図を置く
   log.forEach((e, i) => {
     push('ready', i, R.ready);
+    cue('pitch');
     push('pitch', i, R.pitch);
+    cue(resultCue(e.result));
     push('result', i, R.result);
-    if (e.runs > 0) push('hold', i, R.holdRun);
+    if (e.runs > 0) { cue('score'); push('hold', i, R.holdRun); }
     if (i === log.length - 1) push('end', i, R.tail);
-    else if (e.halfEnded) push('change', i, R.change);
+    else if (e.halfEnded) { cue('change'); push('change', i, R.change); }
   });
 
   const bat = (e, withResult, withRuns) =>
@@ -163,5 +170,5 @@ export function buildTimeline(log, names) {
     return build(segs[lo], x);
   }
 
-  return { duration: total, frameAt };
+  return { duration: total, frameAt, cues: Object.freeze(cues) };
 }

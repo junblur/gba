@@ -196,6 +196,21 @@ textarea.mono {
   overflow: hidden;
 }
 
+/* 音の入／切。本文の終わりに、小さく右寄せで置く。押しやすさのため高さは44px以上 */
+.sound-row {
+  margin: 4px 0 0;
+  text-align: right;
+}
+
+.screen .sound-btn {
+  width: auto;
+  min-width: 112px;
+  min-height: 44px;
+  margin: 0;
+  padding: 4px 16px;
+  font-size: 16px;
+}
+
 /* 試合直後の再生の文字。上の行は回・アウト・走者、下の行は打者と結果。切り替わっても位置が動かないよう、高さを確保する */
 .replay-head {
   margin: 0 0 4px;

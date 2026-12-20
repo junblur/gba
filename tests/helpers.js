@@ -102,8 +102,11 @@ export function makeFakeRoot() {
       this.handler({ target: { closest: () => ({ dataset }) } });
     },
     // data-ui を持つボタン（画面の中だけで処理するもの）を押した形
+    // 押したボタンの形（文字を書き換えたかを見られるよう、返す）
     tapUi(ui) {
-      this.handler({ target: { closest: () => ({ dataset: { ui } }) } });
+      const btn = { dataset: { ui }, textContent: undefined };
+      this.handler({ target: { closest: () => btn } });
+      return btn;
     },
   };
 }

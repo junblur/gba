@@ -47,7 +47,7 @@ test('style.css: 入力欄は user-select: text で、文字が16px以上（iPho
   assert.ok(Number(rule[0].match(/font-size:\s*(\d+)px/)[1]) >= 16);
 });
 test('外部のURLを読み込まない', () => {
-  for (const f of ['index.html', 'style.css', 'js/ui.js', 'js/main.js', 'js/persist.js', 'js/codec.js', 'js/teamio.js', 'js/idb.js', 'js/timeout.js', 'js/art.js', 'js/pixels.js', 'js/fit.js', 'js/scene.js', 'js/replay.js', 'js/timeline.js']) {
+  for (const f of ['index.html', 'style.css', 'js/ui.js', 'js/main.js', 'js/persist.js', 'js/codec.js', 'js/teamio.js', 'js/idb.js', 'js/timeout.js', 'js/art.js', 'js/pixels.js', 'js/fit.js', 'js/scene.js', 'js/replay.js', 'js/timeline.js', 'js/sound.js', 'js/audio.js']) {
     assert.doesNotMatch(read(f), /https?:\/\//);
   }
 });
@@ -69,4 +69,22 @@ test('題名: index.html の title と manifest の name が「外野戦線異�
   assert.equal(m.name, '外野戦線異状なし');
   assert.ok(m.short_name && !m.short_name.includes('灰色'));
   assert.doesNotMatch(h, /灰色/);
+});
+
+test('main.js: 効果音は webkitAudioContext にも対応し、入／切は localStorage（例外を握りつぶす）、裏に回ったら止める', () => {
+  const m = read('js/main.js');
+  assert.match(m, /webkitAudioContext/);
+  assert.match(m, /localStorage/);
+  assert.match(m, /visibilitychange/);
+  assert.match(m, /pagehide/);
+  assert.match(m, /sound\.suspend\(\)/);
+  assert.match(m, /onCue/);
+  assert.doesNotMatch(m, /saveVersion|persisted\.sound/);      // 進行の保存データには音の設定を入れない
+});
+test('style.css: 音のボタンは押しやすい大きさ（高さ44px以上）で、幅いっぱいにしない', () => {
+  const c = read('style.css');
+  const rule = c.match(/\.screen \.sound-btn\s*\{[^}]*\}/);
+  assert.ok(rule, '.screen .sound-btn のルールがある');
+  assert.ok(Number(rule[0].match(/min-height:\s*(\d+)px/)[1]) >= 44);
+  assert.match(rule[0], /width:\s*auto/);
 });

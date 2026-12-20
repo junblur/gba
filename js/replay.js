@@ -1,7 +1,7 @@
 // 試合の再生の時間管理。時計と描画は外から渡す（試験では偽物、本番は requestAnimationFrame と canvas）。
 // 画面（DOM）には触らない。コマの中身は timeline.js、絵にするのは render（main.js が composePlay と scene.js をつなぐ）。
 //
-// createReplay({ log, names, render(frame), onCaption({head, body}), onDone(), requestFrame(cb), cancelFrame(id), now() })
+// createReplay({ log, names, render(frame), onCaption({head, body}), onDone(), onCue(name)?, requestFrame(cb), cancelFrame(id), now() })
 //   → { start, skip, setSpeed, stop, redraw }
 //   start()      最初のコマを描いて、再生を始める。記録が空、または最初の描画が失敗したら、すぐ onDone。
 //   skip()       すぐ onDone（まだ終わっていなければ）。
@@ -9,14 +9,16 @@
 //   stop()       onDone を呼ばずにやめる（画面を離れるとき）。
 //   redraw()     いまのコマを描き直す（画面の大きさが変わったとき）。失敗しても例外にしない。
 // onDone は、どの終わり方でも、ちょうど1回だけ呼ぶ。
+// onCue(name) は、効果音の合図（timeline.js の cues）の時刻になったら、順番に1回ずつ呼ぶ。コマが飛んでも落とさない。
+//   skip・stop のあとは呼ばない。onCue が例外でも、再生は続ける。省略できる。
 import { buildTimeline } from './timeline.js';
 import { REPLAY } from './config.js';
 
-export function createReplay({ log, names, render, onCaption, onDone, requestFrame, cancelFrame, now }) {
+export function createReplay({ log, names, render, onCaption, onDone, onCue = null, requestFrame, cancelFrame, now }) {
   const tl = buildTimeline(log, names);    // 記録が配列でなければ、ここで Error
   let state = 'idle';                      // idle → running → done
   let t = 0, speed = 1, lastMs = null, frameId = null;
-  let key = -1, current = null, captionKey = null;
+  let key = -1, current = null, captionKey = null, cueIdx = 0;
 
   const cancel = () => {
     if (frameId !== null) { cancelFrame(frameId); frameId = null; }
@@ -47,6 +49,14 @@ export function createReplay({ log, names, render, onCaption, onDone, requestFra
     return true;
   };
 
+  // 時刻 t までに来た合図を、まだ出していないぶん、順番に出す
+  const emitCues = () => {
+    while (cueIdx < tl.cues.length && tl.cues[cueIdx].t <= t + 1e-9) {
+      const c = tl.cues[cueIdx++];
+      if (onCue) { try { onCue(c.name); } catch { /* 音は補助。再生は止めない */ } }
+    }
+  };
+
   const schedule = () => { frameId = requestFrame(tick); };
 
   function tick(ts) {
@@ -57,6 +67,7 @@ export function createReplay({ log, names, render, onCaption, onDone, requestFra
     const dt = lastMs === null ? 0 : Math.min(Math.max(0, (ms - lastMs) / 1000), REPLAY.maxStep);
     lastMs = ms;
     t = Math.min(tl.duration, t + dt * speed);
+    emitCues();
     const k = Math.floor(t * REPLAY.fps + 1e-9);
     if (k !== key) {
       key = k;
