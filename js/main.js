@@ -16,13 +16,14 @@ import {
   renderCreateHeroScreen,
   renderEndScreen,
   renderGbaControls,
+  renderMemberDetailScreen,
   renderMissionResultScreen,
   renderRosterScreen,
   renderTopBar,
   renderUpgradeScreen,
 } from './ui.js';
 
-const STORAGE_KEY = 'haiiro.war.save.v4';
+const STORAGE_KEY = 'haiiro.war.save.v5';
 
 function createBlankState() {
   return {
@@ -30,8 +31,9 @@ function createBlankState() {
     screen: 'create_hero',
     prevScreen: 'command',
     tourWeeksLeft: 4,
-    points: 10,
+    points: 15,
     visitedFronts: [],
+    selectedMemberIndex: 0,
     message: '名前と守備位置を決めて入隊せよ！',
     lastMission: null,
     team: [],
@@ -45,7 +47,7 @@ function loadState() {
     const migrated = migrateState(JSON.parse(raw));
     if (!migrated) return createBlankState();
     if (typeof migrated.tourWeeksLeft !== 'number') migrated.tourWeeksLeft = 4;
-    if (typeof migrated.points !== 'number') migrated.points = 10;
+    if (typeof migrated.points !== 'number') migrated.points = 15;
     if (!migrated.prevScreen) migrated.prevScreen = 'base';
     return migrated;
   } catch {
@@ -66,6 +68,7 @@ let state = loadState();
 let soundEnabled = false;
 let draftName = 'パワポケ';
 let draftPos = '投';
+let cursorIndex = 0;
 
 function renderMatchIntroScreen(s) {
   return `
@@ -81,7 +84,7 @@ function renderMatchIntroScreen(s) {
         <div class="pawa-msg-inner">${s.message || '司令官の前で勝利を見せろ！'}</div>
       </div>
       <div class="pawa-dock">
-        <button class="pawa-tile-btn tile-wide" data-action="finish-match-temp">
+        <button class="pawa-tile-btn tile-wide is-cursor" data-action="finish-match-temp">
           <span class="tile-char">御前試合を終えて戻る（仮）</span>
         </button>
       </div>
@@ -99,19 +102,22 @@ function render() {
       body = renderCreateHeroScreen(draftName, draftPos);
       break;
     case 'command':
-      body = renderCommandScreen(state);
+      body = renderCommandScreen(state, cursorIndex);
       break;
     case 'upgrade':
       body = renderUpgradeScreen(state);
       break;
     case 'bomb':
-      body = renderBombScreen(state);
+      body = renderBombScreen(state, cursorIndex);
       break;
     case 'mission_result':
       body = renderMissionResultScreen(state);
       break;
     case 'roster':
       body = renderRosterScreen(state);
+      break;
+    case 'member_detail':
+      body = renderMemberDetailScreen(state);
       break;
     case 'match_intro':
       body = renderMatchIntroScreen(state);
@@ -124,7 +130,7 @@ function render() {
       break;
     default:
       state.screen = 'base';
-      body = renderBaseScreen(state);
+      body = renderBaseScreen(state, cursorIndex);
       break;
   }
 
@@ -144,6 +150,36 @@ function handleAction(action, target) {
     case 'toggle-sound':
       soundEnabled = !soundEnabled;
       break;
+    case 'pad-dir': {
+      const dir = target.dataset.dir;
+      const buttons = document.querySelectorAll('.pawa-dock .pawa-tile-btn');
+      if (buttons.length > 0) {
+        if (dir === 'right' || dir === 'down') {
+          cursorIndex = (cursorIndex + 1) % buttons.length;
+        } else {
+          cursorIndex = (cursorIndex - 1 + buttons.length) % buttons.length;
+        }
+      }
+      render();
+      return;
+    }
+    case 'pad-a': {
+      const activeBtn =
+        document.querySelector('.pawa-dock .pawa-tile-btn.is-cursor') ||
+        document.querySelector('.pawa-dock .pawa-tile-btn');
+      if (activeBtn && !activeBtn.disabled) {
+        handleAction(activeBtn.dataset.action, activeBtn);
+      }
+      return;
+    }
+    case 'pad-b': {
+      if (state.screen === 'member_detail') {
+        state.screen = 'roster';
+      } else if (state.screen === 'roster' || state.screen === 'upgrade') {
+        state.screen = state.prevScreen || 'base';
+      }
+      break;
+    }
     case 'pick-pos': {
       const input = document.getElementById('hero-name-input');
       if (input) draftName = input.value.trim() || 'パワポケ';
@@ -156,12 +192,14 @@ function handleAction(action, target) {
       state = createBlankState();
       state.team = createHeroAndTeam(finalName, draftPos);
       state.screen = 'command';
+      cursorIndex = 0;
       state.message = `${finalName}（${draftPos}）、入隊完了！派遣先を選べ！`;
       break;
     }
     case 'select-front': {
       const frontId = target.dataset.front || 'south';
       selectFront(state, frontId);
+      cursorIndex = 0;
       break;
     }
     case 'do-early-return':
@@ -174,15 +212,23 @@ function handleAction(action, target) {
       break;
     case 'upgrade-hero': {
       const stat = target.dataset.stat;
-      if (stat) upgradeHero(state, stat, 5);
+      if (stat) upgradeHero(state, stat);
       break;
     }
     case 'goto-roster':
       state.prevScreen = state.screen === 'command' ? 'command' : 'base';
       state.screen = 'roster';
       break;
+    case 'open-member':
+      state.selectedMemberIndex = Number(target.dataset.index ?? 0);
+      state.screen = 'member_detail';
+      break;
+    case 'goto-roster-back':
+      state.screen = 'roster';
+      break;
     case 'goto-prev':
       state.screen = state.prevScreen || 'base';
+      cursorIndex = 0;
       break;
     case 'manual-save': {
       const ok = saveState(state);
@@ -192,23 +238,28 @@ function handleAction(action, target) {
     case 'do-mission': {
       const risk = target.dataset.risk || 'normal';
       doMission(state, risk);
+      cursorIndex = 0;
       break;
     }
     case 'resolve-bomb': {
       const choice = Number(target.dataset.choice ?? 0);
       resolveBomb(state, choice);
+      cursorIndex = 0;
       break;
     }
     case 'close-mission':
       closeMissionResult(state);
+      cursorIndex = 0;
       break;
     case 'finish-match-temp':
       state.week += 1;
       state.screen = (state.tourWeeksLeft ?? 0) <= 0 ? 'command' : 'base';
       state.message = '御前試合を終えた。';
+      cursorIndex = 0;
       break;
     case 'restart':
       state = createBlankState();
+      cursorIndex = 0;
       break;
     default:
       return;
