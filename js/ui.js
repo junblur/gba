@@ -67,7 +67,7 @@ function renderTitle(view) {
       button('バックアップ', 'BACKUP', { secondary: true })]
     : [button('はじめる', 'START'), button('バックアップ', 'BACKUP', { secondary: true })];
   return screen(
-    `<h1>外野戦線異状なし</h1><p class="muted">段階3c 試作</p>${noticeHtml(view)}${record}`,
+    `<h1>外野戦線異状なし</h1><p class="muted">段階3c 試作 v2</p>${noticeHtml(view)}${record}`,
     actions);
 }
 
@@ -251,13 +251,14 @@ async function defaultCopyText(text) {
 // copyText(text): 書き出した文字列のコピー。env.persist: 保存の保護状況（granted / denied / unsupported / unknown）。
 // paint(root): 描き直したあとに呼ぶ（canvas に絵を貼る。js/scene.js の paintAll）。例外は握りつぶし、操作は止めない。
 // makeReplay({canvas, log, names, onCaption, onDone}) → {start, skip, setSpeed, stop, redraw}: 試合直後の再生（js/replay.js）を作る。
-//   渡さない、または reduceMotion が true のときは、再生せず、すぐ結果の画面を出す。再生の作成・開始が失敗しても、結果の画面になる。
+//   渡さないときは、再生せず、すぐ結果の画面を出す。再生の作成・開始が失敗しても、結果の画面になる。
+//   端末の「視差効果を減らす」設定は見ない（その設定でも再生は出す。本人の希望。段階3c v2）。
 // sound: 効果音の部品（js/audio.js の createAudio の戻り値: isOn / setOn / play / stop）。渡さなければ、音のボタンも音もない。
 //   音の部品が例外を出しても、画面と操作は止めない。
 // 戻り値の repaint(): 画面は変えずに、絵だけを描き直す（画面の大きさが変わったとき用。再生中は再生のコマも）。
 export function mount(root, flow, {
   now = () => performance.now(), lockMs = 400, onChange = null, copyText = defaultCopyText, env = {}, paint = null,
-  makeReplay = null, reduceMotion = false, sound = null,
+  makeReplay = null, sound = null,
 } = {}) {
   let lockedUntil = -Infinity;
   let saveStatus = '';
@@ -287,7 +288,7 @@ export function mount(root, flow, {
     try { paint(root); } catch { /* 絵が描けなくても、文字の画面と操作は使える */ }
   };
 
-  const canReplay = view => !!makeReplay && !reduceMotion
+  const canReplay = view => !!makeReplay
     && !!view.match && Array.isArray(view.match.log) && view.match.log.length > 0;
 
   // 再生を終わらせて、結果の画面を出す。札が合わない（もう終わった再生）なら何もしない。
@@ -326,7 +327,7 @@ export function mount(root, flow, {
     const prev = root.querySelector('#import-text');
     const typed = prev ? prev.value : null;
     let view = flow.getView();
-    // 再生できない環境（再生の部品がない、動きを減らす設定、記録がない）では、再生を飛ばして結果の画面にする
+    // 再生できない環境（再生の部品がない、記録がない）では、再生を飛ばして結果の画面にする
     if (view.screen === 'match' && view.replayPending && !canReplay(view)) {
       flow.dispatch({ type: 'REPLAY_DONE' });
       view = flow.getView();

@@ -81,6 +81,11 @@ test('main.js: 効果音は webkitAudioContext にも対応し、入／切は lo
   assert.match(m, /onCue/);
   assert.doesNotMatch(m, /saveVersion|persisted\.sound/);      // 進行の保存データには音の設定を入れない
 });
+test('main.js: 端末の「視差効果を減らす」設定では、再生を省かない（prefers-reduced-motion を見ない）', () => {
+  const m = read('js/main.js');
+  assert.doesNotMatch(m, /prefers-reduced-motion/);
+  assert.doesNotMatch(m, /reduceMotion/);
+});
 test('style.css: 音のボタンは押しやすい大きさ（高さ44px以上）で、幅いっぱいにしない', () => {
   const c = read('style.css');
   const rule = c.match(/\.screen \.sound-btn\s*\{[^}]*\}/);

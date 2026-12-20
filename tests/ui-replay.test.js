@@ -148,13 +148,13 @@ test('再生の画面: makeReplay が渡されていなければ、再生せず�
   assert.equal(ctx.flow.getView().replayPending, false);
 });
 
-test('再生の画面: 動きを減らす設定（reduceMotion）なら、再生せず、結果の画面を出す', () => {
+test('再生の画面: 端末の「動きを減らす」設定は見ない。reduceMotion を渡されても、再生する', () => {
   const { make, made } = fakeMaker();
   const ctx = setupUi({ makeReplay: make, reduceMotion: true });
   toReplay(ctx);
-  assert.match(ctx.root.innerHTML, /次の練習へ/);
-  assert.equal(made.length, 0);
-  assert.equal(ctx.flow.getView().replayPending, false);
+  assert.equal(made.length, 1);
+  assert.equal(ctx.flow.getView().replayPending, true);
+  assert.match(ctx.root.innerHTML, /とばす/);
 });
 
 test('再生の画面: makeReplay が例外でも、結果の画面になる（例外は外へ出ない）', () => {

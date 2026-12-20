@@ -66,14 +66,11 @@ async function boot() {
     storage: soundStorage,
     storageKey: 'haiiro.sound',
   });
-  // 「視差効果を減らす」設定の人には、動く再生を見せず、結果の画面を出す
-  const reduceMotion = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   const ui = mount(document.getElementById('app'), flow, {
     onChange: (view, action) => persistAfter(store, flow.getPersisted(), action),
     env,
     paint,
     makeReplay,
-    reduceMotion,
     sound,
   });
   // アプリが裏に回ったら音を止め、AudioContext も止める。戻っても勝手には鳴らさず、次のタップで再開する

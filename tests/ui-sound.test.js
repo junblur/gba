@@ -149,13 +149,11 @@ test('試合の結果（再生なし）: 勝ち・負け・引き分けに合う
   assert.ok(seen.has('away') && seen.has('home'), '勝ちと負けは確かめた');
 });
 
-test('動きを減らす設定: 再生を飛ばして結果の画面になるので、結果の音を鳴らす', () => {
+test('再生の部品がない環境: 再生を飛ばして結果の画面になるので、結果の音を鳴らす', () => {
   const sound = fakeSound({ on: true });
-  const { make, made } = fakeMaker();
-  const ctx = setupUi({ sound, makeReplay: make, reduceMotion: true });
+  const ctx = setupUi({ sound });
   ctx.steps('START', ['TRAIN', 'batting']); sound.reset();
   ctx.steps('PLAY');
-  assert.equal(made.length, 0);
   assert.deepEqual(sound.names(), [JINGLE[ctx.flow.getView().match.winner]]);
 });
 

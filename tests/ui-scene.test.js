@@ -123,7 +123,7 @@ test('mount は repaint を返し、呼ぶと paint が1回呼ばれる（画面
   assert.doesNotThrow(() => m2.repaint());
 });
 
-test('タイトルに「段階3c 試作」が出る', () => {
+test('タイトルに「段階3c 試作 v2」が出る', () => {
   const { root } = setupUi();
-  assert.match(root.innerHTML, /段階3c 試作/);
+  assert.match(root.innerHTML, /段階3c 試作 v2/);
 });
