@@ -1,19 +1,22 @@
-/* 『パワポケ戦争編 × パワポケ6』風 UI テーマ */
+/* 『パワポケ戦争編 × パワポケ6』風 UI（GBA強化版） */
 :root {
-  --bg-outer: #2f3326;         /* 外側の暗いオリーブ */
-  --panel-header: #4a5d23;     /* オリーブグリーン（ヘッダー帯） */
-  --panel-header-sub: #6b7c3f; /* モスグリーン／カーキ（補助帯） */
-  --panel-body: #f4f1e1;       /* 生成り・クリーム（本文・リスト面） */
-  --panel-card: #fffdf2;       /* 明るい生成り（カード・ボタン面） */
-  --border-dark: #111111;      /* 黒太枠 */
-  --text-main: #181814;        /* くっきり黒文字 */
-  --text-light: #fdfbe8;       /* 帯の上の白文字 */
-  --accent: #ffcc00;           /* 選択中ハイライト（黄） */
-  --accent-orange: #ff8800;    /* 強調（オレンジ） */
-  --pos-badge: #1d6fa5;        /* プラス特能（青） */
-  --neg-badge: #b52b27;        /* マイナス特能（赤） */
-  --ok-badge: #3b7a2a;         /* 元気 */
-  --warn-badge: #c96f15;       /* 負傷・戦病 */
+  --bg-outer: #202418;          /* 外側の濃い軍用オリーブ */
+  --bg-grid: rgba(255,255,255,0.03);
+  --panel-header: #3e521b;      /* ヘッダー帯（濃いオリーブ） */
+  --panel-header-hi: #6c8439;   /* ヘッダー帯の上側ハイライト */
+  --panel-header-sub: #5b6d33;  /* コマンド外枠（カーキ） */
+  --panel-body: #efe9cf;        /* 本文面（少し黄みがかった生成り） */
+  --panel-card: #fffdf0;        /* カード・ボタン面 */
+  --border-dark: #111111;       /* 外側の黒太枠 */
+  --border-hi: #ffffff;         /* GBA風の内側白ハイライト */
+  --text-main: #141410;         /* くっきり黒文字 */
+  --text-light: #fffee8;        /* 帯の上の白文字 */
+  --accent-bg: #ffea66;         /* 選択中ハイライト（パワポケ黄） */
+  --accent-border: #d96b00;     /* 選択中枠（オレンジ） */
+  --pos-badge: #1d6fa5;         /* プラス特能（青） */
+  --neg-badge: #b52b27;         /* マイナス特能（赤） */
+  --ok-badge: #3b7a2a;          /* 元気 */
+  --warn-badge: #c96f15;        /* 負傷・戦病 */
 }
 
 * {
@@ -22,11 +25,16 @@
 
 body {
   margin: 0;
-  background: var(--bg-outer);
+  background-color: var(--bg-outer);
+  background-image:
+    linear-gradient(var(--bg-grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px);
+  background-size: 8px 8px;
   color: var(--text-main);
-  font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+  font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "MS Gothic", sans-serif;
   font-size: 13px;
   line-height: 1.3;
+  -webkit-font-smoothing: none;
 }
 
 .app-shell {
@@ -35,93 +43,103 @@ body {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  padding: 4px;
+  gap: 6px;
+  padding: 6px;
 }
 
-/* ヘッダーバー（「音：切」を右端に固定し、下のUIと絶対に重ねない） */
+/* ヘッダーバー（GBA風の立体帯＋影付き文字） */
 .top-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: var(--panel-header);
+  background: linear-gradient(180deg, var(--panel-header-hi) 0%, var(--panel-header) 38%, #2e3d13 100%);
   color: var(--text-light);
-  border: 2px solid var(--border-dark);
-  border-radius: 4px;
-  padding: 3px 6px;
-  font-weight: 700;
-  font-size: 12px;
+  border: 3px solid var(--border-dark);
+  box-shadow: inset 0 2px 0 rgba(255,255,255,0.35), 0 2px 0 rgba(0,0,0,0.45);
+  border-radius: 5px;
+  padding: 4px 8px;
+  font-weight: 900;
+  font-size: 13px;
+  letter-spacing: 0.5px;
+  text-shadow: 1px 1px 0 #000;
 }
 
 .sound-btn {
-  background: var(--panel-card);
+  background: linear-gradient(180deg, #fffdf0 0%, #e5dec0 100%);
   color: var(--text-main);
   border: 2px solid var(--border-dark);
-  border-radius: 3px;
-  padding: 1px 6px;
+  box-shadow: inset 0 1px 0 #fff, 0 2px 0 #111;
+  border-radius: 4px;
+  padding: 2px 8px;
   font-size: 11px;
-  font-weight: 700;
+  font-weight: 900;
   cursor: pointer;
 }
 
-/* ドット絵ビューポート（キャンバス維持） */
-.viewport-frame {
-  border: 3px solid var(--border-dark);
-  border-radius: 4px;
-  background: #000;
-  overflow: hidden;
-  line-height: 0;
+.sound-btn:active {
+  transform: translateY(1px);
+  box-shadow: inset 0 1px 0 #fff, 0 1px 0 #111;
 }
 
-/* 共通ウインドウ（黒太枠・フラット） */
+/* 共通ウインドウ（黒太枠＋内側白ハイライト＋落とし影） */
 .gba-window {
   border: 3px solid var(--border-dark);
-  border-radius: 4px;
+  border-radius: 6px;
   background: var(--panel-body);
+  box-shadow:
+    inset 0 0 0 2px rgba(255,255,255,0.75),
+    0 3px 0 rgba(0,0,0,0.55);
   overflow: hidden;
 }
 
 .gba-header {
-  background: var(--panel-header);
+  background: linear-gradient(180deg, var(--panel-header-hi) 0%, var(--panel-header) 100%);
   color: var(--text-light);
-  border-bottom: 2px solid var(--border-dark);
-  padding: 3px 6px;
-  font-weight: 700;
+  border-bottom: 3px solid var(--border-dark);
+  padding: 4px 8px;
+  font-weight: 900;
   font-size: 12px;
   display: flex;
   justify-content: space-between;
   align-items: center;
+  text-shadow: 1px 1px 0 #000;
 }
 
-/* ステータスバー（左：週・戦線・次試合 / 右：ハート・星・食糧・評価） */
+/* ステータスバー */
 .status-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 4px 6px;
-  padding: 5px 6px;
+  gap: 6px 8px;
+  padding: 8px;
   background: var(--panel-body);
+  border-bottom: 2px dashed rgba(0,0,0,0.25);
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 800;
 }
 
 .status-left {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  justify-content: center;
+  gap: 4px;
 }
 
 .week-label {
-  font-size: 15px;
+  font-size: 17px;
   font-weight: 900;
+  letter-spacing: 0.3px;
+  text-shadow: 1px 1px 0 #fff;
 }
 
 .next-match {
   font-size: 11px;
-  color: #5b2a00;
-  background: #ffe999;
-  border: 1px solid var(--border-dark);
-  border-radius: 3px;
-  padding: 1px 4px;
+  font-weight: 900;
+  color: #4a1e00;
+  background: linear-gradient(180deg, #fff099 0%, #ffd54f 100%);
+  border: 2px solid var(--border-dark);
+  box-shadow: inset 0 1px 0 #fff;
+  border-radius: 4px;
+  padding: 2px 6px;
   display: inline-block;
   width: fit-content;
 }
@@ -129,56 +147,74 @@ body {
 .status-right {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 1px 4px;
+  gap: 2px 6px;
   align-items: center;
-  font-size: 11px;
+  font-size: 12px;
+  background: #e3dcb8;
+  border: 2px solid var(--border-dark);
+  border-radius: 4px;
+  padding: 4px 6px;
+  box-shadow: inset 0 2px 0 rgba(0,0,0,0.12);
 }
 
 .hearts {
   color: #d62828;
   letter-spacing: 1px;
+  text-shadow: 0 1px 0 #fff;
 }
 
 .stars {
   color: #d98a00;
   letter-spacing: 1px;
+  text-shadow: 0 1px 0 #fff;
 }
 
-/* コマンドウインドウ（2列・コンパクト・選択時▶カーソル） */
+/* コマンドウインドウ（2列・立体GBAボタン） */
 .cmd-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  padding: 5px;
+  gap: 6px;
+  padding: 8px;
   background: var(--panel-header-sub);
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(0,0,0,0.06),
+    rgba(0,0,0,0.06) 4px,
+    transparent 4px,
+    transparent 8px
+  );
 }
 
 .cmd-btn {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: 5px;
   width: 100%;
   text-align: left;
-  background: var(--panel-card);
+  background: linear-gradient(180deg, #ffffff 0%, #f5f0d8 100%);
   color: var(--text-main);
   border: 2px solid var(--border-dark);
-  border-radius: 4px;
-  padding: 7px 6px;
+  box-shadow: inset 0 2px 0 #fff, 0 3px 0 #111;
+  border-radius: 5px;
+  padding: 8px 7px;
   font-size: 13px;
-  font-weight: 800;
+  font-weight: 900;
   cursor: pointer;
 }
 
 .cmd-btn .cursor {
   visibility: hidden;
-  color: #111;
-  font-size: 11px;
+  color: #d93800;
+  font-size: 12px;
+  font-weight: 900;
 }
 
 .cmd-btn:hover,
 .cmd-btn:focus-visible,
 .cmd-btn.is-active {
-  background: var(--accent);
+  background: linear-gradient(180deg, #fff69e 0%, var(--accent-bg) 60%, #ffca28 100%);
+  border-color: var(--border-dark);
+  box-shadow: inset 0 0 0 2px var(--accent-border), 0 3px 0 #111;
   outline: none;
 }
 
@@ -188,11 +224,17 @@ body {
   visibility: visible;
 }
 
+.cmd-btn:active {
+  transform: translateY(2px);
+  box-shadow: inset 0 1px 0 #fff, 0 1px 0 #111;
+}
+
 .cmd-btn .sub {
   display: block;
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 800;
   color: #444;
+  margin-top: 1px;
 }
 
 .cmd-btn.full {
@@ -200,56 +242,72 @@ body {
   justify-content: center;
 }
 
-/* 下部メッセージ枠（左側に将来の顔アイコン枠を確保） */
+/* 下部メッセージ枠（左側に顔アイコン枠・下部に▼送りマーク風） */
 .msg-window {
+  position: relative;
   display: flex;
   align-items: stretch;
-  gap: 6px;
-  padding: 5px 6px;
-  background: var(--panel-card);
+  gap: 8px;
+  padding: 7px 8px;
+  background: linear-gradient(180deg, #fffef5 0%, #f2ecd2 100%);
   border: 3px solid var(--border-dark);
-  border-radius: 4px;
-  min-height: 52px;
+  box-shadow: inset 0 0 0 2px #fff, 0 3px 0 rgba(0,0,0,0.55);
+  border-radius: 6px;
+  min-height: 60px;
+}
+
+.msg-window::after {
+  content: "▼";
+  position: absolute;
+  right: 8px;
+  bottom: 4px;
+  font-size: 10px;
+  color: #d96b00;
+  font-weight: 900;
 }
 
 .face-slot {
-  width: 44px;
-  height: 44px;
+  width: 48px;
+  height: 48px;
   flex-shrink: 0;
-  border: 2px solid var(--border-dark);
-  border-radius: 3px;
-  background: #dfd8be;
+  border: 3px solid var(--border-dark);
+  border-radius: 4px;
+  background: linear-gradient(180deg, #d7d0b2 0%, #b7af8e 100%);
+  box-shadow: inset 0 2px 0 rgba(0,0,0,0.2);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 10px;
-  color: #555;
+  font-size: 11px;
+  font-weight: 900;
+  color: #444;
   overflow: hidden;
 }
 
 .msg-text {
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.35;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.4;
   display: flex;
   align-items: center;
+  padding-right: 12px;
 }
 
-/* 名簿リスト（1行コンパクト＋特能バッジ） */
+/* 名簿リスト */
 .roster-list {
-  padding: 4px;
+  padding: 6px;
   display: flex;
   flex-direction: column;
-  gap: 3px;
-  max-height: 220px;
+  gap: 4px;
+  max-height: 240px;
   overflow-y: auto;
 }
 
 .roster-row {
-  background: var(--panel-card);
+  background: linear-gradient(180deg, #fff 0%, #f5f0d8 100%);
   border: 2px solid var(--border-dark);
-  border-radius: 3px;
-  padding: 4px 6px;
+  box-shadow: inset 0 1px 0 #fff, 0 2px 0 rgba(0,0,0,0.25);
+  border-radius: 4px;
+  padding: 5px 7px;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -259,19 +317,21 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-weight: 800;
+  font-weight: 900;
   font-size: 12px;
 }
 
 .badge {
   display: inline-block;
   border: 1px solid var(--border-dark);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.35);
   border-radius: 3px;
-  padding: 0 4px;
+  padding: 0 5px;
   font-size: 10px;
-  font-weight: 800;
+  font-weight: 900;
   color: #fff;
-  margin-right: 2px;
+  margin-right: 3px;
+  text-shadow: 0 1px 0 rgba(0,0,0,0.5);
 }
 
 .badge-ok { background: var(--ok-badge); }
@@ -283,17 +343,17 @@ body {
 @media (max-width: 350px) {
   .status-grid {
     font-size: 11px;
-    padding: 4px;
+    padding: 5px;
   }
   .week-label {
-    font-size: 13px;
+    font-size: 14px;
   }
   .cmd-btn {
-    padding: 6px 4px;
+    padding: 6px 5px;
     font-size: 12px;
   }
   .face-slot {
-    width: 38px;
-    height: 38px;
+    width: 40px;
+    height: 40px;
   }
 }
