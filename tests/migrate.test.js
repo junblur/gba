@@ -1,34 +1,45 @@
-import test from 'node:test';
 import assert from 'node:assert/strict';
-import { migrate } from '../js/migrate.js';
-import { deepFreeze } from './helpers.js';
+import test from 'node:test';
+import { migrateState } from '../js/migrate.js';
+import {
+  INITIAL_STATE,
+  SAVE_VERSION,
+  STATE_VERSION,
+  STATUS_DEFAULT,
+} from '../js/config.js';
 
-test('同じ版なら何もしない', () => {
-  const d = { x: 1 };
-  assert.deepEqual(migrate(d, 3, 3, {}), { ok: true, data: d });
+test('migrateState: null や不正データでもクラッシュせず null を返す', () => {
+  assert.equal(migrateState(null), null);
+  assert.equal(migrateState(undefined), null);
+  assert.equal(migrateState('invalid'), null);
 });
-test('古い版から現在の版まで、順に移す', () => {
-  const table = { 1: d => ({ ...d, a: 1 }), 2: d => ({ ...d, b: 2 }) };
-  assert.deepEqual(migrate({ x: 0 }, 1, 3, table), { ok: true, data: { x: 0, a: 1, b: 2 } });
-  assert.deepEqual(migrate({ x: 0 }, 2, 3, table), { ok: true, data: { x: 0, b: 2 } });   // 版2からは、1→2の手順を飛ばす
-});
-test('入力を書き換えない', () => {
-  const d = deepFreeze({ x: { y: 1 } });
-  const r = migrate(d, 1, 2, { 1: v => ({ ...v, z: 1 }) });
-  assert.equal(r.ok, true);
-  assert.deepEqual(d, { x: { y: 1 } });
-});
-test('新しい版（from > to）は newer', () => {
-  const r = migrate({}, 4, 3, {});
-  assert.equal(r.ok, false);
-  assert.equal(r.code, 'newer');
-  assert.match(r.message, /新しい版/);
-});
-test('版が不正（0、小数、文字列、未定義）、または表に手順がない場合は unknown', () => {
-  for (const from of [0, 1.5, '1', undefined, null, NaN, -1]) {
-    assert.equal(migrate({}, from, 2, { 1: d => d }).code, 'unknown', String(from));
-  }
-  assert.equal(migrate({}, 1, 3, { 1: d => d }).code, 'unknown');   // 2→3 の手順がない
-  assert.equal(migrate({}, 1, 2, {}).code, 'unknown');
-  assert.equal(migrate({}, 1, 2, { 1: 'x' }).code, 'unknown');
+
+test('migrateState: 古い形式（v1相当）を v3 へ安全に移行する', () => {
+  const oldData = {
+    wins: 3,
+    losses: 2,
+    draws: 1,
+    screen: 'training',
+    focus: { p1: 'power' },
+    team: [{ id: 'p1', name: '森下 剛', pos: '投', velocity: 45, control: 50 }],
+  };
+
+  const migrated = migrateState(oldData);
+
+  // 週数は 勝+敗+分+1 = 7
+  assert.equal(migrated.week, 7);
+  // 古い画面状態は base へ戻る
+  assert.equal(migrated.screen, 'base');
+  // 廃止された focus は削除される
+  assert.equal('focus' in migrated, false);
+  // 初期値の補完
+  assert.equal(migrated.food, INITIAL_STATE.food);
+  assert.equal(migrated.stamina, INITIAL_STATE.stamina);
+  assert.equal(migrated.luck, INITIAL_STATE.luck);
+  // 隊員の status と abilities が補完される
+  assert.equal(migrated.team[0].status, STATUS_DEFAULT);
+  assert.deepEqual(migrated.team[0].abilities, []);
+  // バージョン更新
+  assert.equal(migrated.version, STATE_VERSION);
+  assert.equal(migrated.saveVersion, SAVE_VERSION);
 });
