@@ -1,5 +1,4 @@
 import {
-  ACTIONS,
   MATCH_INTERVAL,
   MISSIONS,
   SPECIAL_ABILITIES,
@@ -10,6 +9,9 @@ import {
   WEEKLY_RATION,
 } from './config.js';
 
+export const TOUR_WEEKS = 4; // 1回の派遣期間（本家準拠の4週間）
+export const RETURN_ALLOW_WEEK = 41; // 途中帰還が可能になる週
+
 function randInt(rng, min, max) {
   const r = typeof rng === 'function' ? rng() : Math.random();
   return min + Math.floor(r * (max - min + 1));
@@ -19,101 +21,53 @@ function clamp(v, min, max) {
   return Math.max(min, Math.min(max, v));
 }
 
-/**
- * 次の定期試合まであと何週か返す
- */
 export function weeksUntilMatch(week) {
   const rem = week % MATCH_INTERVAL;
   return rem === 0 ? 0 : MATCH_INTERVAL - rem;
 }
 
 /**
- * 食糧を消費し、足りない場合は0にして体力を追加で10減らす（飢え）
+ * 司令室で戦線を選んで出発する（4週間の派遣開始）
  */
-function applyFood(state, delta) {
-  const next = state.food + delta;
-  if (next < 0) {
-    state.food = 0;
-    state.stamina = clamp(state.stamina - 10, 0, 100);
-    return true; // 飢え発生
+export function selectFront(state, frontId) {
+  state.front = frontId;
+  state.tourWeeksLeft = TOUR_WEEKS;
+  state.visitedFronts = Array.isArray(state.visitedFronts) ? state.visitedFronts : [];
+  if (!state.visitedFronts.includes(frontId)) {
+    state.visitedFronts.push(frontId);
   }
-  state.food = clamp(next, 0, 100);
-  return false;
-}
-
-/**
- * 週を1つ進め、10週目（MATCH_INTERVALの倍数）なら定期試合へ遷移させる
- */
-function advanceWeek(state, nextScreen = 'base') {
-  state.week += 1;
-  state.food = clamp(state.food + WEEKLY_RATION, 0, 100);
-
-  if (state.week > TOTAL_WEEKS) {
-    state.screen = 'ending';
-    state.message = '全200週を生き抜いた！';
-    return state;
-  }
-
-  // 第10週・20週・30週…で強制的に定期試合イベントへ
-  if (state.week % MATCH_INTERVAL === 0) {
-    state.screen = 'match_intro';
-    state.message = `第${state.week}週：将軍視察試合が始まります！`;
-    return state;
-  }
-
-  state.screen = nextScreen;
+  state.screen = 'base';
+  state.message = `戦線へ到着。${TOUR_WEEKS}週間の任務を生き残れ！`;
   return state;
 }
 
 /**
- * 休養コマンド（食糧消費で体力回復・1週進む）
+ * 途中帰還（41週目以降・司令室のみ）
  */
-export function doRest(state) {
-  const cfg = ACTIONS.rest;
-  const starved = applyFood(state, cfg.food);
-  state.stamina = clamp(state.stamina + cfg.stamina, 0, 100);
-  state.morale = clamp(state.morale + cfg.morale, 0, 100);
-
-  // 休養すると負傷・戦病が回復する可能性（仮）
-  if (Array.isArray(state.team)) {
-    state.team.forEach((m) => {
-      if (m.status === STATUS_INJURED || m.status === STATUS_SICK) {
-        m.status = STATUS_DEFAULT;
-      }
-    });
-  }
-
-  state.message = starved
-    ? '食糧不足で十分な休養がとれなかった…（体力低下）'
-    : '休養をとり、部隊の体力が回復した。';
-  return advanceWeek(state, 'base');
+export function doEarlyReturn(state) {
+  state.screen = 'ending';
+  state.message = `第${state.week}週で無事帰還した！（途中帰還クリア）`;
+  return state;
 }
 
 /**
- * 陣地整備コマンド（士気・将軍評価UP・1週進む）
- */
-export function doMaintain(state) {
-  const cfg = ACTIONS.maintain;
-  const starved = applyFood(state, cfg.food);
-  state.stamina = clamp(state.stamina + cfg.stamina, 0, 100);
-  state.morale = clamp(state.morale + cfg.morale, 0, 100);
-  state.rating = clamp(state.rating + cfg.rating, 0, 100);
-
-  state.message = starved
-    ? '空腹のまま陣地を整えた。（体力低下）'
-    : `陣地を整備した。士気 +${cfg.morale}／評価 +${cfg.rating}`;
-  return advanceWeek(state, 'base');
-}
-
-/**
- * 出撃（任務）を実行する。
- * ※ 試合画面には遷移せず、任務結果（lastMission）を作って1週進める。
+ * 任務（安・普・危）を実行する
  */
 export function doMission(state, riskId, rng = Math.random) {
   const m = MISSIONS[riskId] || MISSIONS.normal;
   const logs = [];
 
-  const starved = applyFood(state, m.food);
+  // 食糧消費と飢え
+  const nextFood = state.food + m.food;
+  let starved = false;
+  if (nextFood < 0) {
+    state.food = 0;
+    state.stamina = clamp(state.stamina - 10, 0, 100);
+    starved = true;
+  } else {
+    state.food = clamp(nextFood, 0, 100);
+  }
+
   state.stamina = clamp(state.stamina + m.stamina, 0, 100);
 
   const foodEarned = randInt(rng, m.foodGain[0], m.foodGain[1]);
@@ -124,16 +78,15 @@ export function doMission(state, riskId, rng = Math.random) {
   state.rating = clamp(state.rating + ratingEarned, 0, 100);
   state.morale = clamp(state.morale + moraleEarned, 0, 100);
 
-  logs.push(`任務（${m.label}）から帰還。`);
+  logs.push(`任務（${m.label}）を遂行した。`);
   logs.push(`食糧 +${foodEarned}／評価 +${ratingEarned}／士気 +${moraleEarned}`);
-  if (starved) logs.push('道中で食糧が尽き、体力を余分に消耗した。');
+  if (starved) logs.push('食糧不足で体力を余分に削られた…');
 
-  // 隊員を1名選んで能力UP・負傷/戦病・特殊能力を仮判定
+  // 隊員1名の成長・負傷・戦病・特殊能力
   let gainedAbility = null;
   let troubleMember = null;
   if (Array.isArray(state.team) && state.team.length > 0) {
-    const idx = randInt(rng, 0, state.team.length - 1);
-    const member = state.team[idx];
+    const member = state.team[randInt(rng, 0, state.team.length - 1)];
 
     if (rng() < m.statGainChance) {
       const up = randInt(rng, m.statGainRange[0], m.statGainRange[1]);
@@ -145,19 +98,17 @@ export function doMission(state, riskId, rng = Math.random) {
       logs.push(`${member.name} の能力が +${up} 上がった！`);
     }
 
-    // 負傷・戦病の仮判定
     const rTrouble = rng();
     if (rTrouble < m.injuryChance) {
       member.status = STATUS_INJURED;
       troubleMember = { name: member.name, status: STATUS_INJURED };
-      logs.push(`${member.name} が任務中に負傷した…`);
+      logs.push(`${member.name} が負傷した…`);
     } else if (rTrouble < m.injuryChance + m.sickChance) {
       member.status = STATUS_SICK;
       troubleMember = { name: member.name, status: STATUS_SICK };
       logs.push(`${member.name} が戦病にかかった…`);
     }
 
-    // 特殊能力（プラス・マイナス）の仮付与
     if (rng() < m.abilityChance) {
       const isPositive = rng() < (riskId === 'danger' ? 0.55 : 0.70);
       const pool = isPositive
@@ -182,29 +133,80 @@ export function doMission(state, riskId, rng = Math.random) {
     gainedAbility,
     troubleMember,
   };
-  state.message = logs[0];
 
-  // 次の画面は任務結果画面（10週目の試合判定は結果確認後に回す）
+  // 週を進める＆残り派遣週を減らす
   state.week += 1;
   state.food = clamp(state.food + WEEKLY_RATION, 0, 100);
+  state.tourWeeksLeft = Math.max(0, (state.tourWeeksLeft ?? TOUR_WEEKS) - 1);
+
+  // 体力0ならゲームオーバー
+  if (state.stamina <= 0) {
+    state.screen = 'gameover';
+    state.message = '体力が尽きてしまった…';
+    return state;
+  }
+
+  // ランダムで「爆撃4択イベント」が発生（ツキが高いほど発生率減）
+  const bombChance = Math.max(0.08, 0.25 - (state.luck || 0) * 0.03);
+  if (rng() < bombChance) {
+    state.bombSafeIndex = randInt(rng, 0, 3);
+    state.screen = 'bomb';
+    state.message = '敵の爆撃機だ！逃げる方向を選べ！';
+    return state;
+  }
+
+  state.message = logs[0];
   state.screen = 'mission_result';
   return state;
 }
 
 /**
- * 任務結果画面の「拠点へ」ボタンから呼ぶ
+ * 爆撃4択の判定
  */
-export function closeMissionResult(state) {
-  if (state.week > TOTAL_WEEKS) {
-    state.screen = 'ending';
+export function resolveBomb(state, choiceIndex, rng = Math.random) {
+  const hitIndex = randInt(rng, 0, 3);
+  if (choiceIndex === hitIndex) {
+    // 直撃：体力大幅減少
+    const dmg = 35;
+    state.stamina = clamp(state.stamina - dmg, 0, 100);
+    state.luck = clamp((state.luck || 2) - 1, 0, 5);
+    state.lastMission = {
+      riskId: 'bomb',
+      label: '爆撃',
+      logs: [`爆撃が直撃した！体力 -${dmg}／ツキ -1`, ...(state.lastMission?.logs || [])],
+      gainedAbility: state.lastMission?.gainedAbility || null,
+    };
+    state.message = '直撃を受けた…大ダメージだ！';
+  } else {
+    state.luck = clamp((state.luck || 2) + (rng() < 0.35 ? 1 : 0), 0, 5);
+    state.lastMission = {
+      riskId: 'bomb',
+      label: '爆撃回避',
+      logs: ['間一髪で爆撃を回避した！', ...(state.lastMission?.logs || [])],
+      gainedAbility: state.lastMission?.gainedAbility || null,
+    };
+    state.message = 'なんとか爆撃をかわした！';
+  }
+
+  if (state.stamina <= 0) {
+    state.screen = 'gameover';
+    state.message = '爆撃により体力が尽きた…';
     return state;
   }
-  if (state.week % MATCH_INTERVAL === 0) {
-    state.screen = 'match_intro';
-    state.message = `第${state.week}週：将軍視察試合の時間だ！`;
-    return state;
-  }
-  state.screen = 'base';
-  state.message = '今週の行動を選んでください。';
+
+  state.screen = 'mission_result';
   return state;
 }
+
+/**
+ * 任務結果画面を閉じて次へ進む（10週目の試合・4週目の司令室帰還を判定）
+ */
+export function closeMissionResult(state, rng = Math.random) {
+  if (state.week > TOTAL_WEEKS) {
+    state.screen = 'ending';
+    state.message = '全200週を生き抜いた！';
+    return state;
+  }
+
+  // 10週目の定期試合
+  if (state.week % MATCH_INTERVAL === 0) {
