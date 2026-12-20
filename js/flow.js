@@ -210,3 +210,34 @@ export function closeMissionResult(state, rng = Math.random) {
 
   // 10週目の定期試合
   if (state.week % MATCH_INTERVAL === 0) {
+    state.screen = 'match_intro';
+    state.message = `第${state.week}週：将軍視察試合の時間だ！`;
+    return state;
+  }
+
+  // 4週間が終わったら司令室へ戻る（運が悪いと帰れない）
+  if ((state.tourWeeksLeft ?? 0) <= 0) {
+    if (rng() < 0.15) {
+      state.tourWeeksLeft = 2;
+      state.screen = 'base';
+      state.message = '敵の包囲で帰還が延期された！あと2週耐えろ！';
+      return state;
+    }
+    // 司令室帰還で少しだけ体力回復＆負傷・戦病の自然回復チャンス
+    state.stamina = clamp(state.stamina + 25, 0, 100);
+    if (Array.isArray(state.team)) {
+      state.team.forEach((m) => {
+        if ((m.status === STATUS_INJURED || m.status === STATUS_SICK) && rng() < 0.6) {
+          m.status = STATUS_DEFAULT;
+        }
+      });
+    }
+    state.screen = 'command';
+    state.message = '司令室に帰還した。少し体力が回復した。次の戦線を選べ！';
+    return state;
+  }
+
+  state.screen = 'base';
+  state.message = `残り${state.tourWeeksLeft}週。次の任務を選べ。`;
+  return state;
+}
