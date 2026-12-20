@@ -55,7 +55,6 @@ body {
   cursor: pointer;
 }
 
-/* メインゲーム画面枠 */
 .pawa-screen {
   border: 3px solid var(--border-dark);
   border-radius: 4px;
@@ -64,7 +63,7 @@ body {
   box-shadow: 0 4px 0 rgba(0,0,0,0.5);
 }
 
-/* 上部HUD（左：緑の週数プレート / 右：体力・ツキ10個） */
+/* 上部HUD */
 .pawa-hud {
   display: flex;
   gap: 4px;
@@ -80,7 +79,7 @@ body {
   border: 2px solid var(--border-dark);
   border-radius: 4px;
   padding: 4px 10px;
-  min-width: 82px;
+  min-width: 78px;
   display: flex;
   align-items: baseline;
   justify-content: center;
@@ -94,7 +93,6 @@ body {
   line-height: 1;
   text-shadow: 2px 2px 0 #000;
 }
-
 .pawa-week-unit {
   font-size: 13px;
   font-weight: 900;
@@ -131,14 +129,14 @@ body {
 .label-luck { background: #2e7d32; }
 
 .pawa-icons {
-  font-size: 14px;
+  font-size: 13px;
   letter-spacing: 0px;
   line-height: 1;
 }
 .hearts { color: #e53935; }
 .stars { color: #2e7d32; }
 
-/* 中央ステージ（司令室・戦線・爆撃） */
+/* 中央ステージ */
 .pawa-stage {
   position: relative;
   min-height: 150px;
@@ -152,9 +150,14 @@ body {
 .stage-command {
   background: linear-gradient(180deg, #b8c9a8 0%, #d8c8a0 60%, #a58958 100%);
 }
-.stage-front {
-  background: linear-gradient(180deg, #87a86b 0%, #5c7545 65%, #3d4d2c 100%);
-  color: #fff;
+.stage-south {
+  background: linear-gradient(180deg, #7cd4ff 0%, #c8f1ff 38%, #0088cc 39%, #006699 60%, #f0d79c 61%, #d6b26a 100%);
+}
+.stage-north {
+  background: linear-gradient(180deg, #9fb4c7 0%, #d9e4ec 45%, #eef4f8 46%, #cfdbe3 100%);
+}
+.stage-west {
+  background: linear-gradient(180deg, #f29f58 0%, #ffd28a 45%, #8f6e49 46%, #5e4429 100%);
 }
 .stage-bomb {
   background: linear-gradient(180deg, #b71c1c 0%, #7f0000 70%, #2a0000 100%);
@@ -169,7 +172,7 @@ body {
   color: #fff;
   padding: 4px 8px;
   border-radius: 4px;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 800;
   width: fit-content;
 }
@@ -198,13 +201,229 @@ body {
   color: #111;
 }
 
-/* 黒帯メッセージバー（添付画像と同じ見た目） */
+/* 転戦先マップ画面 */
+.war-map-frame {
+  background: linear-gradient(180deg, #5d7a32 0%, #3d521e 100%);
+  padding: 10px;
+  border-bottom: 3px solid var(--border-dark);
+  box-shadow: inset 0 0 0 2px #263312;
+}
+
+.war-map-paper {
+  position: relative;
+  height: 185px;
+  background:
+    radial-gradient(circle at 60% 42%, #e8d58a 0%, #e8d58a 18%, transparent 19%),
+    radial-gradient(circle at 46% 74%, #e8d58a 0%, #e8d58a 16%, transparent 17%),
+    radial-gradient(circle at 26% 36%, #e5cd73 0%, #e5cd73 20%, transparent 21%),
+    linear-gradient(135deg, #d8b24c 0%, #c69a32 55%, #b58926 100%);
+  border: 3px solid #2b2310;
+  border-radius: 3px;
+  overflow: hidden;
+  box-shadow: inset 0 0 18px rgba(70, 45, 0, 0.35);
+}
+
+.war-map-paper::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 34px;
+  height: 34px;
+  background: linear-gradient(225deg, #3d521e 48%, #f6e7a8 50%, #c99e3a 100%);
+  box-shadow: -2px 2px 4px rgba(0, 0, 0, 0.35);
+}
+
+.war-map-plate {
+  position: absolute;
+  top: 10px;
+  left: -4px;
+  background: linear-gradient(180deg, #628034 0%, #3a4f1b 100%);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 1px;
+  padding: 4px 14px 4px 12px;
+  border: 2px solid #1e290c;
+  border-radius: 0 4px 4px 0;
+  text-shadow: 1px 1px 0 #000;
+  box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.35);
+  z-index: 2;
+}
+
+.map-pin {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  z-index: 3;
+}
+
+.pin-dot {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #b8f28a 0%, #4e8c24 65%, #1d380a 100%);
+  border: 2px solid #111;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+}
+
+.map-pin.is-selected .pin-dot {
+  background: radial-gradient(circle at 35% 35%, #ffb3a1 0%, #d9381e 65%, #611206 100%);
+}
+
+.pin-label {
+  background: rgba(255, 250, 224, 0.9);
+  border: 1px solid #4a3a14;
+  border-radius: 2px;
+  padding: 0 4px;
+  font-size: 10px;
+  font-weight: 900;
+  color: #2b2108;
+  white-space: nowrap;
+}
+
+.pin-bubble {
+  position: absolute;
+  left: 20px;
+  top: -14px;
+  width: 30px;
+  height: 30px;
+  background: #fff;
+  border: 2px solid #111;
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 900;
+  color: #c62828;
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.4);
+}
+
+.war-map-photo {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  width: 96px;
+  height: 60px;
+  border: 3px solid #fff;
+  border-radius: 2px;
+  box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: flex-end;
+  padding: 2px;
+  z-index: 2;
+}
+.photo-south {
+  background: linear-gradient(180deg, #7cd4ff 0%, #c8f1ff 38%, #0088cc 39%, #006699 65%, #f0d79c 66%, #d6b26a 100%);
+}
+.photo-north {
+  background: linear-gradient(180deg, #9fb4c7 0%, #d9e4ec 45%, #eef4f8 46%, #cfdbe3 100%);
+}
+.photo-west {
+  background: linear-gradient(180deg, #f29f58 0%, #ffd28a 45%, #8f6e49 46%, #5e4429 100%);
+}
+.photo-caption {
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 8px;
+  font-weight: 800;
+  padding: 1px 3px;
+  border-radius: 2px;
+  width: 100%;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 能力アップ画面（昇） */
+.upgrade-panel {
+  background: #f5efd6;
+  border-bottom: 3px solid var(--border-dark);
+  padding: 8px;
+}
+
+.upgrade-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-weight: 900;
+  font-size: 13px;
+  background: var(--olive-top);
+  color: #fff;
+  padding: 5px 8px;
+  border: 2px solid var(--border-dark);
+  border-radius: 4px;
+  margin-bottom: 6px;
+}
+
+.upgrade-pts {
+  background: #ffeb3b;
+  color: #111;
+  padding: 1px 6px;
+  border-radius: 3px;
+  border: 1px solid #111;
+}
+
+.upgrade-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.upgrade-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #fff;
+  border: 2px solid var(--border-dark);
+  border-radius: 4px;
+  padding: 6px 8px;
+}
+
+.upgrade-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 900;
+}
+
+.upgrade-name {
+  font-size: 13px;
+}
+.upgrade-val {
+  font-size: 16px;
+  color: #d62828;
+}
+
+.upgrade-btn {
+  background: linear-gradient(180deg, #fff59d 0%, #fbc02d 100%);
+  border: 2px solid var(--border-dark);
+  border-radius: 4px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.upgrade-btn:disabled {
+  background: #ddd;
+  color: #777;
+  cursor: not-allowed;
+}
+
+/* 黒帯メッセージバー */
 .pawa-msg-bar {
   background: linear-gradient(180deg, #ffffff 0%, #efefef 100%);
   padding: 5px 6px;
   border-bottom: 2px solid var(--border-dark);
 }
-
 .pawa-msg-inner {
   background: #0d0d0d;
   color: #fff;
@@ -216,13 +435,20 @@ body {
   letter-spacing: 0.5px;
 }
 
-/* 下部1文字コマンドドック（出・昇・見・保スタイル） */
+/* 下部ドック */
 .pawa-dock {
   display: flex;
-  gap: 6px;
-  padding: 8px 10px 10px;
+  gap: 5px;
+  padding: 8px 8px 10px;
   background: linear-gradient(180deg, #f5df96 0%, #c9993a 100%);
   align-items: center;
+}
+
+.pawa-dock-6 .pawa-tile-btn {
+  flex: 1;
+  width: auto;
+  min-width: 0;
+  height: 50px;
 }
 
 .pawa-tile-btn {
@@ -241,9 +467,10 @@ body {
 }
 
 .pawa-tile-btn:hover,
-.pawa-tile-btn:focus-visible {
+.pawa-tile-btn:focus-visible,
+.pawa-tile-btn.is-selected {
   background: linear-gradient(180deg, #fff 0%, #ffe066 100%);
-  border-color: #1565c0;
+  border-color: #1e88e5;
   box-shadow: 0 0 0 2px #64b5f6, 0 3px 0 rgba(0,0,0,0.45);
   outline: none;
 }
@@ -258,14 +485,12 @@ body {
   line-height: 1;
   color: #111;
 }
-
 .tile-sub {
   font-size: 9px;
   font-weight: 900;
   color: #333;
   margin-top: 2px;
 }
-
 .tile-danger {
   background: linear-gradient(180deg, #ffcdd2 0%, #ef9a9a 100%);
 }
