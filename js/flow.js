@@ -51,6 +51,39 @@ export function doEarlyReturn(state) {
 }
 
 /**
+ * 主人公（team[0]）の能力を経験点で上げる
+ */
+export function upgradeHero(state, statKey, cost = 5, amount = 2) {
+  const hero = state.team && state.team[0];
+  if (!hero) return state;
+
+  state.points = state.points ?? 0;
+  if (state.points < cost) {
+    state.message = '経験点が足りない！';
+    return state;
+  }
+
+  const current = hero[statKey] ?? 45;
+  if (current >= 100) {
+    state.message = 'これ以上は上げられない！';
+    return state;
+  }
+
+  state.points -= cost;
+  hero[statKey] = clamp(current + amount, 1, 100);
+  const labels = {
+    velocity: '球威',
+    control: '制球',
+    meet: 'ミート',
+    power: 'パワー',
+    speed: '走力',
+    defense: '守備力',
+  };
+  state.message = `${hero.name} の${labels[statKey] || statKey}が +${amount} 上がった！`;
+  return state;
+}
+
+/**
  * 任務（安・普・危）を実行する
  */
 export function doMission(state, riskId, rng = Math.random) {
@@ -73,13 +106,17 @@ export function doMission(state, riskId, rng = Math.random) {
   const foodEarned = randInt(rng, m.foodGain[0], m.foodGain[1]);
   const ratingEarned = randInt(rng, m.ratingGain[0], m.ratingGain[1]);
   const moraleEarned = randInt(rng, m.moraleGain[0], m.moraleGain[1]);
+  // 任務ごとに経験点（昇で使うポイント）を獲得
+  const ptsEarned =
+    riskId === 'danger' ? randInt(rng, 10, 18) : riskId === 'normal' ? randInt(rng, 6, 12) : randInt(rng, 4, 8);
 
   state.food = clamp(state.food + foodEarned, 0, 100);
   state.rating = clamp(state.rating + ratingEarned, 0, 100);
   state.morale = clamp(state.morale + moraleEarned, 0, 100);
+  state.points = (state.points ?? 0) + ptsEarned;
 
   logs.push(`任務（${m.label}）を遂行した。`);
-  logs.push(`食糧 +${foodEarned}／評価 +${ratingEarned}／士気 +${moraleEarned}`);
+  logs.push(`経験点 +${ptsEarned}／食糧 +${foodEarned}／評価 +${ratingEarned}／士気 +${moraleEarned}`);
   if (starved) logs.push('食糧不足で体力を余分に削られた…');
 
   // 隊員1名の成長・負傷・戦病・特殊能力
@@ -139,7 +176,6 @@ export function doMission(state, riskId, rng = Math.random) {
   state.food = clamp(state.food + WEEKLY_RATION, 0, 100);
   state.tourWeeksLeft = Math.max(0, (state.tourWeeksLeft ?? TOUR_WEEKS) - 1);
 
-  // 体力0ならゲームオーバー
   if (state.stamina <= 0) {
     state.screen = 'gameover';
     state.message = '体力が尽きてしまった…';
@@ -166,7 +202,6 @@ export function doMission(state, riskId, rng = Math.random) {
 export function resolveBomb(state, choiceIndex, rng = Math.random) {
   const hitIndex = randInt(rng, 0, 3);
   if (choiceIndex === hitIndex) {
-    // 直撃：体力減少（以前より緩和）
     const dmg = 20;
     state.stamina = clamp(state.stamina - dmg, 0, 100);
     state.luck = clamp((state.luck || 3) - 1, 0, 10);
@@ -208,14 +243,12 @@ export function closeMissionResult(state, rng = Math.random) {
     return state;
   }
 
-  // 10週目の定期試合
   if (state.week % MATCH_INTERVAL === 0) {
     state.screen = 'match_intro';
     state.message = `第${state.week}週：将軍視察試合の時間だ！`;
     return state;
   }
 
-  // 4週間が終わったら司令室へ戻る（運が悪いと帰れない）
   if ((state.tourWeeksLeft ?? 0) <= 0) {
     if (rng() < 0.15) {
       state.tourWeeksLeft = 2;
@@ -223,7 +256,6 @@ export function closeMissionResult(state, rng = Math.random) {
       state.message = '敵の包囲で帰還が延期された！あと2週耐えろ！';
       return state;
     }
-    // 司令室帰還で体力回復＆負傷・戦病の自然回復チャンス
     state.stamina = clamp(state.stamina + 30, 0, 100);
     if (Array.isArray(state.team)) {
       state.team.forEach((m) => {
