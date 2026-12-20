@@ -147,7 +147,7 @@ export function doMission(state, riskId, rng = Math.random) {
   }
 
   // ランダムで「爆撃4択イベント」が発生（ツキが高いほど発生率減）
-  const bombChance = Math.max(0.08, 0.25 - (state.luck || 0) * 0.03);
+  const bombChance = Math.max(0.06, 0.25 - (state.luck || 0) * 0.02);
   if (rng() < bombChance) {
     state.bombSafeIndex = randInt(rng, 0, 3);
     state.screen = 'bomb';
@@ -161,15 +161,15 @@ export function doMission(state, riskId, rng = Math.random) {
 }
 
 /**
- * 爆撃4択の判定
+ * 爆撃4択の判定（ダメージ20・ツキ上限10）
  */
 export function resolveBomb(state, choiceIndex, rng = Math.random) {
   const hitIndex = randInt(rng, 0, 3);
   if (choiceIndex === hitIndex) {
-    // 直撃：体力大幅減少
-    const dmg = 35;
+    // 直撃：体力減少（以前より緩和）
+    const dmg = 20;
     state.stamina = clamp(state.stamina - dmg, 0, 100);
-    state.luck = clamp((state.luck || 2) - 1, 0, 5);
+    state.luck = clamp((state.luck || 3) - 1, 0, 10);
     state.lastMission = {
       riskId: 'bomb',
       label: '爆撃',
@@ -178,7 +178,7 @@ export function resolveBomb(state, choiceIndex, rng = Math.random) {
     };
     state.message = '直撃を受けた…大ダメージだ！';
   } else {
-    state.luck = clamp((state.luck || 2) + (rng() < 0.35 ? 1 : 0), 0, 5);
+    state.luck = clamp((state.luck || 3) + (rng() < 0.35 ? 1 : 0), 0, 10);
     state.lastMission = {
       riskId: 'bomb',
       label: '爆撃回避',
@@ -223,8 +223,8 @@ export function closeMissionResult(state, rng = Math.random) {
       state.message = '敵の包囲で帰還が延期された！あと2週耐えろ！';
       return state;
     }
-    // 司令室帰還で少しだけ体力回復＆負傷・戦病の自然回復チャンス
-    state.stamina = clamp(state.stamina + 25, 0, 100);
+    // 司令室帰還で体力回復＆負傷・戦病の自然回復チャンス
+    state.stamina = clamp(state.stamina + 30, 0, 100);
     if (Array.isArray(state.team)) {
       state.team.forEach((m) => {
         if ((m.status === STATUS_INJURED || m.status === STATUS_SICK) && rng() < 0.6) {
@@ -233,7 +233,7 @@ export function closeMissionResult(state, rng = Math.random) {
       });
     }
     state.screen = 'command';
-    state.message = '司令室に帰還した。少し体力が回復した。次の戦線を選べ！';
+    state.message = '司令室に帰還した。体力が回復した。次の戦線を選べ！';
     return state;
   }
 
