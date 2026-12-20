@@ -123,7 +123,7 @@ test('mount は repaint を返し、呼ぶと paint が1回呼ばれる（画面
   assert.doesNotThrow(() => m2.repaint());
 });
 
-test('タイトルに「言葉づかい版 v1」が出る', () => {
+test('タイトルに「人物描き直し版 v3」が出る', () => {
   const { root } = setupUi();
-  assert.match(root.innerHTML, /言葉づかい版 v1/);
+  assert.match(root.innerHTML, /人物描き直し版 v3/);
 });

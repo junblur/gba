@@ -67,7 +67,7 @@ function renderTitle(view) {
       button('バックアップ', 'BACKUP', { secondary: true })]
     : [button('入隊', 'START'), button('バックアップ', 'BACKUP', { secondary: true })];
   return screen(
-    `<h1>外野戦線異状なし</h1><p class="muted">言葉づかい版 v1</p>${noticeHtml(view)}${record}`,
+    `<h1>外野戦線異状なし</h1><p class="muted">人物描き直し版 v3</p>${noticeHtml(view)}${record}`,
     actions);
 }
 

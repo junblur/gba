@@ -131,8 +131,8 @@ test('再生の文字: 名前が渡されないときの呼び名は「自軍」
   assert.ok(!bodies.some(b => b.startsWith('相手 ')), '旧語「相手」は出ない');
 });
 
-test('題名の下の版の表示は「言葉づかい版 v1」', () => {
+test('題名の下の版の表示は「人物描き直し版 v3」', () => {
   const { root } = setupUi();
-  assert.match(root.innerHTML, /言葉づかい版 v1/);
+  assert.match(root.innerHTML, /人物描き直し版 v3/);
   assert.ok(!root.innerHTML.includes('段階3c 試作'));
 });

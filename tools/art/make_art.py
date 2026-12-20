@@ -9,7 +9,7 @@
 絵の形式は js/pixels.js の decodeAsset を見る。1枚ごとに色の表（pal）を持ち、1ドット1文字で並べる。'.' は透明。
 """
 import json, os, sys
-from PIL import Image
+from PIL import Image, ImageFilter
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
@@ -20,9 +20,8 @@ from px import C
 CODE = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
 OUT_JS = os.path.normpath(os.path.join(HERE, '..', '..', 'js', 'art.js'))
 CX, FOOT_Y = 28, 60
-# 主人公の基本の顔の目。案は faceb.PATTERNS（tare 垂れ目 / nagashi 流し目 / wink / nikoniko / sly / melt）。決まるまでは tare。
-HERO_BASE_EYES = 'tsuri_s'       # army.soldier() の画像で、足元の中心の位置（FOOT_Y は足の一番下の行の次の行）
-PAD = 12                  # 集中線など、人物の外にはみ出す効果のための余白
+# army.soldier() の画像で、足元の中心の位置（FOOT_Y は足の一番下の行の次の行）
+PAD = 16                  # 集中線など、人物の外にはみ出す効果のための余白
 BLUE = C("#3a64c8")       # 他部隊の襟章の色
 
 
@@ -65,11 +64,49 @@ def encode(im, ox, oy):
     return {'w': w, 'h': h, 'ox': ox, 'oy': oy, 'pal': ['#%02x%02x%02x' % c for c in order], 'rows': rows}
 
 
+def burst(canvas, cx, cy):
+    """集中線。頭のまわりから外へ向かう白い線（人物の描き直し後の大きな頭に合わせて、始まりを外に置く）。"""
+    import math, random
+    from PIL import ImageDraw
+    d = ImageDraw.Draw(canvas); r = random.Random(4); n = 30
+    for k in range(n):
+        a = k / n * 2 * math.pi + r.random() * 0.1; s0 = r.randint(0, 3)
+        x0, y0 = cx + math.cos(a) * (28 + s0), cy + math.sin(a) * (24 + s0)
+        x1, y1 = cx + math.cos(a) * 41, cy + math.sin(a) * 36
+        d.line([(x0, y0), (x1, y1)], fill=(255, 255, 255, 255))
+
+
+def drop_specks(im, min_cells):
+    """人物から切り離された小さな線のかけら（min_cells ドット未満）を消す。"""
+    px = im.load(); seen = set()
+    for y in range(im.height):
+        for x in range(im.width):
+            if px[x, y][3] == 0 or (x, y) in seen:
+                continue
+            comp = [(x, y)]; seen.add((x, y)); k = 0
+            while k < len(comp):
+                cx_, cy_ = comp[k]; k += 1
+                for dx in (-1, 0, 1):
+                    for dy in (-1, 0, 1):
+                        q = (cx_ + dx, cy_ + dy)
+                        if 0 <= q[0] < im.width and 0 <= q[1] < im.height and q not in seen and px[q][3] != 0:
+                            seen.add(q); comp.append(q)
+            if len(comp) < min_cells:
+                for q in comp:
+                    px[q] = (0, 0, 0, 0)
+
+
 def with_fx(im, fx):
     """人物の後ろに効果（集中線など）を描いた、余白つきの画像にする。"""
     canvas = Image.new('RGBA', (im.width + 2 * PAD, im.height + 2 * PAD), (0, 0, 0, 0))
     if fx:
-        F.bgfx(canvas, fx, CX + PAD, 22 + PAD)
+        burst(canvas, CX + PAD, 22 + PAD) if fx == 'lines' else F.bgfx(canvas, fx, CX + PAD, 22 + PAD)
+        # 線が人物の輪郭にくっつくと、人物の一部に見えるので、人物のまわり2ドットは線を消す
+        person = Image.new('L', canvas.size, 0); person.paste(im.getchannel('A'), (PAD, PAD))
+        near = person.point(lambda v: 255 if v else 0).filter(ImageFilter.MaxFilter(5))
+        r, g, b, a = canvas.split(); a = Image.composite(Image.new('L', canvas.size, 0), a, near)
+        canvas = Image.merge('RGBA', (r, g, b, a))
+        drop_specks(canvas, 8)
     canvas.alpha_composite(im, (PAD, PAD))
     return canvas
 
@@ -84,15 +121,14 @@ def crop_union(frames, foot_x, foot_y, pad=0):
 
 def build_sprites():
     out = {}
-    # 主人公の5つの表情。足元がずれないよう、5枚とも同じ切り取り枠にする。顔は鼻と口がなく、目と眉で表情を作る
-    spec = [('base', HERO_BASE_EYES, ('dirt', 'plaster'), None), ('smirk', 'tsuri_smirk', ('dirt', 'plaster'), None),
-            ('kiai', 'kiai', ('dirt', 'plaster'), 'lines'), ('shock', 'shock', ('dirt', 'plaster', 'sweat'), 'vlines'),
-            ('cry', 'cry', ('dirt', 'plaster'), None)]
-    frames = {k: with_fx(army.soldier('std', ey, ex), fx) for (k, ey, ex, fx) in spec}
+    # 主人公の5つの表情（人物の描き直し v1: パワポケ/GBA風）。足元がずれないよう、5枚とも同じ切り取り枠にする。
+    # 手と靴は胴から離して浮かせ、通常は鼻も口も描かない。気合と驚きは、手を上げる。
+    spec = [('base', 'base', 'down'), ('smirk', 'smirk', 'down'), ('kiai', 'kiai', 'up'), ('shock', 'shock', 'up'), ('cry', 'cry', 'down')]
+    frames = {k: with_fx(army.soldier('std', mood, army.RED, pose), 'lines' if mood == 'kiai' else None) for (k, mood, pose) in spec}
     for k, a in crop_union(frames, CX, FOOT_Y, PAD).items():
         out['hero_' + k] = a
-    # 他部隊（明るい黄土色＋青い襟章）。自部隊との違いは、色調と襟章の色。隈はない
-    opp = army.soldier('light', 'open', (), trim=BLUE, bags=False)
+    # 他部隊（明るい黄土色＋青い襟章）。自部隊との違いは、色調と襟章の色と、静かに開いた目。ばんそうこうはない
+    opp = army.soldier('light', 'open', BLUE, 'down', plasters=False)
     bx = opp.getbbox()
     assert bx[3] == FOOT_Y, f'他部隊の足元: {bx[3]}'
     out['opp_base'] = encode(opp.crop(bx), bx[0] - CX, bx[1] - FOOT_Y)
