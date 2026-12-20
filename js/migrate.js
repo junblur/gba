@@ -1,21 +1,67 @@
-// 古い版の形のデータを、現在の版の形へ移す共通の手順。
-// table[v] は、版vのデータを版v+1の形にする関数（元のデータを書き換えず、新しいものを返す）。
-// 保存データと、書き出し文字列の両方で使う。
+import {
+  INITIAL_STATE,
+  SAVE_VERSION,
+  STATE_VERSION,
+  STATUS_DEFAULT,
+  TOTAL_WEEKS,
+} from './config.js';
 
-const fail = (code, message) => ({ ok: false, code, message });
+/**
+ * 古いセーブデータ（v1 / v2 / 破損データ）を安全に v3 形式へ移行する。
+ * 読み込めない場合は例外を投げずに初期状態を返す。
+ */
+export function migrateState(raw) {
+  if (!raw || typeof raw !== 'object') {
+    return null;
+  }
 
-export function migrate(data, from, to, table) {
-  if (!Number.isInteger(from) || from < 1 || !Number.isInteger(to)) {
-    return fail('unknown', 'データの版を判別できません。');
+  const s = { ...raw };
+
+  // 週数の移行（勝・敗・分の合計しか無い古いデータにも対応）
+  if (typeof s.week !== 'number' || Number.isNaN(s.week) || s.week < 1) {
+    const played = (s.wins || 0) + (s.losses || 0) + (s.draws || 0);
+    s.week = Math.min(TOTAL_WEEKS, Math.max(1, played + 1));
   }
-  if (from > to) {
-    return fail('newer', 'このデータは、新しい版のアプリのものです。アプリを更新してから読み込んでください。');
+
+  // 基本ステータスの補完
+  s.front   = s.front   ?? INITIAL_STATE.front;
+  s.food    = clampNum(s.food,    0, 100, INITIAL_STATE.food);
+  s.rating  = clampNum(s.rating,  0, 100, INITIAL_STATE.rating);
+  s.stamina = clampNum(s.stamina, 0, 100, INITIAL_STATE.stamina);
+  s.luck    = clampNum(s.luck,    0, 5,   INITIAL_STATE.luck);
+  s.morale  = clampNum(s.morale,  0, 100, INITIAL_STATE.morale);
+
+  // 古い画面状態（training 等）はすべて拠点へ戻す
+  if (s.screen === 'training' || s.screen === 'trained' || !s.screen) {
+    s.screen = 'base';
   }
-  let d = data;
-  for (let v = from; v < to; v++) {
-    const step = table && Object.prototype.hasOwnProperty.call(table, v) ? table[v] : null;
-    if (typeof step !== 'function') return fail('unknown', 'データの版を判別できません。');
-    d = step(d);
+
+  // 不要になった「練習の重点（focus）」は破棄
+  if ('focus' in s) {
+    delete s.focus;
   }
-  return { ok: true, data: d };
+
+  // 各隊員に status（状態）と abilities（特殊能力）を補完
+  if (Array.isArray(s.team)) {
+    s.team = s.team.map((m) => ({
+      ...m,
+      status: m.status || STATUS_DEFAULT,
+      abilities: Array.isArray(m.abilities) ? m.abilities : [],
+    }));
+  }
+
+  // 結果ログ領域の補完
+  s.lastMission = s.lastMission ?? null;
+  s.message = typeof s.message === 'string'
+    ? s.message
+    : '今週の行動を選んでください。';
+
+  s.version = STATE_VERSION;
+  s.saveVersion = SAVE_VERSION;
+  return s;
+}
+
+function clampNum(val, min, max, fallback) {
+  if (typeof val !== 'number' || Number.isNaN(val)) return fallback;
+  return Math.max(min, Math.min(max, val));
 }
