@@ -225,7 +225,7 @@ export function useItem(state, itemId) {
     switch (itemId) {
       case 'enemy_ration':
         dStamina = 20;
-        dLuck = 5 + ((state.luck ?? 50) <= 50 ? 10 : 0);
+        dLuck = 1 + ((state.luck ?? 2) <= 2 ? 1 : 0);
         msg = `携帯食料を食べた。体力+${dStamina} / ツキ+${dLuck}`;
         break;
       case 'fruit':
