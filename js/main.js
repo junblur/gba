@@ -1,5 +1,3 @@
-import { INITIAL_STATE } from './config.js';
-import { migrateState } from './migrate.js';
 import {
   closeMissionResult,
   createHeroAndTeam,
@@ -9,109 +7,109 @@ import {
   selectFront,
   upgradeHero,
 } from './flow.js';
+import { createInitialItems, useItem } from './items.js';
 import {
   renderBaseScreen,
   renderBombScreen,
   renderCommandScreen,
-  renderCreateHeroScreen,
-  renderEndScreen,
-  renderHandheldControls,
+  renderEndingScreen,
+  renderMatchIntroScreen,
   renderMemberDetailScreen,
   renderMissionResultScreen,
   renderRosterScreen,
-  renderTopBar,
+  renderSmokeInsertScreen,
+  renderTitleScreen,
   renderUpgradeScreen,
 } from './ui.js';
 
-const STORAGE_KEY = 'quietfront.save.v1';
+const SAVE_KEY = 'zensen_ijounashi_save_v1';
+
+let state = createBlankState();
 
 function createBlankState() {
   return {
-    ...INITIAL_STATE,
-    screen: 'create_hero',
-    prevScreen: 'command',
+    screen: 'title',
+    prevScreen: 'base',
+    hasSave: !!localStorage.getItem(SAVE_KEY),
+    draftName: '前田',
+    draftPos: '投',
+    week: 1,
     tourWeeksLeft: 4,
-    points: 15,
+    front: 'west',
     visitedFronts: [],
-    selectedMemberIndex: 0,
-    message: '名前と守備位置を決めて入隊せよ！',
-    lastMission: null,
+    stamina: 80,
+    food: 60,
+    morale: 60,
+    rating: 40,
+    luck: 3,
+    points: 20,
     team: [],
+    viewTab: 'team',
+    items: createInitialItems(),
+    activeSmoke: null,
+    selectedMemberIndex: 0,
+    lastMission: null,
+    bombSafeIndex: 0,
+    message: '',
   };
+}
+
+function saveState() {
+  try {
+    localStorage.setItem(SAVE_KEY, JSON.stringify(state));
+    state.hasSave = true;
+    state.message = '記録を保存した。';
+  } catch (e) {
+    state.message = '保存に失敗した…';
+  }
 }
 
 function loadState() {
   try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return createBlankState();
-    const migrated = migrateState(JSON.parse(raw));
-    if (!migrated) return createBlankState();
-    if (typeof migrated.tourWeeksLeft !== 'number') migrated.tourWeeksLeft = 4;
-    if (typeof migrated.points !== 'number') migrated.points = 15;
-    if (!migrated.prevScreen) migrated.prevScreen = 'base';
-    return migrated;
-  } catch {
-    return createBlankState();
-  }
-}
-
-function saveState(state) {
-  try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (!raw) {
+      state.message = '保存データが見つからない。';
+      return false;
+    }
+    const parsed = JSON.parse(raw);
+    const migrated = { ...createBlankState(), ...parsed, hasSave: true };
+    if (!Array.isArray(migrated.items)) {
+      migrated.items = createInitialItems();
+    }
+    if (!migrated.viewTab) {
+      migrated.viewTab = 'team';
+    }
+    state = migrated;
+    state.message = '記録を読み込んだ。';
     return true;
-  } catch {
+  } catch (e) {
+    state.message = '読み込みに失敗した…';
     return false;
   }
 }
 
-let state = loadState();
-let soundEnabled = false;
-let draftName = '前田';
-let draftPos = '投';
-let cursorIndex = 0;
-
-function renderMatchIntroScreen(s) {
-  return `
-    <section class="game-screen">
-      <div class="game-stage stage-result">
-        <div class="result-log">
-          <div>第${s.week}週：方面軍司令官・御前試合！</div>
-          <div style="margin-top:4px;">現在の部隊員：${(s.team || []).length}名（不足分は補充兵が合流済み）</div>
-          <div style="margin-top:4px; color:#555;">※ 試合パートの詳細は次ステップで実装します。</div>
-        </div>
-      </div>
-      <div class="msg-bar">
-        <div class="msg-inner">${s.message || '司令官の前で勝利を見せろ！'}</div>
-      </div>
-      <div class="cmd-dock">
-        <button class="tile-btn tile-wide is-cursor" data-action="finish-match-temp">
-          <span class="tile-char">御前試合を終えて戻る（仮）</span>
-        </button>
-      </div>
-    </section>
-  `;
-}
-
 function render() {
-  const app = document.getElementById('app');
-  if (!app) return;
-
+  const root = document.getElementById('app') || document.body;
   let body = '';
+
   switch (state.screen) {
-    case 'create_hero':
-      body = renderCreateHeroScreen(draftName, draftPos);
+    case 'title':
+      body = renderTitleScreen(state);
       break;
     case 'command':
-      body = renderCommandScreen(state, cursorIndex);
+      body = renderCommandScreen(state);
       break;
-    case 'upgrade':
-      body = renderUpgradeScreen(state);
-      break;
-    case 'bomb':
-      body = renderBombScreen(state, cursorIndex);
+    case 'base':
+      body = renderBaseScreen(state);
       break;
     case 'mission_result':
       body = renderMissionResultScreen(state);
+      break;
+    case 'bomb':
+      body = renderBombScreen(state);
+      break;
+    case 'upgrade':
+      body = renderUpgradeScreen(state);
       break;
     case 'roster':
       body = renderRosterScreen(state);
@@ -119,160 +117,165 @@ function render() {
     case 'member_detail':
       body = renderMemberDetailScreen(state);
       break;
+    case 'smoke_insert':
+      body = renderSmokeInsertScreen(state);
+      break;
     case 'match_intro':
       body = renderMatchIntroScreen(state);
       break;
-    case 'gameover':
-      body = renderEndScreen(state, true);
-      break;
     case 'ending':
-      body = renderEndScreen(state, false);
+    case 'gameover':
+      body = renderEndingScreen(state);
       break;
     default:
-      state.screen = 'base';
-      body = renderBaseScreen(state, cursorIndex);
+      body = renderTitleScreen(state);
       break;
   }
 
-  app.innerHTML = `
-    <div class="handheld-shell">
-      ${renderTopBar(soundEnabled)}
-      <div class="handheld-screen-bezel">
-        ${body}
-      </div>
-      ${renderHandheldControls()}
-    </div>
-  `;
+  root.innerHTML = body;
 }
 
 function handleAction(action, target) {
   switch (action) {
-    case 'toggle-sound':
-      soundEnabled = !soundEnabled;
+    case 'start-new': {
+      const nameInput = document.getElementById('hero-name');
+      const posInput = document.getElementById('hero-pos');
+      const name = (nameInput && nameInput.value.trim()) || '前田';
+      const pos = (posInput && posInput.value) || '投';
+      const hadSave = !!localStorage.getItem(SAVE_KEY);
+      state = createBlankState();
+      state.hasSave = hadSave;
+      state.team = createHeroAndTeam(name, pos);
+      state.screen = 'command';
+      state.message = `${name}（${pos}）よ、司令室へようこそ。最初の戦線を選べ！`;
       break;
-    case 'pad-dir': {
-      const dir = target.dataset.dir;
-      const buttons = document.querySelectorAll('.cmd-dock .tile-btn');
-      if (buttons.length > 0) {
-        if (dir === 'right' || dir === 'down') {
-          cursorIndex = (cursorIndex + 1) % buttons.length;
-        } else {
-          cursorIndex = (cursorIndex - 1 + buttons.length) % buttons.length;
+    }
+
+    case 'load-save': {
+      if (loadState()) {
+        if (!state.screen || state.screen === 'title') {
+          state.screen = 'command';
         }
       }
-      render();
-      return;
+      break;
     }
-    case 'pad-a': {
-      const activeBtn =
-        document.querySelector('.cmd-dock .tile-btn.is-cursor') ||
-        document.querySelector('.cmd-dock .tile-btn');
-      if (activeBtn && !activeBtn.disabled) {
-        handleAction(activeBtn.dataset.action, activeBtn);
-      }
-      return;
+
+    case 'select-front': {
+      const frontId = target.dataset.front;
+      if (frontId) selectFront(state, frontId);
+      break;
     }
+
+    case 'early-return':
+      doEarlyReturn(state);
+      break;
+
+    case 'mission': {
+      const riskId = target.dataset.risk || 'normal';
+      doMission(state, riskId);
+      break;
+    }
+
+    case 'close-result':
+      closeMissionResult(state);
+      break;
+
+    case 'bomb-choice': {
+      const idx = Number(target.dataset.index ?? 0);
+      resolveBomb(state, idx);
+      break;
+    }
+
+    case 'goto-upgrade':
+      state.prevScreen = state.screen;
+      state.screen = 'upgrade';
+      break;
+
+    case 'upgrade': {
+      const statKey = target.dataset.stat;
+      if (statKey) upgradeHero(state, statKey);
+      break;
+    }
+
+    case 'goto-roster':
+      state.prevScreen = state.screen;
+      state.screen = 'roster';
+      break;
+
+    case 'goto-roster-back':
+      state.screen = 'roster';
+      break;
+
+    case 'switch-view-tab':
+      state.viewTab = target.dataset.tab === 'items' ? 'items' : 'team';
+      break;
+
+    case 'open-member': {
+      const idx = Number(target.dataset.index ?? 0);
+      state.selectedMemberIndex = idx;
+      state.screen = 'member_detail';
+      break;
+    }
+
+    case 'use-item': {
+      const itemId = target.dataset.item;
+      if (itemId) useItem(state, itemId);
+      break;
+    }
+
+    case 'close-smoke':
+      state.activeSmoke = null;
+      state.screen = 'roster';
+      state.viewTab = 'items';
+      break;
+
+    case 'goto-prev':
+      state.screen = state.prevScreen || 'base';
+      break;
+
+    case 'save-game':
+      saveState();
+      break;
+
+    case 'finish-match-temp':
+      state.week += 1;
+      state.screen = 'command';
+      state.message = '御前試合を終えて司令室に戻った。次の戦線を選べ！';
+      break;
+
+    case 'restart': {
+      const hadSave = !!localStorage.getItem(SAVE_KEY);
+      state = createBlankState();
+      state.hasSave = hadSave;
+      break;
+    }
+
     case 'pad-b': {
-      if (state.screen === 'member_detail') {
+      if (state.screen === 'smoke_insert') {
+        state.activeSmoke = null;
+        state.screen = 'roster';
+        state.viewTab = 'items';
+      } else if (state.screen === 'member_detail') {
         state.screen = 'roster';
       } else if (state.screen === 'roster' || state.screen === 'upgrade') {
         state.screen = state.prevScreen || 'base';
       }
       break;
     }
-    case 'pick-pos': {
-      const input = document.getElementById('hero-name-input');
-      if (input) draftName = input.value.trim() || '前田';
-      draftPos = target.dataset.pos || '投';
-      break;
-    }
-    case 'start-game': {
-      const input = document.getElementById('hero-name-input');
-      const finalName = (input ? input.value.trim() : draftName) || '前田';
-      state = createBlankState();
-      state.team = createHeroAndTeam(finalName, draftPos);
-      state.screen = 'command';
-      cursorIndex = 0;
-      state.message = `${finalName}（${draftPos}）、入隊完了！派遣先を選べ！`;
-      break;
-    }
-    case 'select-front': {
-      const frontId = target.dataset.front || 'south';
-      selectFront(state, frontId);
-      cursorIndex = 0;
-      break;
-    }
-    case 'do-early-return':
-      doEarlyReturn(state);
-      break;
-    case 'goto-upgrade':
-      state.prevScreen = state.screen === 'command' ? 'command' : 'base';
-      state.screen = 'upgrade';
-      state.message = '上げる能力を選んでください。';
-      break;
-    case 'upgrade-hero': {
-      const stat = target.dataset.stat;
-      if (stat) upgradeHero(state, stat);
-      break;
-    }
-    case 'goto-roster':
-      state.prevScreen = state.screen === 'command' ? 'command' : 'base';
-      state.screen = 'roster';
-      break;
-    case 'open-member':
-      state.selectedMemberIndex = Number(target.dataset.index ?? 0);
-      state.screen = 'member_detail';
-      break;
-    case 'goto-roster-back':
-      state.screen = 'roster';
-      break;
-    case 'goto-prev':
-      state.screen = state.prevScreen || 'base';
-      cursorIndex = 0;
-      break;
-    case 'manual-save': {
-      const ok = saveState(state);
-      state.message = ok ? '現在の進行状況をセーブしました！' : 'セーブに失敗しました…';
-      break;
-    }
-    case 'do-mission': {
-      const risk = target.dataset.risk || 'normal';
-      doMission(state, risk);
-      cursorIndex = 0;
-      break;
-    }
-    case 'resolve-bomb': {
-      const choice = Number(target.dataset.choice ?? 0);
-      resolveBomb(state, choice);
-      cursorIndex = 0;
-      break;
-    }
-    case 'close-mission':
-      closeMissionResult(state);
-      cursorIndex = 0;
-      break;
-    case 'finish-match-temp':
-      state.week += 1;
-      state.screen = (state.tourWeeksLeft ?? 0) <= 0 ? 'command' : 'base';
-      state.message = '御前試合を終えた。';
-      cursorIndex = 0;
-      break;
-    case 'restart':
-      state = createBlankState();
-      cursorIndex = 0;
-      break;
+
     default:
-      return;
+      break;
   }
 
-  saveState(state);
   render();
 }
 
 document.addEventListener('click', (e) => {
-  const btn = e.target.closest('[data-action]');
-  if (!btn || btn.disabled) return;
-  handleAction(btn.dataset.action, btn);
+  const target = e.target.closest('[data-action]');
+  if (!target) return;
+  const action = target.dataset.action;
+  if (!action) return;
+  handleAction(action, target);
 });
 
 render();
