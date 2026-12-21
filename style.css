@@ -291,3 +291,142 @@ body {
 .detail-ab-box { margin-top: 6px; background: #fff; border: 2px solid var(--border-dark); border-radius: 4px; padding: 6px 8px; }
 .detail-ab-row { display: flex; align-items: center; gap: 6px; margin-top: 4px; }
 .detail-ab-desc { font-size: 11px; font-weight: 700; }
+
+/* ===== 「見」タブ分け（隊員名簿／道具袋） ===== */
+.view-tabs {
+  display: flex;
+  gap: 4px;
+  padding: 5px 6px 0;
+  background: #f5efd6;
+}
+.view-tab {
+  flex: 1;
+  padding: 5px 0;
+  font-size: 12px;
+  font-weight: 900;
+  border: 2px solid var(--border-dark);
+  border-bottom: none;
+  border-radius: 6px 6px 0 0;
+  background: #d9cfad;
+  color: #333;
+  cursor: pointer;
+}
+.view-tab.is-active {
+  background: linear-gradient(180deg, var(--olive-top), var(--olive-bot));
+  color: #fff;
+}
+
+.item-group { margin-bottom: 6px; }
+.item-group-title {
+  font-size: 10px;
+  font-weight: 900;
+  background: #4e5b2b;
+  color: #fff;
+  padding: 2px 6px;
+  border-radius: 3px;
+  margin-bottom: 3px;
+}
+.item-empty { font-size: 11px; color: #666; padding: 3px 6px; }
+.item-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  background: #fff;
+  border: 2px solid var(--border-dark);
+  border-radius: 4px;
+  padding: 5px 7px;
+  margin-bottom: 3px;
+}
+.item-curse { background: #f3e5f5; border-color: #4a148c; }
+.item-name { font-size: 12px; font-weight: 900; }
+.item-qty { font-size: 11px; color: #b52b27; margin-left: 4px; }
+.item-desc { font-size: 10px; color: #444; margin-top: 1px; }
+.item-use-btn {
+  background: linear-gradient(180deg, #fff59d, #fbc02d);
+  border: 2px solid var(--border-dark);
+  border-radius: 4px;
+  padding: 4px 9px;
+  font-size: 11px;
+  font-weight: 900;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.item-tag {
+  font-size: 10px;
+  font-weight: 900;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: #e5e7eb;
+  border: 1px solid #111;
+  flex-shrink: 0;
+}
+
+/* ===== タバコ一服インサート演出 ===== */
+.smoke-stage {
+  position: relative;
+  min-height: 175px;
+  padding: 12px;
+  background: linear-gradient(180deg, #1b1f26 0%, #2c313c 60%, #17191f 100%);
+  border-bottom: 3px solid var(--border-dark);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: center;
+  color: #f3f4f6;
+  overflow: hidden;
+}
+.smoke-badge {
+  align-self: flex-start;
+  background: rgba(255,255,255,0.14);
+  border: 1px solid rgba(255,255,255,0.35);
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 11px;
+  font-weight: 900;
+}
+.smoke-visual {
+  position: relative;
+  width: 140px;
+  height: 80px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.smoke-stick {
+  display: flex;
+  align-items: center;
+  border: 2px solid #0b0d10;
+  box-shadow: 0 3px 0 rgba(0,0,0,0.45);
+}
+.stick-filter { width: 22px; height: 10px; background: #d4a373; display: inline-block; }
+.stick-body { width: 72px; height: 10px; background: #f8f9fa; display: inline-block; }
+.stick-ember {
+  width: 8px;
+  height: 10px;
+  background: #ff4500;
+  box-shadow: 0 0 8px #ff6a00;
+  display: inline-block;
+}
+.smoke-plume {
+  position: absolute;
+  right: 18px;
+  bottom: 14px;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: rgba(230, 235, 245, 0.55);
+  filter: blur(2px);
+  animation: smoke-rise 2.4s ease-out infinite;
+}
+.smoke-plume.p2 { animation-delay: 0.8s; right: 22px; }
+.smoke-plume.p3 { animation-delay: 1.6s; right: 14px; }
+@keyframes smoke-rise {
+  0% { transform: translate(0, 0) scale(0.7); opacity: 0.8; }
+  100% { transform: translate(-18px, -68px) scale(2.4); opacity: 0; }
+}
+.smoke-effect {
+  font-size: 11px;
+  font-weight: 800;
+  color: #fde68a;
+}
