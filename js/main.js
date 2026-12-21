@@ -1,4 +1,5 @@
 import { INITIAL_STATE } from './config.js';
+import { createInitialItems, useItem } from './items.js';
 import { migrateState } from './migrate.js';
 import {
   closeMissionResult,
@@ -19,6 +20,7 @@ import {
   renderMemberDetailScreen,
   renderMissionResultScreen,
   renderRosterScreen,
+  renderSmokeInsertScreen,
   renderTopBar,
   renderUpgradeScreen,
 } from './ui.js';
@@ -34,6 +36,9 @@ function createBlankState() {
     points: 15,
     visitedFronts: [],
     selectedMemberIndex: 0,
+    viewTab: 'team',
+    items: createInitialItems(),
+    activeSmoke: null,
     message: '名前と守備位置を決めて入隊せよ！',
     lastMission: null,
     team: [],
@@ -49,6 +54,8 @@ function loadState() {
     if (typeof migrated.tourWeeksLeft !== 'number') migrated.tourWeeksLeft = 4;
     if (typeof migrated.points !== 'number') migrated.points = 15;
     if (!migrated.prevScreen) migrated.prevScreen = 'base';
+    if (!Array.isArray(migrated.items)) migrated.items = createInitialItems();
+    if (!migrated.viewTab) migrated.viewTab = 'team';
     return migrated;
   } catch {
     return createBlankState();
@@ -116,6 +123,9 @@ function render() {
     case 'roster':
       body = renderRosterScreen(state);
       break;
+    case 'smoke_insert':
+      body = renderSmokeInsertScreen(state);
+      break;
     case 'member_detail':
       body = renderMemberDetailScreen(state);
       break;
@@ -173,7 +183,11 @@ function handleAction(action, target) {
       return;
     }
     case 'pad-b': {
-      if (state.screen === 'member_detail') {
+      if (state.screen === 'smoke_insert') {
+        state.activeSmoke = null;
+        state.screen = 'roster';
+        state.viewTab = 'items';
+      } else if (state.screen === 'member_detail') {
         state.screen = 'roster';
       } else if (state.screen === 'roster' || state.screen === 'upgrade') {
         state.screen = state.prevScreen || 'base';
@@ -257,6 +271,27 @@ function handleAction(action, target) {
       state.message = '御前試合を終えた。';
       cursorIndex = 0;
       break;
+    case 'switch-view-tab': {
+      state.viewTab = target.dataset.tab === 'items' ? 'items' : 'team';
+      cursorIndex = 0;
+      break;
+    }
+    case 'use-item': {
+      const itemId = target.dataset.itemId;
+      const res = useItem(state, itemId);
+      if (res && res.msg) {
+        state.message = res.msg;
+      }
+      cursorIndex = 0;
+      break;
+    }
+    case 'close-smoke': {
+      state.activeSmoke = null;
+      state.screen = 'roster';
+      state.viewTab = 'items';
+      cursorIndex = 0;
+      break;
+    }
     case 'restart':
       state = createBlankState();
       cursorIndex = 0;
@@ -276,3 +311,4 @@ document.addEventListener('click', (e) => {
 });
 
 render();
+分析しています
