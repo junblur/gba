@@ -1,4 +1,6 @@
 import { FRONTS, MISSIONS, STATUS_DEFAULT } from './config.js';
+import { ITEM_DEFS } from './items.js';
+import { ROYAL_MATCH_SCHEDULE } from './royal_match.js';
 import {
   ALL_BREAKING_BALLS,
   getUpgradeCost,
@@ -362,7 +364,183 @@ export function renderMissionResultScreen(state) {
   `;
 }
 
+function renderItemsTabHtml(state) {
+  const items = Array.isArray(state.items) ? state.items : [];
+  const rows = items
+    .map((entry) => {
+      const def = ITEM_DEFS[entry.id];
+      if (!def || ((entry.qty ?? 0) <= 0 && def.category === 'consumable')) return '';
+      const rowClass =
+        def.category === 'passive'
+          ? 'is-passive'
+          : def.category === 'curse'
+            ? 'is-curse'
+            : '';
+      const qtyHtml =
+        def.category === 'consumable'
+          ? `<span class="item-qty">×${entry.qty}</span>`
+          : `<span class="item-qty">[${def.category === 'curse' ? '厄' : '永続'}]</span>`;
+      const btnLabel = def.isTobacco ? '一服' : '使う';
+      const btnHtml =
+        def.category === 'consumable'
+          ? `<button type="button" class="item-use-btn" data-action="use-item" data-item-id="${def.id}">${btnLabel}</button>`
+          : '';
+      return `
+        <div class="item-row ${rowClass}">
+          <div class="item-info">
+            <div class="item-name">${def.name}${qtyHtml}</div>
+            <div class="item-desc">${def.desc}</div>
+          </div>
+          ${btnHtml}
+        </div>
+      `;
+    })
+    .join('');
+
+  return `
+    <div class="item-list">
+      ${rows || '<div class="item-desc">道具袋は空だ。</div>'}
+    </div>
+  `;
+}
+
+export function renderSmokeInsertScreen(state) {
+  const s = state.activeSmoke || {
+    name: '配給煙草・蝙蝠',
+    line: '「ふぅ……紫煙の向こうは、少しだけ静かだ。」',
+    desc: '士気+10。弱点・病癖（赤）の影響を一時抑止',
+  };
+  return `
+    <section class="game-screen">
+      ${renderStatusHeader(state)}
+      <div class="smoke-insert">
+        <div class="smoke-puff"></div>
+        <div class="smoke-puff smoke-puff--2"></div>
+        <div class="smoke-puff smoke-puff--3"></div>
+        <div class="smoke-title">${s.name}</div>
+        <div class="smoke-line">${s.line}</div>
+        <div class="smoke-desc">${s.desc}</div>
+        <button type="button" class="smoke-close-btn" data-action="close-smoke">もどる</button>
+      </div>
+      ${renderMessageBox(s.line)}
+      <div class="cmd-dock">
+        <button class="tile-btn tile-wide is-cursor" data-action="close-smoke"><span class="tile-char">もどる</span></button>
+      </div>
+    </section>
+  `;
+}
+
+export function renderRoyalMatchScreen(state) {
+  const m = state.royalMatch;
+  if (!m) {
+    const sched = ROYAL_MATCH_SCHEDULE.find((s) => s.week === state.week) || {
+      week: state.week,
+      title: '御前試合',
+      enemyTeam: '第二遊撃隊',
+      enemyPower: 45,
+    };
+    return `
+      <section class="game-screen">
+        ${renderStatusHeader(state)}
+        <div class="game-stage stage-result">
+          <div class="result-log">
+            <div>第${sched.week}週：${sched.title}</div>
+            <div>対戦：${sched.enemyTeam}（戦力 ${sched.enemyPower}）</div>
+            <div>部隊員：${(state.team || []).length}名</div>
+          </div>
+        </div>
+        ${renderMessageBox(state.message || '司令官の前で勝利を見せろ！')}
+        <div class="cmd-dock">
+          <button class="tile-btn tile-wide is-cursor" data-action="start-royal-match">
+            <span class="tile-char">試合開始</span>
+          </button>
+        </div>
+      </section>
+    `;
+  }
+
+  const recentLogs = (m.logs || []).slice(-4).map((l) => `<div>${l}</div>`).join('');
+  const tacticsHtml = !m.done && m.needsIntervention
+    ? (m.tactics || [])
+        .map(
+          (t) => `
+          <button type="button" class="upgrade-btn" data-action="match-tactic" data-tactic-id="${t.id}">
+            ${t.name}（Lv.${t.lv}）
+          </button>
+        `
+        )
+        .join('')
+    : '';
+
+  const denreiCount = m.half === 'top' ? (m.denreiAtk ?? 0) : (m.denreiDef ?? 0);
+  const heroName = (state.team && state.team[0]?.name) || m.focusPlayer;
+  const canUnique = !m.done && !m.uniqueTacticUsed?.[heroName];
+
+  return `
+    <section class="game-screen">
+      ${renderStatusHeader(state)}
+      <div class="game-stage stage-result">
+        <div class="stage-info">${m.title}（${m.inning}／${m.outs}死／走者:${m.runners}）</div>
+        <div class="result-log" style="margin-top:4px;font-size:12px;">
+          <div>自軍 <b>${m.score.team}</b> - <b>${m.score.enemy}</b> ${m.enemyTeam}</div>
+          <div style="margin-top:4px;font-size:11px;">${recentLogs}</div>
+        </div>
+        ${
+          tacticsHtml
+            ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;">${tacticsHtml}</div>`
+            : ''
+        }
+      </div>
+      ${renderMessageBox(m.done ? m.resultText : state.message || '指示を出せ！')}
+      <div class="cmd-dock cmd-dock-6">
+        ${
+          m.done
+            ? `<button class="tile-btn tile-wide is-cursor" data-action="finish-royal-match"><span class="tile-char">試合終了・次へ</span></button>`
+            : `
+              <button class="tile-btn" data-action="match-denrei" ${denreiCount <= 0 ? 'disabled' : ''}>
+                <span class="tile-char" style="font-size:14px;">伝令</span>
+                <span class="tile-sub">残${denreiCount}</span>
+              </button>
+              <button class="tile-btn" data-action="match-unique" ${!canUnique ? 'disabled' : ''}>
+                <span class="tile-char" style="font-size:14px;">固有</span>
+                <span class="tile-sub">${canUnique ? '可' : '済'}</span>
+              </button>
+              <button class="tile-btn" data-action="match-sub">
+                <span class="tile-char" style="font-size:14px;">交代</span>
+                <span class="tile-sub">先頭</span>
+              </button>
+            `
+        }
+      </div>
+    </section>
+  `;
+}
+
 export function renderRosterScreen(state) {
+  const viewTab = state.viewTab === 'items' ? 'items' : 'team';
+  const tabBar = `
+    <div class="roster-tabs">
+      <button type="button" class="roster-tab-btn ${viewTab === 'team' ? 'is-active' : ''}" data-action="switch-view-tab" data-tab="team">隊員</button>
+      <button type="button" class="roster-tab-btn ${viewTab === 'items' ? 'is-active' : ''}" data-action="switch-view-tab" data-tab="items">道具袋</button>
+    </div>
+  `;
+
+  if (viewTab === 'items') {
+    return `
+      <section class="game-screen">
+        ${renderStatusHeader(state)}
+        <div class="roster-list">
+          ${tabBar}
+          ${renderItemsTabHtml(state)}
+        </div>
+        ${renderMessageBox('タバコや食糧を使うと効果を発揮する。')}
+        <div class="cmd-dock">
+          <button class="tile-btn tile-wide is-cursor" data-action="goto-prev"><span class="tile-char">戻る</span></button>
+        </div>
+      </section>
+    `;
+  }
+
   const rows = (state.team || [])
     .map((p, idx) => {
       const statusCls = (p.status || STATUS_DEFAULT) === STATUS_DEFAULT ? 'badge-ok' : 'badge-warn';
@@ -395,7 +573,10 @@ export function renderRosterScreen(state) {
   return `
     <section class="game-screen">
       ${renderStatusHeader(state)}
-      <div class="roster-list">${rows}</div>
+      <div class="roster-list">
+        ${tabBar}
+        ${rows}
+      </div>
       ${renderMessageBox('隊員をタップすると詳細能力・特殊能力を確認できる。')}
       <div class="cmd-dock">
         <button class="tile-btn tile-wide is-cursor" data-action="goto-prev"><span class="tile-char">戻る</span></button>
@@ -485,92 +666,6 @@ export function renderEndScreen(state, isGameOver) {
       ${renderMessageBox(isGameOver ? 'また挑戦してくれ。' : 'よく生き抜いた！')}
       <div class="cmd-dock">
         <button class="tile-btn tile-wide is-cursor" data-action="restart"><span class="tile-char">最初からやり直す</span></button>
-      </div>
-    </section>
-  `;
-}
-
-export function renderRoyalMatchScreen(state) {
-  const m = state.royalMatch;
-  if (!m) {
-    const sched = ROYAL_MATCH_SCHEDULE.find((s) => s.week === state.week) || {
-      week: state.week,
-      title: '御前試合',
-      enemyTeam: '第二遊撃隊',
-      enemyPower: 45,
-    };
-    return `
-      <section class="game-screen">
-        ${renderStatusHeader(state)}
-        <div class="game-stage stage-result">
-          <div class="result-log">
-            <div>第${sched.week}週：${sched.title}</div>
-            <div>対戦：${sched.enemyTeam}（戦力 ${sched.enemyPower}）</div>
-            <div>部隊員：${(state.team || []).length}名</div>
-          </div>
-        </div>
-        ${renderMessageBox(state.message || '司令官の前で勝利を見せろ！')}
-        <div class="cmd-dock">
-          <button class="tile-btn tile-wide is-cursor" data-action="start-royal-match">
-            <span class="tile-char">試合開始</span>
-          </button>
-        </div>
-      </section>
-    `;
-  }
-
-  const recentLogs = (m.logs || []).slice(-4).map((l) => `<div>${l}</div>`).join('');
-  const tacticsHtml = !m.done && m.needsIntervention
-    ? (m.tactics || [])
-        .map(
-          (t) => `
-          <button type="button" class="upgrade-btn" data-action="match-tactic" data-tactic-id="${t.id}">
-            ${t.name}（Lv.${t.lv}）
-          </button>
-        `
-        )
-        .join('')
-    : '';
-
-  const denreiCount = m.half === 'top' ? (m.denreiAtk ?? 0) : (m.denreiDef ?? 0);
-  const heroName = (state.team && state.team[0]?.name) || m.focusPlayer;
-  const canUnique = !m.done && !m.uniqueTacticUsed?.[heroName];
-
-  return `
-    <section class="game-screen">
-      ${renderStatusHeader(state)}
-      <div class="game-stage stage-result">
-        <div class="stage-info">${m.title}（${m.inning}／${m.outs}死／走者:${m.runners}）</div>
-        <div class="result-log" style="margin-top:4px;font-size:12px;">
-          <div>自軍 <b>${m.score.team}</b> - <b>${m.score.enemy}</b> ${m.enemyTeam}</div>
-          <div style="margin-top:4px;font-size:11px;">${recentLogs}</div>
-        </div>
-        ${
-          tacticsHtml
-            ? `<div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;">${tacticsHtml}</div>`
-            : ''
-        }
-      </div>
-      ${renderMessageBox(m.done ? m.resultText : state.message || '指示を出せ！')}
-      <div class="cmd-dock cmd-dock-6">
-        ${
-          m.done
-            ? `<button class="tile-btn tile-wide is-cursor" data-action="finish-royal-match"><span class="tile-char">試合終了・次へ</span></button>`
-            : `
-              <button class="tile-btn" data-action="match-denrei" ${denreiCount <= 0 ? 'disabled' : ''}>
-                <span class="tile-char" style="font-size:14px;">伝令</span>
-                <span class="tile-sub">残${denreiCount}</span>
-              </button>
-              <button class="tile-btn" data-action="match-unique" ${!canUnique ? 'disabled' : ''}>
-                <span class="tile-char" style="font-size:14px;">固有</span>
-                <span class="tile-sub">${canUnique ? '可' : '済'}</span>
-              </button>
-              <button class="tile-btn" data-action="match-sub">
-                <span class="tile-char" style="font-size:14px;">交代</span>
-                <span class="tile-sub">先頭</span>
-              </button>
-            `
-        }
       </div>
     </section>
   `;
