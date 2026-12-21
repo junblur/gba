@@ -489,3 +489,22 @@ export function renderEndScreen(state, isGameOver) {
     </section>
   `;
 }
+
+export function renderSmokeInsertScreen(state) {
+  const s = state.activeSmoke || { name: '煙草', line: '「……ふぅ。」', desc: '回復した。' };
+  return `
+    <section class="game-screen">
+      ${renderStatusHeader(state)}
+      <div class="smoke-stage">
+        <div class="smoke-badge">一服中 — ${s.name}</div>
+        <div class="smoke-visual">
+          <div class="smoke-plume p1"></div><div class="smoke-plume p2"></div>
+          <div class="smoke-stick"><span class="stick-filter"></span><span class="stick-body"></span><span class="stick-ember"></span></div>
+        </div>
+        <div class="smoke-effect">${s.desc}</div>
+      </div>
+      ${renderMessageBox(s.line)}
+      <div class="cmd-dock"><button class="tile-btn tile-wide is-cursor" data-action="close-smoke"><span class="tile-char">戻る</span></button></div>
+    </section>
+  `;
+}
