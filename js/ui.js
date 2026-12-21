@@ -1,6 +1,4 @@
-
-import { ROYAL_MATCH_SCHEDULE } from './royal_match.js';import { FRONTS, MISSIONS, STATUS_DEFAULT } from './config.js';
-import { ITEM_DEFS } from './items.js';
+import { FRONTS, MISSIONS, STATUS_DEFAULT } from './config.js';
 import {
   ALL_BREAKING_BALLS,
   getUpgradeCost,
@@ -364,97 +362,7 @@ export function renderMissionResultScreen(state) {
   `;
 }
 
-function renderItemsTabHtml(state) {
-  const items = Array.isArray(state.items) ? state.items : [];
-  const rows = items
-    .map((entry) => {
-      const def = ITEM_DEFS[entry.id];
-      if (!def || (entry.qty ?? 0) <= 0 && def.category === 'consumable') return '';
-      const rowClass =
-        def.category === 'passive'
-          ? 'is-passive'
-          : def.category === 'curse'
-            ? 'is-curse'
-            : '';
-      const qtyHtml =
-        def.category === 'consumable'
-          ? `<span class="item-qty">×${entry.qty}</span>`
-          : `<span class="item-qty">[${def.category === 'curse' ? '厄' : '永続'}]</span>`;
-      const btnLabel = def.isTobacco ? '一服' : '使う';
-      const btnHtml =
-        def.category === 'consumable'
-          ? `<button type="button" class="item-use-btn" data-action="use-item" data-item-id="${def.id}">${btnLabel}</button>`
-          : '';
-      return `
-        <div class="item-row ${rowClass}">
-          <div class="item-info">
-            <div class="item-name">${def.name}${qtyHtml}</div>
-            <div class="item-desc">${def.desc}</div>
-          </div>
-          ${btnHtml}
-        </div>
-      `;
-    })
-    .join('');
-
-  return `
-    <div class="item-list">
-      ${rows || '<div class="item-desc">道具袋は空だ。</div>'}
-    </div>
-  `;
-}
-
-export function renderSmokeInsertScreen(state) {
-  const s = state.activeSmoke || {
-    name: '配給煙草・蝙蝠',
-    line: '「ふぅ……紫煙の向こうは、少しだけ静かだ。」',
-    desc: '士気+10。弱点・病癖（赤）の影響を一時抑止',
-  };
-  return `
-    <section class="game-screen">
-      ${renderStatusHeader(state)}
-      <div class="smoke-insert">
-        <div class="smoke-puff"></div>
-        <div class="smoke-puff smoke-puff--2"></div>
-        <div class="smoke-puff smoke-puff--3"></div>
-        <div class="smoke-title">${s.name}</div>
-        <div class="smoke-line">${s.line}</div>
-        <div class="smoke-desc">${s.desc}</div>
-        <button type="button" class="smoke-close-btn" data-action="close-smoke">もどる</button>
-      </div>
-      ${renderMessageBox(s.line)}
-      <div class="cmd-dock">
-        <button class="tile-btn tile-wide is-cursor" data-action="close-smoke"><span class="tile-char">もどる</span></button>
-      </div>
-    </section>
-  `;
-}
-
 export function renderRosterScreen(state) {
-  const viewTab = state.viewTab === 'items' ? 'items' : 'team';
-  const tabBar = `
-    <div class="roster-tabs">
-      <button type="button" class="roster-tab-btn ${viewTab === 'team' ? 'is-active' : ''}" data-action="switch-view-tab" data-tab="team">隊員</button>
-      <button type="button" class="roster-tab-btn ${viewTab === 'items' ? 'is-active' : ''}" data-action="switch-view-tab" data-tab="items">道具袋</button>
-    </div>
-  `;
-
-  if (viewTab === 'items') {
-    return `
-      <section class="game-screen">
-        ${renderStatusHeader(state)}
-        <div class="roster-list">
-          ${tabBar}
-          ${renderItemsTabHtml(state)}
-        </div>
-        ${renderMessageBox('タバコや食糧を使うと効果を発揮する。')}
-        <div class="cmd-dock">
-          <button class="tile-btn tile-wide is-cursor" data-action="goto-prev"><span class="tile-char">戻る</span></button>
-        </div>
-      </section>
-    `;
-  }
-
   const rows = (state.team || [])
     .map((p, idx) => {
       const statusCls = (p.status || STATUS_DEFAULT) === STATUS_DEFAULT ? 'badge-ok' : 'badge-warn';
@@ -487,10 +395,7 @@ export function renderRosterScreen(state) {
   return `
     <section class="game-screen">
       ${renderStatusHeader(state)}
-      <div class="roster-list">
-        ${tabBar}
-        ${rows}
-      </div>
+      <div class="roster-list">${rows}</div>
       ${renderMessageBox('隊員をタップすると詳細能力・特殊能力を確認できる。')}
       <div class="cmd-dock">
         <button class="tile-btn tile-wide is-cursor" data-action="goto-prev"><span class="tile-char">戻る</span></button>
