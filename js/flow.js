@@ -12,15 +12,6 @@ import {
 export const TOUR_WEEKS = 4;
 export const RETURN_ALLOW_WEEK = 41;
 
-export const ALL_BREAKING_BALLS = [
-  { key: 'slider', name: 'スライダー' },
-  { key: 'curve', name: 'カーブ' },
-  { key: 'fork', name: 'フォーク' },
-  { key: 'shoot', name: 'シュート' },
-  { key: 'sinker', name: 'シンカー' },
-  { key: 'changeup', name: 'チェンジアップ' },
-];
-
 function randInt(rng, min, max) {
   const r = typeof rng === 'function' ? rng() : Math.random();
   return min + Math.floor(r * (max - min + 1));
@@ -30,6 +21,9 @@ function clamp(v, min, max) {
   return Math.max(min, Math.min(max, v));
 }
 
+/**
+ * 数値(1〜100)をパワプロ風の G〜S ランクに変換
+ */
 export function toRank(val) {
   if (val >= 90) return 'S';
   if (val >= 80) return 'A';
@@ -52,36 +46,8 @@ export function isCurseIslandUnlocked(state) {
 }
 
 /**
- * 能力アップに必要な経験点を計算（高くなるほど重い）
+ * 主人公を作成して初期チームを組む
  */
-export function getUpgradeCost(hero, statKey) {
-  if (!hero) return 999;
-  if (statKey === 'speedKmh') {
-    const v = hero.speedKmh ?? 136;
-    if (v >= 155) return 60;
-    if (v >= 148) return 40;
-    if (v >= 142) return 28;
-    return 18;
-  }
-  if (statKey === 'trajectory') {
-    const t = hero.trajectory ?? 2;
-    return 25 + t * 15;
-  }
-  if (statKey.startsWith('break:')) {
-    const bName = statKey.slice(6);
-    const list = hero.breakingBalls || [];
-    const found = list.find((b) => b.name === bName);
-    const lv = found ? found.lv : 0;
-    if (lv === 0) return 35; // 新規習得は重め
-    return 25 + lv * 15; // Lvアップも段階的に重くなる
-  }
-  const v = hero[statKey] ?? 40;
-  if (v >= 85) return 45;
-  if (v >= 70) return 30;
-  if (v >= 55) return 20;
-  return 14;
-}
-
 export function createHeroAndTeam(name, pos) {
   const isPitcher = pos === '投';
   const hero = isPitcher
@@ -90,10 +56,10 @@ export function createHeroAndTeam(name, pos) {
         name: name || '主人公',
         pos: '投',
         isUnique: true,
-        speedKmh: 134,
-        control: 42,
-        staminaStat: 42,
-        breakingBalls: [{ name: 'スライダー', lv: 1 }],
+        speedKmh: 136,
+        control: 45,
+        staminaStat: 45,
+        breakingBalls: [{ name: 'スライダー', lv: 1 }, { name: 'カーブ', lv: 1 }],
         status: STATUS_DEFAULT,
         abilities: [],
       }
@@ -103,26 +69,32 @@ export function createHeroAndTeam(name, pos) {
         pos,
         isUnique: true,
         trajectory: 2,
-        meet: 40,
-        power: 42,
-        speed: 44,
-        arm: 42,
-        defense: 42,
-        errorAvoid: 40,
+        meet: 42,
+        power: 45,
+        speed: 48,
+        arm: 44,
+        defense: 44,
+        errorAvoid: 42,
         status: STATUS_DEFAULT,
         abilities: [],
       };
 
   const uniqueMates = [
-    { id: 'u1', name: '森下 剛', pos: '投', isUnique: true, speedKmh: 136, control: 48, staminaStat: 48, breakingBalls: [{ name: 'フォーク', lv: 2 }], status: STATUS_DEFAULT, abilities: [] },
-    { id: 'u2', name: '高峰 勇', pos: '捕', isUnique: true, trajectory: 2, meet: 45, power: 46, speed: 36, arm: 54, defense: 50, errorAvoid: 46, status: STATUS_DEFAULT, abilities: [] },
-    { id: 'u3', name: '佐伯 誠', pos: '一', isUnique: true, trajectory: 3, meet: 42, power: 54, speed: 38, arm: 42, defense: 40, errorAvoid: 38, status: STATUS_DEFAULT, abilities: [] },
-    { id: 'u4', name: '黒田 健', pos: '遊', isUnique: true, trajectory: 2, meet: 48, power: 38, speed: 55, arm: 48, defense: 52, errorAvoid: 48, status: STATUS_DEFAULT, abilities: [] },
+    { id: 'u1', name: '森下 剛', pos: '投', isUnique: true, speedKmh: 138, control: 52, staminaStat: 50, breakingBalls: [{ name: 'フォーク', lv: 2 }], status: STATUS_DEFAULT, abilities: [] },
+    { id: 'u2', name: '高峰 勇', pos: '捕', isUnique: true, trajectory: 2, meet: 48, power: 50, speed: 38, arm: 56, defense: 52, errorAvoid: 48, status: STATUS_DEFAULT, abilities: [] },
+    { id: 'u3', name: '佐伯 誠', pos: '一', isUnique: true, trajectory: 3, meet: 45, power: 58, speed: 40, arm: 44, defense: 42, errorAvoid: 40, status: STATUS_DEFAULT, abilities: [] },
+    { id: 'u4', name: '黒田 健', pos: '遊', isUnique: true, trajectory: 2, meet: 50, power: 40, speed: 58, arm: 50, defense: 54, errorAvoid: 50, status: STATUS_DEFAULT, abilities: [] },
+    { id: 'u5', name: '神谷 蓮', pos: '外', isUnique: true, trajectory: 2, meet: 48, power: 46, speed: 55, arm: 52, defense: 46, errorAvoid: 44, status: STATUS_DEFAULT, abilities: [] },
   ];
 
-  return [hero, ...uniqueMates];
+  // 主人公と被らないようにユニーク仲間を4人まで混ぜて初期5名構成にする（試合で9名まで自動補充）
+  const mates = uniqueMates.slice(0, 4);
+  return [hero, ...mates];
 }
 
+/**
+ * 試合前に部隊員が9名未満なら、弱めの能力の補充兵（モブ顔）で9名まで埋める
+ */
 export function ensureNineMembers(state) {
   state.team = Array.isArray(state.team) ? state.team : [];
   const fillPositions = ['投', '二', '三', '左', '中', '右', '捕', '一', '遊'];
@@ -188,45 +160,40 @@ export function doEarlyReturn(state) {
   return state;
 }
 
-export function upgradeHero(state, statKey) {
+/**
+ * 主人公（team[0]）の能力を経験点で上げる
+ */
+export function upgradeHero(state, statKey, cost = 5) {
   const hero = state.team && state.team[0];
   if (!hero) return state;
 
-  const cost = getUpgradeCost(hero, statKey);
   state.points = state.points ?? 0;
   if (state.points < cost) {
-    state.message = `経験点が足りない！（必要：${cost}pt）`;
+    state.message = '経験点が足りない！';
     return state;
   }
 
   if (statKey === 'speedKmh') {
-    if ((hero.speedKmh ?? 134) >= 165) {
+    if ((hero.speedKmh ?? 136) >= 165) {
       state.message = '球速はもう限界だ！';
       return state;
     }
     state.points -= cost;
-    hero.speedKmh = clamp((hero.speedKmh ?? 134) + 1, 120, 165);
+    hero.speedKmh = clamp((hero.speedKmh ?? 136) + 2, 120, 165);
     state.message = `${hero.name} の球速が ${hero.speedKmh}km/h になった！`;
     return state;
   }
 
-  if (statKey.startsWith('break:')) {
-    const bName = statKey.slice(6);
-    hero.breakingBalls = Array.isArray(hero.breakingBalls) ? hero.breakingBalls : [];
-    const found = hero.breakingBalls.find((b) => b.name === bName);
-    if (found) {
-      if (found.lv >= 7) {
-        state.message = `${bName} はもう最大レベルだ！`;
-        return state;
-      }
-      state.points -= cost;
-      found.lv += 1;
-      state.message = `${bName} が Lv${found.lv} に上がった！`;
-    } else {
-      state.points -= cost;
-      hero.breakingBalls.push({ name: bName, lv: 1 });
-      state.message = `新変化球「${bName}」を覚えた！`;
+  if (statKey === 'breaking') {
+    hero.breakingBalls = hero.breakingBalls || [{ name: 'スライダー', lv: 1 }];
+    const b = hero.breakingBalls[0];
+    if (b.lv >= 7) {
+      state.message = '変化球はもう最大レベルだ！';
+      return state;
     }
+    state.points -= cost;
+    b.lv += 1;
+    state.message = `${b.name} が Lv${b.lv} に上がった！`;
     return state;
   }
 
@@ -248,7 +215,7 @@ export function upgradeHero(state, statKey) {
   }
 
   state.points -= cost;
-  hero[statKey] = clamp(current + 2, 1, 100);
+  hero[statKey] = clamp(current + 3, 1, 100);
   const labels = {
     control: '制球',
     staminaStat: 'スタミナ',
@@ -259,7 +226,7 @@ export function upgradeHero(state, statKey) {
     defense: '守備力',
     errorAvoid: 'エラー回避',
   };
-  state.message = `${hero.name} の${labels[statKey] || statKey}が +2 上がった！（${toRank(hero[statKey])}）`;
+  state.message = `${hero.name} の${labels[statKey] || statKey}が +3 上がった！（${toRank(hero[statKey])}）`;
   return state;
 }
 
@@ -284,8 +251,8 @@ export function doMission(state, riskId, rng = Math.random) {
   const ratingEarned = randInt(rng, m.ratingGain[0], m.ratingGain[1]);
   const moraleEarned = randInt(rng, m.moraleGain[0], m.moraleGain[1]);
   const basePts =
-    riskId === 'danger' ? randInt(rng, 9, 15) : riskId === 'normal' ? randInt(rng, 5, 10) : randInt(rng, 3, 6);
-  const ptsEarned = isCurse ? basePts + 4 : basePts;
+    riskId === 'danger' ? randInt(rng, 10, 18) : riskId === 'normal' ? randInt(rng, 6, 12) : randInt(rng, 4, 8);
+  const ptsEarned = isCurse ? basePts + 5 : basePts;
 
   state.food = clamp(state.food + foodEarned, 0, 100);
   state.rating = clamp(state.rating + ratingEarned, 0, 100);
@@ -302,11 +269,11 @@ export function doMission(state, riskId, rng = Math.random) {
     const member = state.team[randInt(rng, 0, state.team.length - 1)];
 
     if (rng() < m.statGainChance) {
+      const up = randInt(rng, m.statGainRange[0], m.statGainRange[1]);
       if (member.pos === '投') {
         member.speedKmh = clamp((member.speedKmh || 132) + 1, 120, 165);
         logs.push(`${member.name} の球速が +1km/h 上がった！`);
       } else {
-        const up = randInt(rng, 1, 2);
         member.power = clamp((member.power || 40) + up, 1, 100);
         logs.push(`${member.name} のパワーが +${up} 上がった！`);
       }
@@ -411,7 +378,7 @@ export function closeMissionResult(state, rng = Math.random) {
   }
 
   if (state.week % MATCH_INTERVAL === 0) {
-    ensureNineMembers(state);
+    ensureNineMembers(state); // 9人未満なら補充兵で埋める
     state.screen = 'match_intro';
     state.message = `第${state.week}週：方面軍司令官・御前試合だ！`;
     return state;
