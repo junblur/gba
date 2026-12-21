@@ -1,0 +1,201 @@
+// js/characters.js
+// 主要登場人物・初期補給部隊員（ユニーク枠）定義
+
+import { ABILITY_DEFS } from './abilities.js';
+
+/**
+ * 初期から自部隊（第一補給隊）に所属するユニーク隊員
+ * ※全員ロストなし（isUnique: true）。被弾・病気時は状態異常で一時離脱する。
+ */
+export const INITIAL_UNIQUE_MEMBERS = [
+  {
+    id: 'hirata',
+    name: '平田 圭介',
+    rank: '二等兵',
+    role: '相棒',
+    pos: 'OF',
+    subPos: ['2B'],
+    isUnique: true,
+    status: 'ok',
+    statusWeeksLeft: 0,
+    trajectory: 2,
+    meet: 42,
+    power: 45,
+    speed: 55,
+    arm: 48,
+    defense: 50,
+    errorAvoid: 45,
+    abilities: [ABILITY_DEFS.kouki_up],
+    personality: '素朴で愚痴っぽい相棒。語尾「〜ッスね」「〜でありますよ」',
+    lines: {
+      base: '「今日もまた配給が少ねぇッスね……。」',
+      happy: '「やったでありますよ！ これで少しは息がつけます！」',
+      pinch: '「ヒィィ……！ また上から降ってきたッス！」',
+    },
+  },
+  {
+    id: 'kuroda',
+    name: '黒田 源一郎',
+    rank: '軍曹',
+    role: '部隊長',
+    pos: 'C',
+    subPos: ['1B'],
+    isUnique: true,
+    status: 'ok',
+    statusWeeksLeft: 0,
+    trajectory: 3,
+    meet: 52,
+    power: 62,
+    speed: 38,
+    arm: 65,
+    defense: 60,
+    errorAvoid: 58,
+    abilities: [ABILITY_DEFS.meisanbo, ABILITY_DEFS.shiki_up],
+    personality: '現場叩き上げのリアリスト。上層部と部下の板挟み。',
+    lines: {
+      base: '「生きて帰ることだけ考えろ。いいな。」',
+      happy: '「よくやった。今夜くらいは少し休め。」',
+      pinch: '「伏せろ！ ぼやぼやしてると吹き飛ぶぞ！」',
+    },
+  },
+  {
+    id: 'saeki',
+    name: '佐伯 誠一',
+    rank: '一等兵',
+    role: '良心枠',
+    pos: '3B',
+    subPos: ['OF'],
+    isUnique: true,
+    status: 'ok',
+    statusWeeksLeft: 0,
+    trajectory: 2,
+    meet: 54,
+    power: 50,
+    speed: 48,
+    arm: 52,
+    defense: 55,
+    errorAvoid: 55,
+    abilities: [ABILITY_DEFS.teppeki],
+    personality: '家族思いで実直。殺伐とした部隊の良心。',
+    lines: {
+      base: '「これ、俺の分の半分。よかったら食べてくれ。」',
+      happy: '「国に手紙が書けそうだ。きっと喜んでくれる。」',
+      pinch: '「みんな無事でいてくれ……！」',
+    },
+  },
+  {
+    id: 'gaspar',
+    name: 'ガスパル',
+    rank: '補給兵',
+    role: '異色枠',
+    pos: '1B',
+    subPos: ['OF'],
+    isUnique: true,
+    status: 'ok',
+    statusWeeksLeft: 0,
+    trajectory: 3,
+    meet: 48,
+    power: 66,
+    speed: 44,
+    arm: 50,
+    defense: 46,
+    errorAvoid: 40,
+    abilities: [ABILITY_DEFS.taihou, ABILITY_DEFS.ensen],
+    personality: '敵軍側にいそうな飄々とした異色の隊員。',
+    lines: {
+      base: '「オヤ、キョウモ イイ テンキ デスネ。」',
+      happy: '「ウマイ！ コレハ ゴチソウ デス。」',
+      pinch: '「オー、アブナイ！ マタ アタルトコロ ダッタ。」',
+    },
+  },
+  {
+    id: 'izumi',
+    name: '泉水 純夫',
+    rank: '一等兵',
+    role: '気配り投手',
+    pos: 'P',
+    subPos: [],
+    isUnique: true,
+    status: 'ok',
+    statusWeeksLeft: 0,
+    speedKmh: 132,
+    control: 58,
+    staminaStat: 45,
+    breakingBalls: [{ name: 'スライダー', level: 2 }],
+    abilities: [
+      ABILITY_DEFS.neoki,
+      ABILITY_DEFS.kaifuku_slow_e,
+      ABILITY_DEFS.keidan,
+    ],
+    catchColdProne: true, // 風邪をひきやすい専用フラグ
+    personality: '空気を読むのがうまいが体が弱く、よく風邪をひく。',
+    lines: {
+      base: '「あ、軍曹の眉間が寄ってますね……茶を淹れてきますよ。……っくしょん！」',
+      happy: '「今日は体調がいいです。今のうちに投げておきますね。」',
+      pinch: '「すみません、また少し寒気が……。」',
+    },
+  },
+  {
+    id: 'sekiguchi',
+    name: '堰口 俊弥',
+    rank: '一等兵',
+    role: '万能内野手',
+    pos: 'SS',
+    subPos: ['OF', 'C'],
+    isUnique: true,
+    status: 'ok',
+    statusWeeksLeft: 0,
+    trajectory: 2,
+    meet: 50,
+    power: 44,
+    speed: 60,
+    arm: 54,
+    defense: 58,
+    errorAvoid: 56,
+    abilities: [
+      ABILITY_DEFS.kouki_weak_e,
+      ABILITY_DEFS.choushi_kyokutan,
+    ],
+    personality: '労務・事務処理に長けるが、気を使いすぎてよく冷や汗をかく。',
+    lines: {
+      base: '「配給の帳尻、全部合わせておきました……あっ、すいません、汗が書類に……！」',
+      happy: '「よし、今週のシフトも完璧に収まりました……ふぅ。」',
+      pinch: '「ひぃっ、帳簿が合わない！ いや、それどころじゃないですね！」',
+    },
+  },
+];
+
+/**
+ * イベント・他部隊・特殊枠の主要NPC定義
+ */
+export const NPC_DEFS = {
+  // トラブル三兄弟（ランダムイベント）
+  akai_1: { id: 'akai_1', name: '赤井 鉄男', rank: '補給兵', side: 'ally', role: '三兄弟・長男' },
+  akai_2: { id: 'akai_2', name: '赤井 鉄次', rank: '補給兵', side: 'ally', role: '三兄弟・次男' },
+  akai_3: { id: 'akai_3', name: '赤井 鉄三', rank: '補給兵', side: 'ally', role: '三兄弟・三男' },
+
+  // 軍の幹部・他兵科
+  washio: { id: 'washio', name: '鷲尾 亮太', rank: '海軍航空兵', side: 'ally', role: '不死身の航空兵' },
+  todoroki: { id: 'todoroki', name: '轟 健太郎', rank: '戦車長', side: 'ally', role: '不運な戦車長' },
+  kujo_tsukasa: { id: 'kujo_tsukasa', name: '九条 司', rank: '大本営少佐', side: 'ally', role: '後方のエリート' },
+  kabayama: { id: 'kabayama', name: '樺山 鉄蔵', rank: '北方守備隊長', side: 'ally', role: '北方戦線隊長' },
+  kujo_gozo: { id: 'kujo_gozo', name: '九条 剛造', rank: '西方参謀長', side: 'ally', role: '西方戦線参謀長' },
+  shimazaki: { id: 'shimazaki', name: '島崎 徳次郎', rank: '南方曹長', side: 'ally', role: '南方戦線曹長' },
+
+  // 敵軍・特殊枠
+  marco: { id: 'marco', name: 'マルコ', rank: '敵軍兵士', side: 'enemy', role: '脱走常習の捕虜' },
+  himuro: { id: 'himuro', name: '氷室 征二郎', rank: '隊長', side: 'enemy', team: '黒鉄大隊', role: '冷徹な敵指揮官' },
+  kiritani: { id: 'kiritani', name: '桐谷', rank: '副官', side: 'enemy', team: '黒鉄大隊', role: '敵軍副官' },
+  matsushita: { id: 'matsushita', name: '松下', rank: '兵士', side: 'enemy', team: '黒鉄大隊', role: '敵軍兵士' },
+  karakuri: { id: 'karakuri', name: 'Dr.カラクリ', rank: '軍医', side: 'special', role: '孤島のマッド軍医' },
+};
+
+/**
+ * サブポジション適性に応じた守備力倍率を返す
+ */
+export function getPositionFitRate(member, targetPos) {
+  if (!member || !targetPos) return 0.6;
+  if (member.pos === targetPos) return 1.0;
+  if (Array.isArray(member.subPos) && member.subPos.includes(targetPos)) return 0.88;
+  return 0.6;
+}
