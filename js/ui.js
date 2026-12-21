@@ -1,4 +1,5 @@
-import { FRONTS, MISSIONS, STATUS_DEFAULT } from './config.js';
+
+import { ROYAL_MATCH_SCHEDULE } from './royal_match.js';import { FRONTS, MISSIONS, STATUS_DEFAULT } from './config.js';
 import { ITEM_DEFS } from './items.js';
 import {
   ALL_BREAKING_BALLS,
