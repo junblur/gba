@@ -1,4 +1,9 @@
-import { FRONTS, MISSIONS, STATUS_DEFAULT } from './config.js';
+import {
+  MATCH_INTERVAL,
+  MISSIONS,
+  STATUS_DEFAULT,
+  TOTAL_WEEKS,
+} from './config.js';
 import {
   ALL_BREAKING_BALLS,
   getUpgradeCost,
@@ -7,16 +12,7 @@ import {
   toRank,
   weeksUntilMatch,
 } from './flow.js';
-
-function renderHearts(stamina) {
-  const filled = Math.max(0, Math.min(10, Math.round(stamina / 10)));
-  return '♥'.repeat(filled) + '♡'.repeat(10 - filled);
-}
-
-function renderStars(luck) {
-  const filled = Math.max(0, Math.min(10, luck));
-  return '★'.repeat(filled) + '☆'.repeat(10 - filled);
-}
+import { ITEM_DEFS } from './items.js';
 
 function renderRankBadge(val) {
   const r = toRank(val);
@@ -26,282 +22,209 @@ function renderRankBadge(val) {
 function renderFaceSlot(member) {
   if (!member) return '<div class="face-slot face-mob">兵</div>';
   const isUnique = member.isUnique !== false;
-  return `
-    <div class="face-slot ${isUnique ? 'face-unique' : 'face-mob'}" title="${isUnique ? '固有キャラ' : '補充兵（モブ）'}">
-      ${isUnique ? '固' : 'モブ'}
-    </div>
-  `;
+  return `<div class="face-slot ${isUnique ? 'face-unique' : 'face-mob'}">${isUnique ? '固' : 'モブ'}</div>`;
 }
 
 function renderStatusHeader(state) {
+  const remain = weeksUntilMatch(state.week);
+  const matchTxt = remain === 0 ? '御前試合！' : `試合まであと${remain}週`;
   return `
-    <div class="hud-bar">
-      <div class="hud-week-box">
-        <span class="hud-week-num">${state.week}</span><span class="hud-week-unit">週</span>
+    <header class="status-header">
+      <div class="sh-top">
+        <span class="sh-week">第<b>${state.week}</b>/${TOTAL_WEEKS}週</span>
+        <span class="sh-match">${matchTxt}</span>
+        <span class="sh-pts">経験点 <b>${state.points ?? 0}</b></span>
       </div>
-      <div class="hud-meter-box">
-        <div class="hud-meter-row">
-          <span class="hud-label label-hp">体力</span>
-          <span class="hud-icons hearts">${renderHearts(state.stamina)}</span>
-        </div>
-        <div class="hud-meter-row">
-          <span class="hud-label label-luck">ツキ</span>
-          <span class="hud-icons stars">${renderStars(state.luck)}</span>
-        </div>
+      <div class="sh-bars">
+        <div class="sh-item">体力 <b>${state.stamina}</b></div>
+        <div class="sh-item">食糧 <b>${state.food}</b></div>
+        <div class="sh-item">士気 <b>${state.morale}</b></div>
+        <div class="sh-item">評価 <b>${state.rating}</b></div>
+        <div class="sh-item">ツキ <b>${state.luck}</b></div>
       </div>
-    </div>
+    </header>
   `;
 }
 
 function renderMessageBox(text) {
-  return `
-    <div class="msg-bar">
-      <div class="msg-inner">${text}</div>
-    </div>
-  `;
+  return `<div class="msg-box">${text || ''}</div>`;
 }
 
-export function renderTopBar(soundEnabled) {
+export function renderTitleScreen(state) {
+  const hasSave = !!state.hasSave;
   return `
-    <div class="handheld-top-bezel">
-      <span class="power-led ${soundEnabled ? 'led-on' : ''}">●</span>
-      <span class="bezel-brand">NO NEWS FRONT</span>
-      <button class="sound-switch ${soundEnabled ? 'is-on' : ''}" data-action="toggle-sound" aria-label="音声切替">
-        <span class="switch-label">音</span>
-        <span class="switch-track"><span class="switch-knob"></span></span>
-        <span class="switch-state">${soundEnabled ? 'ON' : 'OFF'}</span>
-      </button>
-    </div>
-  `;
-}
-
-/**
- * 実際に押せる大型十字キー＆A/Bボタン
- */
-export function renderHandheldControls() {
-  return `
-    <div class="handheld-controls">
-      <div class="dpad-pad">
-        <button type="button" class="dpad-btn dpad-up" data-action="pad-dir" data-dir="up" aria-label="上">▲</button>
-        <button type="button" class="dpad-btn dpad-left" data-action="pad-dir" data-dir="left" aria-label="左">◀</button>
-        <div class="dpad-center"></div>
-        <button type="button" class="dpad-btn dpad-right" data-action="pad-dir" data-dir="right" aria-label="右">▶</button>
-        <button type="button" class="dpad-btn dpad-down" data-action="pad-dir" data-dir="down" aria-label="下">▼</button>
+    <section class="game-screen title-screen">
+      <div class="title-logo">
+        <div class="title-sub">戦場野球シミュレーション</div>
+        <h1>前線異状なし</h1>
       </div>
-      <div class="ab-pad">
-        <button type="button" class="ab-btn btn-b" data-action="pad-b" aria-label="Bボタン（戻る）">B</button>
-        <button type="button" class="ab-btn btn-a" data-action="pad-a" aria-label="Aボタン（決定）">A</button>
+      <div class="title-form">
+        <label class="tf-row">
+          <span>名前</span>
+          <input id="hero-name" type="text" maxlength="8" value="${state.draftName || '前田'}" />
+        </label>
+        <label class="tf-row">
+          <span>守備</span>
+          <select id="hero-pos">
+            ${['投', '捕', '一', '二', '三', '遊', '左', '中', '右']
+              .map((p) => `<option value="${p}" ${(state.draftPos || '投') === p ? 'selected' : ''}>${p}</option>`)
+              .join('')}
+          </select>
+        </label>
       </div>
-    </div>
-  `;
-}
-
-export function renderCreateHeroScreen(draftName = '前田', draftPos = '投') {
-  const positions = ['投', '捕', '一', '二', '三', '遊', '外'];
-  const posBtns = positions
-    .map(
-      (p) => `
-      <button type="button" class="pos-chip ${p === draftPos ? 'is-active' : ''}" data-action="pick-pos" data-pos="${p}">${p}</button>
-    `
-    )
-    .join('');
-
-  return `
-    <section class="game-screen">
-      <div class="create-panel">
-        <div class="create-title">前線異状なし — 入隊届</div>
-        <div class="create-field">
-          <label for="hero-name-input">選手名</label>
-          <input id="hero-name-input" class="create-input" type="text" maxlength="8" value="${draftName}" placeholder="例：前田" />
-        </div>
-        <div class="create-field">
-          <div class="create-label">ポジション</div>
-          <div class="pos-grid">${posBtns}</div>
-        </div>
-      </div>
-      ${renderMessageBox('名前と守備位置を決めて入隊せよ！')}
       <div class="cmd-dock">
-        <button class="tile-btn tile-wide is-cursor" data-action="start-game">
-          <span class="tile-char">この内容で入隊する</span>
-        </button>
+        <button class="tile-btn tile-wide is-cursor" data-action="start-new"><span class="tile-char">入隊する（はじめから）</span></button>
+        ${hasSave ? '<button class="tile-btn tile-wide" data-action="load-save"><span class="tile-char">つづきから</span></button>' : ''}
       </div>
     </section>
   `;
 }
 
-export function renderCommandScreen(state, cursorIndex = 0) {
+export function renderCommandScreen(state) {
+  const curseOpen = isCurseIslandUnlocked(state);
   const canReturn = state.week >= RETURN_ALLOW_WEEK;
-  const curseUnlocked = isCurseIslandUnlocked(state);
-  const activeFrontId = state.front || 'south';
-  const activeFront =
-    activeFrontId === 'curse'
-      ? { id: 'curse', name: '呪い島', desc: '爆撃なし・経験点UP' }
-      : FRONTS[activeFrontId] || FRONTS.south;
-
-  const pins = [
-    { id: 'north', name: '北方戦線', top: '28%', left: '58%' },
-    { id: 'west', name: '西方戦線', top: '44%', left: '25%' },
-    { id: 'south', name: '南方戦線', top: '74%', left: '43%' },
-  ];
-  if (curseUnlocked) pins.push({ id: 'curse', name: '呪い島', top: '78%', left: '78%' });
-
-  const pinHtml = pins
-    .map((p) => {
-      const isSelected = p.id === activeFrontId;
-      return `
-        <button class="map-pin ${isSelected ? 'is-selected' : ''} ${p.id === 'curse' ? 'pin-curse' : ''}" style="top:${p.top}; left:${p.left};" data-action="select-front" data-front="${p.id}">
-          <span class="pin-dot"></span>
-          <span class="pin-label">${p.name}</span>
-          ${isSelected ? '<span class="pin-bubble">兵</span>' : ''}
-        </button>
-      `;
-    })
-    .join('');
-
-  const photoClass =
-    activeFrontId === 'north' ? 'photo-north' : activeFrontId === 'west' ? 'photo-west' : activeFrontId === 'curse' ? 'photo-curse' : 'photo-south';
-
-  const dockItems = [
-    { label: '北', action: 'select-front', front: 'north' },
-    { label: '西', action: 'select-front', front: 'west' },
-    { label: '南', action: 'select-front', front: 'south' },
-  ];
-  if (curseUnlocked) dockItems.push({ label: '呪', action: 'select-front', front: 'curse', cls: 'tile-curse' });
-  dockItems.push(
-    { label: '昇', action: 'goto-upgrade' },
-    { label: '見', action: 'goto-roster' },
-    { label: '保', action: 'manual-save' }
-  );
-  if (canReturn) dockItems.push({ label: '帰', action: 'do-early-return', cls: 'tile-return' });
-
-  const dockHtml = dockItems
-    .map((it, idx) => `
-      <button class="tile-btn ${it.cls || ''} ${idx === cursorIndex ? 'is-cursor' : ''}" data-action="${it.action}" ${it.front ? `data-front="${it.front}"` : ''}>
-        <span class="tile-char">${it.label}</span>
-      </button>
-    `)
-    .join('');
-
   return `
     <section class="game-screen">
       ${renderStatusHeader(state)}
-      <div class="war-map-frame">
-        <div class="war-map-paper">
-          <div class="war-map-plate">${activeFrontId === 'curse' ? '呪い島' : `${activeFront.name}戦線`}</div>
-          ${pinHtml}
-          <div class="war-map-photo ${photoClass}">
-            <span class="photo-caption">${activeFront.desc}</span>
+      <div class="stage-box stage-command">
+        <div class="map-grid">
+          <button class="front-btn f-north" data-action="select-front" data-front="north">北方戦線<br><small>極寒・高経験点</small></button>
+          <button class="front-btn f-west" data-action="select-front" data-front="west">西方戦線<br><small>補給安定・標準</small></button>
+          <button class="front-btn f-south" data-action="select-front" data-front="south">南方戦線<br><small>食糧豊富・消耗大</small></button>
+          ${curseOpen ? '<button class="front-btn f-curse" data-action="select-front" data-front="curse">呪い島<br><small>爆撃なし・高難度</small></button>' : ''}
+        </div>
+        ${canReturn ? '<button class="return-btn" data-action="early-return">内地へ帰還する</button>' : ''}
+      </div>
+      ${renderMessageBox(state.message || '司令室：次の派遣先を選べ。')}
+      <div class="cmd-dock">
+        <button class="tile-btn" data-action="goto-upgrade"><span class="tile-char">昇</span></button>
+        <button class="tile-btn" data-action="goto-roster"><span class="tile-char">見</span></button>
+        <button class="tile-btn" data-action="save-game"><span class="tile-char">保</span></button>
+      </div>
+    </section>
+  `;
+}
+
+export function renderBaseScreen(state) {
+  const frontNames = { north: '北方戦線', west: '西方戦線', south: '南方戦線', curse: '呪い島' };
+  const fName = frontNames[state.front] || '前線基地';
+  const hero = (state.team && state.team[0]) || { name: '前田', pos: '投' };
+  return `
+    <section class="game-screen">
+      ${renderStatusHeader(state)}
+      <div class="stage-box stage-${state.front || 'west'}">
+        <div class="stage-label">${fName}（残り${state.tourWeeksLeft ?? 4}週）</div>
+        <div class="stage-hero">
+          ${renderFaceSlot(hero)}
+          <div class="stage-hero-info">
+            <div class="sh-name">${hero.name}（${hero.pos}）</div>
+            <div class="sh-status">${hero.status || STATUS_DEFAULT}</div>
           </div>
         </div>
       </div>
-      ${renderMessageBox(state.message || '派遣する戦線（4週間）を選べ！')}
-      <div class="cmd-dock cmd-dock-6">${dockHtml}</div>
+      ${renderMessageBox(state.message || '今週の任務を選べ。')}
+      <div class="cmd-dock">
+        <button class="tile-btn" data-action="mission" data-risk="safe"><span class="tile-char">安</span></button>
+        <button class="tile-btn" data-action="mission" data-risk="normal"><span class="tile-char">普</span></button>
+        <button class="tile-btn" data-action="mission" data-risk="danger"><span class="tile-char">危</span></button>
+        <button class="tile-btn" data-action="goto-upgrade"><span class="tile-char">昇</span></button>
+        <button class="tile-btn" data-action="goto-roster"><span class="tile-char">見</span></button>
+        <button class="tile-btn" data-action="save-game"><span class="tile-char">保</span></button>
+      </div>
     </section>
   `;
 }
 
-export function renderBaseScreen(state, cursorIndex = 0) {
-  const isCurse = state.front === 'curse';
-  const front = isCurse ? { name: '呪い島' } : FRONTS[state.front] || FRONTS.south;
-  const remain = weeksUntilMatch(state.week);
-  const left = state.tourWeeksLeft ?? 4;
-
-  const stageClass = isCurse ? 'stage-curse' : state.front === 'north' ? 'stage-north' : state.front === 'west' ? 'stage-west' : 'stage-south';
-
-  const dockItems = [
-    ...Object.values(MISSIONS).map((m) => ({ label: m.label[0], action: 'do-mission', risk: m.id })),
-    { label: '昇', action: 'goto-upgrade' },
-    { label: '見', action: 'goto-roster' },
-    { label: '保', action: 'manual-save' },
-  ];
-
-  const dockHtml = dockItems
-    .map((it, idx) => `
-      <button class="tile-btn ${idx === cursorIndex ? 'is-cursor' : ''}" data-action="${it.action}" ${it.risk ? `data-risk="${it.risk}"` : ''}>
-        <span class="tile-char">${it.label}</span>
-      </button>
-    `)
-    .join('');
-
+export function renderMissionResultScreen(state) {
+  const lm = state.lastMission || { label: '任務', logs: [] };
+  const logsHtml = (lm.logs || []).map((l) => `<li>${l}</li>`).join('');
   return `
     <section class="game-screen">
       ${renderStatusHeader(state)}
-      <div class="game-stage ${stageClass}">
-        <div class="stage-info">
-          ${front.name}（あと${left}週）／ 御前試合あと${remain}週 ／ 経験点${state.points ?? 0}
-        </div>
-        <div class="stage-chara">兵</div>
+      <div class="result-panel">
+        <div class="result-title">任務結果：${lm.label}</div>
+        <ul class="result-logs">${logsHtml}</ul>
       </div>
-      ${renderMessageBox(state.message || '安全な任務をします')}
-      <div class="cmd-dock cmd-dock-6">${dockHtml}</div>
+      ${renderMessageBox(state.message || '')}
+      <div class="cmd-dock">
+        <button class="tile-btn tile-wide is-cursor" data-action="close-result"><span class="tile-char">次へ</span></button>
+      </div>
+    </section>
+  `;
+}
+
+export function renderBombScreen(state) {
+  return `
+    <section class="game-screen">
+      ${renderStatusHeader(state)}
+      <div class="bomb-stage">
+        <div class="bomb-warn">⚠ 敵機来襲！退避先を選べ！</div>
+        <div class="bomb-choices">
+          <button class="bomb-btn" data-action="bomb-choice" data-index="0">左の壕</button>
+          <button class="bomb-btn" data-action="bomb-choice" data-index="1">中央の岩陰</button>
+          <button class="bomb-btn" data-action="bomb-choice" data-index="2">右の林</button>
+          <button class="bomb-btn" data-action="bomb-choice" data-index="3">伏せて耐える</button>
+        </div>
+      </div>
+      ${renderMessageBox(state.message || '急げ！直撃を避けろ！')}
     </section>
   `;
 }
 
 export function renderUpgradeScreen(state) {
   const hero = state.team && state.team[0];
-  const pts = state.points ?? 0;
   if (!hero) return renderBaseScreen(state);
 
-  const items =
-    hero.pos === '投'
-      ? [
-          { key: 'speedKmh', label: '球速', disp: `${hero.speedKmh ?? 134}km/h`, btn: '+1km/h', max: (hero.speedKmh ?? 134) >= 165 },
-          { key: 'control', label: '制球', disp: renderRankBadge(hero.control ?? 42), btn: '+2', max: (hero.control ?? 42) >= 100 },
-          { key: 'staminaStat', label: 'スタミナ', disp: renderRankBadge(hero.staminaStat ?? 42), btn: '+2', max: (hero.staminaStat ?? 42) >= 100 },
-          ...ALL_BREAKING_BALLS.map((bb) => {
-            const found = (hero.breakingBalls || []).find((b) => b.name === bb.name);
-            const lv = found ? found.lv : 0;
-            return {
-              key: `break:${bb.name}`,
-              label: bb.name,
-              disp: lv > 0 ? `Lv${lv}` : '未習得',
-              btn: lv > 0 ? '+1Lv' : '習得',
-              max: lv >= 7,
-            };
-          }),
-        ]
-      : [
-          { key: 'trajectory', label: '弾道', disp: `${hero.trajectory ?? 2}`, btn: '+1', max: (hero.trajectory ?? 2) >= 4 },
-          { key: 'meet', label: 'ミート', disp: renderRankBadge(hero.meet ?? 40), btn: '+2', max: (hero.meet ?? 40) >= 100 },
-          { key: 'power', label: 'パワー', disp: renderRankBadge(hero.power ?? 42), btn: '+2', max: (hero.power ?? 42) >= 100 },
-          { key: 'speed', label: '走力', disp: renderRankBadge(hero.speed ?? 44), btn: '+2', max: (hero.speed ?? 44) >= 100 },
-          { key: 'arm', label: '肩力', disp: renderRankBadge(hero.arm ?? 42), btn: '+2', max: (hero.arm ?? 42) >= 100 },
-          { key: 'defense', label: '守備力', disp: renderRankBadge(hero.defense ?? 42), btn: '+2', max: (hero.defense ?? 42) >= 100 },
-          { key: 'errorAvoid', label: 'エラー回避', disp: renderRankBadge(hero.errorAvoid ?? 40), btn: '+2', max: (hero.errorAvoid ?? 40) >= 100 },
-        ];
+  const btn = (key, label, valHtml) => {
+    const cost = getUpgradeCost(hero, key);
+    const can = (state.points ?? 0) >= cost;
+    return `
+      <button class="upg-btn ${can ? '' : 'is-disabled'}" data-action="upgrade" data-stat="${key}">
+        <span class="upg-label">${label}</span>
+        <span class="upg-val">${valHtml}</span>
+        <span class="upg-cost">${cost}pt</span>
+      </button>
+    `;
+  };
 
-  const rows = items
-    .map((s) => {
-      const cost = getUpgradeCost(hero, s.key);
-      return `
-        <div class="upgrade-row">
-          <div class="upgrade-info">
-            <span class="upgrade-name">${s.label}</span>
-            <span class="upgrade-val">${s.disp}</span>
-          </div>
-          <button class="upgrade-btn" data-action="upgrade-hero" data-stat="${s.key}" ${pts < cost || s.max ? 'disabled' : ''}>
-            ${s.max ? 'MAX' : `${s.btn}（${cost}pt）`}
-          </button>
-        </div>
-      `;
-    })
-    .join('');
+  let bodyHtml = '';
+  if (hero.pos === '投') {
+    const breakBtns = ALL_BREAKING_BALLS.map((b) => {
+      const f = (hero.breakingBalls || []).find((x) => x.name === b.name);
+      const lvTxt = f ? `Lv${f.lv}` : '未習得';
+      return btn(`break:${b.name}`, b.name, lvTxt);
+    }).join('');
+    bodyHtml = `
+      <div class="upg-grid">
+        ${btn('speedKmh', '球速', `${hero.speedKmh ?? 134}km/h`)}
+        ${btn('control', '制球', renderRankBadge(hero.control ?? 42))}
+        ${btn('staminaStat', 'スタミナ', renderRankBadge(hero.staminaStat ?? 42))}
+      </div>
+      <div class="upg-sub">変化球</div>
+      <div class="upg-grid">${breakBtns}</div>
+    `;
+  } else {
+    bodyHtml = `
+      <div class="upg-grid">
+        ${btn('trajectory', '弾道', `${hero.trajectory ?? 2}`)}
+        ${btn('meet', 'ミート', renderRankBadge(hero.meet ?? 40))}
+        ${btn('power', 'パワー', renderRankBadge(hero.power ?? 42))}
+        ${btn('speed', '走力', renderRankBadge(hero.speed ?? 44))}
+        ${btn('arm', '肩力', renderRankBadge(hero.arm ?? 42))}
+        ${btn('defense', '守備力', renderRankBadge(hero.defense ?? 42))}
+        ${btn('errorAvoid', 'エラー回避', renderRankBadge(hero.errorAvoid ?? 40))}
+      </div>
+    `;
+  }
 
   return `
     <section class="game-screen">
       ${renderStatusHeader(state)}
-      <div class="upgrade-panel">
-        <div class="upgrade-head">
-          <div style="display:flex;align-items:center;gap:6px;">
-            ${renderFaceSlot(hero)}
-            <span>${hero.name}（${hero.pos}）</span>
-          </div>
-          <span class="upgrade-pts">経験点：${pts}</span>
-        </div>
-        <div class="upgrade-list">${rows}</div>
+      <div class="upg-panel">
+        <div class="upg-head">能力アップ：${hero.name}（${hero.pos}） — 所持 <b>${state.points ?? 0}pt</b></div>
+        ${bodyHtml}
       </div>
-      ${renderMessageBox(state.message || '上げる能力を選んでください。')}
+      ${renderMessageBox(state.message || '経験点を使って能力を強化しよう。')}
       <div class="cmd-dock">
         <button class="tile-btn tile-wide is-cursor" data-action="goto-prev"><span class="tile-char">戻る</span></button>
       </div>
@@ -309,60 +232,80 @@ export function renderUpgradeScreen(state) {
   `;
 }
 
-export function renderBombScreen(state, cursorIndex = 0) {
-  const dirs = [
-    { char: '前', label: 'A' },
-    { char: '後', label: 'B' },
-    { char: '左', label: 'C' },
-    { char: '右', label: 'D' },
-  ];
-  const btns = dirs
-    .map(
-      (d, i) => `
-      <button class="tile-btn tile-danger ${i === cursorIndex ? 'is-cursor' : ''}" data-action="resolve-bomb" data-choice="${i}">
-        <span class="tile-char">${d.char}</span>
-        <span class="tile-sub">${d.label}</span>
-      </button>
-    `
-    )
-    .join('');
-
-  return `
-    <section class="game-screen">
-      ${renderStatusHeader(state)}
-      <div class="game-stage stage-bomb">
-        <div class="stage-info">！敵機来襲！爆弾が落ちてくる！</div>
-        <div class="stage-chara">！</div>
-      </div>
-      ${renderMessageBox(state.message || 'どこへ逃げる！？')}
-      <div class="cmd-dock">${btns}</div>
-    </section>
-  `;
-}
-
-export function renderMissionResultScreen(state) {
-  const m = state.lastMission;
-  const logHtml = (m?.logs || ['任務から帰還した。']).map((line) => `<div>・${line}</div>`).join('');
-
-  return `
-    <section class="game-screen">
-      ${renderStatusHeader(state)}
-      <div class="game-stage stage-result">
-        <div class="result-log">${logHtml}</div>
-      </div>
-      ${renderMessageBox(
-        m?.gainedAbility
-          ? `${m.gainedAbility.name}が「${m.gainedAbility.ability.name}」を覚えた！`
-          : state.message || '次の週へ進む準備ができた。'
-      )}
-      <div class="cmd-dock">
-        <button class="tile-btn tile-wide is-cursor" data-action="close-mission"><span class="tile-char">次へ進む</span></button>
-      </div>
-    </section>
-  `;
-}
-
 export function renderRosterScreen(state) {
+  const tab = state.viewTab === 'items' ? 'items' : 'team';
+
+  const tabBar = `
+    <div class="view-tabs">
+      <button class="view-tab ${tab === 'team' ? 'is-active' : ''}" data-action="switch-view-tab" data-tab="team">隊員名簿</button>
+      <button class="view-tab ${tab === 'items' ? 'is-active' : ''}" data-action="switch-view-tab" data-tab="items">道具袋</button>
+    </div>
+  `;
+
+  if (tab === 'items') {
+    const items = Array.isArray(state.items) ? state.items : [];
+    const groups = [
+      { key: 'consumable', title: '使い切り道具（タバコ・食糧）' },
+      { key: 'passive', title: '永続効果の道具（所持で発動）' },
+      { key: 'curse', title: 'マイナス効果の道具' },
+    ];
+
+    const listHtml = groups
+      .map((g) => {
+        const matched = items
+          .map((it) => ({ ...it, def: ITEM_DEFS[it.id] }))
+          .filter((x) => x.def && x.def.category === g.key);
+
+        if (matched.length === 0) {
+          return `
+            <div class="item-group">
+              <div class="item-group-title">${g.title}</div>
+              <div class="item-empty">なし</div>
+            </div>
+          `;
+        }
+
+        const rows = matched
+          .map((x) => `
+            <div class="item-row item-${g.key}">
+              <div class="item-info">
+                <div class="item-name">
+                  ${x.def.isTobacco ? '🚬 ' : ''}${x.def.name}
+                  ${g.key === 'consumable' ? `<span class="item-qty">×${x.qty}</span>` : ''}
+                </div>
+                <div class="item-desc">${x.def.desc}</div>
+              </div>
+              ${
+                g.key === 'consumable'
+                  ? `<button class="item-use-btn" data-action="use-item" data-item="${x.id}">${x.def.isTobacco ? '一服' : '使う'}</button>`
+                  : `<span class="item-tag">${g.key === 'passive' ? '永続' : '呪い'}</span>`
+              }
+            </div>
+          `)
+          .join('');
+
+        return `
+          <div class="item-group">
+            <div class="item-group-title">${g.title}</div>
+            ${rows}
+          </div>
+        `;
+      })
+      .join('');
+
+    return `
+      <section class="game-screen">
+        ${renderStatusHeader(state)}
+        ${tabBar}
+        <div class="roster-list">${listHtml}</div>
+        ${renderMessageBox('タバコや食糧を使うと効果を発揮する。')}
+        <div class="cmd-dock">
+          <button class="tile-btn tile-wide is-cursor" data-action="goto-prev"><span class="tile-char">戻る</span></button>
+        </div>
+      </section>
+    `;
+  }
+
   const rows = (state.team || [])
     .map((p, idx) => {
       const statusCls = (p.status || STATUS_DEFAULT) === STATUS_DEFAULT ? 'badge-ok' : 'badge-warn';
@@ -395,6 +338,7 @@ export function renderRosterScreen(state) {
   return `
     <section class="game-screen">
       ${renderStatusHeader(state)}
+      ${tabBar}
       <div class="roster-list">${rows}</div>
       ${renderMessageBox('隊員をタップすると詳細能力・特殊能力を確認できる。')}
       <div class="cmd-dock">
@@ -405,36 +349,24 @@ export function renderRosterScreen(state) {
 }
 
 export function renderMemberDetailScreen(state) {
-  const idx = state.selectedMemberIndex ?? 0;
-  const p = (state.team || [])[idx];
+  const p = (state.team || [])[state.selectedMemberIndex ?? 0];
   if (!p) return renderRosterScreen(state);
-
   const statusCls = (p.status || STATUS_DEFAULT) === STATUS_DEFAULT ? 'badge-ok' : 'badge-warn';
   const abList = (p.abilities || []).length
     ? p.abilities
-        .map(
-          (a) => `
-          <div class="detail-ab-row">
-            <span class="badge ${a.kind === 'pos' ? 'badge-pos' : 'badge-neg'}">${a.name}</span>
-            <span class="detail-ab-desc">${a.desc || (a.kind === 'pos' ? '試合で有利に働く特殊能力。' : '試合で不利に働く特殊能力。')}</span>
-          </div>
-        `
-        )
+        .map((a) => `<div class="detail-ab-row"><span class="badge ${a.kind === 'pos' ? 'badge-pos' : 'badge-neg'}">${a.name}</span><span class="detail-ab-desc">${a.desc || ''}</span></div>`)
         .join('')
     : '<div style="font-size:11px;color:#555;">特殊能力なし</div>';
 
   const statsDetail =
     p.pos === '投'
-      ? `
-        <div class="detail-grid">
+      ? `<div class="detail-grid">
           <div>球速：<b>${p.speedKmh ?? 132} km/h</b></div>
           <div>制球：${renderRankBadge(p.control ?? 40)}</div>
           <div>スタミナ：${renderRankBadge(p.staminaStat ?? 40)}</div>
         </div>
-        <div class="detail-sub">変化球：${(p.breakingBalls || []).length ? p.breakingBalls.map((b) => `${b.name} Lv${b.lv}`).join(' ／ ') : 'なし'}</div>
-      `
-      : `
-        <div class="detail-grid">
+        <div class="detail-sub">変化球：${(p.breakingBalls || []).length ? p.breakingBalls.map((b) => `${b.name} Lv${b.lv}`).join(' ／ ') : 'なし'}</div>`
+      : `<div class="detail-grid">
           <div>弾道：<b>${p.trajectory ?? 2}</b></div>
           <div>ミート：${renderRankBadge(p.meet ?? 40)}</div>
           <div>パワー：${renderRankBadge(p.power ?? 42)}</div>
@@ -442,8 +374,7 @@ export function renderMemberDetailScreen(state) {
           <div>肩力：${renderRankBadge(p.arm ?? 42)}</div>
           <div>守備力：${renderRankBadge(p.defense ?? 42)}</div>
           <div>エラー回避：${renderRankBadge(p.errorAvoid ?? 40)}</div>
-        </div>
-      `;
+        </div>`;
 
   return `
     <section class="game-screen">
@@ -471,18 +402,30 @@ export function renderMemberDetailScreen(state) {
   `;
 }
 
-export function renderEndScreen(state, isGameOver) {
+export function renderMatchIntroScreen(state) {
   return `
     <section class="game-screen">
       ${renderStatusHeader(state)}
-      <div class="game-stage ${isGameOver ? 'stage-bomb' : 'stage-command'}">
-        <div class="result-log" style="text-align:center;">
-          <div style="font-size:16px; margin-bottom:6px;">${isGameOver ? 'ゲームオーバー' : '生還・クリア'}</div>
-          <div>${state.message}</div>
-          <div style="margin-top:6px;">最終評価：${state.rating} ／ 士気：${state.morale}</div>
-        </div>
+      <div class="result-panel">
+        <div class="result-title">第${state.week}週：方面軍司令官・御前試合</div>
+        <p style="font-size:12px;">部員9名が揃った。いよいよ試合開始だ！</p>
       </div>
-      ${renderMessageBox(isGameOver ? 'また挑戦してくれ。' : 'よく生き抜いた！')}
+      ${renderMessageBox(state.message || '')}
+      <div class="cmd-dock">
+        <button class="tile-btn tile-wide is-cursor" data-action="finish-match-temp"><span class="tile-char">御前試合を終えて戻る（仮）</span></button>
+      </div>
+    </section>
+  `;
+}
+
+export function renderEndingScreen(state) {
+  return `
+    <section class="game-screen">
+      ${renderStatusHeader(state)}
+      <div class="result-panel">
+        <div class="result-title">終幕</div>
+        <p style="font-size:13px;">${state.message || '無事帰還した。'}</p>
+      </div>
       <div class="cmd-dock">
         <button class="tile-btn tile-wide is-cursor" data-action="restart"><span class="tile-char">最初からやり直す</span></button>
       </div>
@@ -491,20 +434,33 @@ export function renderEndScreen(state, isGameOver) {
 }
 
 export function renderSmokeInsertScreen(state) {
-  const s = state.activeSmoke || { name: '煙草', line: '「……ふぅ。」', desc: '回復した。' };
+  const s = state.activeSmoke || {
+    name: '煙草',
+    line: '「……ふぅ。少しだけ、静かな時間だ。」',
+    desc: '体力・士気が回復した。',
+  };
+
   return `
     <section class="game-screen">
       ${renderStatusHeader(state)}
       <div class="smoke-stage">
         <div class="smoke-badge">一服中 — ${s.name}</div>
         <div class="smoke-visual">
-          <div class="smoke-plume p1"></div><div class="smoke-plume p2"></div>
-          <div class="smoke-stick"><span class="stick-filter"></span><span class="stick-body"></span><span class="stick-ember"></span></div>
+          <div class="smoke-plume p1"></div>
+          <div class="smoke-plume p2"></div>
+          <div class="smoke-plume p3"></div>
+          <div class="smoke-stick">
+            <span class="stick-filter"></span>
+            <span class="stick-body"></span>
+            <span class="stick-ember"></span>
+          </div>
         </div>
         <div class="smoke-effect">${s.desc}</div>
       </div>
       ${renderMessageBox(s.line)}
-      <div class="cmd-dock"><button class="tile-btn tile-wide is-cursor" data-action="close-smoke"><span class="tile-char">戻る</span></button></div>
+      <div class="cmd-dock">
+        <button class="tile-btn tile-wide is-cursor" data-action="close-smoke"><span class="tile-char">吸い終わる（戻る）</span></button>
+      </div>
     </section>
   `;
 }
