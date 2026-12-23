@@ -8,6 +8,9 @@ import {
   useUniqueTactic,
 } from './royal_match.js';
 import { migrateState } from './migrate.js';
+import { classifyPlay, HOLD_MS, showMatchEffect } from './match_effects.js';
+import { startDuel, startIdle } from './match_scene.js';
+import { showPitchCall } from './pitch_call.js';
 import {
   closeMissionResult,
   createHeroAndTeam,
@@ -85,6 +88,8 @@ let soundEnabled = false;
 let draftName = '前田';
 let draftPos = '投';
 let cursorIndex = 0;
+let activeDuel = null;
+let stopIdle = () => {};
 
 function renderMatchIntroScreen(s) {
   return `
@@ -163,9 +168,46 @@ function render() {
       ${renderHandheldControls()}
     </div>
   `;
+  showIdleDuel();
+}
+
+function showIdleDuel() {
+  stopIdle();
+  stopIdle = () => {};
+  if (activeDuel || !document.querySelector('.rm-scene')) return;
+  stopIdle = startIdle(document, state.royalMatch?.half === 'top');
+}
+
+// 1球ごとに判定を出し、最後の球を打った瞬間に得点・走者・結果の札を出す
+function presentPlay(play) {
+  const showResult = () => {
+    render();
+    showMatchEffect(document.querySelector('.rm-field-stage'), play);
+  };
+  stopIdle();
+  document.querySelector('.rm-field-stage')?.classList.add('is-playing');
+  activeDuel = startDuel({
+    root: document,
+    play,
+    holdMs: HOLD_MS[classifyPlay(play)],
+    onCall: (pitch, number) => showPitchCall(document, pitch, number, play.pitchesBefore),
+    onContact: showResult,
+    onDone: () => {
+      activeDuel = null;
+      showIdleDuel();
+    },
+  });
 }
 
 function handleAction(action, target) {
+  if (activeDuel && !activeDuel.hasContacted()) {
+    activeDuel.skipToContact(); // 投球中の操作は、結果まで進めるだけにする
+    return;
+  }
+  activeDuel?.stop();
+  activeDuel = null;
+
+  let playToShow = null;
   switch (action) {
     case 'toggle-sound':
       soundEnabled = !soundEnabled;
@@ -311,6 +353,7 @@ function handleAction(action, target) {
     case 'match-tactic': {
       if (state.royalMatch) {
         applyMatchTactic(state, state.royalMatch, target.dataset.tacticId);
+        playToShow = state.royalMatch.instructedPlay;
       }
       cursorIndex = 0;
       break;
@@ -358,13 +401,18 @@ function handleAction(action, target) {
   }
 
   saveState(state);
-  render();
+  if (playToShow) presentPlay(playToShow);
+  else render();
 }
 
 document.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-action]');
   if (!btn || btn.disabled) return;
   handleAction(btn.dataset.action, btn);
+});
+
+window.addEventListener('resize', () => {
+  showIdleDuel();
 });
 
 render();

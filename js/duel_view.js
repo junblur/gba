@@ -1,0 +1,375 @@
+// 投手の後ろから打者を見る画面を、1枚の画像（RGBA）に組み立てる。
+// 人物は自作キャラの部品（soldier_art.js）、木は art.js の球場を使い、ほかは下の関数で描く。
+import { ART } from './art.js';
+import { batLine } from './batting_form.js';
+import { RELEASE_POINT } from './pitching_form.js';
+import { decodeAsset } from './pixels.js';
+import { NEAR_SCALE, SOLDIER_ART } from './soldier_art.js';
+import { dyeAsset, teamStyle } from './team_colors.js';
+
+export const VIEW_H = 200;
+const WAIST = 29; // 足元から、頭と胴の境目までの高さ
+const BATTER_FOOT = 152;
+const CATCHER_FOOT = 144;
+const PITCHER_FOOT = 198;
+const BALL_HEIGHT = 20;
+const MITT = { x: 6, y: -10 };
+const TRAIL_STEPS = 16;
+const TREES = { left: 26, right: 214, top: 30, bottom: 87, drawAt: 12 };
+const FENCE_Y = 67;
+const GRASS_Y = 84;
+
+const INK = [58, 24, 18];
+const COLORS = {
+  grass: [[88, 178, 68], [76, 164, 60]],
+  mound: [222, 180, 118],
+  dirt: [214, 168, 104], dirtEdge: [196, 148, 88], dirtMark: [180, 134, 78],
+  fence: [150, 108, 62], fenceDark: [112, 76, 44],
+  chalk: [250, 248, 236], ball: [255, 255, 250],
+  wood: [222, 170, 96], woodLight: [244, 206, 140],
+  leather: [150, 84, 42], leatherDark: [112, 58, 30],
+  mask: [70, 74, 86], maskLight: [150, 156, 170],
+};
+
+// 帽子のマークの中心（首の付け根から見た位置）
+const CAP_MARKS = { head_rival: { x: 0, y: -40 }, head_side_rival: { x: -5, y: -40 } };
+
+const partCache = new Map();
+function part(name, rival) {
+  const isRival = name.endsWith('_rival');
+  const key = isRival ? `${rival.name}/${name}` : name;
+  if (!partCache.has(key)) {
+    if (!SOLDIER_ART[name]) throw new Error(`人物の部品がありません: ${name}`);
+    const sprite = decodeAsset(isRival ? dyeAsset(SOLDIER_ART[name], rival) : SOLDIER_ART[name]);
+    partCache.set(key, CAP_MARKS[name] ? withMark(sprite, rival, CAP_MARKS[name]) : sprite);
+  }
+  return partCache.get(key);
+}
+
+// 帽子の正面に、チームのマークを入れた絵を返す
+function withMark(sprite, { mark, markColor }, center) {
+  const data = sprite.data.slice();
+  const color = [1, 3, 5].map((i) => parseInt(markColor.slice(i, i + 2), 16));
+  const left = center.x - sprite.ox - Math.floor(mark[0].length / 2);
+  const top = center.y - sprite.oy - Math.floor(mark.length / 2);
+  mark.forEach((row, j) => [...row].forEach((dot, i) => {
+    if (dot === '#') data.set(color, ((top + j) * sprite.w + left + i) * 4);
+  }));
+  return { ...sprite, data };
+}
+
+export function layoutFor(width) {
+  const batter = Math.round(width * 0.74);
+  const plate = batter - 46;
+  return { batter, plate, catcher: plate - 14, pitcher: Math.round(width * 0.23) };
+}
+
+function put(img, x, y, color) {
+  if (x < 0 || y < 0 || x >= img.w || y >= img.h) return;
+  const at = (y * img.w + x) * 4;
+  [img.data[at], img.data[at + 1], img.data[at + 2]] = color;
+  img.data[at + 3] = 255;
+}
+
+function rect(img, x0, y0, x1, y1, color) {
+  for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) put(img, x, y, color);
+}
+
+function ellipse(img, cx, cy, rx, ry, color) {
+  for (let y = Math.floor(cy - ry); y <= cy + ry; y++) {
+    const half = rx * Math.sqrt(Math.max(0, 1 - ((y - cy) / ry) ** 2));
+    for (let x = Math.round(cx - half); x <= Math.round(cx + half); x++) put(img, x, y, color);
+  }
+}
+
+function shadow(img, cx, cy, rx) {
+  const ry = 4;
+  for (let y = cy - ry; y <= cy + ry; y++) {
+    if (y < 0 || y >= img.h) continue;
+    const half = Math.round(rx * Math.sqrt(1 - ((y - cy) / ry) ** 2));
+    for (let x = Math.max(0, cx - half); x <= Math.min(img.w - 1, cx + half); x++) {
+      const at = (y * img.w + x) * 4;
+      for (let i = 0; i < 3; i++) img.data[at + i] = img.data[at + i] * 0.72;
+    }
+  }
+}
+
+function blit(img, name, x, y) {
+  const sprite = part(name, img.rival);
+  const left = Math.round(x) + sprite.ox;
+  const top = Math.round(y) + sprite.oy;
+  for (let j = 0; j < sprite.h; j++) {
+    for (let i = 0; i < sprite.w; i++) {
+      const at = (j * sprite.w + i) * 4;
+      if (sprite.data[at + 3]) put(img, left + i, top + j, sprite.data.subarray(at, at + 3));
+    }
+  }
+}
+
+function line(img, x0, y0, x1, y1, color) {
+  const steps = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1);
+  for (let i = 0; i <= steps; i++) {
+    put(img, Math.round(x0 + ((x1 - x0) * i) / steps), Math.round(y0 + ((y1 - y0) * i) / steps), color);
+  }
+}
+
+// ---- 背景（画面の幅ごとに1回だけ描く） ----
+function drawBackdrop(img) {
+  const field = decodeAsset(ART.scenes.field);
+  const span = TREES.right - TREES.left;
+  for (let y = 0; y < TREES.drawAt + TREES.bottom - TREES.top; y++) {
+    const from = TREES.top + Math.max(0, y - TREES.drawAt);
+    for (let x = 0; x < img.w; x++) {
+      const step = x % (span * 2);
+      const at = (from * field.w + TREES.left + (step < span ? step : span * 2 - 1 - step)) * 4;
+      put(img, x, y, field.data.subarray(at, at + 3));
+    }
+  }
+  rect(img, 0, FENCE_Y, img.w, GRASS_Y, COLORS.fence);
+  for (const y of [FENCE_Y, FENCE_Y + 8, GRASS_Y - 1]) rect(img, 0, y, img.w, y + 1, INK);
+  for (let x = 6; x < img.w; x += 26) {
+    rect(img, x, FENCE_Y - 3, x + 4, GRASS_Y, COLORS.fenceDark);
+    rect(img, x, FENCE_Y - 4, x + 4, FENCE_Y - 3, INK);
+  }
+}
+
+function drawGround(img, at) {
+  for (let y = GRASS_Y; y < img.h; y++) {
+    rect(img, 0, y, img.w, y + 1, COLORS.grass[Math.floor((y - GRASS_Y) / 9) % 2]);
+  }
+  // 本塁のまわりから手前の投手まで続く土
+  const dirtY = 214;
+  ellipse(img, at.plate, dirtY, 262, 97, COLORS.dirtEdge);
+  ellipse(img, at.plate, dirtY, 258, 94, COLORS.dirt);
+  for (let i = 0; i < 70; i++) {
+    const x = (i * 67) % img.w;
+    const y = 126 + ((i * 37) % 70);
+    if (((x - at.plate) / 240) ** 2 + ((y - dirtY) / 86) ** 2 < 1) rect(img, x, y, x + 2 + (y > 160), y + 1, COLORS.dirtMark);
+  }
+  drawBatterBoxes(img, at.plate);
+  line(img, at.plate - 16, 160, -40, 199, COLORS.chalk);
+  line(img, at.plate + 16, 160, img.w + 40, 184, COLORS.chalk);
+  ellipse(img, at.pitcher + 4, 201, 74, 17, COLORS.dirtEdge);
+  ellipse(img, at.pitcher + 4, 203, 71, 17, COLORS.mound);
+}
+
+// 本塁と、奥がすぼまる打席の線
+function drawBatterBoxes(img, plate) {
+  const [far, near] = [142, 161];
+  for (const side of [-1, 1]) {
+    const inner = [plate + side * 15, plate + side * 17];
+    const outer = [plate + side * 62, plate + side * 70];
+    line(img, inner[0], far, outer[0], far, COLORS.chalk);
+    line(img, inner[1], near, outer[1], near, COLORS.chalk);
+    line(img, inner[0], far, inner[1], near, COLORS.chalk);
+    line(img, outer[0], far, outer[1], near, COLORS.chalk);
+  }
+  ellipse(img, plate, 153, 10, 4, INK);
+  ellipse(img, plate, 153, 9, 3, COLORS.chalk);
+}
+
+let cachedBackground = null;
+function background(width) {
+  if (cachedBackground?.w !== width) {
+    const img = { w: width, h: VIEW_H, data: new Uint8ClampedArray(width * VIEW_H * 4) };
+    drawBackdrop(img);
+    drawGround(img, layoutFor(width));
+    cachedBackground = img;
+  }
+  return cachedBackground;
+}
+
+// ---- 人物と道具 ----
+// from から to までの棒。太さは根元と先で変えられる
+function drawRod(img, from, to, { startRadius, endRadius, shade }) {
+  const dx = to.x - from.x;
+  const dy = to.y - from.y;
+  const squared = dx * dx + dy * dy || 1;
+  const pad = Math.ceil(Math.max(startRadius, endRadius)) + 2;
+  for (let y = Math.floor(Math.min(from.y, to.y)) - pad; y <= Math.max(from.y, to.y) + pad; y++) {
+    for (let x = Math.floor(Math.min(from.x, to.x)) - pad; x <= Math.max(from.x, to.x) + pad; x++) {
+      const q = Math.min(1, Math.max(0, ((x - from.x) * dx + (y - from.y) * dy) / squared));
+      const gapX = x - from.x - dx * q;
+      const gapY = y - from.y - dy * q;
+      const gap = Math.hypot(gapX, gapY);
+      const radius = startRadius + (endRadius - startRadius) * q;
+      if (gap <= radius) put(img, x, y, shade(gapX + gapY, radius));
+      else if (gap <= radius + 1.1) put(img, x, y, INK);
+    }
+  }
+}
+
+function drawBat(img, grip, form) {
+  const line = batLine(form);
+  const at = (q) => ({ x: grip.x + line.x * q, y: grip.y + line.y * q });
+  const shade = (side, radius) => (side < -radius * 0.4 ? COLORS.woodLight : COLORS.wood);
+  const tip = 3.1 + line.depth * 0.9; // 手前へ向けた先は太く見える
+  drawRod(img, at(-0.1), at(0.42), { startRadius: 1.4, endRadius: 1.6, shade });
+  drawRod(img, at(0.42), at(1), { startRadius: 1.6, endRadius: tip, shade });
+}
+
+// バットが通った場所を、薄い白でつなぐ
+function drawTrail(img, x, foot, trail) {
+  const touched = new Set();
+  for (let i = 1; i < trail.length; i++) {
+    for (let step = 0; step < TRAIL_STEPS; step++) {
+      const mid = blendForm(trail[i - 1], trail[i], step / TRAIL_STEPS);
+      const line = batLine(mid);
+      for (let q = 0.5; q <= 1; q += 0.012) {
+        const px = Math.round(x + mid.handX + line.x * q);
+        const py = Math.round(foot + mid.handY + line.y * q);
+        if (px >= 0 && py >= 0 && px < img.w && py < img.h) touched.add((py * img.w + px) * 4);
+      }
+    }
+  }
+  lighten(img, touched, 0.5);
+}
+
+function blendForm(a, b, q) {
+  const mix = (name) => a[name] + (b[name] - a[name]) * q;
+  return { handX: mix('handX'), handY: mix('handY'), turn: mix('turn'), lift: mix('lift') };
+}
+
+function drawGlove(img, atX, atY, radius) {
+  const [x, y] = [Math.round(atX), Math.round(atY)];
+  ellipse(img, x, y, radius + 1, radius + 1, INK);
+  ellipse(img, x, y, radius, radius, COLORS.leather);
+  // 指の縫い目と、球を受けるくぼみ
+  for (const finger of [-0.5, 0, 0.5]) {
+    line(img, x + Math.round(finger * radius), y - Math.round(radius * 0.8), x + Math.round(finger * radius * 0.6), y - 1, COLORS.leatherDark);
+  }
+  ellipse(img, x, y + Math.round(radius * 0.3), Math.round(radius * 0.5), Math.round(radius * 0.4), COLORS.leatherDark);
+}
+
+function batterHead(team, face, isHeadSide) {
+  if (team !== 'own') return isHeadSide ? 'head_side_rival' : 'head_rival';
+  return isHeadSide && (face === 'base' || face === 'kiai') ? `head_side_${face}` : `head_${face}`;
+}
+
+function drawBatter(img, team, x, { face, hop, form }) {
+  const foot = BATTER_FOOT - hop;
+  const chest = { x: x + form.hipX, y: foot - WAIST + form.hipY };
+  const grip = { x: x + form.handX, y: foot + form.handY };
+  const isBatBehind = batLine(form).depth < -0.15;
+
+  shadow(img, x, BATTER_FOOT - 1, 28);
+  blit(img, `foot_left_${team}`, x + form.backX, foot + form.backY - 1);
+  if (isBatBehind) drawBat(img, grip, form);
+  blit(img, `core_${form.chest}_${team}`, chest.x, chest.y);
+  blit(img, `foot_left_${team}`, x + form.frontX, foot + form.frontY - 1);
+  blit(img, batterHead(team, face, form.isHeadSide), x + form.headX, foot - WAIST + form.headY);
+  drawTrail(img, x, foot, form.trail);
+  if (!isBatBehind) drawBat(img, grip, form);
+  blit(img, `hand_right_${team}`, grip.x + 1, grip.y - 4);
+  blit(img, `hand_left_${team}`, grip.x, grip.y + 4);
+}
+
+function drawCatcher(img, team, x, mitt) {
+  const waist = CATCHER_FOOT - 17; // しゃがんでいるので、頭を低くする
+  shadow(img, x, CATCHER_FOOT - 1, 30);
+  blit(img, `core_front_${team}`, x, waist);
+  blit(img, `foot_left_${team}`, x - 17, CATCHER_FOOT - 1);
+  blit(img, `foot_right_${team}`, x + 17, CATCHER_FOOT - 1);
+  blit(img, `head_${team === 'own' ? 'base' : 'rival'}`, x, waist);
+  for (let i = -18; i <= 18; i += 9) {
+    line(img, x + i, waist - 24, x + i, waist - 3, COLORS.mask);
+    line(img, x + i + 1, waist - 24, x + i + 1, waist - 3, COLORS.maskLight);
+  }
+  for (const y of [-25, -10, -3]) rect(img, x - 19, waist + y, x + 21, waist + y + 2, COLORS.mask);
+  drawGlove(img, mitt.x, mitt.y, 9);
+}
+
+// 投手は手前にいるので、位置も部品も大きくする
+function nearPoint(x, dx, dy) {
+  return { x: x + dx * NEAR_SCALE, y: PITCHER_FOOT + dy * NEAR_SCALE };
+}
+
+// 投げる手が通った場所を、薄い白で残す
+function drawHandTrail(img, x, trail) {
+  const touched = new Set();
+  for (let i = 1; i < trail.length; i++) {
+    const from = nearPoint(x, trail[i - 1].throwX, trail[i - 1].throwY);
+    const to = nearPoint(x, trail[i].throwX, trail[i].throwY);
+    const radius = 1.5 + i * 0.9;
+    for (let q = 0; q < 1; q += 0.08) {
+      const cx = from.x + (to.x - from.x) * q;
+      const cy = from.y + (to.y - from.y) * q;
+      for (let py = Math.ceil(cy - radius); py <= cy + radius; py++) {
+        for (let px = Math.ceil(cx - radius); px <= cx + radius; px++) {
+          if (px >= 0 && py >= 0 && px < img.w && py < img.h && Math.hypot(px - cx, py - cy) <= radius) touched.add((py * img.w + px) * 4);
+        }
+      }
+    }
+  }
+  lighten(img, touched, 0.45);
+}
+
+function lighten(img, touched, amount) {
+  for (const at of touched) {
+    for (let i = 0; i < 3; i++) img.data[at + i] += (255 - img.data[at + i]) * amount;
+  }
+}
+
+function drawPitcher(img, team, x, { form }) {
+  const place = (name, dx, dy) => {
+    const at = nearPoint(x, dx, dy);
+    blit(img, `near_${name}`, at.x, at.y);
+  };
+  const ground = nearPoint(x, form.hipX + 2, form.groundY);
+  shadow(img, Math.round(ground.x), Math.round(ground.y) - 2, 36);
+  const drawThrowHand = () => {
+    drawHandTrail(img, x, form.trail);
+    const ball = nearPoint(x, form.throwX, form.throwY - 7);
+    if (form.hasBall) drawBallDot(img, ball.x, ball.y, 4);
+    place(`hand_right_${team}`, form.throwX, form.throwY);
+  };
+  const isPivotUp = form.pivotY < -5; // 浮いた軸足は、体より手前に見える
+
+  place(`foot_right_${team}`, form.frontX, form.frontY - 1);
+  if (!isPivotUp) place(`foot_right_${team}`, form.pivotX, form.pivotY - 1);
+  if (form.throwZ <= 0) drawThrowHand();
+  place(`core_back_${form.back}_${team}`, form.hipX, form.hipY - WAIST);
+  if (isPivotUp) place(`foot_right_${team}`, form.pivotX, form.pivotY - 1);
+  place(`head_back_${team}`, form.headX, form.headY - WAIST);
+  if (form.throwZ > 0) drawThrowHand();
+  const glove = nearPoint(x, form.gloveX, form.gloveY);
+  drawGlove(img, glove.x, glove.y, 10);
+}
+
+function drawBallDot(img, x, y, size) {
+  const [cx, cy, r] = [Math.round(x), Math.round(y), Math.round(size)];
+  ellipse(img, cx, cy, r + 1, r + 1, INK);
+  ellipse(img, cx, cy, r, r, COLORS.ball);
+}
+
+function ballPoint(spot, at, width) {
+  if (spot === 'pitcher') return nearPoint(at.pitcher, RELEASE_POINT.x, RELEASE_POINT.y);
+  if (spot === 'plate') return { x: at.plate + 2, y: BATTER_FOOT - BALL_HEIGHT };
+  if (spot === 'mitt') return at.mitt;
+  return { x: spot.x * width, y: spot.y };
+}
+
+function drawBall(img, ball, at) {
+  const from = ballPoint(ball.from, at, img.w);
+  const to = ballPoint(ball.to, at, img.w);
+  const lift = (ball.arc ?? 0) * 4 * ball.q * (1 - ball.q);
+  drawBallDot(img, from.x + (to.x - from.x) * ball.q, from.y + (to.y - from.y) * ball.q - lift, ball.size);
+}
+
+// enemyTeam は対戦相手のチーム名。相手のユニフォームの色とマークが決まる
+export function composeDuel(pose, width, enemyTeam) {
+  const base = background(width);
+  const img = { w: base.w, h: base.h, data: base.data.slice(), rival: teamStyle(enemyTeam) };
+  const spots = layoutFor(width);
+  // pose.mitt は、捕手がミットを動かした量
+  const mitt = { x: spots.catcher + MITT.x + (pose.mitt?.x ?? 0), y: CATCHER_FOOT + MITT.y + (pose.mitt?.y ?? 0) };
+  const at = { ...spots, mitt };
+  const [batting, fielding] = pose.isOwnBatting ? ['own', 'rival'] : ['rival', 'own'];
+  const isHit = pose.ball?.from === 'plate';
+  drawCatcher(img, fielding, at.catcher, at.mitt);
+  if (pose.ball && !isHit) drawBall(img, pose.ball, at);
+  drawBatter(img, batting, at.batter, pose.batter);
+  drawPitcher(img, fielding, at.pitcher, pose.pitcher);
+  if (isHit) drawBall(img, pose.ball, at);
+  return img;
+}

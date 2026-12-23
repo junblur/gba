@@ -9,6 +9,7 @@ import {
   toRank,
   weeksUntilMatch,
 } from './flow.js';
+import { OWN_TEAM_COLOR, teamStyle } from './team_colors.js';
 
 function renderHearts(stamina) {
   const filled = Math.max(0, Math.min(10, Math.round(stamina / 10)));
@@ -613,6 +614,11 @@ function renderCountLights(balls, strikes, outs) {
   `;
 }
 
+// 得点板のチーム名の前に出す、チームの色の印
+function renderTeamChip(color) {
+  return `<i class="rm-team-chip" style="background:${color}"></i>`;
+}
+
 export function renderRoyalMatchScreen(state) {
   const m = state.royalMatch;
   const team = state.team || [];
@@ -636,8 +642,8 @@ export function renderRoyalMatchScreen(state) {
               <div class="rm-inning-sub">${sched.title}</div>
             </div>
             <div class="rm-linescore">
-              <div class="rm-team-line"><span>自軍</span><b>0</b></div>
-              <div class="rm-team-line"><span>${sched.enemyTeam}</span><b>0</b></div>
+              <div class="rm-team-line">${renderTeamChip(OWN_TEAM_COLOR)}<span>自軍</span><b>0</b></div>
+              <div class="rm-team-line">${renderTeamChip(teamStyle(sched.enemyTeam).main)}<span>${sched.enemyTeam}</span><b>0</b></div>
             </div>
           </div>
           <div class="rm-center-banner">
@@ -707,12 +713,16 @@ export function renderRoyalMatchScreen(state) {
               <div class="rm-inning-sub">${m.title}</div>
             </div>
             <div class="rm-linescore">
-              <div class="rm-team-line"><span>自軍</span><b>${m.score?.team ?? 0}</b></div>
-              <div class="rm-team-line"><span>${m.enemyTeam}</span><b>${m.score?.enemy ?? 0}</b></div>
+              <div class="rm-team-line">${renderTeamChip(OWN_TEAM_COLOR)}<span>自軍</span><b>${m.score?.team ?? 0}</b></div>
+              <div class="rm-team-line">${renderTeamChip(teamStyle(m.enemyTeam).main)}<span>${m.enemyTeam}</span><b>${m.score?.enemy ?? 0}</b></div>
             </div>
           </div>
           ${renderCountLights(m.balls ?? 0, m.strikes ?? 0, m.outs ?? 0)}
           ${renderDiamondMini(m.runners)}
+        </div>
+
+        <div class="rm-scene" data-enemy-team="${m.enemyTeam}">
+          <canvas role="img" aria-label="投手と打者の対戦"></canvas>
         </div>
 
         <div class="rm-matchup">

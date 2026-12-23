@@ -1,0 +1,76 @@
+// 御前試合の演出。1打席の結果を3段階の強さに分け、試合画面に重ねる。
+// 動きと時間は style.css の .fx-* が持つ。試合の計算には影響しない。
+const LATE_INNING = 7;
+// 打った瞬間に止める時間
+export const HOLD_MS = { small: 0, medium: 50, large: 130 };
+const PARTICLE_COUNT = { small: 0, medium: 8, large: 24 };
+const PARTICLE_DISTANCE_PX = { small: 0, medium: 52, large: 104 };
+const PLAY_LABELS = {
+  strikeout: '三振',
+  out: '凡退',
+  walk: '四球！',
+  single: '安打！',
+  double: '二塁打！',
+  homerun: '本塁打！',
+};
+
+// 終盤に、攻撃側が同点以下から勝ち越した打席
+export function isDecisivePlay({ runs, inningNum, leadBefore }) {
+  return inningNum >= LATE_INNING && leadBefore <= 0 && leadBefore + runs > 0;
+}
+
+export function classifyPlay(play) {
+  if (play.kind === 'homerun' || isDecisivePlay(play)) return 'large';
+  if (play.kind === 'double' || play.runs > 0) return 'medium';
+  return 'small';
+}
+
+export function describeEffect(play) {
+  const tier = classifyPlay(play);
+  const isOut = play.kind === 'strikeout' || play.kind === 'out';
+  return {
+    tier,
+    tone: play.isOwnBatting === isOut ? 'bad' : 'good',
+    title: isDecisivePlay(play) ? '勝ち越し！' : PLAY_LABELS[play.kind],
+    detail: `${play.batterName}${play.runs > 0 ? `　${play.runs}点` : ''}`,
+    particleCount: PARTICLE_COUNT[tier],
+  };
+}
+
+function createElement(doc, className, text = '') {
+  const element = doc.createElement('span');
+  element.className = className;
+  element.textContent = text;
+  return element;
+}
+
+function createParticle(doc, index, count, distance) {
+  const angle = (index / count) * Math.PI * 2;
+  const reach = distance * (index % 2 === 0 ? 1 : 0.65);
+  const particle = createElement(doc, 'fx-particle');
+  particle.style.setProperty('--fx-x', `${Math.round(Math.cos(angle) * reach)}px`);
+  particle.style.setProperty('--fx-y', `${Math.round(Math.sin(angle) * reach)}px`);
+  return particle;
+}
+
+// 画面は操作のたびに描き直されるので、前の演出を消す処理は要らない。
+export function showMatchEffect(stage, play) {
+  if (!stage || !play) return;
+  const doc = stage.ownerDocument;
+  const effect = describeEffect(play);
+  const layer = createElement(doc, `fx-layer fx-${effect.tone}`);
+  layer.setAttribute('aria-hidden', 'true'); // 同じ結果がメッセージ欄にも出る
+
+  const banner = createElement(doc, 'fx-banner');
+  banner.append(
+    createElement(doc, 'fx-title', effect.title),
+    createElement(doc, 'fx-detail', effect.detail),
+  );
+  const particles = Array.from({ length: effect.particleCount }, (_, i) =>
+    createParticle(doc, i, effect.particleCount, PARTICLE_DISTANCE_PX[effect.tier]));
+
+  layer.append(createElement(doc, 'fx-flash'), ...particles, banner);
+  stage.classList.add(`fx-tier-${effect.tier}`);
+  stage.style.setProperty('--fx-hold', `${HOLD_MS[effect.tier]}ms`);
+  (stage.querySelector('.rm-scene') ?? stage).append(layer);
+}

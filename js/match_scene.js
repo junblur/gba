@@ -1,0 +1,123 @@
+// 御前試合の画面で、打席の絵を canvas に出し、時間に合わせて動かす。
+// 姿勢は duel_motion.js、絵の組み立ては duel_view.js。
+import { idlePose, PITCH_TIMING, pitchPose, playPose, resetPose, TIMING } from './duel_motion.js';
+import { composeDuel } from './duel_view.js';
+import { upscale } from './pixels.js';
+
+const TARGET_WIDTH = 290; // 画面の横に入れたいドット数の目安
+const MAX_WIDTH = 480;
+const MAX_STEP_MS = 100; // タブを隠して戻ったときに、早送りしない
+const IDLE_INTERVAL_MS = 90;
+
+// 1ドットを端末の何画素で描くか（整数倍）と、横に入るドット数を決める
+export function sceneSize(cssWidth, dpr = 1) {
+  const deviceWidth = Math.max(1, Math.round(cssWidth * dpr));
+  const scale = Math.max(1, Math.round(deviceWidth / TARGET_WIDTH), Math.ceil(deviceWidth / MAX_WIDTH));
+  return { scale, width: Math.ceil(deviceWidth / scale) };
+}
+
+// 決着しなかった球を、時間の順に並べる。2球目からは、構えに戻る時間が頭に付く
+function layPitches(pitches) {
+  return pitches.reduce((laid, pitch, i) => {
+    const startMs = i === 0 ? 0 : laid[i - 1].endMs;
+    const offsetMs = i === 0 ? startMs : startMs + PITCH_TIMING.reset - PITCH_TIMING.skip;
+    return [...laid, { pitch, before: pitches[i - 1], startMs, offsetMs, callMs: offsetMs + PITCH_TIMING.call, endMs: offsetMs + PITCH_TIMING.end }];
+  }, []);
+}
+
+// 時刻（ミリ秒）から姿勢を決める。最後の1球の前に play.pitches の球が並ぶ。holdMs は、打った瞬間に止める時間
+export function createPlayTimeline(play, holdMs = 0) {
+  const laid = layPitches(play.pitches ?? []);
+  const last = laid[laid.length - 1];
+  const lastStartMs = last?.endMs ?? 0;
+  const lastOffsetMs = last ? lastStartMs + PITCH_TIMING.reset - PITCH_TIMING.skip : 0;
+  const contactMs = lastOffsetMs + TIMING.contact;
+
+  const poseAt = (ms) => {
+    const current = laid.find(({ endMs }) => ms < endMs);
+    const before = current ? current.before : last?.pitch;
+    const sinceStart = ms - (current ? current.startMs : lastStartMs);
+    if (before && sinceStart < PITCH_TIMING.reset) return resetPose(before, play.isOwnBatting, sinceStart / PITCH_TIMING.reset);
+    if (current) return pitchPose(current.pitch, play.isOwnBatting, ms - current.offsetMs);
+    return playPose(play, ms <= contactMs ? ms - lastOffsetMs : Math.max(TIMING.contact, ms - lastOffsetMs - holdMs));
+  };
+  return {
+    calls: laid.map(({ pitch, callMs }) => ({ pitch, atMs: callMs })),
+    contactMs,
+    durationMs: contactMs + holdMs + TIMING.end,
+    poseAt,
+  };
+}
+
+// 絵が描けなくても試合は続けられるよう、失敗は記録して枠を隠す
+export function paintDuel(root, pose) {
+  const wrapper = root.querySelector('.rm-scene');
+  if (!wrapper || wrapper.hidden || wrapper.clientWidth === 0) return;
+  try {
+    const dpr = window.devicePixelRatio || 1;
+    const { scale, width } = sceneSize(wrapper.clientWidth, dpr);
+    const image = upscale(composeDuel(pose, width, wrapper.dataset.enemyTeam), scale);
+    const canvas = wrapper.querySelector('canvas');
+    if (canvas.width !== image.w || canvas.height !== image.h) {
+      canvas.width = image.w;
+      canvas.height = image.h;
+      canvas.style.width = `${image.w / dpr}px`;
+      canvas.style.height = `${image.h / dpr}px`;
+    }
+    canvas.getContext('2d').putImageData(new ImageData(image.data, image.w, image.h), 0, 0);
+  } catch (error) {
+    console.error('打席の絵を描けませんでした', error);
+    wrapper.hidden = true;
+  }
+}
+
+// 構えの絵を、小さく動かし続ける。戻り値は止める関数
+export function startIdle(root, isOwnBatting) {
+  const startMs = performance.now();
+  const paint = () => paintDuel(root, idlePose(isOwnBatting, performance.now() - startMs));
+  paint();
+  const timerId = setInterval(paint, IDLE_INTERVAL_MS);
+  return () => clearInterval(timerId);
+}
+
+// 1打席を再生する。onCall は1球の判定ごとに（球の情報と、何球目か）、onContact は結果が出た瞬間に、onDone は再生の終わりに、1回ずつ呼ぶ。
+// 画面は途中で描き直されるので、描く先は毎回 root から探す。
+export function startDuel({ root, play, holdMs, onCall, onContact, onDone }) {
+  const timeline = createPlayTimeline(play, holdMs);
+  let elapsedMs = 0;
+  let lastMs = null;
+  let nextCall = 0;
+  let hasContacted = false;
+  let frameId = null;
+
+  const tick = (nowMs) => {
+    elapsedMs += lastMs === null ? 0 : Math.min(nowMs - lastMs, MAX_STEP_MS);
+    lastMs = nowMs;
+    if (nextCall < timeline.calls.length && elapsedMs >= timeline.calls[nextCall].atMs) {
+      nextCall += 1;
+      onCall(timeline.calls[nextCall - 1].pitch, nextCall);
+    }
+    if (!hasContacted && elapsedMs >= timeline.contactMs) {
+      hasContacted = true;
+      onContact();
+    }
+    if (elapsedMs >= timeline.durationMs) {
+      onDone();
+      return;
+    }
+    paintDuel(root, timeline.poseAt(elapsedMs));
+    frameId = requestAnimationFrame(tick);
+  };
+  frameId = requestAnimationFrame(tick);
+
+  return {
+    hasContacted: () => hasContacted,
+    skipToContact() {
+      nextCall = timeline.calls.length; // 飛ばした球の判定は出さない
+      elapsedMs = Math.max(elapsedMs, timeline.contactMs);
+    },
+    stop() {
+      cancelAnimationFrame(frameId);
+    },
+  };
+}

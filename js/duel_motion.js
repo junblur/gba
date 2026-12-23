@@ -1,0 +1,129 @@
+// 御前試合の1打席の動き。「結果と時刻 → 姿勢」だけを決める（描くのは duel_view.js）。
+// 打者は batting_form.js、投手は pitching_form.js にフォームがある。球の位置は画面の役割（投手・本塁など）から数える。時間はミリ秒。
+
+import { CONTACT_MS, resetStance, stanceForm, swingForm, takeForm } from './batting_form.js';
+import { RELEASE_MS, resetSet, setForm, throwForm } from './pitching_form.js';
+
+export const TIMING = { release: RELEASE_MS, contact: CONTACT_MS, flight: 600, react: 380, end: 1500 };
+const SWING_START = TIMING.contact - 130;
+const LATE_SWING_MS = 75; // 三振のときの振り遅れ
+
+const BATTER_FACES = { strikeout: 'cry', out: 'shock', walk: 'smirk', single: 'smirk', double: 'smirk', homerun: 'smirk' };
+
+// 打球の行き先。x は画面幅に対する割合、y はドット、arc は山なりの高さ、size は手前へ来たときの大きさ
+const HIT_PATHS = {
+  out: { x: 0.36, y: 112, arc: 26, size: 3 },
+  single: { x: 0.52, y: 196, arc: 0, size: 6 },
+  double: { x: 1.06, y: 92, arc: 14, size: 7 },
+  homerun: { x: 0.4, y: -14, arc: 10, size: 8 },
+};
+
+// 途中の1球の時間。call は判定を出す時刻、end は次の球へ移る時刻、reset は構えに戻る時間、skip は2球目以降に省く静止
+export const PITCH_TIMING = { call: CONTACT_MS + 60, end: CONTACT_MS + 680, reset: 260, skip: 120 };
+const MITT_READY_MS = TIMING.contact - 60;
+const FOUL_PATH = { x: 0.98, y: 34, arc: 34, size: 2 };
+// 捕手のミットの動き（構えた位置からのドット数）。並びは pitch_sequence.js の spot
+const MITT_SPOTS = {
+  ball: [{ x: -24, y: -4 }, { x: -4, y: -30 }, { x: 18, y: 7 }],
+  looking: [{ x: -7, y: -3 }, { x: 6, y: -5 }, { x: 0, y: 3 }],
+  swinging: [{ x: -14, y: 5 }, { x: 0, y: 0 }, { x: 4, y: 6 }],
+  foul: [{ x: 0, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 0 }],
+};
+const HAS_SWING = { ball: false, looking: false, swinging: true, foul: true };
+
+const mix = (a, b, q) => a + (b - a) * q;
+
+// 構えているあいだの、小さな揺れ
+export function idlePose(isOwnBatting, ms = 0) {
+  return {
+    isOwnBatting,
+    batter: { face: 'base', hop: 0, form: stanceForm(ms) },
+    pitcher: { form: setForm(ms) },
+    ball: null,
+  };
+}
+
+function ballAt(kind, ms) {
+  if (ms < TIMING.release) return null;
+  if (ms < TIMING.contact) {
+    return { from: 'pitcher', to: 'plate', q: (ms - TIMING.release) / (TIMING.contact - TIMING.release), size: 2 };
+  }
+  const q = (ms - TIMING.contact) / TIMING.flight;
+  if (kind === 'strikeout') return q < 0.12 ? { from: 'plate', to: 'mitt', q: q / 0.12, size: 2 } : null;
+  if (q >= 1) return null;
+  const path = HIT_PATHS[kind];
+  return { from: 'plate', to: path, q, arc: path.arc, size: mix(2, path.size, q) };
+}
+
+function batterFace(kind, ms) {
+  if (kind === 'walk') return ms < TIMING.contact + TIMING.react ? 'base' : BATTER_FACES.walk;
+  if (ms < SWING_START) return 'base';
+  return ms < TIMING.contact + TIMING.react ? 'kiai' : BATTER_FACES[kind];
+}
+
+export function playPose(play, ms) {
+  if (play.kind === 'walk') return walkPose(play, ms);
+  const isJumping = play.kind === 'homerun' && ms >= TIMING.contact + TIMING.react;
+  return {
+    isOwnBatting: play.isOwnBatting,
+    batter: {
+      face: batterFace(play.kind, ms),
+      hop: isJumping ? Math.round(Math.abs(Math.sin((ms - TIMING.contact - TIMING.react) / 110)) * 7) : 0,
+      form: swingForm(play.kind === 'strikeout' ? ms - LATE_SWING_MS : ms),
+    },
+    pitcher: { form: throwForm(ms) },
+    ball: ballAt(play.kind, ms),
+  };
+}
+
+function mittAt({ call, spot }, ms) {
+  const target = MITT_SPOTS[call][spot];
+  const q = Math.min(1, Math.max(0, (ms - TIMING.release) / (MITT_READY_MS - TIMING.release)));
+  return { x: target.x * q, y: target.y * q };
+}
+
+function pitchedBall(call, ms) {
+  if (ms < TIMING.release) return null;
+  if (call === 'foul') {
+    if (ms < TIMING.contact) return ballAt('out', ms);
+    const q = (ms - TIMING.contact) / TIMING.flight;
+    return q < 1 ? { from: 'plate', to: FOUL_PATH, q, arc: FOUL_PATH.arc, size: 2 } : null;
+  }
+  const q = (ms - TIMING.release) / (PITCH_TIMING.call - TIMING.release);
+  return q < 1 ? { from: 'pitcher', to: 'mitt', q, size: 2 } : null;
+}
+
+function pitchBatterForm(call, ms) {
+  if (!HAS_SWING[call]) return takeForm(ms);
+  return swingForm(call === 'swinging' ? ms - LATE_SWING_MS : ms);
+}
+
+// 決着しなかった1球の姿勢
+export function pitchPose(pitch, isOwnBatting, ms) {
+  const isSwinging = HAS_SWING[pitch.call] && ms >= SWING_START && ms < TIMING.contact + TIMING.react;
+  return {
+    isOwnBatting,
+    batter: { face: isSwinging ? 'kiai' : 'base', hop: 0, form: pitchBatterForm(pitch.call, ms) },
+    pitcher: { form: throwForm(ms) },
+    ball: pitchedBall(pitch.call, ms),
+    mitt: mittAt(pitch, ms),
+  };
+}
+
+// 四球になる最後の1球。外れた球を見送る
+function walkPose(play, ms) {
+  const pose = pitchPose({ call: 'ball', spot: 0 }, play.isOwnBatting, ms);
+  return { ...pose, batter: { ...pose.batter, face: batterFace('walk', ms) } };
+}
+
+// 前の1球を終えて、構えに戻る途中の姿勢。q は 0〜1
+export function resetPose(pitch, isOwnBatting, q) {
+  const mitt = mittAt(pitch, TIMING.contact);
+  return {
+    isOwnBatting,
+    batter: { face: 'base', hop: 0, form: HAS_SWING[pitch.call] ? resetStance(q) : takeForm(PITCH_TIMING.end) },
+    pitcher: { form: resetSet(q) },
+    ball: null,
+    mitt: { x: mitt.x * (1 - q), y: mitt.y * (1 - q) },
+  };
+}
