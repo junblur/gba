@@ -3,6 +3,7 @@ import { createInitialItems, useItem } from './items.js';
 import {
   applyMatchTactic,
   createRoyalMatchState,
+  getOwnCatcherOnField,
   getOwnMemberOnField,
   substituteMatchPlayer,
   useDenrei,
@@ -178,7 +179,11 @@ function showIdleDuel() {
   stopIdle = () => {};
   if (activeDuel || !document.querySelector('.rm-scene')) return;
   const match = state.royalMatch;
-  stopIdle = startIdle(document, match?.half === 'top', match ? getOwnMemberOnField(state, match)?.id : null);
+  if (!match) return;
+  stopIdle = startIdle(document, match.half === 'top', {
+    ownMemberId: getOwnMemberOnField(state, match)?.id,
+    ownCatcherId: getOwnCatcherOnField(state, match)?.id,
+  });
 }
 
 // 1球ごとに判定を出し、最後の球を打った瞬間に得点・走者・結果の札を出す

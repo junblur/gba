@@ -1,5 +1,5 @@
 // 投手の後ろから打者を見る画面を、1枚の画像（RGBA）に組み立てる。
-// 人物は自作キャラの部品（soldier_art.js、ガスパルだけは gaspar_art.js）、木は art.js の球場を使い、ほかは下の関数で描く。
+// 人物は自作キャラの部品（soldier_art.js、ガスパルと堰口は専用の gaspar_art.js・sekiguchi_art.js）、木は art.js の球場を使い、ほかは下の関数で描く。
 import { ART } from './art.js';
 import { batLine } from './batting_form.js';
 import { drawDust } from './dust.js';
@@ -7,6 +7,7 @@ import { RELEASE_POINT } from './pitching_form.js';
 import { decodeAsset } from './pixels.js';
 import { GASPAR_ART } from './gaspar_art.js';
 import { OWN_LOOK } from './player_looks.js';
+import { SEKIGUCHI_ART } from './sekiguchi_art.js';
 import { hazeColor, swayTrees } from './scene_air.js';
 import { NEAR_SCALE, SOLDIER_ART } from './soldier_art.js';
 import { dyeAsset, teamStyle } from './team_colors.js';
@@ -43,7 +44,7 @@ const COLORS = {
 // 帽子のマークの中心（首の付け根から見た位置）
 const CAP_MARKS = { head_rival: { x: 0, y: -40 }, head_side_rival: { x: -5, y: -40 } };
 
-const PARTS = { ...SOLDIER_ART, ...GASPAR_ART };
+const PARTS = { ...SOLDIER_ART, ...GASPAR_ART, ...SEKIGUCHI_ART };
 
 const partCache = new Map();
 function part(name, rival) {
@@ -280,18 +281,25 @@ function drawBatter(img, team, x, { face, hop, form }) {
   blit(img, `hand_left_${team}`, grip.x, grip.y + 4);
 }
 
+// 捕手のマスクの格子。縦は顔の中心から、横は首の付け根からの位置。堰口は、眼鏡のレンズの前を空ける
+const MASKS = {
+  own: { bars: [-18, -9, 0, 9, 18], rails: [-25, -10, -3] },
+  sekiguchi: { bars: [-18, 0, 18], rails: [-25, -4] },
+};
+
 function drawCatcher(img, team, x, mitt) {
   const waist = CATCHER_FOOT - 17; // しゃがんでいるので、頭を低くする
   shadow(img, x, CATCHER_FOOT - 1, 30);
   blit(img, `core_front_${team}`, x, waist);
   blit(img, `foot_left_${team}`, x - 17, CATCHER_FOOT - 1);
   blit(img, `foot_right_${team}`, x + 17, CATCHER_FOOT - 1);
-  blit(img, `head_${team === 'own' ? 'base' : 'rival'}`, x, waist);
-  for (let i = -18; i <= 18; i += 9) {
+  blit(img, batterHead(team, 'base', false), x, waist);
+  const mask = MASKS[team] ?? MASKS.own;
+  for (const i of mask.bars) {
     line(img, x + i, waist - 24, x + i, waist - 3, COLORS.mask);
     line(img, x + i + 1, waist - 24, x + i + 1, waist - 3, COLORS.maskLight);
   }
-  for (const y of [-25, -10, -3]) rect(img, x - 19, waist + y, x + 21, waist + y + 2, COLORS.mask);
+  for (const y of mask.rails) rect(img, x - 19, waist + y, x + 21, waist + y + 2, COLORS.mask);
   drawGlove(img, mitt.x, mitt.y, 9);
 }
 
@@ -385,9 +393,9 @@ export function composeDuel(pose, width, enemyTeam, windMs = 0) {
   // pose.mitt は、捕手がミットを動かした量
   const mitt = { x: spots.catcher + MITT.x + (pose.mitt?.x ?? 0), y: CATCHER_FOOT + MITT.y + (pose.mitt?.y ?? 0) };
   const at = { ...spots, mitt };
-  // pose.ownLook は自軍の打者か投手の絵（player_looks.js）。相手には使わない
-  const ownLook = pose.ownLook ?? OWN_LOOK;
-  const [batter, pitcher, catcher] = pose.isOwnBatting ? [ownLook, 'rival', 'rival'] : ['rival', ownLook, OWN_LOOK];
+  // pose.ownLook は自軍の打者か投手、pose.catcherLook は自軍の捕手の絵（player_looks.js）。相手には使わない
+  const { ownLook = OWN_LOOK, catcherLook = OWN_LOOK } = pose;
+  const [batter, pitcher, catcher] = pose.isOwnBatting ? [ownLook, 'rival', 'rival'] : ['rival', ownLook, catcherLook];
   const isHit = pose.ball?.from === 'plate';
   drawCatcher(img, catcher, at.catcher, at.mitt);
   if (pose.ball && !isHit) drawBall(img, pose.ball, at);

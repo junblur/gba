@@ -6,14 +6,21 @@ import { composeDuel } from '../js/duel_view.js';
 import { GASPAR_ART } from '../js/gaspar_art.js';
 import { decodeAsset } from '../js/pixels.js';
 import { lookOf, OWN_LOOK } from '../js/player_looks.js';
-import { applyMatchTactic, createRoyalMatchState, getOwnMemberOnField } from '../js/royal_match.js';
+import { STATUS_INJURED } from '../js/config.js';
+import { applyMatchTactic, createRoyalMatchState, getOwnCatcherOnField, getOwnMemberOnField } from '../js/royal_match.js';
+import { SEKIGUCHI_ART } from '../js/sekiguchi_art.js';
 import { SOLDIER_ART } from '../js/soldier_art.js';
 import { TEAM_NAMES } from '../js/team_colors.js';
 
 const WIDTH = 290;
-const BAND = [158, 152, 58]; // ガスパルの帽子の帯。ほかの絵にはない色
-const hasBand = ({ data }) => {
-  for (let i = 0; i < data.length; i += 4) if (BAND.every((v, c) => data[i + c] === v)) return true;
+// mark は、その人の絵にしかない色（帽子の帯、日焼けした肌）
+const LOOKS = [
+  { id: 'gaspar', name: 'ガスパル', look: 'gaspar', art: GASPAR_ART, mark: [158, 152, 58] },
+  { id: 'unique_shortstop', name: '堰口 俊弥', look: 'sekiguchi', art: SEKIGUCHI_ART, mark: [240, 161, 113] },
+];
+
+const hasColor = ({ data }, color) => {
+  for (let i = 0; i < data.length; i += 4) if (color.every((v, c) => data[i + c] === v)) return true;
   return false;
 };
 const draw = (pose, ownLook, team = TEAM_NAMES[0]) => composeDuel({ ...pose, ownLook }, WIDTH, team);
@@ -24,49 +31,77 @@ const half = (image, side) => {
   return { data };
 };
 
-test('専用の絵になるのはガスパルだけで、名前が同じでも id が違えば共通の絵になる', () => {
-  const looks = createUniqueMembers().filter(({ id }) => lookOf(id) !== OWN_LOOK).map(({ name }) => name);
-  assert.deepEqual(looks, ['ガスパル']);
-  for (const id of ['hero', 'mob_1', 'ガスパル', 'toString', null, undefined]) assert.equal(lookOf(id), OWN_LOOK);
+test('専用の絵になるのは決めた人だけで、名前が同じでも id が違えば共通の絵になる', () => {
+  const special = createUniqueMembers().filter(({ id }) => lookOf(id) !== OWN_LOOK).map(({ id, name }) => ({ id, name, look: lookOf(id) }));
+  const byId = (a, b) => a.id.localeCompare(b.id);
+  assert.deepEqual(special.sort(byId), LOOKS.map(({ id, name, look }) => ({ id, name, look })).sort(byId));
+  for (const id of ['hero', 'mob_1', 'ガスパル', '堰口 俊弥', 'toString', null, undefined]) assert.equal(lookOf(id), OWN_LOOK);
 });
 
-test('ガスパルの絵は、自軍の打者か投手の場所にだけ出る', () => {
-  const batting = draw(idlePose(true), 'gaspar');
-  assert.ok(hasBand(half(batting, 'right')) && !hasBand(half(batting, 'left')));
-  const pitching = draw(idlePose(false), 'gaspar');
-  assert.ok(hasBand(half(pitching, 'left')) && !hasBand(half(pitching, 'right')));
-});
-
-test('どの対戦相手でも、相手の打者・投手・捕手にガスパルの絵は出ない', () => {
+test('どの対戦相手でも、相手の打者・投手・捕手と、ほかの自軍の隊員に専用の絵は出ない', () => {
   for (const team of TEAM_NAMES) {
     for (const isOwnBatting of [true, false]) {
       for (const ms of [0, 1100, 1450, 1900]) {
-        assert.ok(!hasBand(draw(playPose({ isOwnBatting, kind: 'homerun', runs: 1 }, ms), OWN_LOOK, team)));
+        const image = draw(playPose({ isOwnBatting, kind: 'homerun', runs: 1 }, ms), OWN_LOOK, team);
+        for (const { mark } of LOOKS) assert.ok(!hasColor(image, mark));
       }
     }
   }
 });
 
-test('すべての表情と結果で、ガスパルを描ける', () => {
-  const plain = Object.keys(SOLDIER_ART).filter((name) => !name.includes('rival')).map((name) => `${name.replace(/_own$/, '')}_gaspar`);
-  assert.deepEqual(Object.keys(GASPAR_ART).sort(), plain.sort());
-  Object.values(GASPAR_ART).forEach(decodeAsset);
-  for (const kind of ['homerun', 'double', 'single', 'out', 'strikeout', 'walk']) {
-    for (const isOwnBatting of [true, false]) {
-      for (let ms = 0; ms <= 2900; ms += 100) assert.ok(hasBand(draw(playPose({ isOwnBatting, kind, runs: 0 }, ms), 'gaspar')));
+for (const { id, name, look, art, mark } of LOOKS) {
+  test(`${name}の絵は、自軍の打者か投手の場所にだけ出る`, () => {
+    for (const team of TEAM_NAMES) {
+      const batting = draw(idlePose(true), look, team);
+      assert.ok(hasColor(half(batting, 'right'), mark) && !hasColor(half(batting, 'left'), mark));
+      const pitching = draw(idlePose(false), look, team);
+      assert.ok(hasColor(half(pitching, 'left'), mark) && !hasColor(half(pitching, 'right'), mark));
     }
-  }
+  });
+
+  test(`すべての表情と結果で、${name}を描ける`, () => {
+    const expected = Object.keys(SOLDIER_ART).filter((part) => !part.includes('rival')).map((part) => `${part.replace(/_own$/, '')}_${look}`);
+    assert.deepEqual(Object.keys(art).sort(), expected.sort());
+    Object.values(art).forEach(decodeAsset);
+    for (const kind of ['homerun', 'double', 'single', 'out', 'strikeout', 'walk']) {
+      for (const isOwnBatting of [true, false]) {
+        for (let ms = 0; ms <= 2900; ms += 100) assert.ok(hasColor(draw(playPose({ isOwnBatting, kind, runs: 0 }, ms), look), mark));
+      }
+    }
+  });
+
+  test(`${name}の打席の記録には、本人の id が入る`, () => {
+    const team = createUniqueMembers();
+    const state = { week: 16, team, items: [], morale: 50 };
+    const match = createRoyalMatchState(state);
+    match.half = 'top';
+    match.batterIndex = team.findIndex((member) => member.id === id);
+    match.runners = 'なし';
+    assert.equal(getOwnMemberOnField(state, match).id, id);
+    match.tactics = [{ id: 'contact', name: 'ミート多用', lv: 4 }];
+    applyMatchTactic(state, match, 'contact');
+    assert.equal(match.instructedPlay.ownMemberId, id);
+  });
+}
+
+test('捕手は黒田で、負傷中か登板中なら堰口が代わる', () => {
+  const team = createUniqueMembers();
+  const catcherId = (members, activePitcherName = '泉水 純夫') =>
+    getOwnCatcherOnField({ team: members }, { half: 'bottom', activePitcherName })?.id;
+  const change = (id, over) => team.map((member) => (member.id === id ? { ...member, ...over } : member));
+  assert.equal(catcherId(team), 'kuroda');
+  assert.equal(catcherId(change('kuroda', { status: STATUS_INJURED })), 'unique_shortstop');
+  assert.equal(catcherId(team, '黒田 源一郎'), 'unique_shortstop');
+  const bothHurt = change('kuroda', { status: STATUS_INJURED }).map((member) => (member.id === 'unique_shortstop' ? { ...member, status: STATUS_INJURED } : member));
+  assert.equal(catcherId(bothHurt), 'kuroda');
+  assert.equal(getOwnCatcherOnField({ team }, { half: 'top' }), null);
 });
 
-test('打席の記録には、画面に出ていた自軍の隊員の id が入る', () => {
-  const team = createUniqueMembers();
-  const state = { week: 16, team, items: [], morale: 50 };
-  const match = createRoyalMatchState(state);
-  match.half = 'top';
-  match.batterIndex = team.findIndex(({ id }) => id === 'gaspar');
-  match.runners = 'なし';
-  assert.equal(getOwnMemberOnField(state, match).id, 'gaspar');
-  match.tactics = [{ id: 'contact', name: 'ミート多用', lv: 4 }];
-  applyMatchTactic(state, match, 'contact');
-  assert.equal(match.instructedPlay.ownMemberId, 'gaspar');
+test('堰口の捕手の絵は自軍の守りだけに出て、相手の捕手には出ない', () => {
+  const { look, mark } = LOOKS[1];
+  for (const team of TEAM_NAMES) {
+    const drawCatcher = (isOwnBatting) => composeDuel({ ...idlePose(isOwnBatting), catcherLook: look }, WIDTH, team);
+    assert.ok(hasColor(drawCatcher(false), mark));
+    assert.ok(!hasColor(drawCatcher(true), mark));
+  }
 });

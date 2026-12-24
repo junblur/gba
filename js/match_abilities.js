@@ -3,7 +3,7 @@ import { ABILITY_DEFS, calcAbilityBonus } from './abilities.js';
 
 const EARLY_INNINGS = 2;
 const LATE_INNING = 7;
-const LINEUP_SIZE = 9;
+export const LINEUP_SIZE = 9;
 const POWER_SWINGS = ['swing', 'pull'];
 const CONTACT_SWINGS = ['contact', 'opposite'];
 

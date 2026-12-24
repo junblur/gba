@@ -50,6 +50,7 @@
    ├─ team_colors.js # 対戦相手ごとのユニフォームの色と帽子のマーク
    ├─ soldier_art.js # 自作キャラの部品（自動生成。手で直さない）
    ├─ gaspar_art.js  # ガスパル専用の部品（自動生成。手で直さない）
+   ├─ sekiguchi_art.js # 堰口専用の部品（自動生成。手で直さない）
    ├─ player_looks.js # 専用の絵を持つ自軍の隊員を、id で決める
    ├─ ui.js         # 画面描画関数群（既存HTML構造・クラス名を絶対維持）
    └─ main.js       # state管理・localStorageセーブ/ロード・イベント委譲（data-action）
@@ -448,6 +449,8 @@
 6. **出どころを残す**: 自作以外の素材を使うときは、入手先と利用条件を記録する。
 7. **自作キャラの部品**: 元の絵は `tools/art/source/soldier.webp`（作者の自作）。`python3 tools/art/soldier_parts.py` で `js/soldier_art.js` を作り直す。投手のフォームは `js/pitching_form.js`、打者のフォームは `js/batting_form.js` の表の数字で調整する。手と靴が胴から浮いているのがこのキャラの作りなので、腕や脚は描き足さず、絵を斜めにゆがめない。夏帽の軍服は自軍だけ。対戦相手は `tools/art/source/helmet.webp`（作者の自作）の線と陰影のまま、色だけをチームの色に染める（`tools/art/ballplayer.py`）。髪は丸刈り。色とマークは `js/team_colors.js` に足す。
 8. **ガスパル専用の絵**: 元の絵は `tools/art/source/gaspar.webp`（作者の自作）。`python3 tools/art/gaspar_parts.py` で `js/gaspar_art.js` を作り直す。**他部隊には絶対に出さない**（作者の指定）。自軍の打者か投手がガスパル（id が `gaspar`）のときだけ使い、見本にある「他部隊の兵」の絵は使わない。`tests/player-looks.test.js` がこれを確かめる。
+9. **堰口専用の絵**: 元の絵は `tools/art/source/sekiguchi.webp`（作者の自作）。`python3 tools/art/sekiguchi_parts.py` で `js/sekiguchi_art.js` を作り直す。使い方はガスパルと同じで、自軍の打者か投手が堰口（id が `unique_shortstop`）のときだけ使い、他部隊や補充兵には使わない。堰口は捕手のときも専用の絵にし、マスクは眼鏡の前を空ける。
+   - 自軍の捕手は `getOwnCatcherOnField`（`js/royal_match.js`）で決める。本職（`pos` が `捕`）が負傷・病気か登板中なら、`subPos` に `捕` がある元気な隊員が代わる。絵を選ぶためだけに使い、試合の計算には影響させない。
 
 ---
 

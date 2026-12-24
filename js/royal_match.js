@@ -3,7 +3,8 @@
 // 1打席/場面単位で進行し、戦術カード・伝令・選手交代・特能/一服バフを反映する
 
 import { rollPitchCalls } from './pitch_sequence.js';
-import { battingBonus, pitchingBonus, rollConditions } from './match_abilities.js';
+import { STATUS_DEFAULT } from './config.js';
+import { battingBonus, LINEUP_SIZE, pitchingBonus, rollConditions } from './match_abilities.js';
 import { getPositionFitRate } from './characters.js';
 import { hasItem } from './items.js';
 import { isTacticUsable, placeRunners, playSmallBall } from './small_ball.js';
@@ -215,6 +216,23 @@ export function getOwnMemberOnField(state, m) {
   return findActivePitcher(team, m);
 }
 
+// 画面に出ている自軍の捕手（絵を選ぶためだけに使う）。攻撃中は null。
+// 本職が負傷・病気か登板中なら、捕手もできる元気な隊員が代わりに務める
+export function getOwnCatcherOnField(state, m) {
+  if (m.half === 'top') return null;
+  const team = state.team || [];
+  const pitcher = findActivePitcher(team, m);
+  const others = team.slice(0, LINEUP_SIZE).filter((member) => member !== pitcher);
+  const isHealthy = ({ status }) => (status || STATUS_DEFAULT) === STATUS_DEFAULT;
+  const isCatcher = ({ pos }) => pos === '捕';
+  return (
+    others.find((member) => isCatcher(member) && isHealthy(member)) ||
+    others.find((member) => member.subPos?.includes('捕') && isHealthy(member)) ||
+    others.find(isCatcher) ||
+    null
+  );
+}
+
 function findActivePitcher(team, m) {
   return (
     team.find((x) => x.name === m.activePitcherName) ||
@@ -309,6 +327,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   const activeBatter =
     m.half === 'top' && team.length > 0 ? team[m.batterIndex % team.length] : null;
   const activePitcher = findActivePitcher(team, m);
+  const ownCatcherId = getOwnCatcherOnField(state, m)?.id ?? null;
 
   const scene = {
     inning: m.inningNum,
@@ -463,7 +482,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   // 盗塁などは打席が終わらないので、打席の演出はしない
   if (special?.keepsBatter) return null;
 
-  // 演出用の記録。ownMemberId は画面に出る自軍の隊員（絵を選ぶため）。leadBefore は打席の前の攻撃側のリード、pitches は最後の1球より前の判定
+  // 演出用の記録。ownMemberId・ownCatcherId は画面に出る自軍の隊員（絵を選ぶため）。leadBefore は打席の前の攻撃側のリード、pitches は最後の1球より前の判定
   return {
     kind,
     runs: runsScored,
@@ -472,6 +491,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     leadBefore: isOwnBatting ? scoreGap : -scoreGap,
     batterName,
     ownMemberId: (isOwnBatting ? activeBatter : activePitcher)?.id ?? null,
+    ownCatcherId,
     pitches,
     pitchesBefore,
     ...(special ? { label: special.label, isGood: special.isGood } : {}),

@@ -73,11 +73,16 @@ export function paintDuel(root, pose) {
   }
 }
 
-// 構えの絵を、小さく動かし続ける。ownMemberId は自軍の打者か投手の id。戻り値は止める関数
-export function startIdle(root, isOwnBatting, ownMemberId = null) {
-  const ownLook = lookOf(ownMemberId);
+// ownMemberId は自軍の打者か投手、ownCatcherId は自軍の捕手
+function looksOf({ ownMemberId, ownCatcherId }) {
+  return { ownLook: lookOf(ownMemberId), catcherLook: lookOf(ownCatcherId) };
+}
+
+// 構えの絵を、小さく動かし続ける。ids は画面に出る自軍の隊員。戻り値は止める関数
+export function startIdle(root, isOwnBatting, ids = {}) {
+  const looks = looksOf(ids);
   const startMs = performance.now();
-  const paint = () => paintDuel(root, { ...idlePose(isOwnBatting, performance.now() - startMs), ownLook });
+  const paint = () => paintDuel(root, { ...idlePose(isOwnBatting, performance.now() - startMs), ...looks });
   paint();
   const timerId = setInterval(paint, IDLE_INTERVAL_MS);
   return () => clearInterval(timerId);
@@ -87,7 +92,7 @@ export function startIdle(root, isOwnBatting, ownMemberId = null) {
 // 画面は途中で描き直されるので、描く先は毎回 root から探す。
 export function startDuel({ root, play, holdMs, onCall, onContact, onDone }) {
   const timeline = createPlayTimeline(play, holdMs);
-  const ownLook = lookOf(play.ownMemberId);
+  const looks = looksOf(play);
   let elapsedMs = 0;
   let lastMs = null;
   let nextCall = 0;
@@ -109,7 +114,7 @@ export function startDuel({ root, play, holdMs, onCall, onContact, onDone }) {
       onDone();
       return;
     }
-    paintDuel(root, { ...timeline.poseAt(elapsedMs), ownLook });
+    paintDuel(root, { ...timeline.poseAt(elapsedMs), ...looks });
     frameId = requestAnimationFrame(tick);
   };
   frameId = requestAnimationFrame(tick);
