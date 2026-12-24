@@ -320,6 +320,12 @@ function advanceHalfInning(m) {
   m.inning = `${m.inningNum}回${m.half === 'top' ? '表' : '裏'}`;
 }
 
+// 2ストライクからのバントのファウルは三振になるので、その球は出さない（カウントは変わらない球なので、抜いてもずれない）
+function dropThreeBuntFouls(pitches, bunt) {
+  if (!bunt) return pitches;
+  return pitches.filter(({ call }, i) => call !== 'foul' || pitches[i - 1]?.strikes !== 2);
+}
+
 function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 0, extraMeet = 0) {
   const team = state.team || [];
   const suppressRed = hasSuppressRed(m);
@@ -387,6 +393,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
       hitProb,
       hrProb,
       safetyCount: m.safetyCount ?? 0,
+      isClose: m.inningNum >= 7 && Math.abs(m.score.team - m.score.enemy) <= 1,
     })
     : null;
   if (special && chosenTactic.id === 'safety') m.safetyCount = (m.safetyCount ?? 0) + 1;
@@ -408,7 +415,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     runsScored = special.runs;
     m.runners = formatRunners(special.bases.map(Boolean));
     const outNote = special.outs > 0 ? `（${m.outs}死）` : '';
-    outcomeText = `${m.inning}：${special.actor} ${special.label}${runsScored > 0 ? `${runsScored}点` : ''}${outNote}`;
+    outcomeText = `${m.inning}：${special.actor} ${special.aimText}${special.label}${runsScored > 0 ? `${runsScored}点` : ''}${outNote}`;
   } else if (r < kProb) {
     kind = 'strikeout';
     m.outs += 1;
@@ -458,7 +465,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     else m.score.enemy += runsScored;
   }
 
-  const pitches = special?.keepsBatter ? [] : rollPitchCalls(kind);
+  const pitches = special?.keepsBatter ? [] : dropThreeBuntFouls(rollPitchCalls(kind), special?.bunt);
   const pitchingSide = isOwnBatting ? 'enemy' : 'team';
   const pitchesBefore = m.pitchCount[pitchingSide];
   m.pitchCount[pitchingSide] += pitches.length + 1;
@@ -494,7 +501,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     ownCatcherId,
     pitches,
     pitchesBefore,
-    ...(special ? { label: special.label, isGood: special.isGood } : {}),
+    ...(special ? { label: special.label, isGood: special.isGood, bunt: special.bunt } : {}),
   };
 }
 

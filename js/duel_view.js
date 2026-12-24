@@ -274,11 +274,15 @@ function drawBatter(img, team, x, { face, hop, form }) {
   blit(img, `foot_left_${team}`, x + form.backX, foot + form.backY - 1);
   if (isBatBehind) drawBat(img, grip, form);
   blit(img, `core_${form.chest}_${team}`, chest.x, chest.y);
-  blit(img, `foot_left_${team}`, x + form.frontX, foot + form.frontY - 1);
+  // 投手へ正対したときは、左足のつま先が外（右）を向く
+  blit(img, `foot_${form.isFacing ? 'right' : 'left'}_${team}`, x + form.frontX, foot + form.frontY - 1);
   blit(img, batterHead(team, face, form.isHeadSide), x + form.headX, foot - WAIST + form.headY);
   drawTrail(img, x, foot, form.trail);
   if (!isBatBehind) drawBat(img, grip, form);
-  blit(img, `hand_right_${team}`, grip.x + 1, grip.y - 4);
+  // バントでは、片方の手をバットの先のほうへずらす
+  const top = batLine(form);
+  const slide = form.slide ?? 0;
+  blit(img, `hand_right_${team}`, grip.x + 1 + top.x * slide, grip.y - 4 * (1 - Math.min(1, slide * 2)) + top.y * slide);
   blit(img, `hand_left_${team}`, grip.x, grip.y + 4);
 }
 
