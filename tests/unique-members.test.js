@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createUniqueMembers, INITIAL_UNIQUE_MEMBERS } from '../js/characters.js';
 import { createHeroAndTeam, ensureNineMembers } from '../js/flow.js';
-import { replacePlaceholders } from '../js/roster.js';
+import { replacePlaceholders, syncRoster } from '../js/roster.js';
 import { renderMemberDetailScreen, renderRosterScreen } from '../js/ui.js';
 
 const POSITIONS = ['投', '捕', '一', '二', '三', '遊', '外'];
@@ -62,7 +62,7 @@ test('試合の途中では入れ替えない', () => {
 
 test('詳細画面に、階級・性格・サブ守備・そのときのひとことが出る', () => {
   const team = createHeroAndTeam('前田', '投');
-  const index = team.findIndex(({ id }) => id === 'sekiguchi');
+  const index = team.findIndex(({ name }) => name === '堰口 俊弥');
   const show = (over, status) => renderMemberDetailScreen({
     ...oldSave(over), selectedMemberIndex: index, team: team.map((m, i) => (i === index && status ? { ...m, status } : m)),
   });
@@ -77,4 +77,15 @@ test('得意な能力と弱点は、別の色の札で出る', () => {
   const html = renderRosterScreen({ ...oldSave(), viewTab: 'team', team: createHeroAndTeam('前田', '投') });
   assert.match(html, /badge-pos">大砲</);
   assert.match(html, /badge-neg">厭戦気質</);
+});
+
+test('途中のセーブでも、人物の説明は最新になり、育った能力と状態は残る', () => {
+  const team = createHeroAndTeam('前田', '投').map((m) =>
+    (m.name === '泉水 純夫' ? { ...m, id: 'izumi', personality: '古い説明', control: 88, status: '負傷' } : m));
+  const saved = { ...oldSave(), team };
+  const pitcher = syncRoster(saved).team.find(({ name }) => name === '泉水 純夫');
+  const setting = INITIAL_UNIQUE_MEMBERS.find(({ name }) => name === '泉水 純夫');
+  assert.deepEqual([pitcher.id, pitcher.personality], [setting.id, setting.personality]);
+  assert.deepEqual([pitcher.control, pitcher.status], [88, '負傷']);
+  assert.deepEqual(syncRoster(saved).team[0], team[0]);
 });

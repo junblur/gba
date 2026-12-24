@@ -8,7 +8,7 @@ import {
   useUniqueTactic,
 } from './royal_match.js';
 import { migrateState } from './migrate.js';
-import { replacePlaceholders } from './roster.js';
+import { replacePlaceholders, syncRoster } from './roster.js';
 import { classifyPlay, HOLD_MS, showMatchEffect } from './match_effects.js';
 import { startDuel, startIdle } from './match_scene.js';
 import { showPitchCall } from './pitch_call.js';
@@ -69,7 +69,7 @@ function loadState() {
     if (!migrated.prevScreen) migrated.prevScreen = 'base';
     if (!Array.isArray(migrated.items)) migrated.items = createInitialItems();
     if (!migrated.viewTab) migrated.viewTab = 'team';
-    return replacePlaceholders(migrated);
+    return syncRoster(migrated);
   } catch {
     return createBlankState();
   }

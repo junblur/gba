@@ -12,7 +12,6 @@ import { createUniqueMembers } from './characters.js';
 
 export const TOUR_WEEKS = 4;
 export const RETURN_ALLOW_WEEK = 41;
-const COLD_PRONE_RATE = 2; // 風邪をひきやすい隊員が、戦病になる割合の倍率
 
 export const ALL_BREAKING_BALLS = [
   { key: 'slider', name: 'スライダー' },
@@ -322,7 +321,7 @@ export function doMission(state, riskId, rng = Math.random) {
       member.status = STATUS_INJURED;
       troubleMember = { name: member.name, status: STATUS_INJURED };
       logs.push(`${member.name} が負傷した…`);
-    } else if (rTrouble < m.injuryChance + m.sickChance * (member.catchColdProne ? COLD_PRONE_RATE : 1)) {
+    } else if (rTrouble < m.injuryChance + m.sickChance) {
       member.status = STATUS_SICK;
       troubleMember = { name: member.name, status: STATUS_SICK };
       logs.push(`${member.name} が戦病にかかった…`);
