@@ -56,7 +56,8 @@ export function paintDuel(root, pose) {
   try {
     const dpr = window.devicePixelRatio || 1;
     const { scale, width } = sceneSize(wrapper.clientWidth, dpr);
-    const image = upscale(composeDuel(pose, width, wrapper.dataset.enemyTeam), scale);
+    // 風は構えと打席をまたいで続くので、画面を開いてからの時刻で動かす
+    const image = upscale(composeDuel(pose, width, wrapper.dataset.enemyTeam, performance.now()), scale);
     const canvas = wrapper.querySelector('canvas');
     if (canvas.width !== image.w || canvas.height !== image.h) {
       canvas.width = image.w;

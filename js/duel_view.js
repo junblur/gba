@@ -4,6 +4,7 @@ import { ART } from './art.js';
 import { batLine } from './batting_form.js';
 import { RELEASE_POINT } from './pitching_form.js';
 import { decodeAsset } from './pixels.js';
+import { hazeColor, swayTrees } from './scene_air.js';
 import { NEAR_SCALE, SOLDIER_ART } from './soldier_art.js';
 import { dyeAsset, teamStyle } from './team_colors.js';
 
@@ -18,6 +19,11 @@ const TRAIL_STEPS = 16;
 const TREES = { left: 26, right: 214, top: 30, bottom: 87, drawAt: 12 };
 const FENCE_Y = 67;
 const GRASS_Y = 84;
+const POST_TOP = FENCE_Y - 4;
+// 影は外から順に重ね、足が触れる中心ほど濃くする。光は左上なので、右へ少しずらす
+const SHADOW_RINGS = [{ size: 1, ry: 4 }, { size: 0.8, ry: 3 }, { size: 0.55, ry: 2 }];
+const SHADOW_KEEP = 0.8; // 1枚重ねるごとに残る明るさ
+const SHADOW_SHIFT = 3;
 
 const INK = [58, 24, 18];
 const COLORS = {
@@ -82,14 +88,18 @@ function ellipse(img, cx, cy, rx, ry, color) {
   }
 }
 
-function shadow(img, cx, cy, rx) {
-  const ry = 4;
+function shadow(img, footX, cy, rx) {
+  const cx = footX + SHADOW_SHIFT;
+  for (const ring of SHADOW_RINGS) darkenEllipse(img, cx, cy, rx * ring.size, ring.ry);
+}
+
+function darkenEllipse(img, cx, cy, rx, ry) {
   for (let y = cy - ry; y <= cy + ry; y++) {
     if (y < 0 || y >= img.h) continue;
-    const half = Math.round(rx * Math.sqrt(1 - ((y - cy) / ry) ** 2));
+    const half = Math.round(rx * Math.sqrt(1 - ((y - cy) / (ry + 0.5)) ** 2)); // +0.5 は、端が1ドットだけ尖るのを防ぐ
     for (let x = Math.max(0, cx - half); x <= Math.min(img.w - 1, cx + half); x++) {
       const at = (y * img.w + x) * 4;
-      for (let i = 0; i < 3; i++) img.data[at + i] = img.data[at + i] * 0.72;
+      for (let i = 0; i < 3; i++) img.data[at + i] *= SHADOW_KEEP;
     }
   }
 }
@@ -122,14 +132,14 @@ function drawBackdrop(img) {
     for (let x = 0; x < img.w; x++) {
       const step = x % (span * 2);
       const at = (from * field.w + TREES.left + (step < span ? step : span * 2 - 1 - step)) * 4;
-      put(img, x, y, field.data.subarray(at, at + 3));
+      put(img, x, y, hazeColor(field.data.subarray(at, at + 3)));
     }
   }
   rect(img, 0, FENCE_Y, img.w, GRASS_Y, COLORS.fence);
   for (const y of [FENCE_Y, FENCE_Y + 8, GRASS_Y - 1]) rect(img, 0, y, img.w, y + 1, INK);
   for (let x = 6; x < img.w; x += 26) {
     rect(img, x, FENCE_Y - 3, x + 4, GRASS_Y, COLORS.fenceDark);
-    rect(img, x, FENCE_Y - 4, x + 4, FENCE_Y - 3, INK);
+    rect(img, x, POST_TOP, x + 4, FENCE_Y - 3, INK);
   }
 }
 
@@ -356,10 +366,11 @@ function drawBall(img, ball, at) {
   drawBallDot(img, from.x + (to.x - from.x) * ball.q, from.y + (to.y - from.y) * ball.q - lift, ball.size);
 }
 
-// enemyTeam は対戦相手のチーム名。相手のユニフォームの色とマークが決まる
-export function composeDuel(pose, width, enemyTeam) {
+// enemyTeam は対戦相手のチーム名。相手のユニフォームの色とマークが決まる。windMs は風の時刻（ミリ秒）
+export function composeDuel(pose, width, enemyTeam, windMs = 0) {
   const base = background(width);
   const img = { w: base.w, h: base.h, data: base.data.slice(), rival: teamStyle(enemyTeam) };
+  swayTrees(img, base, POST_TOP, windMs);
   const spots = layoutFor(width);
   // pose.mitt は、捕手がミットを動かした量
   const mitt = { x: spots.catcher + MITT.x + (pose.mitt?.x ?? 0), y: CATCHER_FOOT + MITT.y + (pose.mitt?.y ?? 0) };
