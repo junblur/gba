@@ -109,7 +109,7 @@ export const INITIAL_UNIQUE_MEMBERS = [
     },
   },
   {
-    id: 'izumi',
+        id: 'unique_pitcher',
     name: '泉水 純夫',
     rank: '一等兵',
     role: '気配り投手',
@@ -128,7 +128,7 @@ export const INITIAL_UNIQUE_MEMBERS = [
       ABILITY_DEFS.keidan,
     ],
     catchColdProne: true, // 風邪をひきやすい専用フラグ
-    personality: '空気を読むのがうまいが体が弱く、よく風邪をひく。',
+        personality: '空気を読むのがうまいが、朝に弱い。',
     lines: {
       base: '「あ、軍曹の眉間が寄ってますね……茶を淹れてきますよ。……っくしょん！」',
       happy: '「今日は体調がいいです。今のうちに投げておきますね。」',
@@ -136,7 +136,7 @@ export const INITIAL_UNIQUE_MEMBERS = [
     },
   },
   {
-    id: 'sekiguchi',
+        id: 'unique_shortstop',
     name: '堰口 俊弥',
     rank: '一等兵',
     role: '万能内野手',
@@ -156,7 +156,7 @@ export const INITIAL_UNIQUE_MEMBERS = [
       ABILITY_DEFS.kouki_weak_e,
       ABILITY_DEFS.choushi_kyokutan,
     ],
-    personality: '労務・事務処理に長けるが、気を使いすぎてよく冷や汗をかく。',
+        personality: '段取りがうまいが、気を使いすぎてよく冷や汗をかく。',
     lines: {
       base: '「配給の帳尻、全部合わせておきました……あっ、すいません、汗が書類に……！」',
       happy: '「よし、今週のシフトも完璧に収まりました……ふぅ。」',
