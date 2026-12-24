@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parents[2]
 DEFAULT_FILE = 'js/soldier_art.js'
 CODE = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
 COUNTED = {'bumps': '飛び出し', 'holes': '穴', 'islands': '離れた点', 'lone': '浮いた点', 'twins': '近い色'}
-GROUNDS = [(88, 178, 68), (214, 168, 104)]  # 試合画面の芝と土
+GROUNDS = [(88, 178, 68), (214, 168, 104), (150, 108, 62)]  # 試合画面の芝、土、柵
 MARK = (255, 0, 200)
 GAP = 8
 # 絵のファイルを読み、w・h・rows を持つものを名前つきで集める。相手チームの絵は、試合と同じ色に染める
@@ -111,7 +111,7 @@ def reference(path, box, height):
 
 
 def sheet_row(sprite, before, found, ref, ref_box, scale):
-    """左から、元の絵、前の版、今の版、気になる点に印、変わった点に印、等倍2種"""
+    """左から、元の絵、前の版、今の版、気になる点に印、変わった点に印、等倍（芝・土・柵・明暗だけ）"""
     odd = [p for key in ('bumps', 'holes', 'islands', 'lone') for p in found[key]]
     cells = [reference(ref, ref_box, sprite['h'] * scale)] if ref else []
     if before:
@@ -119,7 +119,8 @@ def sheet_row(sprite, before, found, ref, ref_box, scale):
     cells += [picture(sprite, scale, GROUNDS[0]), picture(sprite, scale, GROUNDS[0], odd)]
     if before and before['pixels'] != sprite['pixels']:
         cells.append(picture(sprite, scale, GROUNDS[0], changed_points(before['pixels'], sprite['pixels'])))
-    return cells + [picture(sprite, 1, ground) for ground in GROUNDS]
+    actual = [picture(sprite, 1, ground) for ground in GROUNDS]
+    return cells + actual + [actual[0].convert('L')]
 
 
 def save_sheet(rows, path):
