@@ -6,6 +6,7 @@ import { rollPitchCalls } from './pitch_sequence.js';
 import { battingBonus, pitchingBonus, rollConditions } from './match_abilities.js';
 import { getPositionFitRate } from './characters.js';
 import { hasItem } from './items.js';
+import { isTacticUsable, placeRunners, playSmallBall } from './small_ball.js';
 
 export const ROYAL_MATCH_SCHEDULE = [
   { week: 16, title: '親善試合', enemyTeam: '第二遊撃隊', enemyPower: 42 },
@@ -23,9 +24,11 @@ export const ATK_TACTICS = [
   { id: 'grounder', name: '転がせ', baseLv: 3, meetMod: 4, powerMod: -6, advanceMod: 0.14 },
   { id: 'contact', name: 'ミート多用', baseLv: 4, meetMod: 14, powerMod: -8, kMod: -0.06 },
   { id: 'swing', name: '強振多用', baseLv: 3, meetMod: -10, powerMod: 18, hrMod: 0.08 },
-  { id: 'bunt', name: '送りバント', baseLv: 4, meetMod: 12, powerMod: -20, advanceMod: 0.25 },
-  { id: 'squeeze', name: 'スクイズ', baseLv: 2, meetMod: 6, powerMod: -20, squeeze: true },
-  { id: 'steal', name: '盗塁', baseLv: 3, steal: true, speedMod: 14 },
+  { id: 'bunt', name: '送りバント', baseLv: 4, meetMod: 12, powerMod: -20 },
+  { id: 'squeeze', name: 'スクイズ', baseLv: 2, meetMod: 6, powerMod: -20 },
+  { id: 'steal', name: '盗塁', baseLv: 3 },
+  { id: 'hit_and_run', name: 'エンドラン', baseLv: 3 },
+  { id: 'safety', name: 'セーフティバント', baseLv: 3 },
   { id: 'auto_atk', name: 'おまかせ', baseLv: 4, meetMod: 4, powerMod: 4 },
 ];
 
@@ -97,6 +100,11 @@ function formatRunners(bases) {
   if (b2) return '2塁';
   if (b1) return '1塁';
   return 'なし';
+}
+
+// 塁にいる走者の名前。記録がない途中のセーブでは、走者の数だけ合わせる
+function getRunnerNames(m) {
+  return getRunnerList(m.runners).map((isOn, i) => (isOn ? m.runnerNames?.[i] ?? '走者' : null));
 }
 
 function isScoringPosition(runnersStr) {
@@ -211,6 +219,7 @@ function getCurrentBatterName(state, m) {
 
 function shouldStopForIntervention(state, m) {
   if (m.done) return false;
+  if (m.isSameBatter) return true; // 盗塁などのあと、同じ打者への指示を続ける
   if (m.inningNum >= 7) return true;
   if (m.inningNum >= 4 && isScoringPosition(m.runners)) return true;
 
@@ -247,6 +256,7 @@ function getBuffBonus(m, targetSide, statKey) {
 function advanceHalfInning(m) {
   m.outs = 0;
   m.runners = 'なし';
+  m.runnerNames = [null, null, null];
   if (m.half === 'top') {
     m.half = 'bottom';
   } else {
@@ -335,6 +345,22 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
 
   hitProb = Math.max(0.05, hitProb - walkProb * WALK_HIT_TRADE);
 
+  const runnerNames = getRunnerNames(m);
+  const special = m.half === 'top' && chosenTactic
+    ? playSmallBall(chosenTactic.id, {
+      bases: runnerNames,
+      outs: m.outs,
+      batterName: activeBatter?.name ?? m.focusPlayer,
+      stats: { meet: teamMeet - (chosenTactic.meetMod || 0), speed: activeBatter?.speed ?? 40, lv },
+      speedOf: (name) => team.find((x) => x.name === name)?.speed ?? 40,
+      hitProb,
+      hrProb,
+      safetyCount: m.safetyCount ?? 0,
+    })
+    : null;
+  if (special && chosenTactic.id === 'safety') m.safetyCount = (m.safetyCount ?? 0) + 1;
+  if (special?.keepsBatter) m.batterIndex -= 1;
+
   const r = Math.random();
   const bases = getRunnerList(m.runners);
   const isOwnBatting = m.half === 'top';
@@ -345,7 +371,14 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   let outcomeText = '';
   let runsScored = 0;
 
-  if (r < kProb) {
+  if (special) {
+    kind = special.kind;
+    m.outs += special.outs;
+    runsScored = special.runs;
+    m.runners = formatRunners(special.bases.map(Boolean));
+    const outNote = special.outs > 0 ? `（${m.outs}死）` : '';
+    outcomeText = `${m.inning}：${special.actor} ${special.label}${runsScored > 0 ? `${runsScored}点` : ''}${outNote}`;
+  } else if (r < kProb) {
     kind = 'strikeout';
     m.outs += 1;
     outcomeText = `${m.inning}：${batterName} 三振（${m.outs}死）`;
@@ -385,12 +418,16 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     outcomeText = `${m.inning}：${batterName} 凡退${fitNote}（${m.outs}死）`;
   }
 
+  m.runnerNames = special
+    ? special.bases
+    : placeRunners(runnerNames, batterName, getRunnerList(m.runners), runsScored);
+
   if (runsScored > 0) {
     if (m.half === 'top') m.score.team += runsScored;
     else m.score.enemy += runsScored;
   }
 
-  const pitches = rollPitchCalls(kind);
+  const pitches = special?.keepsBatter ? [] : rollPitchCalls(kind);
   const pitchingSide = isOwnBatting ? 'enemy' : 'team';
   const pitchesBefore = m.pitchCount[pitchingSide];
   m.pitchCount[pitchingSide] += pitches.length + 1;
@@ -399,6 +436,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   m.logs.push(outcomeText + abilityLabels.map((label) => `【${label}】`).join(''));
   tickBuffsOnTurn(m);
 
+  const outsAfterPlay = m.outs;
   const enemyLeadsAtEnd = m.inningNum >= 9 && m.score.enemy > m.score.team;
   if (enemyLeadsAtEnd && (m.half === 'bottom' || m.outs >= 3)) {
     const label = m.half === 'bottom' ? 'サヨナラ負け…' : '敗戦…';
@@ -408,6 +446,10 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   } else if (m.outs >= 3) {
     advanceHalfInning(m);
   }
+  m.isSameBatter = Boolean(special?.keepsBatter) && !m.done && m.half === 'top' && isOwnBatting && m.outs === outsAfterPlay;
+
+  // 盗塁などは打席が終わらないので、打席の演出はしない
+  if (special?.keepsBatter) return null;
 
   // 演出用の記録。leadBefore は打席の前の攻撃側のリード、pitches は最後の1球より前の判定
   return {
@@ -419,6 +461,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     batterName,
     pitches,
     pitchesBefore,
+    ...(special ? { label: special.label, isGood: special.isGood } : {}),
   };
 }
 
@@ -434,7 +477,8 @@ export function advanceUntilInterventionOrEnd(state, m) {
 
   if (!m.done && shouldStopForIntervention(state, m)) {
     m.needsIntervention = true;
-    const pool = m.half === 'top' ? ATK_TACTICS : DEF_TACTICS;
+    const scene = { bases: getRunnerNames(m), outs: m.outs };
+    const pool = m.half === 'top' ? ATK_TACTICS.filter(({ id }) => isTacticUsable(id, scene)) : DEF_TACTICS;
     m.tactics = rollTactics(pool, 4, state.morale ?? 50, true);
   } else {
     m.needsIntervention = false;
