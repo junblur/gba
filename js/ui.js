@@ -1,6 +1,6 @@
 import { FRONTS, MISSIONS, STATUS_DEFAULT } from './config.js';
 import { ITEM_DEFS } from './items.js';
-import { ROYAL_MATCH_SCHEDULE } from './royal_match.js';
+import { getMatchTeam, ROYAL_MATCH_SCHEDULE } from './royal_match.js';
 import {
   ALL_BREAKING_BALLS,
   getUpgradeCost,
@@ -655,8 +655,8 @@ function renderTeamChip(color) {
 
 export function renderRoyalMatchScreen(state) {
   const m = state.royalMatch;
-  const team = state.team || [];
-  const hero = team[0] || { name: state.heroName || '前田', pos: '投' };
+  const team = getMatchTeam(state, m);
+  const hero = state.team?.[0] || { name: state.heroName || '前田', pos: '投' };
   const pitcher = team.find((p) => p.pos === '投' || p.pos === 'P') || hero;
 
   if (!m) {
