@@ -24,6 +24,7 @@ CODE = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
 COUNTED = {'bumps': '飛び出し', 'holes': '穴', 'islands': '離れた点', 'lone': '浮いた点', 'twins': '近い色'}
 GROUNDS = [(88, 178, 68), (214, 168, 104), (150, 108, 62)]  # 試合画面の芝、土、柵
 MARK = (255, 0, 200)
+SHADOW, PAPER = (20, 20, 24), (232, 232, 232)  # 影絵の色
 GAP = 8
 # 絵のファイルを読み、w・h・rows を持つものを名前つきで集める。相手チームの絵は、試合と同じ色に染める
 DUMP_JS = """
@@ -111,7 +112,7 @@ def reference(path, box, height):
 
 
 def sheet_row(sprite, before, found, ref, ref_box, scale):
-    """左から、元の絵、前の版、今の版、気になる点に印、変わった点に印、等倍（芝・土・柵・明暗だけ）"""
+    """左から、元の絵、前の版、今の版、気になる点に印、変わった点に印、等倍（芝・土・柵・明暗だけ・影絵）"""
     odd = [p for key in ('bumps', 'holes', 'islands', 'lone') for p in found[key]]
     cells = [reference(ref, ref_box, sprite['h'] * scale)] if ref else []
     if before:
@@ -120,7 +121,8 @@ def sheet_row(sprite, before, found, ref, ref_box, scale):
     if before and before['pixels'] != sprite['pixels']:
         cells.append(picture(sprite, scale, GROUNDS[0], changed_points(before['pixels'], sprite['pixels'])))
     actual = [picture(sprite, 1, ground) for ground in GROUNDS]
-    return cells + actual + [actual[0].convert('L')]
+    outline_only = {**sprite, 'pixels': dict.fromkeys(sprite['pixels'], SHADOW)}
+    return cells + actual + [actual[0].convert('L'), picture(outline_only, 1, PAPER)]
 
 
 def save_sheet(rows, path):
