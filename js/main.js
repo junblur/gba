@@ -3,7 +3,6 @@ import { createInitialItems, useItem } from './items.js';
 import {
   applyMatchTactic,
   createRoyalMatchState,
-  getOwnCatcherOnField,
   getOwnMemberOnField,
   substituteMatchPlayer,
   useDenrei,
@@ -156,6 +155,9 @@ function render() {
     case 'ending':
       body = renderEndScreen(state, false);
       break;
+    case 'mission_select':
+      body = renderBaseScreen(state, cursorIndex);
+      break;
     default:
       state.screen = 'base';
       body = renderBaseScreen(state, cursorIndex);
@@ -179,11 +181,7 @@ function showIdleDuel() {
   stopIdle = () => {};
   if (activeDuel || !document.querySelector('.rm-scene')) return;
   const match = state.royalMatch;
-  if (!match) return;
-  stopIdle = startIdle(document, match.half === 'top', {
-    ownMemberId: getOwnMemberOnField(state, match)?.id,
-    ownCatcherId: getOwnCatcherOnField(state, match)?.id,
-  });
+  stopIdle = startIdle(document, match?.half === 'top', match ? getOwnMemberOnField(state, match)?.id : null);
 }
 
 // 1球ごとに判定を出し、最後の球を打った瞬間に得点・走者・結果の札を出す
@@ -247,6 +245,9 @@ function handleAction(action, target) {
         state.activeSmoke = null;
         state.screen = 'roster';
         state.viewTab = 'items';
+      } else if (state.screen === 'mission_select') {
+        state.screen = 'base';
+        cursorIndex = 0;
       } else if (state.screen === 'member_detail') {
         state.screen = 'roster';
       } else if (state.screen === 'roster' || state.screen === 'upgrade') {
@@ -309,6 +310,14 @@ function handleAction(action, target) {
       state.message = ok ? '現在の進行状況をセーブしました！' : 'セーブに失敗しました…';
       break;
     }
+    case 'open-missions':
+      state.screen = 'mission_select';
+      cursorIndex = 0;
+      break;
+    case 'close-missions':
+      state.screen = 'base';
+      cursorIndex = 0;
+      break;
     case 'do-mission': {
       const risk = target.dataset.risk || 'normal';
       doMission(state, risk);
@@ -395,8 +404,8 @@ function handleAction(action, target) {
       state = replacePlaceholders({ ...state, royalMatch: null });
       state.week += 1;
       state.morale = Math.max(0, Math.min(100, (state.morale ?? 50) + (won ? 10 : -4)));
-      state.message = won ? '御前試合に勝利し、部隊の士気が上がった！' : '御前試合を終えた。次へ進め！';
-      state.screen = (state.tourWeeksLeft ?? 0) <= 0 ? 'command' : 'base';
+      closeMissionResult(state); // 帰還の回復や、200週を終えたときのエンディングは、任務のあとと同じにする
+      state.message = `${won ? '御前試合に勝利！士気が上がった！' : '御前試合を終えた。'}${state.message}`;
       cursorIndex = 0;
       break;
     }
