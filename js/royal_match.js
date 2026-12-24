@@ -383,7 +383,13 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   m.logs.push(outcomeText);
   tickBuffsOnTurn(m);
 
-  if (m.outs >= 3) {
+  const enemyLeadsAtEnd = m.inningNum >= 9 && m.score.enemy > m.score.team;
+  if (enemyLeadsAtEnd && (m.half === 'bottom' || m.outs >= 3)) {
+    const label = m.half === 'bottom' ? 'サヨナラ負け…' : '敗戦…';
+    m.done = true;
+    m.resultText = `${label} ${m.score.team} - ${m.score.enemy}`;
+    m.logs.push(`試合終了：${m.resultText}`);
+  } else if (m.outs >= 3) {
     advanceHalfInning(m);
   }
 
