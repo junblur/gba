@@ -2,7 +2,7 @@
 // 打者は batting_form.js、投手は pitching_form.js にフォームがある。球の位置は画面の役割（投手・本塁など）から数える。時間はミリ秒。
 
 import { CONTACT_MS, resetStance, stanceForm, swingForm, takeForm } from './batting_form.js';
-import { RELEASE_MS, resetSet, setForm, throwForm } from './pitching_form.js';
+import { RELEASE_MS, resetSet, setForm, STRIDE_MS, throwForm } from './pitching_form.js';
 
 export const TIMING = { release: RELEASE_MS, contact: CONTACT_MS, flight: 600, react: 380, end: 1500 };
 const SWING_START = TIMING.contact - 130;
@@ -31,6 +31,8 @@ const MITT_SPOTS = {
 };
 const HAS_SWING = { ball: false, looking: false, swinging: true, foul: true };
 
+const STRIKEOUT_CATCH_SHARE = 0.12; // 三振の球がミットに届くまでの、打球の時間に対する割合
+
 const mix = (a, b, q) => a + (b - a) * q;
 
 // 構えているあいだの、小さな揺れ
@@ -49,10 +51,15 @@ function ballAt(kind, ms) {
     return { from: 'pitcher', to: 'plate', q: (ms - TIMING.release) / (TIMING.contact - TIMING.release), size: 2 };
   }
   const q = (ms - TIMING.contact) / TIMING.flight;
-  if (kind === 'strikeout') return q < 0.12 ? { from: 'plate', to: 'mitt', q: q / 0.12, size: 2 } : null;
+  if (kind === 'strikeout') return q < STRIKEOUT_CATCH_SHARE ? { from: 'plate', to: 'mitt', q: q / STRIKEOUT_CATCH_SHARE, size: 2 } : null;
   if (q >= 1) return null;
   const path = HIT_PATHS[kind];
   return { from: 'plate', to: path, q, arc: path.arc, size: mix(2, path.size, q) };
+}
+
+// 踏み込みと捕球で出る土ぼこりが、出てから何ミリ秒か。catchMs が null なら捕手は捕らない
+function dustAt(ms, catchMs) {
+  return { strideMs: ms - STRIDE_MS, mittMs: catchMs === null ? -1 : ms - catchMs };
 }
 
 function batterFace(kind, ms) {
@@ -73,6 +80,7 @@ export function playPose(play, ms) {
     },
     pitcher: { form: throwForm(ms) },
     ball: ballAt(play.kind, ms),
+    dust: dustAt(ms, play.kind === 'strikeout' ? TIMING.contact + TIMING.flight * STRIKEOUT_CATCH_SHARE : null),
   };
 }
 
@@ -107,6 +115,7 @@ export function pitchPose(pitch, isOwnBatting, ms) {
     pitcher: { form: throwForm(ms) },
     ball: pitchedBall(pitch.call, ms),
     mitt: mittAt(pitch, ms),
+    dust: dustAt(ms, pitch.call === 'foul' ? null : PITCH_TIMING.call),
   };
 }
 

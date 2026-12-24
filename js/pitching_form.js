@@ -2,6 +2,7 @@
 // x・y は足元の中心からのドット数（右と下が正）。z は正なら手前、負なら体の向こう側。時間はミリ秒。
 
 export const RELEASE_MS = 1100;
+export const STRIDE_MS = 900; // 踏み出した足が着く時刻
 const SWAY_MS = 1900; // 構えているあいだの、呼吸1回の時間
 const TRAIL_FROM_MS = 1010;
 const TRAIL_TO_MS = 1200;

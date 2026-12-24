@@ -15,11 +15,11 @@ export function windAt(x, ms) {
     sum + share * Math.sin((heldMs / periodMs - x / length) * Math.PI * 2), 0);
 }
 
-// 上から bottom 行目までを風で横にずらす。根元に近いほど動かさない。base は揺れる前の絵
+// 上から bottom 行目までを風で横にずらす。葉先ほど大きく、茂みや幹の根元はほとんど動かさない。base は揺れる前の絵
 export function swayTrees(img, base, bottom, ms) {
   const winds = Array.from({ length: img.w }, (_, x) => windAt(x, ms));
   for (let y = 0; y < bottom; y++) {
-    const reach = MAX_SWAY * (1 - y / bottom);
+    const reach = MAX_SWAY * (1 - y / bottom) ** 2;
     for (let x = 0; x < img.w; x++) {
       const from = Math.min(img.w - 1, Math.max(0, x - Math.round(winds[x] * reach)));
       const to = (y * img.w + x) * 4;

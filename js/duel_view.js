@@ -2,6 +2,7 @@
 // 人物は自作キャラの部品（soldier_art.js）、木は art.js の球場を使い、ほかは下の関数で描く。
 import { ART } from './art.js';
 import { batLine } from './batting_form.js';
+import { drawDust } from './dust.js';
 import { RELEASE_POINT } from './pitching_form.js';
 import { decodeAsset } from './pixels.js';
 import { hazeColor, swayTrees } from './scene_air.js';
@@ -22,7 +23,7 @@ const GRASS_Y = 84;
 const POST_TOP = FENCE_Y - 4;
 // 影は外から順に重ね、足が触れる中心ほど濃くする。光は左上なので、右へ少しずらす
 const SHADOW_RINGS = [{ size: 1, ry: 4 }, { size: 0.8, ry: 3 }, { size: 0.55, ry: 2 }];
-const SHADOW_KEEP = 0.8; // 1枚重ねるごとに残る明るさ
+const SHADOW_KEEP = [0.78, 0.8, 0.88]; // 1枚重ねるごとに残る赤・緑・青。青を多く残し、色をにごらせない
 const SHADOW_SHIFT = 3;
 
 const INK = [58, 24, 18];
@@ -99,7 +100,7 @@ function darkenEllipse(img, cx, cy, rx, ry) {
     const half = Math.round(rx * Math.sqrt(1 - ((y - cy) / (ry + 0.5)) ** 2)); // +0.5 は、端が1ドットだけ尖るのを防ぐ
     for (let x = Math.max(0, cx - half); x <= Math.min(img.w - 1, cx + half); x++) {
       const at = (y * img.w + x) * 4;
-      for (let i = 0; i < 3; i++) img.data[at + i] *= SHADOW_KEEP;
+      for (let i = 0; i < 3; i++) img.data[at + i] *= SHADOW_KEEP[i];
     }
   }
 }
@@ -320,7 +321,7 @@ function lighten(img, touched, amount) {
   }
 }
 
-function drawPitcher(img, team, x, { form }) {
+function drawPitcher(img, team, x, { form }, dust) {
   const place = (name, dx, dy) => {
     const at = nearPoint(x, dx, dy);
     blit(img, `near_${name}`, at.x, at.y);
@@ -335,6 +336,10 @@ function drawPitcher(img, team, x, { form }) {
   };
   const isPivotUp = form.pivotY < -5; // 浮いた軸足は、体より手前に見える
 
+  if (dust) {
+    const landing = nearPoint(x, form.frontX, form.frontY);
+    drawDust(img, 'stride', landing.x, landing.y, dust.strideMs);
+  }
   place(`foot_right_${team}`, form.frontX, form.frontY - 1);
   if (!isPivotUp) place(`foot_right_${team}`, form.pivotX, form.pivotY - 1);
   if (form.throwZ <= 0) drawThrowHand();
@@ -379,8 +384,9 @@ export function composeDuel(pose, width, enemyTeam, windMs = 0) {
   const isHit = pose.ball?.from === 'plate';
   drawCatcher(img, fielding, at.catcher, at.mitt);
   if (pose.ball && !isHit) drawBall(img, pose.ball, at);
+  if (pose.dust) drawDust(img, 'mitt', at.mitt.x, at.mitt.y, pose.dust.mittMs);
   drawBatter(img, batting, at.batter, pose.batter);
-  drawPitcher(img, fielding, at.pitcher, pose.pitcher);
+  drawPitcher(img, fielding, at.pitcher, pose.pitcher, pose.dust);
   if (isHit) drawBall(img, pose.ball, at);
   return img;
 }
