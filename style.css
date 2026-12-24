@@ -886,3 +886,37 @@ body {
 .cmd-dock-missions .tile-mission-normal { background: linear-gradient(180deg, #fff3a8 0%, #f6c93f 100%); }
 .cmd-dock-missions .tile-mission-danger { background: linear-gradient(180deg, #ffc9c4 0%, #ee7a70 100%); }
 .cmd-dock-missions .tile-sub { color: #111; }
+
+/* 試合前のオーダー画面（js/ui_lineup.js） */
+.od-head { display: flex; justify-content: space-between; gap: 6px; padding: 7px 10px; background: #33421c; color: #ffe98a; font-size: 12px; font-weight: 900; }
+.od-head span:last-child { color: #fff; }
+.od-tabs { display: flex; gap: 4px; padding: 5px 6px 0; background: #3b4a22; }
+.od-tab { flex: 1; min-height: 36px; border: 2px solid var(--border-dark); border-bottom: none; border-radius: 5px 5px 0 0; background: #b9b48c; color: #333; font-size: 13px; font-weight: 900; -webkit-appearance: none; appearance: none; }
+.od-tab.is-active { background: #f5efd6; color: #111; }
+.od-list { display: flex; flex-direction: column; gap: 3px; padding: 5px 6px; background: #f5efd6; }
+.od-row { display: flex; align-items: center; gap: 5px; width: 100%; height: 36px; padding: 0 5px; border: 2px solid var(--border-dark); border-radius: 4px; background: #fff; color: #111; font-size: 12px; font-weight: 900; text-align: left; -webkit-appearance: none; appearance: none; }
+.od-row.is-selected { background: #fff3a8; border-color: #1e88e5; box-shadow: 0 0 0 2px #64b5f6; }
+.od-no, .od-pos { flex: none; width: 22px; height: 22px; line-height: 22px; border-radius: 3px; color: #fff; text-align: center; }
+.od-no { background: #33421c; }
+.od-pos { background: #a65f00; }
+.od-pos.is-pitcher { background: #c62828; }
+.od-pos.is-catcher { background: #1565c0; }
+.od-pos.is-outfield { background: #2e7d32; }
+.od-fit { flex: none; width: 14px; text-align: center; }
+.od-fit.is-good { color: #2e7d32; }
+.od-fit.is-sub { color: #c25400; }
+.od-fit.is-bad { color: #c62828; }
+.od-name { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
+.od-status { margin-left: 4px; padding: 1px 3px; border-radius: 3px; background: #c62828; color: #fff; font-size: 9px; }
+.od-stats { flex: none; font-size: 9px; }
+.od-condition { flex: none; width: 54px; line-height: 20px; border: 1px solid #111; border-radius: 3px; color: #fff; font-size: 10px; text-align: center; }
+.od-condition.is-best { background: #d81b60; }
+.od-condition.is-good { background: #c25400; }
+.od-condition.is-normal { background: #2e7d32; }
+.od-condition.is-poor { background: #1565c0; }
+.od-condition.is-worst { background: #6a1b9a; }
+.od-dock .tile-char { font-size: 15px; }
+.od-dock .od-start { flex: 1.4; }
+@media (max-width: 350px) {
+  .od-stats { display: none; }
+}
