@@ -39,11 +39,13 @@ test('投手は足を上げ、頭の横の高い位置で球を放し、左の�
   assert.ok(throwForm(RELEASE_MS + 120).throwX < 0);
 });
 
-test('構えは棒立ちにせず、足を開いて腰を落とし、手を体の前に出す', () => {
+test('構えは棒立ちにせず、足を開いて腰を落とし、手を体の前に出す（打者はスクエアスタンス）', () => {
   for (let ms = 0; ms < 2000; ms += 100) {
     const batter = stanceForm(ms);
     const pitcher = setForm(ms);
-    assert.ok(batter.backX - batter.frontX > 25 && batter.hipY > 0 && batter.handX < -20);
+    // 両足は本塁から同じ距離。投手側の足が手前（下）にくる
+    assert.ok(Math.abs(batter.backX - batter.frontX) <= 4 && batter.frontY - batter.backY >= 7);
+    assert.ok(batter.hipY > 0 && batter.handX < -20);
     assert.ok(pitcher.frontX - pitcher.pivotX > 20 && pitcher.hipY > 0 && pitcher.throwX > 0);
   }
 });

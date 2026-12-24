@@ -38,8 +38,8 @@ export function createPlayTimeline(play, holdMs = 0) {
     const current = laid.find(({ endMs }) => ms < endMs);
     const before = current ? current.before : last?.pitch;
     const sinceStart = ms - (current ? current.startMs : lastStartMs);
-    if (before && sinceStart < PITCH_TIMING.reset) return resetPose(before, play.isOwnBatting, sinceStart / PITCH_TIMING.reset);
-    if (current) return pitchPose(current.pitch, play.isOwnBatting, ms - current.offsetMs);
+    if (before && sinceStart < PITCH_TIMING.reset) return resetPose(before, play.isOwnBatting, sinceStart / PITCH_TIMING.reset, play.bunt);
+    if (current) return pitchPose(current.pitch, play.isOwnBatting, ms - current.offsetMs, play.bunt);
     return playPose(play, ms <= contactMs ? ms - lastOffsetMs : Math.max(TIMING.contact, ms - lastOffsetMs - holdMs));
   };
   return {

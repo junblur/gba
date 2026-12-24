@@ -70,6 +70,31 @@ function run(bases, isSafe) {
   return next;
 }
 
+// バントの作戦の構え方（batting_form.js の BUNT_TURN）
+const BUNT_STYLES = { bunt: 'bunt', squeeze: 'bunt', safety: 'safety' };
+
+// ころがす先。絵と結果の文章に使い、成功率は変えない
+const AIMS = { first: '1塁側へ', third: '3塁側へ', gap: '投手と野手の間へ', push: '内野手の間へ', pitcher: '投手の正面へ', pop: '' };
+const GAP_SHARE = 0.5; // 終盤の接戦は相手も前に出てくるので、投手と野手の間をねらう割合
+const SAFETY_AIMS = [{ aim: 'third', share: 0.7 }, { aim: 'push', share: 0.15 }, { aim: 'first', share: 0.15 }];
+
+function pickSafetyAim(random) {
+  let rest = random();
+  return (SAFETY_AIMS.find(({ share }) => (rest -= share) < 0) ?? SAFETY_AIMS[0]).aim;
+}
+
+const AIM_OF = {
+  // 走者1塁なら1塁側、2塁にもいれば3塁側（塁をあけられない野手のほう）
+  bunt({ bases, isClose }, { isLeadOut }, random) {
+    if (isLeadOut) return 'pitcher';
+    if (isClose && random() < GAP_SHARE) return 'gap';
+    return bases[1] ? 'third' : 'first';
+  },
+  squeeze: (scene, { isGood }, random) => (isGood ? (random() < 0.5 ? 'first' : 'third') : 'pitcher'),
+  // 3塁線が基本。読まれずに失敗したときは、投手の正面へ行ってしまった
+  safety: (scene, { isGood, isRead }, random) => (isGood || isRead ? pickSafetyAim(random) : 'pitcher'),
+};
+
 const PLAYS = {
   bunt({ bases, batterName, stats }, random) {
     if (random() < rate(RATES.bunt, stats)) {
@@ -77,9 +102,9 @@ const PLAYS = {
     }
     if (random() < RATES.bunt.leadOut) {
       const lead = bases[1] ? 1 : 0;
-      return { label: '走者アウト…', outs: 1, ...advance(without(bases, lead), 1, batterName, 1) };
+      return { label: '走者アウト…', isLeadOut: true, outs: 1, ...advance(without(bases, lead), 1, batterName, 1) };
     }
-    return { label: 'バント失敗…', outs: 1, bases, runs: 0 };
+    return { label: 'バント失敗…', outs: 1, bases, runs: 0, isPop: true };
   },
 
   squeeze({ bases, batterName, stats }, random) {
@@ -135,15 +160,20 @@ const PLAYS = {
     if (random() < rate(r, stats) * (isRead ? r.readPenalty : 1)) {
       return { kind: 'single', label: 'セーフティ成功！', isGood: true, outs: 0, ...advance(bases, 1, batterName, 1) };
     }
-    return { label: isRead ? '読まれていた…' : 'セーフティ失敗…', outs: 1, bases, runs: 0 };
+    return { label: isRead ? '読まれていた…' : 'セーフティ失敗…', outs: 1, bases, runs: 0, isRead };
   },
 };
 
 // 作戦の結果。使えない場面や、ほかの作戦なら null（ふつうの打席にする）。
-// { kind, label, isGood, keepsBatter, actor, outs, bases, runs } を返す。keepsBatter なら同じ打者で続ける
+// { kind, label, isGood, keepsBatter, actor, outs, bases, runs } を返す。keepsBatter なら同じ打者で続ける。bunt は、バントの絵の選び方
 export function playSmallBall(id, scene, random = Math.random) {
   if (!PLAYS[id] || !isTacticUsable(id, scene)) return null;
-  return { kind: 'out', isGood: false, keepsBatter: false, actor: scene.batterName, ...PLAYS[id](scene, random) };
+  const { isPop, isLeadOut, isRead, ...result } = PLAYS[id](scene, random);
+  const style = BUNT_STYLES[id];
+  const play = { kind: 'out', isGood: false, keepsBatter: false, actor: scene.batterName, aimText: '', ...result };
+  if (!style) return play;
+  const ball = isPop ? 'pop' : AIM_OF[id](scene, { isGood: play.isGood, isLeadOut, isRead }, random);
+  return { ...play, aimText: AIMS[ball], bunt: { style, ball } };
 }
 
 // ふつうの打席のあとの走者。走る順番は変わらないので、前の走者から得点の数だけ抜き、残りを塁に当てはめる
