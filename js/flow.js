@@ -1,5 +1,5 @@
+import { getScheduledMatchForWeek, ROYAL_MATCH_SCHEDULE } from './royal_match.js';
 import {
-  MATCH_INTERVAL,
   MISSIONS,
   SPECIAL_ABILITIES,
   STATUS_DEFAULT,
@@ -43,8 +43,8 @@ export function toRank(val) {
 }
 
 export function weeksUntilMatch(week) {
-  const rem = week % MATCH_INTERVAL;
-  return rem === 0 ? 0 : MATCH_INTERVAL - rem;
+  const next = ROYAL_MATCH_SCHEDULE.find((m) => m.week >= week);
+  return next ? next.week - week : 0;
 }
 
 export function isCurseIslandUnlocked(state) {
@@ -414,7 +414,7 @@ export function closeMissionResult(state, rng = Math.random) {
     return state;
   }
 
-  if (state.week % MATCH_INTERVAL === 0) {
+  if (getScheduledMatchForWeek(state.week)) {
     ensureNineMembers(state);
     state.screen = 'match_intro';
     state.message = `第${state.week}週：方面軍司令官・御前試合だ！`;
