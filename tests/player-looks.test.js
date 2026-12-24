@@ -14,12 +14,14 @@ import { SOLDIER_ART } from '../js/soldier_art.js';
 import { TEAM_NAMES } from '../js/team_colors.js';
 
 const WIDTH = 290;
-const SHARED_ONLY = ['near_foot_sole_own', 'near_glove_own']; // 見本がある共通の絵だけの部品。ない人は、靴と描いたグラブで代わりにする
+const SHARED_GEAR = ['near_foot_sole_own', 'near_glove_own']; // 投手のとき、自軍の全員が共通の絵を使う部品
+const SHARED_UNIFORM = [...SHARED_GEAR, 'core_side_own', 'core_front_own', 'core_open_own', 'near_core_back_side_own', 'near_core_back_square_own', 'near_core_back_open_own', 'near_foot_right_own']; // 夏帽の人は、胴と、投手の靴も共通
+const GLOVE_LEATHER = [168, 88, 40];
 // mark は、その人の絵にしかない色（帽子の帯、日焼けした肌、金縁の眼鏡）
 const LOOKS = [
-  { id: 'gaspar', name: 'ガスパル', look: 'gaspar', art: GASPAR_ART, mark: [158, 152, 58] },
-  { id: 'unique_shortstop', name: '堰口 俊弥', look: 'unique_shortstop', art: UNIQUE_SHORTSTOP_ART, mark: [240, 161, 113] },
-  { id: 'unique_pitcher', name: '泉水 純夫', look: 'unique_pitcher', art: UNIQUE_PITCHER_ART, mark: [176, 126, 42] },
+  { id: 'gaspar', name: 'ガスパル', look: 'gaspar', art: GASPAR_ART, shared: SHARED_GEAR, mark: [158, 152, 58] },
+  { id: 'unique_shortstop', name: '堰口 俊弥', look: 'unique_shortstop', art: UNIQUE_SHORTSTOP_ART, shared: SHARED_UNIFORM, mark: [240, 161, 113] },
+  { id: 'unique_pitcher', name: '泉水 純夫', look: 'unique_pitcher', art: UNIQUE_PITCHER_ART, shared: SHARED_UNIFORM, mark: [176, 126, 42] },
 ];
 
 const hasColor = ({ data }, color) => {
@@ -52,7 +54,7 @@ test('どの対戦相手でも、相手の打者・投手・捕手と、ほか�
   }
 });
 
-for (const { id, name, look, art, mark } of LOOKS) {
+for (const { id, name, look, art, shared, mark } of LOOKS) {
   test(`${name}の絵は、自軍の打者か投手の場所にだけ出る`, () => {
     for (const team of TEAM_NAMES) {
       const batting = draw(idlePose(true), look, team);
@@ -63,7 +65,7 @@ for (const { id, name, look, art, mark } of LOOKS) {
   });
 
   test(`すべての表情と結果で、${name}を描ける`, () => {
-    const expected = Object.keys(SOLDIER_ART).filter((part) => !part.includes('rival') && !SHARED_ONLY.includes(part)).map((part) => `${part.replace(/_own$/, '')}_${look}`);
+    const expected = Object.keys(SOLDIER_ART).filter((part) => !part.includes('rival') && !shared.includes(part)).map((part) => `${part.replace(/_own$/, '')}_${look}`);
     assert.deepEqual(Object.keys(art).sort(), expected.sort());
     Object.values(art).forEach(decodeAsset);
     for (const kind of ['homerun', 'double', 'single', 'out', 'strikeout', 'walk']) {
@@ -86,6 +88,15 @@ for (const { id, name, look, art, mark } of LOOKS) {
     assert.equal(match.instructedPlay.ownMemberId, id);
   });
 }
+
+test('投手のグラブは、自軍なら全員が共通の絵で、相手には使わない', () => {
+  for (const team of TEAM_NAMES) {
+    for (const look of [OWN_LOOK, ...LOOKS.map((entry) => entry.look)]) {
+      assert.ok(hasColor(half(draw(idlePose(false), look, team), 'left'), GLOVE_LEATHER), look);
+      assert.ok(!hasColor(half(draw(idlePose(true), look, team), 'left'), GLOVE_LEATHER), `${team}の投手`);
+    }
+  }
+});
 
 test('捕手は黒田で、負傷中か登板中なら堰口が代わる', () => {
   const team = createUniqueMembers();

@@ -1,6 +1,6 @@
 """泉水の後ろ姿（投手）の部品。作者の絵（tools/art/source/unique_pitcher_back.webp）から作る。
 
-頭は、右の本塁を見ている「にやり」を使う。胴と靴は「基本」を使い、胴は投球フォームに合わせて回す。
+頭だけに、右の本塁を見ている「にやり」を使う。胴・靴・グラブは、自軍の共通の絵（soldier_pitcher.py）を使う。
 見本の6番目（他部隊の兵）は読まない。
 """
 import os
@@ -12,8 +12,6 @@ import summer_back
 import summer_cap
 
 SOURCE = os.path.join(base.HERE, 'source', 'unique_pitcher_back.webp')
-# 胴の向きと、小物入れの左端の列。side=三塁側、square=本塁に正対、open=一塁側（小物入れは体の陰に隠れる）
-VIEWS = (('side', 40, 29), ('square', 0, 35), ('open', -30, None))
 FLAPS = (range(0, 14), range(36, 64))  # 垂れ布の列
 COLLAR = range(22, 37)                 # 襟の列。頭と一緒に動かし、胴とのすき間をふさぐ
 HAIR_BOTTOM = 48                       # これより下は、垂れ布と襟だけを残す
@@ -35,8 +33,4 @@ def head(cell, person):
 
 def parts(person, near):
     sheet = Image.open(SOURCE).convert('RGB')
-    cells = {name: summer_cap.cell(person, sheet, name) for name in ('base', 'smirk')}
-    return {
-        f'near_head_back_{person.look}': near(head(cells['smirk'], person), summer_cap.NECK),
-        **summer_back.body_parts(person.look, cells['base'], 'right', VIEWS, near),
-    }
+    return {f'near_head_back_{person.look}': near(head(summer_cap.cell(person, sheet, 'smirk'), person), summer_cap.NECK)}

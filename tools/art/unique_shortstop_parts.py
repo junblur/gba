@@ -1,22 +1,31 @@
 #!/usr/bin/env python3
-"""堰口専用の部品を、作者の絵（tools/art/source/unique_shortstop.webp）から作り、js/unique_shortstop_art.js に書く。
+"""堰口専用の部品を、作者の絵（tools/art/source/unique_shortstop.webp）と
+unique_shortstop_pitcher.webp（投手）から作り、js/unique_shortstop_art.js に書く。
 
 使い方: python3 tools/art/unique_shortstop_parts.py
 自軍の堰口だけに使う。作り方は summer_cap.py にある。
 """
+import os
+
+from PIL import Image
+
+import soldier_parts as base
+import soldier_pitcher
 import summer_cap
 
 FRAME = (45, 48, 46)
 SKIN, SKIN_SHADE = (240, 161, 113), (218, 125, 81)
-TEMPLE_ROW, TEMPLE = 36, range(43, 54)   # ななめ後ろから見える、眼鏡のつる
+PITCHER_SOURCE = os.path.join(base.HERE, 'source', 'unique_shortstop_pitcher.webp')
 
 
-def with_temple(head):
-    out = head.copy()
-    for x in TEMPLE:
-        if head.getpixel((x, TEMPLE_ROW))[:3] in (SKIN, SKIN_SHADE):
-            out.putpixel((x, TEMPLE_ROW), FRAME + (255,))
-    return out
+def pitcher_parts(person, _near):
+    """投手の頭と手。並びは soldier_pitcher.webp と同じで、「構え」の頭を使う。胴・靴・グラブは共通の絵を使う。"""
+    sheet = Image.open(PITCHER_SOURCE).convert('RGB')
+    skin = (SKIN, SKIN_SHADE)
+    return {
+        f'near_head_back_{person.look}': soldier_pitcher.near(soldier_pitcher.head(sheet, skin), soldier_pitcher.NECK),
+        f'near_hand_right_{person.look}': soldier_pitcher.near(soldier_pitcher.hand(sheet, skin), soldier_pitcher.HAND),
+    }
 
 
 UNIQUE_SHORTSTOP = summer_cap.Person(
@@ -24,7 +33,7 @@ UNIQUE_SHORTSTOP = summer_cap.Person(
     label='堰口',
     script='unique_shortstop_parts.py',
     frame=FRAME,
-    finish_back=with_temple,
+    back_parts=pitcher_parts,
     palette=[
         summer_cap.INK, FRAME, *summer_cap.CLOTH,
         SKIN, SKIN_SHADE, (232, 129, 105),                       # 肌・影・頬

@@ -16,6 +16,7 @@ import soldier_parts as base
 SCALE = 2000 / 1024          # 見本は soldier.webp の約2倍の大きさ
 FACES = [name for name in base.FACES if name != 'rival']
 NECK = (32, base.HEAD_BOTTOM)
+SHARED = ('core_', 'near_core_back_', 'near_foot_')     # 胴と投手の靴は、同じ軍服の共通の絵（soldier_batter.py・soldier_pitcher.py）を使う
 INK, GOLD = base.OUTLINE, (245, 205, 29)
 CLOTH = [(148, 127, 59), (119, 99, 37), (191, 165, 99), (160, 129, 72)]  # 帽子と服・影・垂れ布・布の影
 INK_SHARE, FRAME_SHARE, MOUTH_SHARE = 0.4, 0.4, 0.25     # 細い線は、1ドットの中にこれだけあれば残す
@@ -30,9 +31,8 @@ class Person:
     script: str
     palette: list            # 見本から拾った色
     frame: tuple             # 眼鏡のふちの色
+    back_parts: Callable     # 後ろ姿の見本から、投手の頭（と手）を作る
     finish_face: Callable = lambda im: im  # 表情ごとの絵に、縮めて消えた線を引き直す
-    finish_back: Callable = lambda im: im  # 正面の絵から起こした後ろ姿の頭に、その人の特徴を足す
-    back_parts: Callable = lambda person, near: {}   # 後ろ姿の見本がある人は、その部品で置きかえる
 
     @property
     def source(self):
@@ -123,9 +123,9 @@ def build(person):
     look = person.look
     parts = {f'head_{name}_{look}': base.encode(im, NECK) for name, im in heads.items()}
     parts.update({f'head_side_{name}_{look}': base.encode(base.side_head(heads[name]), NECK) for name in ('base', 'kiai')})
-    back = base.glance_head(heads['base'], base.back_head(heads['base']))
-    parts[f'near_head_back_{look}'] = near(person.finish_back(back), NECK)
-    return {**parts, **base.team_parts(look, without_cloth(dots['base']), near), **person.back_parts(person, near)}
+    body = base.team_parts(look, without_cloth(dots['base']), near)
+    own_body = {name: part for name, part in body.items() if not name.startswith(SHARED)}
+    return {**parts, **own_body, **person.back_parts(person, near)}
 
 
 def write(person):

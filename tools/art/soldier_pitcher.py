@@ -31,10 +31,9 @@ LEATHER, LEATHER_SHADE = (168, 88, 40), (136, 64, 32)
 
 CLOTH_ROW = 27                  # 帽子の下の端。ここから垂れ布と髪
 CAP_COLORS = [INK, CAP, CAP_SHADE, FLAP, FLAP_SHADE, GOLD, SHOE]
-CLOTH_COLORS = [INK, FLAP, FLAP_SHADE, HAIR, HAIR_LIGHT, SKIN, SKIN_SHADE]
+CLOTH_COLORS = [INK, FLAP, FLAP_SHADE, HAIR, HAIR_LIGHT]
 COAT_COLORS = [INK, CAP, CAP_SHADE, BELT]
 SHOE_COLORS = [INK, BELT, SHOE, WHITE, WHITE_SHADE]
-HAND_COLORS = [INK, SKIN, SKIN_SHADE]
 GLOVE_COLORS = [INK, LEATHER, LEATHER_SHADE, SKIN]
 
 # 胴の、行ごとの左端と右端の列（腕との境の線まで）。1つめの数字は最初の行
@@ -62,6 +61,13 @@ SMALL_POUCH = ('######', '#cccc#', '#cssc#', '#cccc#', '######')
 POUCH = ('#######', '#ccccc#', '#csssc#', '#ccccc#', '#######')
 POUCHES = {'side': (14, 54, SMALL_POUCH), 'square': (18, 55, POUCH), 'open': (26, 55, POUCH)}
 MARKS = {'#': INK, 'c': CAP, 's': CAP_SHADE}
+# 「基本」の手と右の靴の範囲（左, 上, 右, 下）、手を切り出す円（中心, 半径）、部品の基準点
+HAND_BOX, HAND_CIRCLE, HAND = (40, 52, 53, 64), ((45.5, 57.5), 6.1), (46, 58)
+FOOT_BOX, FOOT = (30, 66, 55, 76), (43, 76)
+
+
+def near(im, anchor, scale=SCALE):
+    return base.encode(base.enlarge(im, scale), [v * scale for v in anchor])
 
 
 def dots(sheet, name, box, colors):
@@ -78,7 +84,7 @@ def dots(sheet, name, box, colors):
     return out
 
 
-def coat(sheet, view):
+def coat(sheet, view, has_pouch=True):
     name, _, top, spans = COATS[view]
     source = dots(sheet, name, (min(left for left, _ in spans), top, max(right for _, right in spans) + 1, top + len(spans)), COAT_COLORS)
     out = Image.new('RGBA', CELL_SIZE)
@@ -89,10 +95,12 @@ def coat(sheet, view):
             is_hidden = x >= HIDDEN[view].get(y, right)
             plain = BELT if y in BELT_ROWS[view] else CAP_SHADE if x > right - 3 else CAP
             color = INK + (255,) if is_edge else plain + (255,) if is_hidden else source.getpixel((x, y))
-            is_stray = color[:3] == BELT and y > POUCHES[view][1] + 3 and x < POUCHES[view][0] + 7     # 小物入れの下のにじみ
+            is_stray = has_pouch and color[:3] == BELT and y > POUCHES[view][1] + 3 and x < POUCHES[view][0] + 7     # 小物入れの下のにじみ
             out.putpixel((x, y), color if color[3] and not is_stray else CAP + (255,))
     for spot in COLLAR_TABS.get(view, []):
         out.putpixel(spot, RED + (255,))
+    if not has_pouch:
+        return out
     left, top, shape = POUCHES[view]
     for y, row in enumerate(shape, top):
         for x, mark in enumerate(row, left):
@@ -100,10 +108,11 @@ def coat(sheet, view):
     return out
 
 
-def head(sheet):
+def head(sheet, skin):
+    """夏帽の頭。skin は肌と、その影の色。"""
     out = dots(sheet, 'set', (0, 0, 57, CLOTH_ROW), CAP_COLORS)
     for box in ((0, CLOTH_ROW, 57, HEAD_ROWS), (0, HEAD_ROWS, 15, HEAD_ROWS + 2)):     # 左の垂れ布だけ、すそが長い
-        cloth = dots(sheet, 'set', box, CLOTH_COLORS)
+        cloth = dots(sheet, 'set', box, [*CLOTH_COLORS, *skin])
         out.paste(cloth, (0, 0), cloth)
     for x in range(14, 46):     # 襟足と右の垂れ布の、下の線
         out.putpixel((x, HEAD_ROWS), INK + (255,))
@@ -122,16 +131,19 @@ def in_circle(im, center, radius):
     return out
 
 
+def hand(sheet, skin):
+    return in_circle(dots(sheet, 'base', HAND_BOX, [INK, *skin]), *HAND_CIRCLE)
+
+
 def parts():
     sheet = Image.open(SOURCE).convert('RGB')
-    near = lambda im, anchor, scale=SCALE: base.encode(base.enlarge(im, scale), [v * scale for v in anchor])
-    hand = in_circle(dots(sheet, 'base', (40, 52, 53, 64), HAND_COLORS), (45.5, 57.5), 6.1)
+    skin = (SKIN, SKIN_SHADE)
     glove = in_circle(dots(sheet, 'base', (3, 52, 17, 66), GLOVE_COLORS), (9.5, 58.5), 7)
     return {
-        'near_head_back_own': near(head(sheet), NECK),
+        'near_head_back_own': near(head(sheet, skin), NECK),
         **{f'near_core_back_{view}_own': near(coat(sheet, view), COATS[view][1]) for view in COATS},
-        'near_foot_right_own': near(dots(sheet, 'base', (30, 66, 55, 76), SHOE_COLORS), (43, 76)),
+        'near_foot_right_own': near(dots(sheet, 'base', FOOT_BOX, SHOE_COLORS), FOOT),
         'near_foot_sole_own': near(dots(sheet, 'throw', (42, 63, 60, 77), SHOE_COLORS), (51, 77)),
-        'near_hand_right_own': near(hand, (46, 58)),
+        'near_hand_right_own': near(hand(sheet, skin), HAND),
         'near_glove_own': near(glove, (10, 59), GLOVE_SCALE),
     }

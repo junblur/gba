@@ -47,6 +47,8 @@ const CAP_MARKS = { head_rival: { x: 0, y: -40 }, head_side_rival: { x: -5, y: -
 
 const PARTS = { ...SOLDIER_ART, ...GASPAR_ART, ...UNIQUE_SHORTSTOP_ART, ...UNIQUE_PITCHER_ART };
 
+const RIVAL_LOOK = 'rival';
+
 const partCache = new Map();
 function part(name, rival) {
   const isRival = name.endsWith('_rival');
@@ -259,7 +261,7 @@ function drawGlove(img, atX, atY, radius) {
 }
 
 function batterHead(team, face, isHeadSide) {
-  if (team === 'rival') return isHeadSide ? 'head_side_rival' : 'head_rival';
+  if (team === RIVAL_LOOK) return isHeadSide ? 'head_side_rival' : 'head_rival';
   const suffix = team === OWN_LOOK ? '' : `_${team}`;
   return `head_${isHeadSide && (face === 'base' || face === 'kiai') ? 'side_' : ''}${face}${suffix}`;
 }
@@ -273,7 +275,7 @@ function drawBatter(img, team, x, { face, hop, form }) {
   shadow(img, x, BATTER_FOOT - 1, 28);
   blit(img, `foot_left_${team}`, x + form.backX, foot + form.backY - 1);
   if (isBatBehind) drawBat(img, grip, form);
-  blit(img, `core_${form.chest}_${team}`, chest.x, chest.y);
+  blit(img, partName(`core_${form.chest}`, team), chest.x, chest.y);
   // 投手へ正対したときは、左足のつま先が外（右）を向く
   blit(img, `foot_${form.isFacing ? 'right' : 'left'}_${team}`, x + form.frontX, foot + form.frontY - 1);
   blit(img, batterHead(team, face, form.isHeadSide), x + form.headX, foot - WAIST + form.headY);
@@ -295,7 +297,7 @@ const MASKS = {
 function drawCatcher(img, team, x, mitt) {
   const waist = CATCHER_FOOT - 17; // しゃがんでいるので、頭を低くする
   shadow(img, x, CATCHER_FOOT - 1, 30);
-  blit(img, `core_front_${team}`, x, waist);
+  blit(img, partName('core_front', team), x, waist);
   blit(img, `foot_left_${team}`, x - 17, CATCHER_FOOT - 1);
   blit(img, `foot_right_${team}`, x + 17, CATCHER_FOOT - 1);
   blit(img, batterHead(team, 'base', false), x, waist);
@@ -341,10 +343,16 @@ function lighten(img, touched, amount) {
 
 const hasPart = (name) => Object.hasOwn(PARTS, name);
 
+// 部品の名前。専用の絵にない部品（投手のグラブと靴の裏、夏帽の人の胴など）は、自軍の共通の絵を使う。相手には使わない
+function partName(name, team) {
+  const isShared = team !== RIVAL_LOOK && !hasPart(`${name}_${team}`);
+  return `${name}_${isShared ? OWN_LOOK : team}`;
+}
+
 function drawPitcher(img, team, x, { form }, dust) {
   const place = (name, dx, dy) => {
     const at = nearPoint(x, dx, dy);
-    blit(img, `near_${name}`, at.x, at.y);
+    blit(img, partName(`near_${name}`, team), at.x, at.y);
   };
   const ground = nearPoint(x, form.hipX + 2, form.groundY);
   shadow(img, Math.round(ground.x), Math.round(ground.y) - 2, 36);
@@ -352,24 +360,25 @@ function drawPitcher(img, team, x, { form }, dust) {
     drawHandTrail(img, x, form.trail);
     const ball = nearPoint(x, form.throwX, form.throwY - 7);
     if (form.hasBall) drawBallDot(img, ball.x, ball.y, 4);
-    place(`hand_right_${team}`, form.throwX, form.throwY);
+    place('hand_right', form.throwX, form.throwY);
   };
+  const isRival = team === RIVAL_LOOK;
   const isPivotUp = form.pivotY < -5; // 浮いた軸足は、体より手前に見える
 
   if (dust) {
     const landing = nearPoint(x, form.frontX, form.frontY);
     drawDust(img, 'stride', landing.x, landing.y, dust.strideMs);
   }
-  place(`foot_right_${team}`, form.frontX, form.frontY - 1);
-  if (!isPivotUp) place(`foot_right_${team}`, form.pivotX, form.pivotY - 1);
+  place('foot_right', form.frontX, form.frontY - 1);
+  if (!isPivotUp) place('foot_right', form.pivotX, form.pivotY - 1);
   if (form.throwZ <= 0) drawThrowHand();
-  place(`core_back_${form.back}_${team}`, form.hipX, form.hipY - WAIST);
-  // 靴の裏とグラブの絵は、見本がある人だけが持っている
-  if (isPivotUp) place(hasPart(`near_foot_sole_${team}`) ? `foot_sole_${team}` : `foot_right_${team}`, form.pivotX, form.pivotY - 1);
-  place(`head_back_${team}`, form.headX, form.headY - WAIST);
+  place(`core_back_${form.back}`, form.hipX, form.hipY - WAIST);
+  // 靴の裏とグラブの絵は、自軍だけが持っている
+  if (isPivotUp) place(isRival ? 'foot_right' : 'foot_sole', form.pivotX, form.pivotY - 1);
+  place('head_back', form.headX, form.headY - WAIST);
   if (form.throwZ > 0) drawThrowHand();
-  if (hasPart(`near_glove_${team}`)) {
-    place(`glove_${team}`, form.gloveX, form.gloveY);
+  if (!isRival) {
+    place('glove', form.gloveX, form.gloveY);
     return;
   }
   const glove = nearPoint(x, form.gloveX, form.gloveY);
@@ -407,7 +416,7 @@ export function composeDuel(pose, width, enemyTeam, windMs = 0) {
   const at = { ...spots, mitt };
   // pose.ownLook は自軍の打者か投手、pose.catcherLook は自軍の捕手の絵（player_looks.js）。相手には使わない
   const { ownLook = OWN_LOOK, catcherLook = OWN_LOOK } = pose;
-  const [batter, pitcher, catcher] = pose.isOwnBatting ? [ownLook, 'rival', 'rival'] : ['rival', ownLook, catcherLook];
+  const [batter, pitcher, catcher] = pose.isOwnBatting ? [ownLook, RIVAL_LOOK, RIVAL_LOOK] : [RIVAL_LOOK, ownLook, catcherLook];
   const isHit = pose.ball?.from === 'plate';
   drawCatcher(img, catcher, at.catcher, at.mitt);
   if (pose.ball && !isHit) drawBall(img, pose.ball, at);

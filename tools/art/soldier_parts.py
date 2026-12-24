@@ -360,8 +360,9 @@ def build():
     parts['near_head_back_own'] = near(glance_head(take(dots['base'], in_head), back), (32, HEAD_BOTTOM))
     for team, im in (('own', dots['base']), ('rival', dots['rival'])):
         parts.update(team_parts(team, im, near))
-    import soldier_pitcher     # soldier_pitcher もこのファイルを使うので、ここで読む
-    parts.update(soldier_pitcher.parts())
+    import soldier_batter     # 下の2つもこのファイルを使うので、ここで読む
+    import soldier_pitcher
+    parts.update({**soldier_batter.parts(), **soldier_pitcher.parts()})
     return dots, parts
 
 
