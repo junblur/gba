@@ -14,9 +14,10 @@ import { SOLDIER_ART } from '../js/soldier_art.js';
 import { TEAM_NAMES } from '../js/team_colors.js';
 
 const WIDTH = 290;
-const SHARED_GEAR = ['near_foot_sole_own', 'near_glove_own']; // 投手のとき、自軍の全員が共通の絵を使う部品
+const SHARED_GEAR = ['near_foot_sole_own', 'near_glove_own', 'core_catch_own', 'mitt']; // 投手か捕手のとき、自軍の全員が共通の絵を使う部品
 const SHARED_UNIFORM = [...SHARED_GEAR, 'core_side_own', 'core_front_own', 'core_open_own', 'near_core_back_side_own', 'near_core_back_square_own', 'near_core_back_open_own', 'near_foot_right_own']; // 夏帽の人は、胴と、投手の靴も共通
 const GLOVE_LEATHER = [168, 88, 40];
+const ARMY_CLOTH = [148, 127, 59]; // 夏帽と軍服の色。自軍だけが着る
 // mark は、その人の絵にしかない色（帽子の帯、日焼けした肌、金縁の眼鏡）
 const LOOKS = [
   { id: 'gaspar', name: 'ガスパル', look: 'gaspar', art: GASPAR_ART, shared: SHARED_GEAR, mark: [158, 152, 58] },
@@ -89,12 +90,14 @@ for (const { id, name, look, art, shared, mark } of LOOKS) {
   });
 }
 
-test('投手のグラブは、自軍なら全員が共通の絵で、相手には使わない', () => {
+test('投手のグラブは全員が同じ絵で、軍服の色は相手の投手に出ない', () => {
   for (const team of TEAM_NAMES) {
     for (const look of [OWN_LOOK, ...LOOKS.map((entry) => entry.look)]) {
       assert.ok(hasColor(half(draw(idlePose(false), look, team), 'left'), GLOVE_LEATHER), look);
-      assert.ok(!hasColor(half(draw(idlePose(true), look, team), 'left'), GLOVE_LEATHER), `${team}の投手`);
     }
+    assert.ok(hasColor(half(draw(idlePose(false), OWN_LOOK, team), 'left'), ARMY_CLOTH));
+    const rival = half(draw(idlePose(true), OWN_LOOK, team), 'left');
+    assert.ok(hasColor(rival, GLOVE_LEATHER) && !hasColor(rival, ARMY_CLOTH), `${team}の投手`);
   }
 });
 

@@ -137,88 +137,6 @@ def is_star(p):
     return p[0] > 200 and p[1] > 160 and p[2] < 120
 
 
-def rounded(core):
-    """切り口がまっすぐな胴を、肩とすその丸い形に整える。"""
-    out = core.copy()
-    rows = [y for y in range(core.height) if any(core.getpixel((x, y))[3] for x in range(core.width))]
-    for y in rows:
-        from_top, from_bottom = y - rows[0], rows[-1] - y
-        half = 11 - max(0, 3 - from_top) - max(0, 4 - from_bottom) * (3 if from_bottom < 1 else 1)
-        for x in range(core.width):
-            gap = abs(x - 32)
-            if core.getpixel((x, y))[3] and gap >= half:
-                out.putpixel((x, y), OUTLINE + (255,) if gap == half else (0, 0, 0, 0))
-    return out
-
-
-def body_core(body, degrees, cloth):
-    """腕を除いた胴を、degrees だけ回したもの。腕は動きに合わせて duel_view.js が描く。"""
-    left, right = 21, 43
-    core = take(body, lambda x, y: left <= x <= right, True)
-    out = core.copy()
-    turn(core, out, range(HEAD_BOTTOM, FOOT_TOP), left + 1, right - 1, degrees, 3)
-    # 回して見えるようになった脇には元の絵がないので、服の色で埋める
-    width = round(abs(degrees) / 5)
-    hidden = range(right - width, right) if degrees > 0 else range(left + 1, left + 1 + width)
-    for y in list(range(HEAD_BOTTOM, 60)) + [64, 65]:
-        for x in hidden:
-            if core.getpixel((x, y))[3]:
-                out.putpixel((x, y), cloth)
-    return rounded(out)
-
-
-def back_head(head):
-    """後ろ姿の頭。帽子の形はそのまま使い、星と顔を布でおおう。"""
-    out = head.copy()
-    cap, flap, fold = head.getpixel((24, 10)), head.getpixel((7, 42)), head.getpixel((20, 23))
-    for y in range(head.height):
-        for x in range(13, 52):
-            if not head.getpixel((x, y))[3]:
-                continue
-            if 7 <= y <= 17 and 24 <= x <= 40:
-                out.putpixel((x, y), cap)
-            elif y >= 21:
-                is_fold = x in (22, 42) and y > 27 or x == 32 and y > 34
-                is_shade = x in (23, 43, 33) and y > 30
-                edge = y == 21 or y >= HEAD_BOTTOM - 1
-                out.putpixel((x, y), OUTLINE + (255,) if edge or is_fold and y > 40 else fold if is_fold or is_shade or y < 24 else flap)
-    return out
-
-
-def glance_head(head, back):
-    """ななめ後ろから見た頭。本塁のほう（右）を見ていて、つばと頬がのぞく。"""
-    out = back.copy()
-    turn(back, out, range(25, HEAD_BOTTOM - 1), 14, 50, 16, 1)
-    ink = OUTLINE + (255,)
-    skin, shade = head.getpixel((32, 45)), head.getpixel((47, 44))
-    brim, brim_shade = head.getpixel((24, 10)), head.getpixel((20, 23))
-    flap = {(x, y): head.getpixel((x, y)) for y in range(20, head.height) for x in range(51, head.width) if head.getpixel((x, y))[3]}
-    for y in range(20, head.height):
-        for x in range(44 if y > 26 else 53, head.width):
-            out.putpixel((x, y), (0, 0, 0, 0))
-    for y in range(27, 50):
-        edge = 54 - max(0, y - 43)
-        for x in range(42, edge + 1):
-            out.putpixel((x, y), ink if x == edge or y == 49 else shade if x >= edge - 2 else skin)
-    # つばは帽子のふちから、右下へ少し下がって伸びる
-    for x in range(47, 61):
-        top = 20 + max(0, x - 52) // 3
-        bottom = 27 - max(0, x - 58)
-        for y in range(top, bottom + 1):
-            is_edge = y == bottom or x == 60 or (y == top and x > 52)
-            out.putpixel((x, y), ink if is_edge else brim_shade if y > 24 else brim)
-    for (x, y), color in flap.items():
-        if out.width > x - 10 >= 0:
-            out.putpixel((x - 10, y), color)
-    # 布のすき間に残った肌の色を、布の影の色にする
-    for y in range(24, head.height):
-        for x in range(42):
-            r, g, b, a = out.getpixel((x, y))
-            if a and r > 205 and r - b > 40:
-                out.putpixel((x, y), brim_shade)
-    return out
-
-
 def enlarge(im, ratio):
     """輪郭をなめらかに保ったまま大きくする（2倍のなめらかな拡大を2回してから、縮める）。"""
     big = im.convert('RGBA')
@@ -250,21 +168,6 @@ def double(im):
             )
             for i, color in enumerate(corners):
                 out.putpixel((x * 2 + i % 2, y * 2 + i // 2), color)
-    return out
-
-
-def back_body(body, cloth):
-    """後ろ姿の胴。ボタンとポケットを消し、背中の縫い目を入れる。"""
-    out = body.copy()
-    belt, seam = body.getpixel((25, 62)), tuple(c * 3 // 4 for c in cloth[:3]) + (255,)
-    for y in range(HEAD_BOTTOM, FOOT_TOP):
-        for x in range(22, 43):
-            if y < 59 or 64 <= y < 67:
-                out.putpixel((x, y), cloth)
-            elif 60 <= y <= 62:
-                out.putpixel((x, y), belt)
-        if y < 59:
-            out.putpixel((32, y), seam)
     return out
 
 
@@ -309,29 +212,14 @@ def encode(im, anchor):
 
 
 def team_parts(team, im, near):
-    """胴・手・靴。相手（rival）はユニフォーム姿にする。"""
+    """手と靴。胴と投手の靴は、*_batter.py と *_pitcher.py が作る。"""
     parts = {}
     left, right = in_hand('left'), in_hand('right')
-    is_rival = team == 'rival'
-    wear = ballplayer.shoes if is_rival else lambda part: part
-    cloth = im.getpixel((24, 10))
-    finish = ballplayer.finished if is_rival else lambda core: core
-    fill = ballplayer.ROLE['cloth'] if is_rival else cloth
-    neck = (32, HEAD_BOTTOM)
-    body = take(im, lambda x, y: (RIVAL_NECK if is_rival else HEAD_BOTTOM) <= y < FOOT_TOP and 13 <= x <= 51 and not left(x, y) and not right(x, y), True)
-    front = ballplayer.uniform(body) if is_rival else body
-    for view, degrees in (('side', 38), ('front', 0), ('open', -28)):
-        parts[f'core_{view}_{team}'] = encode(finish(body_core(front, degrees, fill)), neck)
-    back = ballplayer.uniform(back_body(body, cloth), True) if is_rival else back_body(body, cloth)
-    for view, degrees in (('side', 40), ('square', 0), ('open', -30)):
-        parts[f'near_core_back_{view}_{team}'] = near(finish(body_core(back, degrees, fill)), neck)
+    wear = ballplayer.shoes if team == 'rival' else lambda part: part
     for side, keep in (('left', left), ('right', right)):
         parts[f'hand_{side}_{team}'] = encode(take(im, keep), HANDS[side])
     for side, keep, anchor in (('left', lambda x, y: y >= FOOT_TOP and x < 32, (19, 80)), ('right', lambda x, y: y >= FOOT_TOP and x >= 32, (45, 80))):
-        foot = wear(take(im, keep))
-        parts[f'foot_{side}_{team}'] = encode(foot, anchor)
-        if side == 'right':     # 投手が使うのは右向きの靴だけ
-            parts[f'near_foot_right_{team}'] = near(foot, anchor)
+        parts[f'foot_{side}_{team}'] = encode(wear(take(im, keep)), anchor)
     parts[f'near_hand_right_{team}'] = near(take(im, right), HANDS['right'])
     return parts
 
@@ -347,7 +235,6 @@ def build():
     faces = {n: im for n, im in dots.items() if n != 'rival'}
     for name, im in faces.items():
         parts[f'head_{name}'] = encode(take(im, in_head), (32, HEAD_BOTTOM))
-    back = back_head(take(dots['base'], in_head))
     for name in ('base', 'kiai'):
         parts[f'head_side_{name}'] = encode(side_head(take(dots[name], in_head)), (32, HEAD_BOTTOM))
     rival = take(dots['rival'], lambda x, y: y < RIVAL_NECK)
@@ -356,13 +243,14 @@ def build():
     parts['head_rival'] = encode(ballplayer.front_head(rival), (32, HEAD_BOTTOM))
     parts['head_side_rival'] = encode(ballplayer.front_head(rival_side), (32, HEAD_BOTTOM))
     near = lambda im, anchor: encode(enlarge(im, NEAR_SCALE), [v * NEAR_SCALE for v in anchor])
-    parts['near_head_back_rival'] = near(ballplayer.back_head(rival), (32, HEAD_BOTTOM))
-    parts['near_head_back_own'] = near(glance_head(take(dots['base'], in_head), back), (32, HEAD_BOTTOM))
     for team, im in (('own', dots['base']), ('rival', dots['rival'])):
         parts.update(team_parts(team, im, near))
-    import soldier_batter     # 下の2つもこのファイルを使うので、ここで読む
+    import rival_batter       # 下の5つもこのファイルを使うので、ここで読む
+    import rival_pitcher
+    import soldier_batter
+    import soldier_catcher
     import soldier_pitcher
-    parts.update({**soldier_batter.parts(), **soldier_pitcher.parts()})
+    parts.update({**soldier_batter.parts(), **rival_batter.parts(), **soldier_pitcher.parts(), **rival_pitcher.parts(), **soldier_catcher.parts()})
     return dots, parts
 
 

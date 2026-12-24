@@ -38,7 +38,6 @@ const COLORS = {
   fence: [150, 108, 62], fenceDark: [112, 76, 44],
   chalk: [250, 248, 236], ball: [255, 255, 250],
   wood: [222, 170, 96], woodLight: [244, 206, 140],
-  leather: [150, 84, 42], leatherDark: [112, 58, 30],
   mask: [70, 74, 86], maskLight: [150, 156, 170],
 };
 
@@ -249,17 +248,6 @@ function blendForm(a, b, q) {
   return { handX: mix('handX'), handY: mix('handY'), turn: mix('turn'), lift: mix('lift') };
 }
 
-function drawGlove(img, atX, atY, radius) {
-  const [x, y] = [Math.round(atX), Math.round(atY)];
-  ellipse(img, x, y, radius + 1, radius + 1, INK);
-  ellipse(img, x, y, radius, radius, COLORS.leather);
-  // 指の縫い目と、球を受けるくぼみ
-  for (const finger of [-0.5, 0, 0.5]) {
-    line(img, x + Math.round(finger * radius), y - Math.round(radius * 0.8), x + Math.round(finger * radius * 0.6), y - 1, COLORS.leatherDark);
-  }
-  ellipse(img, x, y + Math.round(radius * 0.3), Math.round(radius * 0.5), Math.round(radius * 0.4), COLORS.leatherDark);
-}
-
 function batterHead(team, face, isHeadSide) {
   if (team === RIVAL_LOOK) return isHeadSide ? 'head_side_rival' : 'head_rival';
   const suffix = team === OWN_LOOK ? '' : `_${team}`;
@@ -294,12 +282,17 @@ const MASKS = {
   unique_shortstop: { bars: [-18, 0, 18], rails: [-25, -4] },
 };
 
+const BARE_HAND = { x: -17, y: -11 }; // ミットと逆の手。胴の横に浮かせる（足元の中心から）
+const OWN_CATCHER_WAIST = 22; // 自軍の捕手の、足元から首の付け根までの高さ
+
 function drawCatcher(img, team, x, mitt) {
-  const waist = CATCHER_FOOT - 17; // しゃがんでいるので、頭を低くする
+  const isRival = team === RIVAL_LOOK;
+  const waist = CATCHER_FOOT - (isRival ? 17 : OWN_CATCHER_WAIST); // しゃがんでいるので、頭を低くする
   shadow(img, x, CATCHER_FOOT - 1, 30);
-  blit(img, partName('core_front', team), x, waist);
+  blit(img, partName(isRival ? 'core_front' : 'core_catch', team), x, waist);
   blit(img, `foot_left_${team}`, x - 17, CATCHER_FOOT - 1);
   blit(img, `foot_right_${team}`, x + 17, CATCHER_FOOT - 1);
+  blit(img, `hand_left_${team}`, x + BARE_HAND.x, CATCHER_FOOT + BARE_HAND.y);
   blit(img, batterHead(team, 'base', false), x, waist);
   const mask = MASKS[team] ?? MASKS.own;
   for (const i of mask.bars) {
@@ -307,7 +300,7 @@ function drawCatcher(img, team, x, mitt) {
     line(img, x + i + 1, waist - 24, x + i + 1, waist - 3, COLORS.maskLight);
   }
   for (const y of mask.rails) rect(img, x - 19, waist + y, x + 21, waist + y + 2, COLORS.mask);
-  drawGlove(img, mitt.x, mitt.y, 9);
+  blit(img, 'mitt', mitt.x, mitt.y);
 }
 
 // 投手は手前にいるので、位置も部品も大きくする
@@ -362,7 +355,6 @@ function drawPitcher(img, team, x, { form }, dust) {
     if (form.hasBall) drawBallDot(img, ball.x, ball.y, 4);
     place('hand_right', form.throwX, form.throwY);
   };
-  const isRival = team === RIVAL_LOOK;
   const isPivotUp = form.pivotY < -5; // 浮いた軸足は、体より手前に見える
 
   if (dust) {
@@ -373,16 +365,10 @@ function drawPitcher(img, team, x, { form }, dust) {
   if (!isPivotUp) place('foot_right', form.pivotX, form.pivotY - 1);
   if (form.throwZ <= 0) drawThrowHand();
   place(`core_back_${form.back}`, form.hipX, form.hipY - WAIST);
-  // 靴の裏とグラブの絵は、自軍だけが持っている
-  if (isPivotUp) place(isRival ? 'foot_right' : 'foot_sole', form.pivotX, form.pivotY - 1);
+  if (isPivotUp) place('foot_sole', form.pivotX, form.pivotY - 1);
   place('head_back', form.headX, form.headY - WAIST);
   if (form.throwZ > 0) drawThrowHand();
-  if (!isRival) {
-    place('glove', form.gloveX, form.gloveY);
-    return;
-  }
-  const glove = nearPoint(x, form.gloveX, form.gloveY);
-  drawGlove(img, glove.x, glove.y, 10);
+  place('glove', form.gloveX, form.gloveY);
 }
 
 function drawBallDot(img, x, y, size) {

@@ -64,6 +64,7 @@ MARKS = {'#': INK, 'c': CAP, 's': CAP_SHADE}
 # 「基本」の手と右の靴の範囲（左, 上, 右, 下）、手を切り出す円（中心, 半径）、部品の基準点
 HAND_BOX, HAND_CIRCLE, HAND = (40, 52, 53, 64), ((45.5, 57.5), 6.1), (46, 58)
 FOOT_BOX, FOOT = (30, 66, 55, 76), (43, 76)
+SOLE, GLOVE = (51, 77), (10, 59)
 
 
 def near(im, anchor, scale=SCALE):
@@ -135,15 +136,24 @@ def hand(sheet, skin):
     return in_circle(dots(sheet, 'base', HAND_BOX, [INK, *skin]), *HAND_CIRCLE)
 
 
+def gear(sheet):
+    """靴・靴の裏・グラブ。相手の投手も、色を変えて同じ形を使う。"""
+    return {
+        'foot': dots(sheet, 'base', FOOT_BOX, SHOE_COLORS),
+        'sole': dots(sheet, 'throw', (42, 63, 60, 77), SHOE_COLORS),
+        'glove': in_circle(dots(sheet, 'base', (3, 52, 17, 66), GLOVE_COLORS), (9.5, 58.5), 7),
+    }
+
+
 def parts():
     sheet = Image.open(SOURCE).convert('RGB')
     skin = (SKIN, SKIN_SHADE)
-    glove = in_circle(dots(sheet, 'base', (3, 52, 17, 66), GLOVE_COLORS), (9.5, 58.5), 7)
+    worn = gear(sheet)
     return {
         'near_head_back_own': near(head(sheet, skin), NECK),
         **{f'near_core_back_{view}_own': near(coat(sheet, view), COATS[view][1]) for view in COATS},
-        'near_foot_right_own': near(dots(sheet, 'base', FOOT_BOX, SHOE_COLORS), FOOT),
-        'near_foot_sole_own': near(dots(sheet, 'throw', (42, 63, 60, 77), SHOE_COLORS), (51, 77)),
+        'near_foot_right_own': near(worn['foot'], FOOT),
+        'near_foot_sole_own': near(worn['sole'], SOLE),
         'near_hand_right_own': near(hand(sheet, skin), HAND),
-        'near_glove_own': near(glove, (10, 59), GLOVE_SCALE),
+        'near_glove_own': near(worn['glove'], GLOVE, GLOVE_SCALE),
     }
