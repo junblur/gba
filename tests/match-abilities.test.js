@@ -1,0 +1,92 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ABILITY_DEFS } from '../js/abilities.js';
+import { battingBonus, pitchingBonus, rollConditions } from '../js/match_abilities.js';
+import { applyMatchTactic, createRoyalMatchState } from '../js/royal_match.js';
+
+const player = (name, pos, ...ids) => ({ name, pos, abilities: ids.map((id) => ABILITY_DEFS[id]) });
+const scene = (over = {}) => ({ inning: 5, isScoring: false, lead: 0, tacticId: 'center', conditions: {}, suppressRed: false, ...over });
+const bat = (batter, over, team = [batter]) => battingBonus({ team, batter, pitcher: null, scene: scene(over) });
+const pitch = (pitcher, over, team = [pitcher]) => pitchingBonus({ team, pitcher, scene: scene(over) });
+
+test('大砲は、強振と引っ張りのときだけ効く', () => {
+  const batter = player('砲', '一', 'taihou');
+  assert.equal(bat(batter, { tacticId: 'swing' }).bonus.power, 20);
+  assert.equal(bat(batter, { tacticId: 'pull' }).bonus.power, 20);
+  assert.equal(bat(batter).bonus.power, 0);
+  assert.deepEqual(bat(batter, { tacticId: 'swing' }).labels, ['大砲']);
+  assert.deepEqual(bat(batter).labels, []);
+});
+
+test('背水は、7回以降に負けているときだけ効く', () => {
+  const batter = player('背', '一', 'haisui');
+  assert.equal(bat(batter, { inning: 7, lead: -1 }).bonus.meet, 10);
+  assert.equal(bat(batter, { inning: 7, lead: 1 }).bonus.meet, 0);
+  assert.equal(bat(batter, { inning: 6, lead: -1 }).bonus.meet, 0);
+});
+
+test('士気高揚と厭戦気質は、ほかの打者にも効いて打ち消し合う', () => {
+  const batter = player('打', '二');
+  const up = player('士', '三', 'shiki_up');
+  const down = player('厭', '一', 'ensen');
+  assert.equal(bat(batter, {}, [batter, up]).bonus.meet, 5);
+  assert.equal(bat(batter, {}, [batter, down]).bonus.meet, -5);
+  assert.equal(bat(batter, {}, [batter, up, down]).bonus.meet, 0);
+  assert.equal(bat(batter, { suppressRed: true }, [batter, up, down]).bonus.meet, 5); // 一服で弱点だけ消える
+});
+
+test('名参謀は、捕手を務めているときだけ投手の制球を上げる', () => {
+  const pitcher = player('投', '投');
+  assert.equal(pitch(pitcher, {}, [pitcher, player('参', '捕', 'meisanbo')]).bonus.control, 12);
+  assert.equal(pitch(pitcher, {}, [pitcher, player('参', '一', 'meisanbo')]).bonus.control, 0);
+  assert.equal(pitch(pitcher, {}, [player('先', '捕'), pitcher, player('参', '捕', 'meisanbo')]).bonus.control, 0);
+});
+
+test('寝起き悪しは2回まで、軽弾はいつでも、鉄壁守備は守っているあいだ効く', () => {
+  const pitcher = player('泉', '投', 'neoki', 'keidan');
+  assert.equal(pitch(pitcher, { inning: 2 }).bonus.control, -8);
+  assert.equal(pitch(pitcher, { inning: 2 }).bonus.enemyMeet, 6);
+  assert.equal(pitch(pitcher, { inning: 3 }).bonus.control, 0);
+  assert.equal(pitch(pitcher, { inning: 3 }).bonus.enemyPower, 6);
+  assert.deepEqual(pitch(pitcher, { inning: 2 }).labels, ['寝起き悪し']);
+  assert.equal(pitch(pitcher, {}, [pitcher, player('壁', '三', 'teppeki')]).bonus.defense, 10);
+});
+
+test('調子極端の選手だけ、試合ごとの調子が決まり、一服で絶不調が消える', () => {
+  const moody = player('極', '遊', 'choushi_kyokutan');
+  const team = [moody, player('普', '二')];
+  assert.deepEqual([0, 0.5, 0.9].map((r) => rollConditions(team, () => r)), [{ 極: 1 }, { 極: -1 }, { 極: 0 }]);
+  assert.equal(bat(moody, { conditions: { 極: 1 } }).bonus.meet, 10);
+  assert.deepEqual(bat(moody, { conditions: { 極: -1 } }).labels, ['絶不調']);
+  assert.equal(bat(moody, { conditions: { 極: -1 }, suppressRed: true }).bonus.meet, 0);
+});
+
+function hitsAt(t, { abilities, tacticId, half = 'top', roll }) {
+  const team = [{ ...player('前田', '投'), meet: 50, power: 50 }, { ...player('捕手', '捕'), abilities }];
+  const state = { week: 16, morale: 50, team };
+  const match = createRoyalMatchState(state);
+  Object.assign(match, { half, inningNum: 7, outs: 0, runners: 'なし', batterIndex: 1, activeBuffs: [], tactics: [{ id: tacticId, lv: 4 }], score: { team: 0, enemy: 0 } });
+  Object.assign(match.stamina, { team: 100, enemy: 100 });
+  const rolls = [...roll];
+  t.mock.method(Math, 'random', () => rolls.shift() ?? 0.5);
+  applyMatchTactic(state, match, tacticId);
+  t.mock.restoreAll();
+  return match;
+}
+
+test('試合の結果が実際に変わり、働いた能力が文章に出る', (t) => {
+  // 大砲：同じ乱数で、二塁打や単打が本塁打に変わる
+  const plain = hitsAt(t, { abilities: [], tacticId: 'swing', roll: [0.25, 0.08] });
+  const cannon = hitsAt(t, { abilities: [ABILITY_DEFS.taihou], tacticId: 'swing', roll: [0.25, 0.08] });
+  assert.equal(plain.instructedPlay.kind, 'single');
+  assert.equal(cannon.instructedPlay.kind, 'homerun');
+  assert.ok(cannon.logs.at(-1).includes('【大砲】'));
+});
+
+test('調子の記録がない、前のセーブの試合も続けられる', () => {
+  const state = { week: 16, morale: 50, team: [player('前田', '投'), player('堰口', '遊', 'choushi_kyokutan')] };
+  const match = createRoyalMatchState(state);
+  delete match.conditions;
+  applyMatchTactic(state, match, 'auto_atk');
+  assert.ok(match.instructedPlay);
+});

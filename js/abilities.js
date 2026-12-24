@@ -342,18 +342,19 @@ export function removeAbility(member, abilityId) {
 }
 
 /**
- * 試合用：指定トリガーでの能力補正を合算
+ * 試合用：指定トリガー（1つ、または配列）での能力補正を合算
  * suppressRed === true（一服バフ中など）のときは赤特を無効化
  */
 export function calcAbilityBonus(member, trigger, { suppressRed = false } = {}) {
   const total = {};
   if (!member || !Array.isArray(member.abilities)) return total;
+  const triggers = ['always', 'passive', ...[trigger].flat()];
 
   for (const raw of member.abilities) {
     const def = typeof raw === 'string' ? ABILITY_DEFS[raw] : raw;
     if (!def) continue;
     if (suppressRed && def.type === 'red') continue;
-    if (def.trigger !== 'always' && def.trigger !== 'passive' && def.trigger !== trigger) continue;
+    if (!triggers.includes(def.trigger)) continue;
 
     for (const [key, val] of Object.entries(def.bonus || {})) {
       total[key] = (total[key] || 0) + val;

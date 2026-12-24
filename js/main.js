@@ -8,6 +8,7 @@ import {
   useUniqueTactic,
 } from './royal_match.js';
 import { migrateState } from './migrate.js';
+import { replacePlaceholders } from './roster.js';
 import { classifyPlay, HOLD_MS, showMatchEffect } from './match_effects.js';
 import { startDuel, startIdle } from './match_scene.js';
 import { showPitchCall } from './pitch_call.js';
@@ -68,7 +69,7 @@ function loadState() {
     if (!migrated.prevScreen) migrated.prevScreen = 'base';
     if (!Array.isArray(migrated.items)) migrated.items = createInitialItems();
     if (!migrated.viewTab) migrated.viewTab = 'team';
-    return migrated;
+    return replacePlaceholders(migrated);
   } catch {
     return createBlankState();
   }
@@ -384,7 +385,7 @@ function handleAction(action, target) {
     }
     case 'finish-royal-match': {
       const won = (state.royalMatch?.score?.team ?? 0) > (state.royalMatch?.score?.enemy ?? 0);
-      state.royalMatch = null;
+      state = replacePlaceholders({ ...state, royalMatch: null });
       state.week += 1;
       state.morale = Math.max(0, Math.min(100, (state.morale ?? 50) + (won ? 10 : -4)));
       state.message = won ? '御前試合に勝利し、部隊の士気が上がった！' : '御前試合を終えた。次へ進め！';

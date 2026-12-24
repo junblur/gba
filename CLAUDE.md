@@ -29,12 +29,14 @@
    ├─ config.js     # 定数定義（戦線・任務・病気・勲章・定期イベント・最大週数等）
    ├─ items.js      # 道具・配給タバコ・食べ物・鬼哭島アイテム定義（ITEM_DEFS, createInitialItems, useItem）
    ├─ characters.js # 主要登場人物・初期部隊員（ユニーク枠）定義
+   ├─ roster.js     # 途中のセーブに残る仮の隊員を、設定の6人に入れ替える
    ├─ player.js     # 選手・チーム管理（createHeroAndTeam, ensureNineMembers, upgradeHero, toRank, getUpgradeCost, ALL_BREAKING_BALLS）
    ├─ abilities.js  # 特殊能力（異名・特技・弱点）定義・判定ヘルパー（ABILITY_DEFS, addAbility, removeAbility, calcAbilityBonus, calcWarEffect）
    ├─ draft.js      # 徴兵（赤紙）イベント・都道府県エリア別スカウト定義
    ├─ events.js     # 定期・ランダムイベント定義（SCHEDULED_EVENTS, 食べ物だ！, 戦車隊参上！等）
    ├─ flow.js       # 進行ロジック（戦線選択・4週間任務・帰還・病気・爆撃・死因判定）
    ├─ match.js      # 御前試合ロジック（監督指示型ステートマシン・戦術カード・勝敗判定・特能発動）
+   ├─ match_abilities.js # 御前試合で、特殊能力がどの場面で効くか
    ├─ pitch_sequence.js # 打席の結果に合わせた、1球ごとの判定の並び
    ├─ pitch_call.js # 1球ごとの判定の表示（札・カウント・球数）
    ├─ match_effects.js # 御前試合の演出（強さの判定と、画面に重ねる札・粒）
@@ -200,6 +202,13 @@
 }
 ```
 - **MVP実装方針**: まずは下記の代表的な能力（異名・特技・弱点）から実装し、残りのバリエーションは同じデータ配列に追加して拡張する。
+
+- **試合での発動**（`js/match_abilities.js`）:
+  - `risp`＝得点圏、`late_trailing`＝7回以降に負けている、`early_inning`＝2回まで、`power_swing`＝「強振多用」「引っ張り」、`contact`＝「ミート多用」「流し打ち」
+  - `team_buff`＝先頭9人にいれば味方全員の打撃に効く（投手の能力は登板中だけ）、`catcher`＝捕手を務めているとき、`defense`＝相手の安打を減らす
+  - 調子極端は、試合ごとに絶好調・絶不調・ふつうのどれかになる（`match.conditions`）
+  - 場面で働いた能力は、結果の文章に `【大砲】` のように付ける。いつも効く能力は付けない
+  - 未対応: `steal` `fatigue` `consecutive_hit` `recovery` `passive` と、戦争編の `warEffect`
 
 ### 代表的な異名（`gold`）・特技（`blue`）と戦争編追加効果
 | 名称 | 区分 | 試合での効果（`trigger`） | 戦争編での追加特殊効果（`warEffect`） |
@@ -460,6 +469,10 @@
 | **三兄弟** | **赤井 鉄男／鉄次／鉄三** | 似すぎた三兄弟。1人ずつ現れては主人公に貧乏くじやツキ低下をもたらすトラブル枠 |
 | **気配り投手** | **泉水 純夫**（一等兵・投） | 空気を読むのがうまいが体が弱く、よく風邪をひく。初期弱点：`寝起き悪し` / `恢復遅し（弱）` / `軽弾` |
 | **万能内野手** | **堰口 俊弥**（一等兵・遊） | サブポジ：`外野`・`捕手`。労務・事務処理に長けるが、気を使いすぎてよく冷や汗をかく。初期弱点：`好機弱し（弱）` / `調子極端` |
+
+- 三兄弟を除く6人が、入隊時から部隊にいる（`createUniqueMembers`）。9人に足りない分は、空いた守備位置に補充兵が入る。
+- 守備位置は `投 捕 一 二 三 遊 外` で書く。詳細画面には階級・性格・サブ守備と、状態に合わせたセリフ（`lines`）が出る。
+- `catchColdProne` の隊員は、任務で戦病になる割合が2倍になる。
 
 ### 軍の幹部・他兵科
 | 役回り | 名前（階級・配置） | 特徴 |

@@ -3,7 +3,7 @@
 // 1打席/場面単位で進行し、戦術カード・伝令・選手交代・特能/一服バフを反映する
 
 import { rollPitchCalls } from './pitch_sequence.js';
-import { calcAbilityBonus } from './abilities.js';
+import { battingBonus, pitchingBonus, rollConditions } from './match_abilities.js';
 import { getPositionFitRate } from './characters.js';
 import { hasItem } from './items.js';
 
@@ -59,6 +59,8 @@ const BASE_WALK_PROB = 0.08;
 const AVERAGE_CONTROL = 50;
 // 四球で増える出塁の分だけ、安打を減らす割合（得点の入り方を保つ）
 const WALK_HIT_TRADE = 0.74;
+// 守備の能力1につき、相手の安打の確率を下げる量
+const DEFENSE_HIT_RATE = 0.001;
 
 function walkChance(control) {
   return clamp(BASE_WALK_PROB + (AVERAGE_CONTROL - control) * 0.0015, 0.03, 0.18);
@@ -186,6 +188,7 @@ export function createRoyalMatchState(state, preset = null) {
     activePitcherName: pitcher.name,
     batterIndex: 0,
     uniqueTacticUsed,
+    conditions: rollConditions(team),
     activeBuffs: buildInitialBuffs(state),
     logs: [`【御前試合】${state.teamName || '第一補給隊'} vs ${sched.enemyTeam}（${sched.title}）開始！`],
     done: false,
@@ -276,8 +279,6 @@ function advanceHalfInning(m) {
 function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 0, extraMeet = 0) {
   const team = state.team || [];
   const suppressRed = hasSuppressRed(m);
-  const scoring = isScoringPosition(m.runners);
-  const trigger = scoring ? 'risp' : m.inningNum >= 7 ? 'late_trailing' : 'always';
 
   const activeBatter =
     m.half === 'top' && team.length > 0 ? team[m.batterIndex % team.length] : null;
@@ -287,8 +288,19 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     team[0] ||
     null;
 
-  const batAbBonus = activeBatter ? calcAbilityBonus(activeBatter, trigger, { suppressRed }) : {};
-  const pitAbBonus = activePitcher ? calcAbilityBonus(activePitcher, 'always', { suppressRed }) : {};
+  const scene = {
+    inning: m.inningNum,
+    isScoring: isScoringPosition(m.runners),
+    lead: m.score.team - m.score.enemy,
+    tacticId: chosenTactic?.id,
+    conditions: m.conditions,
+    suppressRed,
+  };
+  const batting = battingBonus({ team, batter: activeBatter, pitcher: activePitcher, scene });
+  const pitching = pitchingBonus({ team, pitcher: activePitcher, scene });
+  const batAbBonus = batting.bonus;
+  const pitAbBonus = pitching.bonus;
+  const abilityLabels = (m.half === 'top' ? batting : pitching).labels;
 
   const lv = chosenTactic?.lv ?? 4;
   const lvFactor = (lv - 4) * 0.04;
@@ -308,9 +320,12 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   if (m.half === 'bottom') {
     const pitCtrl = (activePitcher?.control ?? 50) + (pitAbBonus.control || 0) + (chosenTactic?.controlMod || 0);
     const stamFactor = Math.max(0.5, (m.stamina.team ?? 100) / 100);
-    hitProb = clamp(0.28 + (enemyDef - pitCtrl * stamFactor) * 0.003 - moraleFactor - lvFactor, 0.08, 0.62);
-    hrProb = clamp(0.04 + (enemyDef - 50 * stamFactor) * 0.002 + (chosenTactic?.hrMod || 0) - lvFactor * 0.4, 0.01, 0.25);
-    kProb = clamp(0.16 + (pitCtrl * stamFactor - enemyDef) * 0.002 + (chosenTactic?.kMod || 0), 0.04, 0.42);
+    const enemyMeet = enemyDef + (pitAbBonus.enemyMeet || 0);
+    const enemyPower = enemyDef + (pitAbBonus.enemyPower || 0);
+    const fielding = (pitAbBonus.defense || 0) * DEFENSE_HIT_RATE;
+    hitProb = clamp(0.28 + (enemyMeet - pitCtrl * stamFactor) * 0.003 - moraleFactor - lvFactor - fielding, 0.08, 0.62);
+    hrProb = clamp(0.04 + (enemyPower - 50 * stamFactor) * 0.002 + (chosenTactic?.hrMod || 0) - lvFactor * 0.4, 0.01, 0.25);
+    kProb = clamp(0.16 + (pitCtrl * stamFactor - enemyMeet) * 0.002 + (chosenTactic?.kMod || 0), 0.04, 0.42);
     walkProb = walkChance(pitCtrl * stamFactor);
     m.stamina.team = clamp(m.stamina.team - 4, 0, 100);
   } else {
@@ -380,7 +395,8 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   const pitchesBefore = m.pitchCount[pitchingSide];
   m.pitchCount[pitchingSide] += pitches.length + 1;
 
-  m.logs.push(outcomeText);
+  // その場面で働いた能力を、結果の文章に添える
+  m.logs.push(outcomeText + abilityLabels.map((label) => `【${label}】`).join(''));
   tickBuffsOnTurn(m);
 
   const enemyLeadsAtEnd = m.inningNum >= 9 && m.score.enemy > m.score.team;

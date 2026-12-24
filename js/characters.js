@@ -2,6 +2,7 @@
 // 主要登場人物・初期補給部隊員（ユニーク枠）定義
 
 import { ABILITY_DEFS } from './abilities.js';
+import { STATUS_DEFAULT } from './config.js';
 
 /**
  * 初期から自部隊（第一補給隊）に所属するユニーク隊員
@@ -13,11 +14,10 @@ export const INITIAL_UNIQUE_MEMBERS = [
     name: '平田 圭介',
     rank: '二等兵',
     role: '相棒',
-    pos: 'OF',
-    subPos: ['2B'],
+    pos: '外',
+    subPos: ['二'],
     isUnique: true,
-    status: 'ok',
-    statusWeeksLeft: 0,
+    status: STATUS_DEFAULT,
     trajectory: 2,
     meet: 42,
     power: 45,
@@ -38,11 +38,10 @@ export const INITIAL_UNIQUE_MEMBERS = [
     name: '黒田 源一郎',
     rank: '軍曹',
     role: '部隊長',
-    pos: 'C',
-    subPos: ['1B'],
+    pos: '捕',
+    subPos: ['一'],
     isUnique: true,
-    status: 'ok',
-    statusWeeksLeft: 0,
+    status: STATUS_DEFAULT,
     trajectory: 3,
     meet: 52,
     power: 62,
@@ -63,11 +62,10 @@ export const INITIAL_UNIQUE_MEMBERS = [
     name: '佐伯 誠一',
     rank: '一等兵',
     role: '良心枠',
-    pos: '3B',
-    subPos: ['OF'],
+    pos: '三',
+    subPos: ['外'],
     isUnique: true,
-    status: 'ok',
-    statusWeeksLeft: 0,
+    status: STATUS_DEFAULT,
     trajectory: 2,
     meet: 54,
     power: 50,
@@ -88,11 +86,10 @@ export const INITIAL_UNIQUE_MEMBERS = [
     name: 'ガスパル',
     rank: '補給兵',
     role: '異色枠',
-    pos: '1B',
-    subPos: ['OF'],
+    pos: '一',
+    subPos: ['外'],
     isUnique: true,
-    status: 'ok',
-    statusWeeksLeft: 0,
+    status: STATUS_DEFAULT,
     trajectory: 3,
     meet: 48,
     power: 66,
@@ -113,15 +110,14 @@ export const INITIAL_UNIQUE_MEMBERS = [
     name: '泉水 純夫',
     rank: '一等兵',
     role: '気配り投手',
-    pos: 'P',
+    pos: '投',
     subPos: [],
     isUnique: true,
-    status: 'ok',
-    statusWeeksLeft: 0,
+    status: STATUS_DEFAULT,
     speedKmh: 132,
     control: 58,
     staminaStat: 45,
-    breakingBalls: [{ name: 'スライダー', level: 2 }],
+    breakingBalls: [{ name: 'スライダー', lv: 2 }],
     abilities: [
       ABILITY_DEFS.neoki,
       ABILITY_DEFS.kaifuku_slow_e,
@@ -140,11 +136,10 @@ export const INITIAL_UNIQUE_MEMBERS = [
     name: '堰口 俊弥',
     rank: '一等兵',
     role: '万能内野手',
-    pos: 'SS',
-    subPos: ['OF', 'C'],
+    pos: '遊',
+    subPos: ['外', '捕'],
     isUnique: true,
-    status: 'ok',
-    statusWeeksLeft: 0,
+    status: STATUS_DEFAULT,
     trajectory: 2,
     meet: 50,
     power: 44,
@@ -164,6 +159,14 @@ export const INITIAL_UNIQUE_MEMBERS = [
     },
   },
 ];
+
+// 部隊に並べる順。投手交代では2人目が登板するので、投手の泉水を先頭にする
+const SQUAD_ORDER = ['izumi', 'sekiguchi', 'saeki', 'gaspar', 'kuroda', 'hirata'];
+
+// 部隊に入れるための写し。能力が上がっても、元の設定は変わらない
+export function createUniqueMembers() {
+  return SQUAD_ORDER.map((id) => structuredClone(INITIAL_UNIQUE_MEMBERS.find((member) => member.id === id)));
+}
 
 /**
  * イベント・他部隊・特殊枠の主要NPC定義

@@ -26,6 +26,20 @@ function renderRankBadge(val) {
   return `<span class="rank-badge rank-${r}">${r}</span><span class="stat-num">${val}</span>`;
 }
 
+// 特殊能力には、kind を持つものと、type（gold / blue / red）を持つものがある
+function isGoodAbility({ kind, type }) {
+  return kind ? kind === 'pos' : type !== 'red';
+}
+
+const HIGH_MORALE = 70;
+
+// 隊員のひとこと。具合が悪いとき、士気が高いとき、ふだんで変わる
+function memberLine({ lines, status }, morale) {
+  if (!lines) return '';
+  if ((status || STATUS_DEFAULT) !== STATUS_DEFAULT) return lines.pinch;
+  return morale >= HIGH_MORALE ? lines.happy : lines.base;
+}
+
 function renderFaceSlot(member) {
   if (!member) return '<div class="face-slot face-mob">兵</div>';
   const isUnique = member.isUnique !== false;
@@ -460,7 +474,7 @@ export function renderRosterScreen(state) {
     .map((p, idx) => {
       const statusCls = (p.status || STATUS_DEFAULT) === STATUS_DEFAULT ? 'badge-ok' : 'badge-warn';
       const abBadges = (p.abilities || [])
-        .map((a) => `<span class="badge ${a.kind === 'pos' ? 'badge-pos' : 'badge-neg'}">${a.name}</span>`)
+        .map((a) => `<span class="badge ${isGoodAbility(a) ? 'badge-pos' : 'badge-neg'}">${a.name}</span>`)
         .join('');
 
       const statsHtml =
@@ -511,8 +525,8 @@ export function renderMemberDetailScreen(state) {
         .map(
           (a) => `
           <div class="detail-ab-row">
-            <span class="badge ${a.kind === 'pos' ? 'badge-pos' : 'badge-neg'}">${a.name}</span>
-            <span class="detail-ab-desc">${a.desc || (a.kind === 'pos' ? '試合で有利に働く特殊能力。' : '試合で不利に働く特殊能力。')}</span>
+            <span class="badge ${isGoodAbility(a) ? 'badge-pos' : 'badge-neg'}">${a.name}</span>
+            <span class="detail-ab-desc">${a.desc || (isGoodAbility(a) ? '試合で有利に働く特殊能力。' : '試合で不利に働く特殊能力。')}</span>
           </div>
         `
         )
@@ -549,17 +563,19 @@ export function renderMemberDetailScreen(state) {
           ${renderFaceSlot(p)}
           <div style="flex:1;">
             <div style="font-weight:900;font-size:14px;">${p.name}（${p.pos}）</div>
-            <div style="font-size:10px;">${p.isUnique !== false ? '固有キャラクター' : '補充兵（モブ）'}</div>
+            <div style="font-size:10px;">${p.rank ? `${p.rank}・${p.role}` : p.isUnique !== false ? '固有キャラクター' : '補充兵（モブ）'}</div>
           </div>
           <span class="badge ${statusCls}">${p.status || STATUS_DEFAULT}</span>
         </div>
+        ${p.personality ? `<div class="detail-bio">${p.personality}</div>` : ''}
         ${statsDetail}
+        ${p.subPos?.length ? `<div class="detail-sub">サブ守備：${p.subPos.join('・')}</div>` : ''}
         <div class="detail-ab-box">
           <div class="detail-sub" style="margin-bottom:4px;">特殊能力</div>
           ${abList}
         </div>
       </div>
-      ${renderMessageBox('Bボタンまたは「戻る」で名簿に戻ります。')}
+      ${renderMessageBox(memberLine(p, state.morale ?? 0) || 'Bボタンまたは「戻る」で名簿に戻ります。')}
       <div class="cmd-dock">
         <button class="tile-btn tile-wide is-cursor" data-action="goto-roster-back"><span class="tile-char">名簿へ戻る</span></button>
       </div>

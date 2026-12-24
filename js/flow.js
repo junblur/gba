@@ -8,9 +8,11 @@ import {
   TOTAL_WEEKS,
   WEEKLY_RATION,
 } from './config.js';
+import { createUniqueMembers } from './characters.js';
 
 export const TOUR_WEEKS = 4;
 export const RETURN_ALLOW_WEEK = 41;
+const COLD_PRONE_RATE = 2; // 風邪をひきやすい隊員が、戦病になる割合の倍率
 
 export const ALL_BREAKING_BALLS = [
   { key: 'slider', name: 'スライダー' },
@@ -113,22 +115,25 @@ export function createHeroAndTeam(name, pos) {
         abilities: [],
       };
 
-  const uniqueMates = [
-    { id: 'u1', name: '森下 剛', pos: '投', isUnique: true, speedKmh: 136, control: 48, staminaStat: 48, breakingBalls: [{ name: 'フォーク', lv: 2 }], status: STATUS_DEFAULT, abilities: [] },
-    { id: 'u2', name: '高峰 勇', pos: '捕', isUnique: true, trajectory: 2, meet: 45, power: 46, speed: 36, arm: 54, defense: 50, errorAvoid: 46, status: STATUS_DEFAULT, abilities: [] },
-    { id: 'u3', name: '佐伯 誠', pos: '一', isUnique: true, trajectory: 3, meet: 42, power: 54, speed: 38, arm: 42, defense: 40, errorAvoid: 38, status: STATUS_DEFAULT, abilities: [] },
-    { id: 'u4', name: '黒田 健', pos: '遊', isUnique: true, trajectory: 2, meet: 48, power: 38, speed: 55, arm: 48, defense: 52, errorAvoid: 48, status: STATUS_DEFAULT, abilities: [] },
-  ];
+  return [hero, ...createUniqueMembers()];
+}
 
-  return [hero, ...uniqueMates];
+const FIELD_POSITIONS = ['投', '捕', '一', '二', '三', '遊', '外', '外', '外'];
+const OUTFIELD = ['左', '中', '右'];
+
+// まだ誰も守っていない守備位置。補充兵は、ここから順に入る
+function missingPositions(team) {
+  return team.reduce((open, { pos }) => {
+    const i = open.indexOf(OUTFIELD.includes(pos) ? '外' : pos);
+    return i < 0 ? open : open.filter((_, index) => index !== i);
+  }, FIELD_POSITIONS);
 }
 
 export function ensureNineMembers(state) {
   state.team = Array.isArray(state.team) ? state.team : [];
-  const fillPositions = ['投', '二', '三', '左', '中', '右', '捕', '一', '遊'];
   let idx = 1;
   while (state.team.length < 9) {
-    const pos = fillPositions[state.team.length % fillPositions.length];
+    const [pos] = missingPositions(state.team);
     if (pos === '投') {
       state.team.push({
         id: `mob_${Date.now()}_${idx}`,
@@ -317,7 +322,7 @@ export function doMission(state, riskId, rng = Math.random) {
       member.status = STATUS_INJURED;
       troubleMember = { name: member.name, status: STATUS_INJURED };
       logs.push(`${member.name} が負傷した…`);
-    } else if (rTrouble < m.injuryChance + m.sickChance) {
+    } else if (rTrouble < m.injuryChance + m.sickChance * (member.catchColdProne ? COLD_PRONE_RATE : 1)) {
       member.status = STATUS_SICK;
       troubleMember = { name: member.name, status: STATUS_SICK };
       logs.push(`${member.name} が戦病にかかった…`);

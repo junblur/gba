@@ -875,3 +875,6 @@ body {
 .fx-call .fx-title { font-size: 15px; }
 .fx-call-strike .fx-banner { background: #ffe27a; border-color: #92400e; }
 .fx-call-ball .fx-banner { background: #d6f5dc; border-color: #166534; }
+
+/* 隊員の詳細画面：性格の説明 */
+.detail-bio { font-size: 11px; line-height: 1.5; margin: 6px 0; }
