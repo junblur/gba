@@ -81,7 +81,7 @@ test('得意な能力と弱点は、別の色の札で出る', () => {
 
 test('途中のセーブでも、人物の説明は最新になり、育った能力と状態は残る', () => {
   const team = createHeroAndTeam('前田', '投').map((m) =>
-    (m.name === '泉水 純夫' ? { ...m, id: 'izumi', personality: '古い説明', control: 88, status: '負傷' } : m));
+    (m.name === '泉水 純夫' ? { ...m, id: 'old_pitcher_id', personality: '古い説明', control: 88, status: '負傷' } : m));
   const saved = { ...oldSave(), team };
   const pitcher = syncRoster(saved).team.find(({ name }) => name === '泉水 純夫');
   const setting = INITIAL_UNIQUE_MEMBERS.find(({ name }) => name === '泉水 純夫');

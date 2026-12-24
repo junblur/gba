@@ -1,13 +1,14 @@
 // 投手の後ろから打者を見る画面を、1枚の画像（RGBA）に組み立てる。
-// 人物は自作キャラの部品（soldier_art.js、ガスパルと堰口は専用の gaspar_art.js・sekiguchi_art.js）、木は art.js の球場を使い、ほかは下の関数で描く。
+// 人物は自作キャラの部品（soldier_art.js、専用の絵がある人は gaspar_art.js・unique_shortstop_art.js・unique_pitcher_art.js）、木は art.js の球場を使い、ほかは下の関数で描く。
 import { ART } from './art.js';
 import { batLine } from './batting_form.js';
 import { drawDust } from './dust.js';
 import { RELEASE_POINT } from './pitching_form.js';
 import { decodeAsset } from './pixels.js';
 import { GASPAR_ART } from './gaspar_art.js';
+import { UNIQUE_PITCHER_ART } from './unique_pitcher_art.js';
 import { OWN_LOOK } from './player_looks.js';
-import { SEKIGUCHI_ART } from './sekiguchi_art.js';
+import { UNIQUE_SHORTSTOP_ART } from './unique_shortstop_art.js';
 import { hazeColor, swayTrees } from './scene_air.js';
 import { NEAR_SCALE, SOLDIER_ART } from './soldier_art.js';
 import { dyeAsset, teamStyle } from './team_colors.js';
@@ -44,7 +45,7 @@ const COLORS = {
 // 帽子のマークの中心（首の付け根から見た位置）
 const CAP_MARKS = { head_rival: { x: 0, y: -40 }, head_side_rival: { x: -5, y: -40 } };
 
-const PARTS = { ...SOLDIER_ART, ...GASPAR_ART, ...SEKIGUCHI_ART };
+const PARTS = { ...SOLDIER_ART, ...GASPAR_ART, ...UNIQUE_SHORTSTOP_ART, ...UNIQUE_PITCHER_ART };
 
 const partCache = new Map();
 function part(name, rival) {
@@ -284,7 +285,7 @@ function drawBatter(img, team, x, { face, hop, form }) {
 // 捕手のマスクの格子。縦は顔の中心から、横は首の付け根からの位置。堰口は、眼鏡のレンズの前を空ける
 const MASKS = {
   own: { bars: [-18, -9, 0, 9, 18], rails: [-25, -10, -3] },
-  sekiguchi: { bars: [-18, 0, 18], rails: [-25, -4] },
+  unique_shortstop: { bars: [-18, 0, 18], rails: [-25, -4] },
 };
 
 function drawCatcher(img, team, x, mitt) {
@@ -334,6 +335,8 @@ function lighten(img, touched, amount) {
   }
 }
 
+const hasPart = (name) => Object.hasOwn(PARTS, name);
+
 function drawPitcher(img, team, x, { form }, dust) {
   const place = (name, dx, dy) => {
     const at = nearPoint(x, dx, dy);
@@ -357,9 +360,14 @@ function drawPitcher(img, team, x, { form }, dust) {
   if (!isPivotUp) place(`foot_right_${team}`, form.pivotX, form.pivotY - 1);
   if (form.throwZ <= 0) drawThrowHand();
   place(`core_back_${form.back}_${team}`, form.hipX, form.hipY - WAIST);
-  if (isPivotUp) place(`foot_right_${team}`, form.pivotX, form.pivotY - 1);
+  // 靴の裏とグラブの絵は、見本がある人だけが持っている
+  if (isPivotUp) place(hasPart(`near_foot_sole_${team}`) ? `foot_sole_${team}` : `foot_right_${team}`, form.pivotX, form.pivotY - 1);
   place(`head_back_${team}`, form.headX, form.headY - WAIST);
   if (form.throwZ > 0) drawThrowHand();
+  if (hasPart(`near_glove_${team}`)) {
+    place(`glove_${team}`, form.gloveX, form.gloveY);
+    return;
+  }
   const glove = nearPoint(x, form.gloveX, form.gloveY);
   drawGlove(img, glove.x, glove.y, 10);
 }

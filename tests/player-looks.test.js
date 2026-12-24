@@ -4,19 +4,22 @@ import { createUniqueMembers } from '../js/characters.js';
 import { idlePose, playPose } from '../js/duel_motion.js';
 import { composeDuel } from '../js/duel_view.js';
 import { GASPAR_ART } from '../js/gaspar_art.js';
+import { UNIQUE_PITCHER_ART } from '../js/unique_pitcher_art.js';
 import { decodeAsset } from '../js/pixels.js';
 import { lookOf, OWN_LOOK } from '../js/player_looks.js';
 import { STATUS_INJURED } from '../js/config.js';
 import { applyMatchTactic, createRoyalMatchState, getOwnCatcherOnField, getOwnMemberOnField } from '../js/royal_match.js';
-import { SEKIGUCHI_ART } from '../js/sekiguchi_art.js';
+import { UNIQUE_SHORTSTOP_ART } from '../js/unique_shortstop_art.js';
 import { SOLDIER_ART } from '../js/soldier_art.js';
 import { TEAM_NAMES } from '../js/team_colors.js';
 
 const WIDTH = 290;
-// mark は、その人の絵にしかない色（帽子の帯、日焼けした肌）
+const SHARED_ONLY = ['near_foot_sole_own', 'near_glove_own']; // 見本がある共通の絵だけの部品。ない人は、靴と描いたグラブで代わりにする
+// mark は、その人の絵にしかない色（帽子の帯、日焼けした肌、金縁の眼鏡）
 const LOOKS = [
   { id: 'gaspar', name: 'ガスパル', look: 'gaspar', art: GASPAR_ART, mark: [158, 152, 58] },
-  { id: 'unique_shortstop', name: '堰口 俊弥', look: 'sekiguchi', art: SEKIGUCHI_ART, mark: [240, 161, 113] },
+  { id: 'unique_shortstop', name: '堰口 俊弥', look: 'unique_shortstop', art: UNIQUE_SHORTSTOP_ART, mark: [240, 161, 113] },
+  { id: 'unique_pitcher', name: '泉水 純夫', look: 'unique_pitcher', art: UNIQUE_PITCHER_ART, mark: [176, 126, 42] },
 ];
 
 const hasColor = ({ data }, color) => {
@@ -60,7 +63,7 @@ for (const { id, name, look, art, mark } of LOOKS) {
   });
 
   test(`すべての表情と結果で、${name}を描ける`, () => {
-    const expected = Object.keys(SOLDIER_ART).filter((part) => !part.includes('rival')).map((part) => `${part.replace(/_own$/, '')}_${look}`);
+    const expected = Object.keys(SOLDIER_ART).filter((part) => !part.includes('rival') && !SHARED_ONLY.includes(part)).map((part) => `${part.replace(/_own$/, '')}_${look}`);
     assert.deepEqual(Object.keys(art).sort(), expected.sort());
     Object.values(art).forEach(decodeAsset);
     for (const kind of ['homerun', 'double', 'single', 'out', 'strikeout', 'walk']) {
