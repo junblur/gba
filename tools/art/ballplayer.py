@@ -21,6 +21,7 @@ TONES = {
     (255, 204, 156): 'skin', (231, 158, 114): 'skin',
 }
 CAP = {'base': 'cap', 'star': 'cap', 'shade': 'capShade', 'light': 'capLight'}
+OUTLINE_KINDS = {'ink', 'leather', 'leatherShade'}   # 夏帽では目立たない輪郭の色むら。青く染めると茶色い点に見える
 BRIM = {'base': 'brim', 'star': 'brim', 'light': 'brim', 'shade': 'brimShade', 'leather': 'brimShade'}
 SHOE = {'leather': 'shoe', 'leatherShade': 'shoeShade', 'white': 'sock', 'shade': 'shoeShade', 'light': 'sock'}
 FACE_LEFT, FACE_RIGHT, FACE_TOP = 12, 52, 28
@@ -52,7 +53,14 @@ def front_head(head):
         if y >= FACE_TOP and FACE_LEFT <= x <= FACE_RIGHT:
             return None
         return (BRIM if is_brim(x, y) else CAP).get(kind)
-    return dyed(head, role_at)
+    out = dyed(head, role_at)
+    for y in range(head.height):
+        for x in range(head.width):
+            p = head.getpixel((x, y))
+            is_face = y >= FACE_TOP and FACE_LEFT < x < FACE_RIGHT
+            if p[3] and not is_face and out.getpixel((x, y)) == p and tone(p[:3]) in OUTLINE_KINDS:
+                out.putpixel((x, y), INK)
+    return out
 
 
 def shoes(foot):

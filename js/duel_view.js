@@ -17,7 +17,7 @@ const PITCHER_FOOT = 198;
 const BALL_HEIGHT = 20;
 const MITT = { x: 6, y: -10 };
 const TRAIL_STEPS = 16;
-const TREES = { left: 26, right: 214, top: 30, bottom: 87, drawAt: 12 };
+const TREES = { left: 26, right: 214, top: 18, bottom: 87 }; // 球場の絵から使う範囲。ヤシの葉先まで入れる
 const FENCE_Y = 67;
 const GRASS_Y = 84;
 const POST_TOP = FENCE_Y - 4;
@@ -128,8 +128,8 @@ function line(img, x0, y0, x1, y1, color) {
 function drawBackdrop(img) {
   const field = decodeAsset(ART.scenes.field);
   const span = TREES.right - TREES.left;
-  for (let y = 0; y < TREES.drawAt + TREES.bottom - TREES.top; y++) {
-    const from = TREES.top + Math.max(0, y - TREES.drawAt);
+  for (let y = 0; y < TREES.bottom - TREES.top; y++) {
+    const from = TREES.top + y;
     for (let x = 0; x < img.w; x++) {
       const step = x % (span * 2);
       const at = (from * field.w + TREES.left + (step < span ? step : span * 2 - 1 - step)) * 4;
