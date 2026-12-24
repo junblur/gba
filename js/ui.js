@@ -217,7 +217,31 @@ export function renderCommandScreen(state, cursorIndex = 0) {
   `;
 }
 
+// 任務の選択肢の名前と説明。消耗や成功率は config.js の MISSIONS が持つ
+const MISSION_CHOICES = {
+  safe: { name: '安全', note: 'ケガが少ない' },
+  normal: { name: '普通', note: 'ほどほど' },
+  danger: { name: '危険', note: '見返り大' },
+};
+
+const BASE_DOCK = [
+  { label: '任', sub: '任務', action: 'open-missions' },
+  { label: '昇', sub: '強化', action: 'goto-upgrade' },
+  { label: '見', sub: '名簿', action: 'goto-roster' },
+  { label: '保', sub: 'セーブ', action: 'manual-save' },
+];
+
+const MISSION_DOCK = [
+  ...Object.values(MISSIONS).map(({ id, stamina }) => ({
+    label: MISSION_CHOICES[id].name, sub: `体力${stamina}`, action: 'do-mission', risk: id, cls: `tile-mission-${id}`,
+  })),
+  { label: '戻る', action: 'close-missions' },
+];
+
+const MISSION_GUIDE = `任務を選べ。${Object.values(MISSION_CHOICES).map(({ name, note }) => `${name}＝${note}`).join('／')}`;
+
 export function renderBaseScreen(state, cursorIndex = 0) {
+  const isChoosing = state.screen === 'mission_select';
   const isCurse = state.front === 'curse';
   const front = isCurse ? { name: '呪い島' } : FRONTS[state.front] || FRONTS.south;
   const remain = weeksUntilMatch(state.week);
@@ -225,17 +249,11 @@ export function renderBaseScreen(state, cursorIndex = 0) {
 
   const stageClass = isCurse ? 'stage-curse' : state.front === 'north' ? 'stage-north' : state.front === 'west' ? 'stage-west' : 'stage-south';
 
-  const dockItems = [
-    ...Object.values(MISSIONS).map((m) => ({ label: m.label[0], action: 'do-mission', risk: m.id })),
-    { label: '昇', action: 'goto-upgrade' },
-    { label: '見', action: 'goto-roster' },
-    { label: '保', action: 'manual-save' },
-  ];
-
-  const dockHtml = dockItems
+  const dockHtml = (isChoosing ? MISSION_DOCK : BASE_DOCK)
     .map((it, idx) => `
-      <button class="tile-btn ${idx === cursorIndex ? 'is-cursor' : ''}" data-action="${it.action}" ${it.risk ? `data-risk="${it.risk}"` : ''}>
+      <button class="tile-btn ${it.cls || ''} ${idx === cursorIndex ? 'is-cursor' : ''}" data-action="${it.action}" ${it.risk ? `data-risk="${it.risk}"` : ''}>
         <span class="tile-char">${it.label}</span>
+        ${it.sub ? `<span class="tile-sub">${it.sub}</span>` : ''}
       </button>
     `)
     .join('');
@@ -249,8 +267,8 @@ export function renderBaseScreen(state, cursorIndex = 0) {
         </div>
         <div class="stage-chara">兵</div>
       </div>
-      ${renderMessageBox(state.message || '安全な任務をします')}
-      <div class="cmd-dock cmd-dock-6">${dockHtml}</div>
+      ${renderMessageBox(isChoosing ? MISSION_GUIDE : state.message || '「任」を押して任務を選べ。')}
+      <div class="cmd-dock cmd-dock-6 ${isChoosing ? 'cmd-dock-missions' : ''}">${dockHtml}</div>
     </section>
   `;
 }

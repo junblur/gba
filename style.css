@@ -878,3 +878,11 @@ body {
 
 /* 隊員の詳細画面：性格の説明 */
 .detail-bio { font-size: 11px; line-height: 1.5; margin: 6px 0; }
+
+/* 任務の選択（安全＝緑、普通＝黄、危険＝赤）。選んでいるときも色を残し、青い枠だけで示す */
+.cmd-dock-missions .tile-char { font-size: 16px; }
+.cmd-dock-missions .tile-btn { background: linear-gradient(180deg, #f5f5f5 0%, #cfcfcf 100%); }
+.cmd-dock-missions .tile-mission-safe { background: linear-gradient(180deg, #c8f0c0 0%, #6cc26a 100%); }
+.cmd-dock-missions .tile-mission-normal { background: linear-gradient(180deg, #fff3a8 0%, #f6c93f 100%); }
+.cmd-dock-missions .tile-mission-danger { background: linear-gradient(180deg, #ffc9c4 0%, #ee7a70 100%); }
+.cmd-dock-missions .tile-sub { color: #111; }
