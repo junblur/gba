@@ -3,12 +3,14 @@ import { createInitialItems, useItem } from './items.js';
 import {
   applyMatchTactic,
   createRoyalMatchState,
+  getMatchTeam,
   getOwnCatcherOnField,
   getOwnMemberOnField,
   substituteMatchPlayer,
   useDenrei,
   useUniqueTactic,
 } from './royal_match.js';
+import { autoLineup, createMatchPrep, nextPitcherIndex, pickMember } from './lineup.js';
 import { migrateState } from './migrate.js';
 import { replacePlaceholders, syncRoster } from './roster.js';
 import { classifyPlay, HOLD_MS, showMatchEffect } from './match_effects.js';
@@ -19,6 +21,7 @@ import {
   createHeroAndTeam,
   doEarlyReturn,
   doMission,
+  ensureNineMembers,
   resolveBomb,
   selectFront,
   upgradeHero,
@@ -38,6 +41,7 @@ import {
   renderTopBar,
   renderUpgradeScreen,
 } from './ui.js';
+import { renderLineupScreen } from './ui_lineup.js';
 
 const STORAGE_KEY = 'quietfront.save.v1';
 
@@ -54,6 +58,8 @@ function createBlankState() {
     items: createInitialItems(),
     activeSmoke: null,
     royalMatch: null,
+    matchPrep: null,
+    savedLineup: null,
     message: '名前と守備位置を決めて入隊せよ！',
     lastMission: null,
     team: [],
@@ -147,6 +153,8 @@ function render() {
       body = renderMemberDetailScreen(state);
       break;
     case 'match_intro':
+      body = renderLineupScreen(state);
+      break;
     case 'royal_match':
       body = renderRoyalMatchScreen(state);
       break;
@@ -210,6 +218,13 @@ function presentPlay(play) {
   });
 }
 
+// 試合前の画面に入ったら、調子とオーダーを用意する
+function prepareMatch() {
+  if (state.screen !== 'match_intro' || state.matchPrep?.week === state.week) return;
+  ensureNineMembers(state);
+  state.matchPrep = createMatchPrep(state);
+}
+
 function handleAction(action, target) {
   if (activeDuel && !activeDuel.hasContacted()) {
     activeDuel.skipToContact(); // 投球中の操作は、結果まで進めるだけにする
@@ -246,7 +261,9 @@ function handleAction(action, target) {
       return;
     }
     case 'pad-b': {
-      if (state.screen === 'smoke_insert') {
+      if (state.screen === 'match_intro') {
+        state.matchPrep = { ...state.matchPrep, selectedId: null };
+      } else if (state.screen === 'smoke_insert') {
         state.activeSmoke = null;
         state.screen = 'roster';
         state.viewTab = 'items';
@@ -366,8 +383,22 @@ function handleAction(action, target) {
       cursorIndex = 0;
       break;
     }
+    case 'lineup-tab':
+      state.matchPrep = { ...state.matchPrep, tab: target.dataset.tab === 'field' ? 'field' : 'order', selectedId: null };
+      break;
+    case 'lineup-pick':
+      state.matchPrep = pickMember(state.matchPrep, target.dataset.memberId);
+      break;
+    case 'lineup-auto':
+      state.matchPrep = { ...state.matchPrep, lineup: autoLineup(state.team, state.matchPrep.conditions), selectedId: null };
+      break;
+    case 'lineup-reset':
+      state.matchPrep = { ...state.matchPrep, lineup: state.matchPrep.initial, selectedId: null };
+      break;
     case 'start-royal-match': {
-      state.royalMatch = createRoyalMatchState(state);
+      state.royalMatch = createRoyalMatchState(state, null, state.matchPrep);
+      state.savedLineup = state.matchPrep.lineup;
+      state.matchPrep = null;
       state.screen = 'royal_match';
       cursorIndex = 0;
       break;
@@ -398,7 +429,9 @@ function handleAction(action, target) {
     }
     case 'match-sub': {
       if (state.royalMatch && Array.isArray(state.team) && state.team.length > 1) {
-        const nextIdx = state.royalMatch.half === 'bottom' ? 1 : (state.royalMatch.batterIndex + 1) % state.team.length;
+        const lineup = getMatchTeam(state, state.royalMatch);
+        const { half, activePitcherName, batterIndex } = state.royalMatch;
+        const nextIdx = half === 'bottom' ? nextPitcherIndex(lineup, activePitcherName) : (batterIndex + 1) % lineup.length;
         substituteMatchPlayer(state, state.royalMatch, nextIdx);
       }
       cursorIndex = 0;
@@ -422,6 +455,7 @@ function handleAction(action, target) {
       return;
   }
 
+  prepareMatch();
   saveState(state);
   if (playToShow) presentPlay(playToShow);
   else render();
@@ -437,4 +471,5 @@ window.addEventListener('resize', () => {
   showIdleDuel();
 });
 
+prepareMatch();
 render();

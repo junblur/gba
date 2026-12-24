@@ -7,6 +7,7 @@ import { STATUS_DEFAULT } from './config.js';
 import { battingBonus, LINEUP_SIZE, pitchingBonus, rollConditions } from './match_abilities.js';
 import { getPositionFitRate } from './characters.js';
 import { hasItem } from './items.js';
+import { lineupTeam, misfitHitRate } from './lineup.js';
 import { isTacticUsable, placeRunners, playSmallBall } from './small_ball.js';
 
 export const ROYAL_MATCH_SCHEDULE = [
@@ -162,15 +163,16 @@ function buildInitialBuffs(state) {
 /**
  * 御前試合Stateを生成する
  */
-export function createRoyalMatchState(state, preset = null) {
+export function createRoyalMatchState(state, preset = null, prep = null) {
   const sched = preset || getScheduledMatchForWeek(state.week) || {
     week: state.week || 1,
     title: '親善試合',
     enemyTeam: '第二遊撃隊',
     enemyPower: 45,
   };
-  const team = Array.isArray(state.team) && state.team.length > 0 ? state.team : [];
-  const focusPlayer = team[0]?.name || state.heroName || '主人公';
+  const roster = Array.isArray(state.team) && state.team.length > 0 ? state.team : [];
+  const team = lineupTeam(roster, prep?.lineup);
+  const focusPlayer = roster[0]?.name || state.heroName || '主人公';
   const pitcher = team.find((m) => m.pos === '投' || m.pos === 'P') || team[0] || { name: '先発投手' };
 
   const uniqueTacticUsed = {};
@@ -197,7 +199,8 @@ export function createRoyalMatchState(state, preset = null) {
     activePitcherName: pitcher.name,
     batterIndex: 0,
     uniqueTacticUsed,
-    conditions: rollConditions(team),
+    lineup: prep?.lineup ?? null,
+    conditions: prep?.conditions ?? rollConditions(team),
     activeBuffs: buildInitialBuffs(state),
     logs: [`【御前試合】${state.teamName || '第一補給隊'} vs ${sched.enemyTeam}（${sched.title}）開始！`],
     done: false,
@@ -211,7 +214,7 @@ export function createRoyalMatchState(state, preset = null) {
 
 // 画面に出ている自軍の隊員。攻撃中は打者、守備中は投手
 export function getOwnMemberOnField(state, m) {
-  const team = state.team || [];
+  const team = getMatchTeam(state, m);
   if (m.half === 'top') return team[(m.batterIndex ?? 0) % team.length] ?? null;
   return findActivePitcher(team, m);
 }
@@ -220,11 +223,12 @@ export function getOwnMemberOnField(state, m) {
 // 本職が負傷・病気か登板中なら、捕手もできる元気な隊員が代わりに務める
 export function getOwnCatcherOnField(state, m) {
   if (m.half === 'top') return null;
-  const team = state.team || [];
+  const team = getMatchTeam(state, m);
   const pitcher = findActivePitcher(team, m);
   const others = team.slice(0, LINEUP_SIZE).filter((member) => member !== pitcher);
   const isHealthy = ({ status }) => (status || STATUS_DEFAULT) === STATUS_DEFAULT;
   const isCatcher = ({ pos }) => pos === '捕';
+  if (m.lineup) return others.find(isCatcher) ?? null; // オーダーで決めた捕手は、具合が悪くてもそのまま
   return (
     others.find((member) => isCatcher(member) && isHealthy(member)) ||
     others.find((member) => member.subPos?.includes('捕') && isHealthy(member)) ||
@@ -242,8 +246,13 @@ function findActivePitcher(team, m) {
   );
 }
 
+// この試合に出ている隊員を、打順に並べたもの
+export function getMatchTeam(state, m) {
+  return lineupTeam(state.team || [], m?.lineup);
+}
+
 function getCurrentBatterName(state, m) {
-  const team = state.team || [];
+  const team = getMatchTeam(state, m);
   if (m.half === 'top') {
     if (team.length === 0) return m.focusPlayer;
     return team[m.batterIndex % team.length].name;
@@ -327,7 +336,7 @@ function dropThreeBuntFouls(pitches, bunt) {
 }
 
 function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 0, extraMeet = 0) {
-  const team = state.team || [];
+  const team = getMatchTeam(state, m);
   const suppressRed = hasSuppressRed(m);
 
   const activeBatter =
@@ -369,7 +378,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     const stamFactor = Math.max(0.5, (m.stamina.team ?? 100) / 100);
     const enemyMeet = enemyDef + (pitAbBonus.enemyMeet || 0);
     const enemyPower = enemyDef + (pitAbBonus.enemyPower || 0);
-    const fielding = (pitAbBonus.defense || 0) * DEFENSE_HIT_RATE;
+    const fielding = (pitAbBonus.defense || 0) * DEFENSE_HIT_RATE - misfitHitRate(team);
     hitProb = clamp(0.28 + (enemyMeet - pitCtrl * stamFactor) * 0.003 - moraleFactor - lvFactor - fielding, 0.08, 0.62);
     hrProb = clamp(0.04 + (enemyPower - 50 * stamFactor) * 0.002 + (chosenTactic?.hrMod || 0) - lvFactor * 0.4, 0.01, 0.25);
     kProb = clamp(0.16 + (pitCtrl * stamFactor - enemyMeet) * 0.002 + (chosenTactic?.kMod || 0), 0.04, 0.42);
@@ -588,7 +597,7 @@ export function useDenrei(state, m, messengerName = '伝令兵') {
  */
 export function substituteMatchPlayer(state, m, memberIndex) {
   if (!m || m.done) return m;
-  const team = state.team || [];
+  const team = getMatchTeam(state, m);
   const target = team[memberIndex];
   if (!target) return m;
 
