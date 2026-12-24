@@ -3,6 +3,7 @@
 import { idlePose, PITCH_TIMING, pitchPose, playPose, resetPose, TIMING } from './duel_motion.js';
 import { composeDuel } from './duel_view.js';
 import { upscale } from './pixels.js';
+import { lookOf } from './player_looks.js';
 
 const TARGET_WIDTH = 290; // 画面の横に入れたいドット数の目安
 const MAX_WIDTH = 480;
@@ -72,10 +73,11 @@ export function paintDuel(root, pose) {
   }
 }
 
-// 構えの絵を、小さく動かし続ける。戻り値は止める関数
-export function startIdle(root, isOwnBatting) {
+// 構えの絵を、小さく動かし続ける。ownMemberId は自軍の打者か投手の id。戻り値は止める関数
+export function startIdle(root, isOwnBatting, ownMemberId = null) {
+  const ownLook = lookOf(ownMemberId);
   const startMs = performance.now();
-  const paint = () => paintDuel(root, idlePose(isOwnBatting, performance.now() - startMs));
+  const paint = () => paintDuel(root, { ...idlePose(isOwnBatting, performance.now() - startMs), ownLook });
   paint();
   const timerId = setInterval(paint, IDLE_INTERVAL_MS);
   return () => clearInterval(timerId);
@@ -85,6 +87,7 @@ export function startIdle(root, isOwnBatting) {
 // 画面は途中で描き直されるので、描く先は毎回 root から探す。
 export function startDuel({ root, play, holdMs, onCall, onContact, onDone }) {
   const timeline = createPlayTimeline(play, holdMs);
+  const ownLook = lookOf(play.ownMemberId);
   let elapsedMs = 0;
   let lastMs = null;
   let nextCall = 0;
@@ -106,7 +109,7 @@ export function startDuel({ root, play, holdMs, onCall, onContact, onDone }) {
       onDone();
       return;
     }
-    paintDuel(root, timeline.poseAt(elapsedMs));
+    paintDuel(root, { ...timeline.poseAt(elapsedMs), ownLook });
     frameId = requestAnimationFrame(tick);
   };
   frameId = requestAnimationFrame(tick);

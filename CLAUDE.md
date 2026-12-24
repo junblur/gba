@@ -49,6 +49,8 @@
    ├─ dust.js        # 試合画面の土ぼこり（踏み込みと捕球）
    ├─ team_colors.js # 対戦相手ごとのユニフォームの色と帽子のマーク
    ├─ soldier_art.js # 自作キャラの部品（自動生成。手で直さない）
+   ├─ gaspar_art.js  # ガスパル専用の部品（自動生成。手で直さない）
+   ├─ player_looks.js # 専用の絵を持つ自軍の隊員を、id で決める
    ├─ ui.js         # 画面描画関数群（既存HTML構造・クラス名を絶対維持）
    └─ main.js       # state管理・localStorageセーブ/ロード・イベント委譲（data-action）
 ```
@@ -445,6 +447,7 @@
 5. **拡大は整数倍だけ**: ぼかしのない拡大にする。絵は `tools/art/` を直して作り直し、`js/art.js` は手で直さない。
 6. **出どころを残す**: 自作以外の素材を使うときは、入手先と利用条件を記録する。
 7. **自作キャラの部品**: 元の絵は `tools/art/source/soldier.webp`（作者の自作）。`python3 tools/art/soldier_parts.py` で `js/soldier_art.js` を作り直す。投手のフォームは `js/pitching_form.js`、打者のフォームは `js/batting_form.js` の表の数字で調整する。手と靴が胴から浮いているのがこのキャラの作りなので、腕や脚は描き足さず、絵を斜めにゆがめない。夏帽の軍服は自軍だけ。対戦相手は `tools/art/source/helmet.webp`（作者の自作）の線と陰影のまま、色だけをチームの色に染める（`tools/art/ballplayer.py`）。髪は丸刈り。色とマークは `js/team_colors.js` に足す。
+8. **ガスパル専用の絵**: 元の絵は `tools/art/source/gaspar.webp`（作者の自作）。`python3 tools/art/gaspar_parts.py` で `js/gaspar_art.js` を作り直す。**他部隊には絶対に出さない**（作者の指定）。自軍の打者か投手がガスパル（id が `gaspar`）のときだけ使い、見本にある「他部隊の兵」の絵は使わない。`tests/player-looks.test.js` がこれを確かめる。
 
 ---
 

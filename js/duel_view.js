@@ -1,10 +1,12 @@
 // 投手の後ろから打者を見る画面を、1枚の画像（RGBA）に組み立てる。
-// 人物は自作キャラの部品（soldier_art.js）、木は art.js の球場を使い、ほかは下の関数で描く。
+// 人物は自作キャラの部品（soldier_art.js、ガスパルだけは gaspar_art.js）、木は art.js の球場を使い、ほかは下の関数で描く。
 import { ART } from './art.js';
 import { batLine } from './batting_form.js';
 import { drawDust } from './dust.js';
 import { RELEASE_POINT } from './pitching_form.js';
 import { decodeAsset } from './pixels.js';
+import { GASPAR_ART } from './gaspar_art.js';
+import { OWN_LOOK } from './player_looks.js';
 import { hazeColor, swayTrees } from './scene_air.js';
 import { NEAR_SCALE, SOLDIER_ART } from './soldier_art.js';
 import { dyeAsset, teamStyle } from './team_colors.js';
@@ -41,13 +43,15 @@ const COLORS = {
 // 帽子のマークの中心（首の付け根から見た位置）
 const CAP_MARKS = { head_rival: { x: 0, y: -40 }, head_side_rival: { x: -5, y: -40 } };
 
+const PARTS = { ...SOLDIER_ART, ...GASPAR_ART };
+
 const partCache = new Map();
 function part(name, rival) {
   const isRival = name.endsWith('_rival');
   const key = isRival ? `${rival.name}/${name}` : name;
   if (!partCache.has(key)) {
-    if (!SOLDIER_ART[name]) throw new Error(`人物の部品がありません: ${name}`);
-    const sprite = decodeAsset(isRival ? dyeAsset(SOLDIER_ART[name], rival) : SOLDIER_ART[name]);
+    if (!PARTS[name]) throw new Error(`人物の部品がありません: ${name}`);
+    const sprite = decodeAsset(isRival ? dyeAsset(PARTS[name], rival) : PARTS[name]);
     partCache.set(key, CAP_MARKS[name] ? withMark(sprite, rival, CAP_MARKS[name]) : sprite);
   }
   return partCache.get(key);
@@ -253,8 +257,9 @@ function drawGlove(img, atX, atY, radius) {
 }
 
 function batterHead(team, face, isHeadSide) {
-  if (team !== 'own') return isHeadSide ? 'head_side_rival' : 'head_rival';
-  return isHeadSide && (face === 'base' || face === 'kiai') ? `head_side_${face}` : `head_${face}`;
+  if (team === 'rival') return isHeadSide ? 'head_side_rival' : 'head_rival';
+  const suffix = team === OWN_LOOK ? '' : `_${team}`;
+  return `head_${isHeadSide && (face === 'base' || face === 'kiai') ? 'side_' : ''}${face}${suffix}`;
 }
 
 function drawBatter(img, team, x, { face, hop, form }) {
@@ -380,13 +385,15 @@ export function composeDuel(pose, width, enemyTeam, windMs = 0) {
   // pose.mitt は、捕手がミットを動かした量
   const mitt = { x: spots.catcher + MITT.x + (pose.mitt?.x ?? 0), y: CATCHER_FOOT + MITT.y + (pose.mitt?.y ?? 0) };
   const at = { ...spots, mitt };
-  const [batting, fielding] = pose.isOwnBatting ? ['own', 'rival'] : ['rival', 'own'];
+  // pose.ownLook は自軍の打者か投手の絵（player_looks.js）。相手には使わない
+  const ownLook = pose.ownLook ?? OWN_LOOK;
+  const [batter, pitcher, catcher] = pose.isOwnBatting ? [ownLook, 'rival', 'rival'] : ['rival', ownLook, OWN_LOOK];
   const isHit = pose.ball?.from === 'plate';
-  drawCatcher(img, fielding, at.catcher, at.mitt);
+  drawCatcher(img, catcher, at.catcher, at.mitt);
   if (pose.ball && !isHit) drawBall(img, pose.ball, at);
   if (pose.dust) drawDust(img, 'mitt', at.mitt.x, at.mitt.y, pose.dust.mittMs);
-  drawBatter(img, batting, at.batter, pose.batter);
-  drawPitcher(img, fielding, at.pitcher, pose.pitcher, pose.dust);
+  drawBatter(img, batter, at.batter, pose.batter);
+  drawPitcher(img, pitcher, at.pitcher, pose.pitcher, pose.dust);
   if (isHit) drawBall(img, pose.ball, at);
   return img;
 }

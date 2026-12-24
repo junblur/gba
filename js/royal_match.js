@@ -208,6 +208,22 @@ export function createRoyalMatchState(state, preset = null) {
   return advanceUntilInterventionOrEnd(state, mState);
 }
 
+// 画面に出ている自軍の隊員。攻撃中は打者、守備中は投手
+export function getOwnMemberOnField(state, m) {
+  const team = state.team || [];
+  if (m.half === 'top') return team[(m.batterIndex ?? 0) % team.length] ?? null;
+  return findActivePitcher(team, m);
+}
+
+function findActivePitcher(team, m) {
+  return (
+    team.find((x) => x.name === m.activePitcherName) ||
+    team.find((x) => x.pos === '投' || x.pos === 'P') ||
+    team[0] ||
+    null
+  );
+}
+
 function getCurrentBatterName(state, m) {
   const team = state.team || [];
   if (m.half === 'top') {
@@ -292,11 +308,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
 
   const activeBatter =
     m.half === 'top' && team.length > 0 ? team[m.batterIndex % team.length] : null;
-  const activePitcher =
-    team.find((x) => x.name === m.activePitcherName) ||
-    team.find((x) => x.pos === '投' || x.pos === 'P') ||
-    team[0] ||
-    null;
+  const activePitcher = findActivePitcher(team, m);
 
   const scene = {
     inning: m.inningNum,
@@ -451,7 +463,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   // 盗塁などは打席が終わらないので、打席の演出はしない
   if (special?.keepsBatter) return null;
 
-  // 演出用の記録。leadBefore は打席の前の攻撃側のリード、pitches は最後の1球より前の判定
+  // 演出用の記録。ownMemberId は画面に出る自軍の隊員（絵を選ぶため）。leadBefore は打席の前の攻撃側のリード、pitches は最後の1球より前の判定
   return {
     kind,
     runs: runsScored,
@@ -459,6 +471,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     inningNum,
     leadBefore: isOwnBatting ? scoreGap : -scoreGap,
     batterName,
+    ownMemberId: (isOwnBatting ? activeBatter : activePitcher)?.id ?? null,
     pitches,
     pitchesBefore,
     ...(special ? { label: special.label, isGood: special.isGood } : {}),
