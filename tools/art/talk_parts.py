@@ -1,0 +1,65 @@
+#!/usr/bin/env python3
+"""会話画面（js/ui_event.js）の立ち絵を、作者の絵から作り、img/talk/ に人ごとの1枚で書く。
+
+使い方: python3 tools/art/talk_parts.py
+1枚に FACES の順で5つの表情が横に並ぶ。右を向く人は左右を返す。
+試合の絵の2倍の細かさにして、輪郭の段々をなめらかにする（soldier_parts.double）。
+人を足すときは、main に1行足し、js/ui_event.js の PEOPLE にも足す。
+"""
+import os
+
+from PIL import Image
+
+import hirata_parts
+import soldier_parts as base
+import summer_cap
+import washio_parts
+
+OUT = os.path.normpath(os.path.join(base.HERE, '..', '..', 'img', 'talk'))
+FACES = summer_cap.FACES
+CELL_W, CELL_H = 64, 82
+FACE_ROWS = range(28, base.HEAD_BOTTOM - 1)
+STAR_BOX = (24, 7, 41, 18)             # side_head が星をずらす範囲（左, 上, 右, 下）
+TURN = 11                              # 相手のほうへ顔を向ける角度
+
+
+def hero():
+    source = Image.open(base.SOURCE).convert('RGB')
+    box = lambda name: (*base.FACES[name], base.FACES[name][0] + base.CELL_W, base.FACES[name][1] + base.CELL_H)
+    return base.unify_colors({name: base.to_dots(source.crop(box(name))) for name in FACES})
+
+
+def capped(person):
+    sheet = Image.open(person.source).convert('RGB')
+    return {name: person.finish_face(summer_cap.cell(person, sheet, name)) for name in FACES}
+
+
+def turned(im, has_cap):
+    """顔を画面の左へ少し向ける。帽子の星も一緒にずらす。"""
+    out = im.copy()
+    base.turn(im, out, FACE_ROWS, 14, 49, TURN)
+    if has_cap:
+        out.paste(base.side_head(im).crop(STAR_BOX), STAR_BOX[:2])
+    return out
+
+
+def write(look, images, has_cap, faces_right):
+    sheet = Image.new('RGBA', (CELL_W * 2 * len(FACES), CELL_H * 2))
+    for i, name in enumerate(FACES):
+        im = turned(images[name], has_cap)
+        im = im.transpose(Image.FLIP_LEFT_RIGHT) if faces_right else im
+        sheet.paste(base.double(im), (i * CELL_W * 2, 0))
+    path = os.path.join(OUT, f'{look}.png')
+    sheet.save(path, optimize=True)
+    print(look, sheet.size, os.path.getsize(path))
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    write('hero', hero(), has_cap=True, faces_right=True)
+    write('hirata', capped(hirata_parts.HIRATA), has_cap=True, faces_right=True)
+    write('washio', washio_parts.figures(), has_cap=False, faces_right=False)
+
+
+if __name__ == '__main__':
+    main()

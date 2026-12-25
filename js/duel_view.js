@@ -15,6 +15,7 @@ import { SAEKI_ART } from './saeki_art.js';
 import { UNIQUE_PITCHER_ART } from './unique_pitcher_art.js';
 import { OWN_LOOK } from './player_looks.js';
 import { UNIQUE_SHORTSTOP_ART } from './unique_shortstop_art.js';
+import { WASHIO_ART } from './washio_art.js';
 import { hazeColor, swayTrees } from './scene_air.js';
 import { NEAR_SCALE, SOLDIER_ART } from './soldier_art.js';
 import { dyeAsset, teamStyle } from './team_colors.js';
@@ -52,7 +53,7 @@ const CAP_MARK = { x: 0, y: -40 };
 const SIDE_CAP_MARK = { x: -5, y: -40 };
 const capMarkOf = (name) => (name.startsWith('head_side_') ? SIDE_CAP_MARK : name.startsWith('head_') ? CAP_MARK : null);
 
-const PARTS = { ...SOLDIER_ART, ...GASPAR_ART, ...UNIQUE_SHORTSTOP_ART, ...UNIQUE_PITCHER_ART, ...HIRATA_ART, ...KURODA_ART, ...SAEKI_ART, ...RECRUIT_ART, ...RIVAL_ART };
+const PARTS = { ...SOLDIER_ART, ...GASPAR_ART, ...UNIQUE_SHORTSTOP_ART, ...UNIQUE_PITCHER_ART, ...HIRATA_ART, ...KURODA_ART, ...SAEKI_ART, ...WASHIO_ART, ...RECRUIT_ART, ...RIVAL_ART };
 
 const RIVAL_LOOK = 'rival';
 

@@ -1,5 +1,5 @@
 // 途中のセーブの隊員を、いまのキャラクター設定に合わせる
-import { createUniqueMembers, INITIAL_UNIQUE_MEMBERS, memberName } from './characters.js';
+import { createUniqueMembers, INITIAL_UNIQUE_MEMBERS, memberName, UNIQUE_MEMBERS } from './characters.js';
 import { ensureNineMembers } from './flow.js';
 
 const PLACEHOLDERS = { u1: '森下 剛', u2: '高峰 勇', u3: '佐伯 誠', u4: '黒田 健' };
@@ -35,10 +35,10 @@ function shortenNames(state) {
 
 // セーブには隊員の写しが入っているので、人物の説明だけを最新の設定にする（能力や状態はそのまま）
 function refreshProfile(member, heroName) {
-  const profile = member.id !== 'hero' && INITIAL_UNIQUE_MEMBERS.find((setting) => memberName(setting, heroName) === member.name);
+  const profile = member.id !== 'hero' && UNIQUE_MEMBERS.find((setting) => memberName(setting, heroName) === member.name);
   if (!profile) return member;
-  const { id, rank, role, personality, lines } = profile;
-  return { ...member, id, rank, role, personality, lines };
+  const { id, rank, matchRank, role, personality, lines } = profile;
+  return { ...member, id, rank, ...(matchRank ? { matchRank } : {}), role, personality, lines };
 }
 
 export function syncRoster(state) {

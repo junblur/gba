@@ -185,10 +185,10 @@ body {
 
 .game-stage { position: relative; min-height: 145px; padding: 10px; border-bottom: 3px solid var(--border-dark); display: flex; flex-direction: column; justify-content: space-between; }
 .stage-command { background: linear-gradient(180deg, #b8c9a8 0%, #d8c8a0 60%, #a58958 100%); }
-.stage-south { background: linear-gradient(180deg, #7cd4ff 0%, #c8f1ff 38%, #0088cc 39%, #006699 60%, #f0d79c 61%, #d6b26a 100%); }
-.stage-north { background: linear-gradient(180deg, #9fb4c7 0%, #d9e4ec 45%, #eef4f8 46%, #cfdbe3 100%); }
-.stage-west { background: linear-gradient(180deg, #f29f58 0%, #ffd28a 45%, #8f6e49 46%, #5e4429 100%); }
-.stage-curse { background: linear-gradient(180deg, #4a148c 0%, #6a1b9a 40%, #2c1638 41%, #1a0d24 100%); color: #fff; }
+.stage-south { background-image: url('img/fronts/south.png'); }
+.stage-north { background-image: url('img/fronts/north.png'); }
+.stage-west { background-image: url('img/fronts/west.png'); }
+.stage-curse { background-image: url('img/fronts/curse.png'); color: #fff; }
 .stage-bomb { background: linear-gradient(180deg, #b71c1c 0%, #7f0000 70%, #2a0000 100%); color: #fff; }
 .stage-result { background: #f5efd6; }
 
@@ -220,10 +220,10 @@ body {
 .pin-label { background: rgba(255,250,224,0.9); border: 1px solid #4a3a14; border-radius: 2px; padding: 0 4px; font-size: 10px; font-weight: 900; color: #2b2108; white-space: nowrap; }
 .pin-bubble { position: absolute; left: 50%; top: -34px; transform: translateX(-50%); width: 30px; height: 30px; background: #fff; border: 2px solid #111; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 900; color: #c62828; }
 .war-map-photo { position: absolute; left: 8px; bottom: 8px; width: 96px; height: 60px; border: 3px solid #fff; border-radius: 2px; display: flex; align-items: flex-end; padding: 2px; z-index: 2; }
-.photo-south { background: linear-gradient(180deg, #7cd4ff 0%, #c8f1ff 38%, #0088cc 39%, #006699 65%, #f0d79c 66%, #d6b26a 100%); }
-.photo-north { background: linear-gradient(180deg, #9fb4c7 0%, #d9e4ec 45%, #eef4f8 46%, #cfdbe3 100%); }
-.photo-west { background: linear-gradient(180deg, #f29f58 0%, #ffd28a 45%, #8f6e49 46%, #5e4429 100%); }
-.photo-curse { background: linear-gradient(180deg, #4a148c 0%, #6a1b9a 40%, #2c1638 41%, #1a0d24 100%); }
+.photo-south { background-image: url('img/fronts/south.png'); }
+.photo-north { background-image: url('img/fronts/north.png'); }
+.photo-west { background-image: url('img/fronts/west.png'); }
+.photo-curse { background-image: url('img/fronts/curse.png'); }
 .photo-caption { background: rgba(0,0,0,0.6); color: #fff; font-size: 8px; font-weight: 800; padding: 1px 3px; border-radius: 2px; width: 100%; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .face-slot { width: 38px; height: 38px; flex-shrink: 0; border: 2px solid #111; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 900; }
@@ -1088,3 +1088,33 @@ body {
 .pt-gloss { color: #4a5568; font-size: 9px; }
 .pt-kmh { color: #b71c1c; }
 @keyframes ptTag { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
+
+/* 戦線の景色（tools/art/fronts.py）。1ドットを 1.25px で見せ、地平線のあたりを枠に入れる */
+.stage-south, .stage-north, .stage-west, .stage-curse { min-height: 200px; background-color: #8bb95c; background-position: 50% 58%; background-size: max(400px, 100%) auto; background-repeat: no-repeat; image-rendering: pixelated; }
+.photo-south, .photo-north, .photo-west, .photo-curse { background-position: 50% 70%; background-size: 120px auto; }
+
+/* 会話の画面（js/ui_event.js）。--s は、背景2ドット分の幅（px）。人物は .tk-actor */
+.tk-stage { position: relative; height: calc(var(--s, 2.5) * 114px); overflow: hidden; border-bottom: 3px solid var(--border-dark); background-position: 50% 100%; background-size: calc(var(--s, 2.5) * 160px) auto; cursor: pointer; isolation: isolate; }
+.tk-wreck { position: absolute; left: 50%; bottom: calc(var(--s, 2.5) * 20px); width: calc(var(--s, 2.5) * 60px); margin-left: calc(var(--s, 2.5) * -27px); image-rendering: pixelated; }
+.tk-smoke { position: absolute; left: 50%; bottom: calc(var(--s, 2.5) * 36px); width: calc(var(--s, 2.5) * 9px); aspect-ratio: 1; margin-left: calc(var(--s, 2.5) * -24px); border-radius: 50%; background: #4b4644; opacity: 0; animation: tkSmoke 3.6s linear infinite; }
+.tk-smoke--2 { animation-delay: -1.2s; }
+.tk-smoke--3 { animation-delay: -2.4s; }
+@keyframes tkSmoke { 0% { transform: scale(0.5); opacity: 0; } 15% { opacity: 0.75; } 100% { transform: translate(calc(var(--s, 2.5) * 13px), calc(var(--s, 2.5) * -52px)) scale(2.3); opacity: 0; } }
+.tk-actor { position: absolute; left: var(--x); bottom: calc(var(--s, 2.5) * var(--y) * 1px); width: calc(var(--s, 2.5) * 51.2px); aspect-ratio: 64 / 82; margin-left: calc(var(--s, 2.5) * -25.6px); transform: scale(var(--z)); transform-origin: 50% 100%; transition: left 0.42s cubic-bezier(0.3, 0.7, 0.3, 1), bottom 0.42s ease-out, transform 0.42s ease-out; }
+.tk-figure { display: block; width: 100%; height: 100%; background-size: 500% 100%; background-position-x: calc(var(--face) * 25%); background-repeat: no-repeat; image-rendering: pixelated; }
+.tk-actor.is-hop .tk-figure { animation: tkHop 0.3s ease-out; }
+.tk-actor.is-jump .tk-figure { animation: tkHop 0.26s ease-out 2; --hop: 8; }
+@keyframes tkHop { 40% { transform: translateY(calc(var(--s, 2.5) * var(--hop, 3) * -1px)); } }
+.tk-bubble { position: absolute; z-index: 20; top: 19px; left: 8px; right: 8px; min-height: 82px; padding: 12px 12px 9px; border: 3px solid #3c4d1c; border-radius: 9px; background: #fffbe9; box-shadow: inset 0 0 0 2px #c5b56e, 0 3px 0 rgba(20, 26, 8, 0.45); color: #1b1a12; font-size: 14.5px; font-weight: 800; line-height: 1.55; }
+.tk-bubble::after { content: ""; position: absolute; bottom: -10px; left: var(--tail); width: 14px; height: 14px; margin-left: -7px; border: solid #3c4d1c; border-width: 0 3px 3px 0; background: #fffbe9; transform: skewX(var(--lean)) rotate(45deg); }
+.tk-bubble.is-plain::after, .tk-bubble.is-plain .tk-name { display: none; }
+.tk-name { position: absolute; top: -19px; left: 12px; padding: 1px 14px 2px; border: 2px solid #26330e; border-radius: 5px; background: linear-gradient(#6d8a37, #3f551a); color: #fff; font-size: 14px; line-height: 1.25; letter-spacing: 0.12em; text-shadow: 1px 1px 0 #1c270a; }
+.tk-name.is-right { left: auto; right: 12px; }
+.tk-name rt { color: #f3ecc4; font-size: 7.5px; letter-spacing: 0.04em; }
+.tk-text em { color: #c04f00; font-style: normal; }
+.tk-text .is-wait { visibility: hidden; }
+.tk-more { position: absolute; right: 10px; bottom: 5px; border: 6px solid transparent; border-top: 8px solid #4f7a1f; border-bottom: 0; animation: tkBlink 0.8s steps(2) infinite; }
+.tk-more[hidden] { display: none; }
+@keyframes tkBlink { 50% { opacity: 0; } }
+@media (max-width: 350px) { .stage-south, .stage-north, .stage-west, .stage-curse { min-height: 158px; } .tk-bubble { min-height: 74px; font-size: 13px; } }
+@media (prefers-reduced-motion: reduce) { .tk-actor, .tk-figure, .tk-smoke, .tk-more { transition: none; animation: none !important; } }

@@ -27,6 +27,7 @@ import {
   doMission,
   doRest,
   ensureNineMembers,
+  nextEventPage,
   resolveBomb,
   selectFront,
   upgradeHero,
@@ -37,6 +38,7 @@ import {
   renderCommandScreen,
   renderCreateHeroScreen,
   renderEndScreen,
+  renderEventScreen,
   renderHandheldControls,
   renderMemberDetailScreen,
   renderMissionResultScreen,
@@ -48,6 +50,7 @@ import {
 } from './ui.js';
 import { bestSide, BUNTS, SHIFTS } from './shift.js';
 import { autoField, commitSubstitution, needsDefense, openSubstitution, pickSubstitute } from './substitution.js';
+import { finishTalk, fitTalk, showTalk } from './ui_event.js';
 import { isLineupTab, renderLineupScreen } from './ui_lineup.js';
 import { renderSubstitutionScreen } from './ui_substitution.js';
 
@@ -134,6 +137,12 @@ function render() {
   const app = document.getElementById('app');
   if (!app) return;
 
+  // 会話の途中は、画面を作り直さず、人物を動かす
+  if (state.screen === 'event' && document.querySelector('.tk-stage')) {
+    showTalk(document, state);
+    return;
+  }
+
   let body = '';
   switch (state.screen) {
     case 'create_hero':
@@ -150,6 +159,9 @@ function render() {
       break;
     case 'mission_result':
       body = renderMissionResultScreen(state);
+      break;
+    case 'event':
+      body = renderEventScreen(state);
       break;
     case 'roster':
       body = renderRosterScreen(state);
@@ -190,6 +202,7 @@ function render() {
       ${renderHandheldControls()}
     </div>
   `;
+  if (state.screen === 'event') showTalk(document, state);
   showIdleDuel();
 }
 
@@ -389,6 +402,11 @@ function handleAction(action, target) {
       closeMissionResult(state);
       cursorIndex = 0;
       break;
+    case 'event-next':
+      if (finishTalk()) return; // 文字が出ている途中なら、最後まで出すだけにする
+      nextEventPage(state);
+      cursorIndex = 0;
+      break;
     case 'finish-match-temp':
       state.week += 1;
       state.screen = (state.tourWeeksLeft ?? 0) <= 0 ? 'command' : 'base';
@@ -545,6 +563,7 @@ document.addEventListener('click', (e) => {
 });
 
 window.addEventListener('resize', () => {
+  fitTalk(document);
   showIdleDuel();
 });
 

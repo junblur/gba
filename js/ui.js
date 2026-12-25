@@ -17,6 +17,7 @@ import { enemyBatterOf, enemyBattingStats, enemyPitcherOf, enemyPitchingStats } 
 import { CONFIRM_DOCK, CONFIRM_PROMPT, renderConfirmPanel } from './ui_confirm.js';
 import { pitchName } from './pitch_types.js';
 import { renderCardArt } from './ui_card_art.js';
+import { eventButton, renderEventStage } from './ui_event.js';
 import { renderScoreboard } from './ui_scoreboard.js';
 import { renderBatterPlate, renderPitcherPlate } from './ui_nameplate.js';
 
@@ -405,6 +406,18 @@ export function renderMissionResultScreen(state) {
       )}
       <div class="cmd-dock">
         <button class="tile-btn tile-wide is-cursor" data-action="close-mission"><span class="tile-char">次へ進む</span></button>
+      </div>
+    </section>
+  `;
+}
+
+export function renderEventScreen(state) {
+  return `
+    <section class="game-screen">
+      ${renderEventStage(state)}
+      ${renderStatusHeader(state)}
+      <div class="cmd-dock">
+        <button class="tile-btn tile-wide is-cursor" data-action="event-next"><span class="tile-char">${eventButton(state)}</span></button>
       </div>
     </section>
   `;

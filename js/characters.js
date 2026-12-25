@@ -165,12 +165,43 @@ export const INITIAL_UNIQUE_MEMBERS = [
   },
 ];
 
+// 出来事で、あとから部隊に入る隊員（events.js）
+const WASHIO_MEMBER = {
+  id: 'washio',
+  name: '鷲尾',
+  nameMark: '亮',
+  rank: '海軍航空兵',
+  matchRank: '飛曹', // 飛行兵曹の略
+  role: '不死身の航空兵',
+  pos: '外',
+  subPos: ['二'],
+  isUnique: true,
+  status: STATUS_DEFAULT,
+  trajectory: 2,
+  meet: 56,
+  power: 46,
+  speed: 72,
+  arm: 68,
+  defense: 64,
+  errorAvoid: 58,
+  abilities: [ABILITY_DEFS.fujimi],
+  personality: '何度撃墜されても帰ってくる。人の命を軽く見る上層部には冷ややか。',
+  lines: {
+    base: '「空も地べたも同じさ。生きて帰った奴の勝ちだ。」',
+    happy: '「いい風だ。今日は落ちる気がしない。」',
+    pinch: '「なに、また拾われただけだ。すぐ戻る。」',
+  },
+};
+
+// 専用の設定を持つ隊員の全員
+export const UNIQUE_MEMBERS = [...INITIAL_UNIQUE_MEMBERS, WASHIO_MEMBER];
+
 // 階級の決まっていない隊員（主人公・補充兵）は二等兵
 const DEFAULT_RANK = '二等兵';
 const MATCH_RANK_LENGTH = 2;
 
 // 試合の画面に出す階級。場所がせまいので2文字以内にする（一等兵 → 一等、軍曹はそのまま）
-export const matchRankOf = ({ rank = DEFAULT_RANK }) => rank.slice(0, MATCH_RANK_LENGTH);
+export const matchRankOf = ({ rank = DEFAULT_RANK, matchRank = rank }) => matchRank.slice(0, MATCH_RANK_LENGTH);
 
 // 名前は苗字だけ。試合では名前で隊員を見分けるので、主人公と同じなら nameMark（名前の一文字）を足す
 export function memberName({ name, nameMark }, heroName) {
@@ -186,6 +217,8 @@ export function createUniqueMembers(heroName) {
     ...INITIAL_UNIQUE_MEMBERS.filter((member) => !isPitcher(member)),
   ].map((member) => ({ ...structuredClone(member), name: memberName(member, heroName) }));
 }
+
+export const createWashio = (heroName) => ({ ...structuredClone(WASHIO_MEMBER), name: memberName(WASHIO_MEMBER, heroName) });
 
 /**
  * イベント・他部隊・特殊枠の主要NPC定義

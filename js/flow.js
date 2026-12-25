@@ -11,6 +11,7 @@ import {
 } from './config.js';
 import { pitchName } from './pitch_types.js';
 import { createUniqueMembers } from './characters.js';
+import { advanceEvent, isEventDue, openEvent } from './events.js';
 
 export const TOUR_WEEKS = 4;
 export const RETURN_ALLOW_WEEK = 41;
@@ -269,6 +270,9 @@ export function upgradeHero(state, statKey) {
   return state;
 }
 
+// 「不死身」の隊員は負傷しにくい
+const injuryRate = ({ abilities }) => (abilities ?? []).reduce((rate, ability) => rate * (ability?.warEffect?.injuryRateMul ?? 1), 1);
+
 export function doMission(state, riskId, rng = Math.random) {
   const m = MISSIONS[riskId] || MISSIONS.normal;
   const isCurse = state.front === 'curse';
@@ -319,11 +323,12 @@ export function doMission(state, riskId, rng = Math.random) {
     }
 
     const rTrouble = rng();
-    if (rTrouble < m.injuryChance) {
+    const injuryChance = m.injuryChance * injuryRate(member);
+    if (rTrouble < injuryChance) {
       member.status = STATUS_INJURED;
       troubleMember = { name: member.name, status: STATUS_INJURED };
       logs.push(`${member.name} が負傷した…`);
-    } else if (rTrouble < m.injuryChance + m.sickChance) {
+    } else if (rTrouble < injuryChance + m.sickChance) {
       member.status = STATUS_SICK;
       troubleMember = { name: member.name, status: STATUS_SICK };
       logs.push(`${member.name} が戦病にかかった…`);
@@ -440,6 +445,8 @@ export function closeMissionResult(state, rng = Math.random) {
     return state;
   }
 
+  if (isEventDue(state)) return openEvent(state);
+
   if (getScheduledMatchForWeek(state.week)) {
     ensureNineMembers(state);
     state.screen = 'match_intro';
@@ -473,4 +480,9 @@ export function closeMissionResult(state, rng = Math.random) {
   state.screen = 'base';
   state.message = `残り${state.tourWeeksLeft}週。次の任務を選べ。`;
   return state;
+}
+
+// 出来事を1ページ進める。終わったら、任務の結果を閉じたあとの続きへ戻る
+export function nextEventPage(state, rng = Math.random) {
+  return advanceEvent(state) ? closeMissionResult(state, rng) : state;
 }

@@ -114,7 +114,11 @@ def without_cloth(im):
 
 def build(person):
     sheet = Image.open(person.source).convert('RGB')
-    cells = {name: person.finish_face(cell(person, sheet, name)) for name in FACES}
+    return build_from(person, {name: person.finish_face(cell(person, sheet, name)) for name in FACES})
+
+
+def build_from(person, cells):
+    """表情ごとの全身（夏帽をかぶった絵）から、部品を切り出す。"""
     dots = {name: with_buttons(im, cells['base']) for name, im in cells.items()}
     dots.update({name: base.without_fists(dots[name], dots['base']) for name in ('kiai', 'shock')})
     heads = {name: base.take(im, base.in_head) for name, im in dots.items()}

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ACTIONS, STATUS_DEFAULT, STATUS_INJURED, STATUS_SICK } from '../js/config.js';
-import { createHeroAndTeam, closeMissionResult, doMission, doRest, resolveBomb, selectFront } from '../js/flow.js';
+import { createHeroAndTeam, closeMissionResult, doMission, doRest, nextEventPage, resolveBomb, selectFront } from '../js/flow.js';
 import { renderBaseScreen } from '../js/ui.js';
 
 const start = (scene = {}) => ({
@@ -37,7 +37,7 @@ test('休養で、ケガと病気が治る', () => {
 });
 
 test('休んだ週の次が試合なら、試合前の画面になる', () => {
-  const state = doRest(start({ week: 15, stamina: 40 }), NO_BOMB);
+  const state = doRest(start({ week: 15, stamina: 40, eventCounts: { washio: 3 } }), NO_BOMB);
   assert.equal(closeMissionResult(state, NO_BOMB).screen, 'match_intro');
 });
 
@@ -58,6 +58,7 @@ test('休みながら進めば、たいてい1試合目まで着ける', () => {
       if (state.screen === 'bomb') resolveBomb(state, 0);
       if (state.screen === 'gameover') break;
       closeMissionResult(state);
+      while (state.screen === 'event') nextEventPage(state);
       if (state.screen === 'command') selectFront(state, 'west');
     }
     reached += state.screen === 'match_intro';
