@@ -15,6 +15,7 @@ import hayase_parts
 import hirata_parts
 import kuroda_parts
 import recruit_parts
+import saeki_parts
 import soldier_parts as base
 import summer_cap
 import unique_pitcher_parts
@@ -69,6 +70,7 @@ def main():
     write('hero', hero(), has_cap=True, faces_right=True)
     write('hirata', capped(hirata_parts.HIRATA), has_cap=True, faces_right=True)
     write('kuroda', capped(kuroda_parts.KURODA), has_cap=True, faces_right=False)
+    write('saeki', capped(saeki_parts.SAEKI), has_cap=True, faces_right=False)
     write('unique_pitcher', capped(unique_pitcher_parts.UNIQUE_PITCHER), has_cap=True, faces_right=False)
     write('unique_shortstop', capped(unique_shortstop_parts.UNIQUE_SHORTSTOP), has_cap=True, faces_right=False)
     write('washio', washio_parts.figures(), has_cap=False, faces_right=False)

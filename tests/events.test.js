@@ -4,7 +4,7 @@ import test from 'node:test';
 import { ABILITY_DEFS } from '../js/abilities.js';
 import { createHayase, createWashio, matchRankOf } from '../js/characters.js';
 import { STATUS_DEFAULT, STATUS_INJURED } from '../js/config.js';
-import { BOND_SCENES, BOND_WEEKS, DASH_ABILITY_CHANCE, DASH_SCENES, dueEvent, eventPage, GASPAR_SCENES, GASPAR_WEEKS, HAYASE_SCENES, INTRO_SCENES, isEventDue, KURODA_SCENES, KURODA_WEEKS, RESOLVE_CHANCE, RESOLVE_SCENES, SMOKE_ABILITY_CHANCE, SMOKE_AGAIN_CHANCE, SMOKE_SCENES, SMOKE_WEEKS, TRADE_SCENES, TRADE_WEEKS, WASHIO_SCENES, WASHIO_WEEKS } from '../js/events.js';
+import { BOND_SCENES, BOND_WEEKS, DASH_ABILITY_CHANCE, DASH_SCENES, dueEvent, eventPage, GASPAR_SCENES, GASPAR_WEEKS, HAYASE_SCENES, INTRO_SCENES, isEventDue, KURODA_SCENES, KURODA_WEEKS, RESOLVE_CHANCE, RESOLVE_SCENES, SAEKI_SCENES, SAEKI_WEEKS, SMOKE_ABILITY_CHANCE, SMOKE_AGAIN_CHANCE, SMOKE_SCENES, SMOKE_WEEKS, TRADE_SCENES, TRADE_WEEKS, WASHIO_SCENES, WASHIO_WEEKS } from '../js/events.js';
 import { closeMissionResult, createHeroAndTeam, doMission, doRest, ensureNineMembers, nextEventPage, resolveBomb, selectFront, skipTalk, startStory } from '../js/flow.js';
 import { ensureBench } from '../js/bench.js';
 import { autoLineup } from '../js/lineup.js';
@@ -85,7 +85,7 @@ test('出来事のあとは、元の続き（試合や帰還）へ戻る', () =>
 });
 
 test('どのページにも文があり、話す人は画面の中にいる', () => {
-  const scenes = Object.entries({ intro: INTRO_SCENES, kuroda: KURODA_SCENES, gaspar: GASPAR_SCENES, bond: BOND_SCENES, hayase: HAYASE_SCENES, trade: TRADE_SCENES, washio: WASHIO_SCENES, resolve: RESOLVE_SCENES, dash: DASH_SCENES, smoke: SMOKE_SCENES })
+  const scenes = Object.entries({ intro: INTRO_SCENES, kuroda: KURODA_SCENES, gaspar: GASPAR_SCENES, saeki: SAEKI_SCENES, bond: BOND_SCENES, hayase: HAYASE_SCENES, trade: TRADE_SCENES, washio: WASHIO_SCENES, resolve: RESOLVE_SCENES, dash: DASH_SCENES, smoke: SMOKE_SCENES })
     .flatMap(([id, list]) => list.map((scene, step) => ({ id, scene, step })));
   scenes.forEach(({ id, scene, step }) => {
     for (let page = 0; page <= scene.pages.length; page++) {
@@ -142,7 +142,7 @@ test('拠点には、主人公の立ち絵が出る', () => {
 });
 
 const withWashio = (pos, extra = {}) => start({
-  week: 20, team: [...createHeroAndTeam('前田', pos), createWashio('前田')], eventCounts: { kuroda: 1, gaspar: 1, bond: 1, washio: 3, smoke: 2 }, eventFlags: { washioNextWeek: 16 }, ...extra,
+  week: 20, team: [...createHeroAndTeam('前田', pos), createWashio('前田')], eventCounts: { kuroda: 1, gaspar: 1, saeki: 1, bond: 1, washio: 3, smoke: 2 }, eventFlags: { washioNextWeek: 16 }, ...extra,
 });
 const LUCKY = () => 0;
 const heroAbilities = ({ team }) => team.find(({ id }) => id === 'hero').abilities.map(({ id }) => id);
@@ -169,7 +169,7 @@ test('読み込んでも、ツキの星は10個まで残る', () => {
   assert.deepEqual([0, 5, 8, 10, 40].map((luck) => migrateState(start({ luck })).luck), [0, 5, 8, 10, 10]);
 });
 
-const smokeAt = (extra = {}) => start({ week: 6, ...extra, eventCounts: { kuroda: 1, gaspar: 1, bond: 1, washio: 1, ...extra.eventCounts }, eventFlags: extra.eventFlags ?? { washioNextWeek: 8 } });
+const smokeAt = (extra = {}) => start({ week: 6, ...extra, eventCounts: { kuroda: 1, gaspar: 1, saeki: 1, bond: 1, washio: 1, ...extra.eventCounts }, eventFlags: extra.eventFlags ?? { washioNextWeek: 8 } });
 
 test('最初の試合までに、泉水・堰口の愚痴に必ず居合わせる', () => {
   assert.ok(SMOKE_WEEKS.to < ROYAL_MATCH_SCHEDULE[0].week);
@@ -179,6 +179,7 @@ test('最初の試合までに、泉水・堰口の愚痴に必ず居合わせ�
     assert.ok(state.eventCounts.smoke >= 1);
     assert.equal(state.eventCounts.kuroda, 1);
     assert.equal(state.eventCounts.gaspar, 1);
+    assert.equal(state.eventCounts.saeki, 1);
     assert.equal(state.eventCounts.bond, 1);
     assert.equal(state.eventCounts.hayase, 1);
     assert.equal(state.screen, 'match_intro');
@@ -284,6 +285,7 @@ test('どの会話も飛ばせて、もらえるもののページから、最�
     { id: 'resolve', step: 0 },
     { id: 'kuroda', step: 0 },
     { id: 'gaspar', step: 0 },
+    { id: 'saeki', step: 0 },
     { id: 'bond', step: 0 },
     { id: 'hayase', step: 0 },
     { id: 'trade', step: 0 },
@@ -326,7 +328,7 @@ test('黒田軍曹の次の週に、平田がガスパルを紹介する。1回�
 
 test('最初の試合の直前に、補給先の早瀬に申し込まれ、士気が5上がって試合になる', () => {
   const [{ week, enemyTeam }] = ROYAL_MATCH_SCHEDULE;
-  const at = (extra = {}) => start({ week, eventCounts: { kuroda: 1, gaspar: 1, bond: 1, smoke: 2, washio: 3 }, ...extra });
+  const at = (extra = {}) => start({ week, eventCounts: { kuroda: 1, gaspar: 1, saeki: 1, bond: 1, smoke: 2, washio: 3 }, ...extra });
   const state = meet(at({ eventFlags: { lastEventWeek: week } })); // 同じ週にほかの出来事があっても起きる
   assert.deepEqual([state.screen, state.event.id], ['event', 'hayase']);
   assert.match(renderEventScreen(state), /img\/talk\/hayase\.png/);
@@ -340,7 +342,7 @@ test('最初の試合の直前に、補給先の早瀬に申し込まれ、士�
 });
 
 const afterFirstMatch = (extra = {}) => ensureBench(ensureNineMembers(start({
-  week: TRADE_WEEKS.from, eventCounts: { kuroda: 1, gaspar: 1, hayase: 1, washio: 3, smoke: 2 }, team: [...createHeroAndTeam('前田', '投'), createWashio('前田')], ...extra,
+  week: TRADE_WEEKS.from, eventCounts: { kuroda: 1, gaspar: 1, saeki: 1, hayase: 1, washio: 3, smoke: 2 }, team: [...createHeroAndTeam('前田', '投'), createWashio('前田')], ...extra,
 })));
 
 test('第1戦と第2戦の間に、補充兵1人と入れ替わりで早瀬が入る。人数と、選手が決めた打順は変わらない', () => {
@@ -372,7 +374,7 @@ test('早瀬の着任は、決まった週のあいだに必ず起き、早す�
 });
 
 const withHayase = (pos, extra = {}) => start({
-  week: 50, eventCounts: { kuroda: 1, gaspar: 1, hayase: 1, trade: 1, washio: 3, smoke: 2, resolve: 1 },
+  week: 50, eventCounts: { kuroda: 1, gaspar: 1, saeki: 1, hayase: 1, trade: 1, washio: 3, smoke: 2, resolve: 1 },
   team: [...createHeroAndTeam('前田', pos), createHayase('前田')], ...extra,
 });
 
@@ -395,7 +397,7 @@ const withHayase = (pos, extra = {}) => start({
 
 test('早瀬と走る話の1・2回目は、着任が遅れても、第2戦までに必ず起きる', () => {
   const dashWeeks = (from, rng) => {
-    const state = afterFirstMatch({ week: from, eventCounts: { kuroda: 1, gaspar: 1, hayase: 1, washio: 3, smoke: 1 } });
+    const state = afterFirstMatch({ week: from, eventCounts: { kuroda: 1, gaspar: 1, saeki: 1, hayase: 1, washio: 3, smoke: 1 } });
     const weeks = [];
     for (; state.week < ROYAL_MATCH_SCHEDULE[1].week; state.week += 1) {
       closeMissionResult(state, rng);
@@ -420,7 +422,7 @@ test('早瀬がいないときや、もう神速を覚えた人には、走る�
 
 test('最初の試合までに、平田から体力が回復する握り飯を2つもらい、道具袋から食べられる', () => {
   assert.ok(BOND_WEEKS.to < ROYAL_MATCH_SCHEDULE[0].week);
-  const at = (week) => start({ week, stamina: 50, items: [{ id: 'enemy_ration', qty: 1 }], eventCounts: { kuroda: 1, gaspar: 1, smoke: 2, washio: 3 } });
+  const at = (week) => start({ week, stamina: 50, items: [{ id: 'enemy_ration', qty: 1 }], eventCounts: { kuroda: 1, gaspar: 1, saeki: 1, smoke: 2, washio: 3 } });
   assert.deepEqual([9, 10, 15, 16].map((week) => dueEvent(at(week), NEVER)), [null, 'bond', 'bond', 'hayase']);
   const state = finish(meet(at(10)));
   assert.deepEqual(state.items, [{ id: 'enemy_ration', qty: 1 }, { id: 'onigiri', qty: 2 }]);
@@ -443,4 +445,21 @@ test('最初の任務か休養のあとに、平田が黒田軍曹を紹介す�
   });
   const midway = (week) => dueEvent(start({ week, eventCounts: { gaspar: 1, bond: 1, smoke: 2, washio: 3 } }), NEVER);
   assert.deepEqual([KURODA_WEEKS.to, ROYAL_MATCH_SCHEDULE[0].week].map(midway), ['kuroda', 'hayase']); // 途中のセーブでも、最初の試合までに起きる
+});
+
+test('最初の4週間の任務から戻ると、佐伯が落とした写真を拾い、食糧を10もらう。1回だけ起きる', () => {
+  const at = (week, extra) => start({ week, eventCounts: { kuroda: 1, gaspar: 1, bond: 1, smoke: 2, washio: 3 }, ...extra });
+  assert.deepEqual([4, 5, 15, 16].map((week) => dueEvent(at(week), NEVER)), [null, 'saeki', 'saeki', 'hayase']);
+  assert.equal(SAEKI_WEEKS.from, 5);
+  const state = meet(at(5));
+  assert.match(renderEventScreen(state), /img\/talk\/saeki\.png[\s\S]*img\/talk\/photo\.png/);
+  finish(state);
+  assert.deepEqual([state.food, state.eventCounts.saeki], [60, 1]);
+  assert.equal(dueEvent({ ...state, week: 6 }, NEVER), null);
+});
+
+test('写真は、落としてから佐伯がしまうまで見え、ほかの会話には出ない', () => {
+  const photos = [...SAEKI_SCENES[0].pages.keys(), SAEKI_SCENES[0].pages.length].map((page) => eventPage({ event: { id: 'saeki', step: 0, page } }).photo);
+  assert.deepEqual([photos[0], photos[1], photos[2], photos[6], photos.at(-1)], [null, 'ground', 'hero', 'saeki', null]);
+  assert.doesNotMatch(renderEventScreen(start({ event: { id: 'bond', step: 0, page: 0 } })), /tk-photo/);
 });

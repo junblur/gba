@@ -1196,3 +1196,8 @@ body {
 .cmd-dock .tk-skip { flex: none; width: 68px; height: 44px; margin-left: 5px; }
 .tk-skip:not(.is-cursor):not(:hover) { background: linear-gradient(180deg, #ece7d3 0%, #cbc3a4 100%); }
 .tk-skip .tile-char { font-size: 13px; color: #4a4432; }
+
+/* 会話の画面: 佐伯が落とした写真。人の手前に置く */
+.tk-photo { position: absolute; z-index: 60; width: 22px; height: 16px; margin-left: -11px; image-rendering: pixelated; transition: left 0.4s ease-out, bottom 0.4s ease-out; }
+.tk-photo[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .tk-photo { transition: none; } }

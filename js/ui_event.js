@@ -1,5 +1,5 @@
 // 会話の画面。戦線の景色の前で、立ち絵が近づいたり離れたりしながら話す。中身は events.js
-import { canSkipEvent, castOf, eventPage, hasWreck, placeOf } from './events.js';
+import { canSkipEvent, castOf, eventPage, hasPhoto, hasWreck, placeOf } from './events.js';
 import { TALK_VERSIONS } from './talk_versions.js';
 
 const STAGE_FRONTS = ['north', 'west', 'south', 'curse'];
@@ -11,6 +11,7 @@ const TYPE_MS = 32;
 const PEOPLE = {
   hirata: { name: '平田', ruby: 'ひらた', lean: 0 },
   kuroda: { name: '黒田', ruby: 'くろだ', lean: 14, isRight: true },
+  saeki: { name: '佐伯', ruby: 'さえき', lean: 14, isRight: true },
   gaspar: { name: 'ガスパル', lean: 14, isRight: true },
   recruit: { name: '補充兵', lean: 14, isRight: true },
   hayase_own: { name: '早瀬', ruby: 'はやせ', lean: 14, isRight: true },
@@ -26,6 +27,7 @@ const SPOTS = {
   hero: { off: [-14, 16], back: [13, 24], stand: [21, 16], near: [31, 10] },
   hirata: { off: [-14, 20], back: [46, 34], near: [45, 16], away: [114, 18], meet: [58, 16], close: [52, 12] },
   kuroda: { off: [114, 18], far: [86, 38], stand: [79, 18], near: [70, 12] },
+  saeki: { off: [114, 18], stand: [79, 18], near: [72, 12] },
   gaspar: { off: [116, 18], far: [84, 36], stand: [79, 18], near: [70, 12] },
   recruit: { off: [114, 18], stand: [79, 18] },
   hayase_own: { off: [114, 18], stand: [79, 18], near: [70, 12] },
@@ -34,6 +36,8 @@ const SPOTS = {
   unique_pitcher: { off: [114, 30], stand: [53, 32] },
   unique_shortstop: { off: [114, 18], stand: [82, 18] },
 };
+// 佐伯の写真がある所。[左からの位置%, そこからのずれpx, 下からの高さpx]。持っているときは、その人の手の上
+const PHOTO_SPOTS = { ground: [62, 0, 8], hero: [SPOTS.hero.near[0], 25, 26], saeki: [SPOTS.saeki.near[0], -26, 28] };
 const FRONT_LAYER = 50; // 手前の人ほど上に重ねる
 
 let typing = null; // 文字を1つずつ出している途中の { timer, finish }
@@ -63,9 +67,11 @@ export function renderEventStage(state) {
   const wreck = hasWreck(state) ? `
       <i class="tk-smoke"></i><i class="tk-smoke tk-smoke--2"></i><i class="tk-smoke tk-smoke--3"></i>
       <img class="tk-wreck" src="${talkImage('wreck')}" alt="墜落した戦闘機">` : '';
+  const photo = hasPhoto(state) ? `
+      <img class="tk-photo" src="${talkImage('photo')}" alt="母と子の写真" hidden>` : '';
   const place = placeOf(state);
   return `
-    <div class="tk-stage ${place ? `stage-${place}` : frontClass(state)}" data-action="event-next">${wreck}${actors}
+    <div class="tk-stage ${place ? `stage-${place}` : frontClass(state)}" data-action="event-next">${wreck}${actors}${photo}
       <div class="tk-sign" hidden></div>
       <div class="tk-bubble is-plain"><div class="tk-name"></div><div class="tk-text" role="status"></div><i class="tk-more" hidden></i></div>
     </div>`;
@@ -111,6 +117,16 @@ function showSign(stage, { sign }) {
   const board = stage.querySelector('.tk-sign');
   board.hidden = !sign;
   board.textContent = sign ?? '';
+}
+
+// 佐伯の写真
+function showPhoto(stage, { photo }) {
+  const picture = stage.querySelector('.tk-photo');
+  if (!picture) return;
+  picture.hidden = !photo;
+  if (!photo) return;
+  const [x, shift, y] = PHOTO_SPOTS[photo];
+  picture.style.cssText = `left:calc(${x}% + ${shift}px);bottom:${y}px`;
 }
 
 function showName(stage, { who, put }, heroName) {
@@ -181,6 +197,7 @@ export function showTalk(root, state, cursorIndex = 0) {
   const page = eventPage(state);
   moveActors(stage, page);
   showSign(stage, page);
+  showPhoto(stage, page);
   showName(stage, page, state.team?.[0]?.name ?? PEOPLE.hero.name);
   typeText(stage, page.text);
 }

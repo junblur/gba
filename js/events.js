@@ -1,4 +1,4 @@
-// 会話の出来事。始まりの「平田との出会い」と、決まった週に起きる「黒田軍曹との初対面」・「ガスパルとの初対面」・「撃墜された鷲尾を助ける」・「泉水・堰口と一服」・「平田と握り飯」・「早瀬の申し込み」・「早瀬の着任」と、
+// 会話の出来事。始まりの「平田との出会い」と、決まった週に起きる「黒田軍曹との初対面」・「ガスパルとの初対面」・「佐伯の写真」・「撃墜された鷲尾を助ける」・「泉水・堰口と一服」・「平田と握り飯」・「早瀬の申し込み」・「早瀬の着任」と、
 // たまに起きる「鷲尾と死兵の意地」・「早瀬と神速」。
 // 任務や休養の結果を閉じたとき（flow.js の closeMissionResult）に、dueEvent が起きるものを選ぶ。
 // 途中の出来事は state.event = { id, step, page }。起きた回数は state.eventCounts に、出来事ごとに残す。
@@ -14,6 +14,8 @@ const KURODA = 'kuroda'; // 黒田軍曹との初対面
 export const KURODA_WEEKS = { from: 2, to: 15 }; // 最初の任務か休養のあとに、必ず起きる。途中のセーブでも、最初の試合（16週）までに起きる
 const GASPAR = 'gaspar'; // ガスパルとの初対面
 export const GASPAR_WEEKS = { from: 3, to: 15 }; // 黒田軍曹の次の週に、必ず起きる
+const SAEKI = 'saeki'; // 佐伯が落とした写真を拾う、初対面
+export const SAEKI_WEEKS = { from: 5, to: 15 }; // 最初の4週間の任務から戻り、次の任務へ出る前。必ず起きる
 const BOND = 'bond'; // 平田と握り飯を分け合い、仲を深める
 export const BOND_WEEKS = { from: 10, to: 15 }; // 最初の試合（16週）までに、必ず起きる
 const HAYASE = 'hayase'; // 補給先で早瀬に申し込まれ、最初の試合になる
@@ -42,6 +44,7 @@ const GAP_BEFORE = { [WASHIO]: WASHIO, [SMOKE]: SMOKE, [TRADE]: DASH, [DASH]: DA
 // who: 話す人（なければ地の文）／put: 立つ場所／face: 表情／move: 'jump' は大きく跳ねる
 // lit: 煙草をくわえている人（変わるページにだけ、全員分を書く）
 // sign: 出したままにする部隊の看板の文字／place: 戦線とは別の景色の名前（場面ごと）
+// photo: 佐伯の写真がある所（変わるページにだけ書く。null でしまう）
 // put と face は、変わる人だけを書く。場所と表情の名前は ui_event.js の SPOTS と FACES
 export const WASHIO_SCENES = [
   {
@@ -286,6 +289,28 @@ export const DASH_SCENES = [
   },
 ];
 
+// 次の任務へ出る前に、佐伯が落とした家族の写真を拾う
+export const SAEKI_SCENES = [
+  {
+    place: 'depot',
+    pages: [
+      { put: { hero: 'stand', hirata: 'near' }, text: '次の任務へ<em>出発</em>する朝。平田と二人で、荷を確かめていた。' },
+      { put: { saeki: 'stand' }, photo: 'ground', text: '荷をかついだ男が通りかかり、<em>何か</em>をひらりと落とした。' },
+      { who: 'hero', put: { hero: 'near', hirata: 'back' }, photo: 'hero', text: 'おい、落としたぞ。……<em>写真</em>？' },
+      { who: 'hirata', face: { hirata: 'smirk' }, text: '女の人と、小さい子が写ってるッス。<em>いい写真</em>ッスねえ。' },
+      { who: 'saeki', face: { saeki: 'shock' }, move: 'jump', text: 'あっ……！ すまない、それは<em>大事なもの</em>なんだ。' },
+      { who: 'hirata', text: '<em>佐伯</em>さんッス。うちの隊で、いちばん優しい人ッスよ！' },
+      { who: 'saeki', put: { saeki: 'near' }, face: { saeki: 'smirk' }, photo: 'saeki', text: 'ありがとう。……<em>妻と娘</em>だ。この春で、三つになる。' },
+      { who: 'hero', put: { hero: 'stand' }, text: 'いつも、<em>持ち歩いてる</em>のか。' },
+      { who: 'saeki', face: { saeki: 'base' }, text: '毎朝、『<em>行ってきます</em>』と言うんだ。家を出る時みたいに。' },
+      { who: 'hirata', face: { hirata: 'cry' }, text: 'うう……。朝から<em>泣かせないで</em>ほしいッス……！' },
+      { who: 'hero', face: { hero: 'smirk' }, text: 'なら、『<em>ただいま</em>』も言わないとな。みんなで帰るぞ。' },
+      { who: 'saeki', put: { saeki: 'stand' }, face: { saeki: 'smirk' }, photo: null, text: 'ああ、必ず。……これ、俺の分の<em>乾パン</em>だ。食べてくれ。' },
+    ],
+    reward: { food: 10, face: { hirata: 'smirk' }, text: '<em>佐伯</em>と打ち解けた！ 食糧 +10' },
+  },
+];
+
 // 平田と仲を深め、体力が回復する道具をもらう
 export const BOND_SCENES = [
   {
@@ -306,7 +331,7 @@ export const BOND_SCENES = [
   },
 ];
 
-const SCENES = { [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES };
+const SCENES = { [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES };
 const sceneOf = ({ id, step }) => (SCENES[id] ?? WASHIO_SCENES)[step];
 
 // 墜落した飛行機と煙が見えるのは、鷲尾を助ける出来事だけ
@@ -314,6 +339,9 @@ export const hasWreck = ({ event }) => (event?.id ?? WASHIO) === WASHIO;
 
 // 戦線とは別の景色で話すときの、その名前
 export const placeOf = ({ event }) => sceneOf(event).place;
+
+// 写真が出てくる話か
+export const hasPhoto = ({ event }) => sceneOf(event).pages.some(({ photo }) => photo);
 
 // 出来事に出てくる人
 export const castOf = ({ event }) => [...new Set(sceneOf(event).pages.flatMap(({ put = {} }) => Object.keys(put)))];
@@ -389,6 +417,7 @@ export function dueEvent(state, rng = Math.random) {
   if (state.eventFlags?.lastEventWeek === state.week) return null; // 同じ週に、続けては起こさない
   if (isMeetingDue(state, KURODA, KURODA_WEEKS)) return KURODA;
   if (isMeetingDue(state, GASPAR, GASPAR_WEEKS)) return GASPAR;
+  if (isMeetingDue(state, SAEKI, SAEKI_WEEKS)) return SAEKI;
   if (isMeetingDue(state, BOND, BOND_WEEKS, 'hirata')) return BOND;
   if (isTradeDue(state)) return TRADE;
   if (isDashDue(state, rng)) return DASH;
@@ -419,7 +448,8 @@ export function eventPage({ event }) {
   const gather = (key) => Object.assign({}, ...shown.map((page) => page[key]));
   const lit = shown.filter((page) => page.lit).pop()?.lit ?? [];
   const sign = shown.find((page) => page.sign)?.sign ?? null;
-  return { who, move, text, lit, sign, put: gather('put'), face: gather('face'), isLast: event.page >= all.length - 1 };
+  const photo = shown.filter((page) => 'photo' in page).pop()?.photo ?? null;
+  return { who, move, text, lit, sign, photo, put: gather('put'), face: gather('face'), isLast: event.page >= all.length - 1 };
 }
 
 // 同じ能力は、二重に覚えない
