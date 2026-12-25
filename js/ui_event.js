@@ -1,5 +1,5 @@
 // 会話の画面。戦線の景色の前で、立ち絵が近づいたり離れたりしながら話す。中身は events.js
-import { eventPage, hasWreck } from './events.js';
+import { castOf, eventPage, hasWreck } from './events.js';
 
 const STAGE_FRONTS = ['north', 'west', 'south', 'curse'];
 const FACES = ['base', 'smirk', 'kiai', 'shock', 'cry']; // img/talk/ の絵の、左からの並び（tools/art/talk_parts.py の FACES と同じ）
@@ -10,6 +10,8 @@ const TYPE_MS = 32;
 const PEOPLE = {
   hirata: { name: '平田', ruby: 'ひらた', lean: 0 },
   washio: { name: '鷲尾', ruby: 'わしお', lean: 14, isRight: true },
+  unique_pitcher: { name: '泉水', lean: 0 },
+  unique_shortstop: { name: '堰口', lean: 14, isRight: true },
   hero: { name: '主人公', lean: -14 },
 };
 
@@ -18,6 +20,8 @@ const SPOTS = {
   hero: { off: [-14, 16], back: [13, 24], stand: [21, 16], near: [31, 10] },
   hirata: { off: [-14, 20], back: [46, 34], near: [45, 16] },
   washio: { off: [114, 18], far: [87, 40], stand: [78, 18], near: [67, 12] },
+  unique_pitcher: { off: [114, 30], stand: [53, 32] },
+  unique_shortstop: { off: [114, 18], stand: [82, 18] },
 };
 const FRONT_LAYER = 50; // 手前の人ほど上に重ねる
 
@@ -40,8 +44,8 @@ const renderFigure = (id) => `<i class="tk-figure" style="background-image:url('
 export const renderStageHero = (face = 'base') => `<div class="stage-hero" style="--face:${FACES.indexOf(face)}" role="img" aria-label="${PEOPLE.hero.name}">${renderFigure('hero')}</div>`;
 
 export function renderEventStage(state) {
-  const actors = Object.entries(PEOPLE).map(([id, { name }]) => `
-      <div class="tk-actor" data-who="${id}" style="${actorStyle(id)}" role="img" aria-label="${name}">${renderFigure(id)}</div>`).join('');
+  const actors = castOf(state).map((id) => `
+      <div class="tk-actor" data-who="${id}" style="${actorStyle(id)}" role="img" aria-label="${PEOPLE[id].name}">${renderFigure(id)}<i class="tk-cig${id === 'hero' ? ' is-right' : ''}"></i></div>`).join('');
   const wreck = hasWreck(state) ? `
       <i class="tk-smoke"></i><i class="tk-smoke tk-smoke--2"></i><i class="tk-smoke tk-smoke--3"></i>
       <img class="tk-wreck" src="img/talk/wreck.png" alt="墜落した戦闘機">` : '';
@@ -61,12 +65,13 @@ export function fitTalk(root) {
   stage.style.setProperty('--s', Math.max(1, Math.round((stage.clientWidth / DOTS_ACROSS) * ratio)) / ratio);
 }
 
-function moveActors(stage, { who, move, put, face }) {
+function moveActors(stage, { who, move, put, face, lit }) {
   stage.querySelectorAll('.tk-actor').forEach((actor) => {
     const id = actor.dataset.who;
     actor.classList.remove('is-hop', 'is-jump');
     void actor.offsetWidth; // 前のページの動きを終わらせ、同じ人が続けて話しても跳ねるようにする
     actor.style.cssText = actorStyle(id, put[id], face[id]);
+    actor.classList.toggle('is-lit', lit.includes(id));
     if (id === who) actor.classList.add(`is-${move}`);
   });
 }

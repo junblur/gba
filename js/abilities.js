@@ -215,6 +215,19 @@ export const ABILITY_DEFS = {
     warEffect: { returnLuckAdd: 2 },
   },
 
+  // 泉水・堰口と一服する出来事（events.js）でだけ、主人公が覚える
+  shien: {
+    id: 'shien',
+    name: '紫煙の間合い',
+    type: 'blue',
+    role: 'both',
+    trigger: 'risp',
+    desc: '得点圏で落ち着き、打席では巧打、登板中は制球がUP',
+    warDesc: 'なし（試合特化）',
+    bonus: { meet: 8, control: 8 },
+    warEffect: {},
+  },
+
   // ===== 弱点・病癖（red：マイナス効果。一服バフ中は一時抑止）=====
   kouki_weak_e: {
     id: 'kouki_weak_e',

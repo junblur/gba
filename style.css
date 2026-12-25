@@ -1111,6 +1111,13 @@ body {
 .tk-actor.is-hop .tk-figure { animation: tkHop 0.3s ease-out; }
 .tk-actor.is-jump .tk-figure { animation: tkHop 0.26s ease-out 2; --hop: 12px; }
 @keyframes tkHop { 40% { transform: translateY(calc(var(--hop, 5px) * -1)); } }
+/* くわえ煙草と、細い煙。口の位置は、立ち絵の 1ドット＝1px で数える */
+.tk-cig { display: none; position: absolute; left: 9px; top: 45px; width: 18px; height: 4px; box-sizing: border-box; border: 1px solid #3a1812; background: linear-gradient(90deg, #f0672a 3px, #fff6e2 3px 12px, #d9a45c 12px); }
+.tk-cig.is-right { left: 38px; transform: scaleX(-1); }
+.tk-actor.is-lit .tk-cig { display: block; }
+.tk-cig::before, .tk-cig::after { content: ""; position: absolute; left: 0; bottom: 5px; width: 4px; height: 4px; background: #939baa; opacity: 0; animation: tkPuff 2.4s steps(8) infinite; }
+.tk-cig::after { animation-delay: -1.2s; }
+@keyframes tkPuff { 0% { transform: none; opacity: 0; } 15% { opacity: 0.85; } 100% { transform: translate(-6px, -34px) scale(2); opacity: 0; } }
 .tk-bubble { position: absolute; z-index: 100; top: 19px; left: 8px; right: 8px; min-height: 82px; padding: 12px 12px 9px; border: 3px solid #3c4d1c; border-radius: 9px; background: #fffbe9; box-shadow: inset 0 0 0 2px #c5b56e, 0 3px 0 rgba(20, 26, 8, 0.45); color: #1b1a12; font-size: 14.5px; font-weight: 800; line-height: 1.55; }
 .tk-bubble::after { content: ""; position: absolute; bottom: -10px; left: var(--tail); width: 14px; height: 14px; margin-left: -7px; border: solid #3c4d1c; border-width: 0 3px 3px 0; background: #fffbe9; transform: skewX(var(--lean)) rotate(45deg); }
 .tk-bubble.is-plain::after, .tk-bubble.is-plain .tk-name { display: none; }
@@ -1123,7 +1130,7 @@ body {
 .tk-more[hidden] { display: none; }
 @keyframes tkBlink { 50% { opacity: 0; } }
 @media (max-width: 350px) { .stage-south, .stage-north, .stage-west, .stage-curse { min-height: 158px; } .tk-bubble { min-height: 74px; font-size: 13px; } }
-@media (prefers-reduced-motion: reduce) { .tk-actor, .tk-figure, .tk-smoke, .tk-more, .pin-bubble { transition: none; animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .tk-actor, .tk-figure, .tk-smoke, .tk-cig::before, .tk-cig::after, .tk-more, .pin-bubble { transition: none; animation: none !important; } }
 
 /* 拠点の主人公。1ドットを 1.5px で見せ、腰から下は枠で切る。--dot は、端末の画素で割り切れる大きさにする */
 .stage-hero { --dot: 1.5px; position: absolute; left: 16px; bottom: calc(var(--dot) * -13); width: calc(var(--dot) * 64); height: calc(var(--dot) * 82); }

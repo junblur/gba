@@ -1,10 +1,12 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
+import { ABILITY_DEFS } from '../js/abilities.js';
 import { createWashio, matchRankOf } from '../js/characters.js';
 import { STATUS_DEFAULT, STATUS_INJURED } from '../js/config.js';
-import { dueEvent, eventPage, isEventDue, RESOLVE_CHANCE, RESOLVE_SCENES, WASHIO_SCENES, WASHIO_WEEKS } from '../js/events.js';
+import { dueEvent, eventPage, isEventDue, RESOLVE_CHANCE, RESOLVE_SCENES, SMOKE_ABILITY_CHANCE, SMOKE_AGAIN_CHANCE, SMOKE_SCENES, SMOKE_WEEKS, WASHIO_SCENES, WASHIO_WEEKS } from '../js/events.js';
 import { closeMissionResult, createHeroAndTeam, doMission, doRest, nextEventPage, resolveBomb, selectFront } from '../js/flow.js';
+import { battingBonus, pitchingBonus } from '../js/match_abilities.js';
 import { migrateState } from '../js/migrate.js';
 import { ROYAL_MATCH_SCHEDULE } from '../js/royal_match.js';
 import { syncRoster } from '../js/roster.js';
@@ -80,7 +82,7 @@ test('出来事のあとは、元の続き（試合や帰還）へ戻る', () =>
 });
 
 test('どのページにも文があり、話す人は画面の中にいる', () => {
-  const scenes = Object.entries({ washio: WASHIO_SCENES, resolve: RESOLVE_SCENES })
+  const scenes = Object.entries({ washio: WASHIO_SCENES, resolve: RESOLVE_SCENES, smoke: SMOKE_SCENES })
     .flatMap(([id, list]) => list.map((scene, step) => ({ id, scene, step })));
   scenes.forEach(({ id, scene, step }) => {
     for (let page = 0; page <= scene.pages.length; page++) {
@@ -137,7 +139,7 @@ test('拠点には、主人公の立ち絵が出る', () => {
 });
 
 const withWashio = (pos, extra = {}) => start({
-  week: 20, team: [...createHeroAndTeam('前田', pos), createWashio('前田')], eventCounts: { washio: 3 }, eventFlags: { washioNextWeek: 16 }, ...extra,
+  week: 20, team: [...createHeroAndTeam('前田', pos), createWashio('前田')], eventCounts: { washio: 3, smoke: 2 }, eventFlags: { washioNextWeek: 16 }, ...extra,
 });
 const LUCKY = () => 0;
 const heroAbilities = ({ team }) => team.find(({ id }) => id === 'hero').abilities.map(({ id }) => id);
@@ -162,4 +164,79 @@ test('「死兵の意地」の話は、確率どおりに、条件がそろっ�
 
 test('読み込んでも、ツキの星は10個まで残る', () => {
   assert.deepEqual([0, 5, 8, 10, 40].map((luck) => migrateState(start({ luck })).luck), [0, 5, 8, 10, 10]);
+});
+
+const smokeAt = (extra = {}) => start({ week: 6, eventCounts: { washio: 1 }, eventFlags: { washioNextWeek: 8 }, ...extra });
+
+test('最初の試合までに、泉水・堰口の愚痴に必ず居合わせる', () => {
+  assert.ok(SMOKE_WEEKS.to < ROYAL_MATCH_SCHEDULE[0].week);
+  [NEVER, () => 0, Math.random].forEach((rng) => {
+    const state = start({ week: 1, screen: 'command' });
+    playToFirstMatch(state, (now) => doMission(now, 'safe', rng), rng);
+    assert.ok(state.eventCounts.smoke >= 1);
+    assert.equal(state.screen, 'match_intro');
+  });
+});
+
+test('一服すると士気が5、ツキの星が1つ増え、ふだんは能力を覚えない', () => {
+  const state = finish(closeMissionResult(smokeAt(), () => SMOKE_ABILITY_CHANCE));
+  assert.deepEqual([state.morale, state.luck, state.screen], [55, 3, 'base']);
+  assert.deepEqual(heroAbilities(state), []);
+  assert.equal(dueEvent({ ...state, week: 9 }, LUCKY), 'washio');
+  const full = finish(meet(smokeAt({ morale: 98, luck: 10 })));
+  assert.deepEqual([full.morale, full.luck], [100, 10]);
+});
+
+test('運がよければ、主人公だけが「紫煙の間合い」も覚え、読み込み直しても変わらない', () => {
+  ['投', '遊'].forEach((pos) => {
+    const opened = closeMissionResult(smokeAt({ team: createHeroAndTeam('前田', pos) }), () => SMOKE_ABILITY_CHANCE - 0.01);
+    assert.equal(opened.event.isBonus, true);
+    const state = finish(JSON.parse(JSON.stringify(opened)));
+    assert.deepEqual([state.morale, state.luck], [55, 3]);
+    assert.deepEqual(heroAbilities(state), ['shien']);
+    assert.equal(state.team.filter(({ abilities }) => abilities.some(({ id }) => id === 'shien')).length, 1);
+  });
+});
+
+test('一服は、ほかの出来事と同じ週には起きず、煙草をくわえるのは出ている人だけ', () => {
+  assert.equal(dueEvent(smokeAt({ week: 8, eventCounts: { washio: 2 }, eventFlags: { washioNextWeek: 12, lastEventWeek: 8 } }), LUCKY), null);
+  assert.equal(dueEvent(smokeAt({ week: 9, eventCounts: { washio: 2 }, eventFlags: { washioNextWeek: 12 } }), LUCKY), 'smoke');
+  assert.equal(dueEvent(smokeAt({ week: 5 }), LUCKY), null);
+  const lit = (page) => eventPage({ event: { id: 'smoke', step: 0, page } }).lit;
+  assert.deepEqual([lit(0).length, lit(7).length, lit(8).length], [2, 2, 3]); // 主人公は、勧められてからくわえる
+  const html = renderEventScreen(smokeAt({ event: { id: 'smoke', step: 0, page: 0 } }));
+  assert.doesNotMatch(html, /tk-wreck|washio|hirata/);
+});
+
+test('「紫煙の間合い」は、得点圏の打席と投球で効く', () => {
+  const [hero] = createHeroAndTeam('前田', '投');
+  const smoker = { ...hero, abilities: [ABILITY_DEFS.shien] };
+  const scene = { inning: 5, isScoring: true, lead: 0, tacticId: 'swing' };
+  const batting = (now) => battingBonus({ team: [smoker], batter: smoker, pitcher: smoker, scene: now });
+  const pitching = (now) => pitchingBonus({ team: [smoker], pitcher: smoker, scene: now });
+  assert.deepEqual([batting(scene).bonus.meet, pitching(scene).bonus.control], [8, 8]);
+  assert.deepEqual(batting(scene).labels, ['紫煙の間合い']);
+  const calm = { ...scene, isScoring: false };
+  assert.deepEqual([batting(calm).bonus.meet, pitching(calm).bonus.control], [0, 0]);
+});
+
+test('2回目の一服は、4週以上あけて、たまに起きる。3回目はない', () => {
+  const first = finish(meet(smokeAt({ eventCounts: { washio: 3 }, eventFlags: { washioNextWeek: 6 } })));
+  assert.equal(first.eventCounts.smoke, 1);
+  assert.equal(dueEvent({ ...first, week: 9 }, LUCKY), null);
+  assert.equal(dueEvent({ ...first, week: 10 }, () => SMOKE_AGAIN_CHANCE), null);
+  assert.equal(dueEvent({ ...first, week: 10 }, () => SMOKE_AGAIN_CHANCE - 0.01), 'smoke');
+  const again = closeMissionResult({ ...first, week: 20 }, LUCKY);
+  assert.deepEqual([again.event.id, again.event.step], ['smoke', 1]);
+  finish(again);
+  assert.equal(again.eventCounts.smoke, 2);
+  assert.equal(dueEvent({ ...again, week: 40 }, LUCKY), null);
+});
+
+test('「紫煙の間合い」を覚えていれば、2回目の一服では能力の話は出ない', () => {
+  const opened = closeMissionResult(smokeAt(), LUCKY);
+  assert.equal(opened.event.isBonus, true);
+  const learnt = finish(opened);
+  const again = closeMissionResult({ ...learnt, week: 20, eventCounts: { washio: 3, smoke: 1 } }, LUCKY);
+  assert.deepEqual([again.event.id, again.event.isBonus], ['smoke', undefined]);
 });

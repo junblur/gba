@@ -13,6 +13,8 @@ from PIL import Image
 import hirata_parts
 import soldier_parts as base
 import summer_cap
+import unique_pitcher_parts
+import unique_shortstop_parts
 import washio_parts
 
 OUT = os.path.normpath(os.path.join(base.HERE, '..', '..', 'img', 'talk'))
@@ -58,6 +60,8 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     write('hero', hero(), has_cap=True, faces_right=True)
     write('hirata', capped(hirata_parts.HIRATA), has_cap=True, faces_right=True)
+    write('unique_pitcher', capped(unique_pitcher_parts.UNIQUE_PITCHER), has_cap=True, faces_right=False)
+    write('unique_shortstop', capped(unique_shortstop_parts.UNIQUE_SHORTSTOP), has_cap=True, faces_right=False)
     write('washio', washio_parts.figures(), has_cap=False, faces_right=False)
 
 

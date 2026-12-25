@@ -1,4 +1,5 @@
-// 会話の出来事。決まった週に起きる「撃墜された鷲尾を助ける」と、たまに起きる「鷲尾と死兵の意地」。
+// 会話の出来事。決まった週に起きる「撃墜された鷲尾を助ける」・「泉水・堰口と一服」と、
+// たまに起きる「鷲尾と死兵の意地」。
 // 任務や休養の結果を閉じたとき（flow.js の closeMissionResult）に、dueEvent が起きるものを選ぶ。
 // 途中の出来事は state.event = { id, step, page }。起きた回数は state.eventCounts に、出来事ごとに残す。
 import { ABILITY_DEFS } from './abilities.js';
@@ -10,11 +11,17 @@ const WASHIO = 'washio';
 export const WASHIO_WEEKS = [4, 8, 12];
 const GAP_WEEKS = 4; // 途中のセーブで週を過ぎていても、続けては起こさない
 const MAX_FOOD = 100;
+const MAX_MORALE = 100;
+const SMOKE = 'smoke'; // 泉水・堰口と一服
+export const SMOKE_WEEKS = { from: 6, to: 15 }; // 1回目。最初の試合（16週）までに、必ず起きる
+export const SMOKE_AGAIN_CHANCE = 0.1; // 2回目。任務や休養が1回終わるごとの確率
+export const SMOKE_ABILITY_CHANCE = 0.1; // 一服で、能力も覚える確率
 const RESOLVE = 'resolve'; // 鷲尾と死兵の意地
 export const RESOLVE_CHANCE = 0.05; // 任務や休養が1回終わるごとの確率
 
 // 会話の場面。pages は上から順に見せ、最後に reward（もらえるもの）を見せる。
 // who: 話す人（なければ地の文）／put: 立つ場所／face: 表情／move: 'jump' は大きく跳ねる
+// lit: 煙草をくわえている人（変わるページにだけ、全員分を書く）
 // put と face は、変わる人だけを書く。場所と表情の名前は ui_event.js の SPOTS と FACES
 export const WASHIO_SCENES = [
   {
@@ -67,13 +74,53 @@ export const RESOLVE_SCENES = [
   },
 ];
 
-const SCENES = { [WASHIO]: WASHIO_SCENES, [RESOLVE]: RESOLVE_SCENES };
+const SMOKE_REWARD = { morale: 5, luck: 1, text: '三人で<em>一服</em>した。 士気 +5／ツキ +1' };
+const SMOKE_BONUS = { ability: 'shien', text: '煙の向こうで、呼吸が整った。「<em>紫煙の間合い</em>」を覚えた！' };
+
+// 泉水・堰口と一服する。1回目は2人の愚痴に居合わせ、2回目は向こうから誘われる。
+// bonus は、能力も覚えたときだけ、reward のあとに見せる
+export const SMOKE_SCENES = [
+  {
+    pages: [
+      { put: { hero: 'back', unique_pitcher: 'stand', unique_shortstop: 'stand' }, face: { unique_pitcher: 'smirk' }, lit: ['unique_pitcher', 'unique_shortstop'], text: '物陰から、煙と話し声が流れてくる。<em>泉水</em>と<em>堰口</em>だ。' },
+      { who: 'unique_shortstop', text: '『戦争は<em>もうすぐ終わる</em>』って、ここへ来る前から聞いてるんすけど。' },
+      { who: 'unique_pitcher', text: 'ええ。その『もうすぐ』が、ずいぶん<em>長い</em>んですよ。' },
+      { who: 'unique_shortstop', face: { unique_shortstop: 'smirk' }, text: '弾も米も足りないのに、<em>書類</em>だけは山ほど来るんすよ。' },
+      { who: 'unique_pitcher', text: '紙で腹がふくれるなら、うちの隊は<em>満腹</em>ですよ。' },
+      { who: 'hero', put: { hero: 'stand' }, face: { hero: 'smirk' }, text: '……<em>面白い話</em>をしてるな。' },
+      { who: 'unique_shortstop', face: { unique_shortstop: 'shock' }, move: 'jump', text: '何言ってんすか！ 今のは<em>天気</em>の話っすよ！' },
+      { who: 'unique_pitcher', text: '<em>汗</em>、すごいですよ。……聞いたからには仲間です。一本どうぞ。' },
+      { who: 'hero', put: { hero: 'near' }, face: { unique_shortstop: 'base' }, lit: ['hero', 'unique_pitcher', 'unique_shortstop'], text: 'もらおう。<em>天気</em>の話なら、俺にも山ほどある。' },
+    ],
+    reward: SMOKE_REWARD,
+    bonus: SMOKE_BONUS,
+  },
+  {
+    pages: [
+      { put: { hero: 'stand', unique_pitcher: 'stand', unique_shortstop: 'stand' }, face: { unique_pitcher: 'smirk' }, lit: ['unique_pitcher'], text: '任務のあと。物陰で、<em>泉水</em>と<em>堰口</em>がひと休みしている。' },
+      { who: 'unique_pitcher', text: 'あ、いいところに。<em>一本</em>、どうです？ 軍曹には内緒ですよ。' },
+      { who: 'unique_shortstop', face: { unique_shortstop: 'shock' }, move: 'jump', text: '内緒って、声でかいっすよ！ ……ほら、<em>遠慮なく</em>どうぞ。' },
+      { who: 'hero', put: { hero: 'near' }, face: { hero: 'smirk', unique_shortstop: 'base' }, lit: ['hero', 'unique_pitcher', 'unique_shortstop'], text: '悪いな。<em>火</em>、借りるぞ。' },
+      { who: 'unique_shortstop', put: { hero: 'stand' }, face: { unique_shortstop: 'smirk' }, text: 'はぁ……。やっと<em>冷や汗</em>が引いたっす。' },
+      { who: 'unique_pitcher', text: '明日のことは、明日考えましょう。……<em>朝</em>は、苦手ですけど。' },
+      { who: 'hero', text: '試合が終わったら、また<em>三人</em>で吸おう。' },
+    ],
+    reward: SMOKE_REWARD,
+    bonus: SMOKE_BONUS,
+  },
+];
+
+const SCENES = { [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [RESOLVE]: RESOLVE_SCENES };
 const sceneOf = ({ id, step }) => (SCENES[id] ?? WASHIO_SCENES)[step];
 
 // 墜落した飛行機と煙が見えるのは、鷲尾を助ける出来事だけ
-export const hasWreck = ({ event }) => event?.id !== RESOLVE;
+export const hasWreck = ({ event }) => (event?.id ?? WASHIO) === WASHIO;
 
-const metCount = ({ eventCounts }) => eventCounts?.[WASHIO] ?? 0;
+// 出来事に出てくる人
+export const castOf = ({ event }) => [...new Set(sceneOf(event).pages.flatMap(({ put = {} }) => Object.keys(put)))];
+
+const countOf = ({ eventCounts }, id) => eventCounts?.[id] ?? 0;
+const metCount = (state) => countOf(state, WASHIO);
 
 export function isEventDue(state) {
   const { week, front, team = [], eventFlags } = state;
@@ -91,26 +138,46 @@ function canLearnResolve({ week, team = [], eventCounts, eventFlags }) {
     && week >= (eventFlags?.washioNextWeek ?? 0);
 }
 
+// 1回目は決まった週に必ず、2回目は1回目から4週以上あけて、たまに起きる
+function isSmokeDue({ week, team = [], eventCounts, eventFlags }, rng) {
+  const met = eventCounts?.[SMOKE] ?? 0;
+  const isTime = met === 0
+    ? week >= SMOKE_WEEKS.from && week <= SMOKE_WEEKS.to
+    : met < SMOKE_SCENES.length && week >= (eventFlags?.smokeNextWeek ?? 0) && rng() < SMOKE_AGAIN_CHANCE;
+  return isTime && ['unique_pitcher', 'unique_shortstop'].every((id) => team.some((member) => member.id === id));
+}
+
 // いま起きる出来事の名前。なければ null
 export function dueEvent(state, rng = Math.random) {
   if (isEventDue(state)) return WASHIO;
+  if (state.eventFlags?.lastEventWeek === state.week) return null; // 同じ週に、続けては起こさない
+  if (isSmokeDue(state, rng)) return SMOKE;
   return canLearnResolve(state) && rng() < RESOLVE_CHANCE ? RESOLVE : null;
 }
 
-export function openEvent(state, id = WASHIO) {
-  const step = id === WASHIO ? Math.min(metCount(state), WASHIO_SCENES.length - 1) : 0;
-  state.event = { id, step, page: 0 };
+// 能力も覚えるかは始めに決めて残し、途中で読み込み直しても変わらないようにする
+export function openEvent(state, id = WASHIO, rng = Math.random) {
+  const step = Math.min(countOf(state, id), SCENES[id].length - 1);
+  const isLearnt = state.team?.some(({ abilities }) => abilities?.some((ability) => ability.id === SMOKE_BONUS.ability));
+  const isBonus = id === SMOKE && !isLearnt && rng() < SMOKE_ABILITY_CHANCE;
+  state.event = { id, step, page: 0, ...(isBonus && { isBonus }) };
   state.screen = 'event';
   return state;
 }
 
+const rewardsOf = (event) => {
+  const { reward, bonus } = sceneOf(event);
+  return event.isBonus ? [reward, bonus] : [reward];
+};
+
 // いま見せるページ。put と face は、そのページまでに決まった全員分。最後のページは、もらえるもの
 export function eventPage({ event }) {
-  const { pages, reward } = sceneOf(event);
-  const shown = [...pages, reward].slice(0, event.page + 1);
+  const all = [...sceneOf(event).pages, ...rewardsOf(event)];
+  const shown = all.slice(0, event.page + 1);
   const { who = null, move = 'hop', text } = shown[shown.length - 1];
   const gather = (key) => Object.assign({}, ...shown.map((page) => page[key]));
-  return { who, move, text, put: gather('put'), face: gather('face'), isLast: event.page >= pages.length };
+  const lit = shown.filter((page) => page.lit).pop()?.lit ?? [];
+  return { who, move, text, lit, put: gather('put'), face: gather('face'), isLast: event.page >= all.length - 1 };
 }
 
 // 同じ能力は、二重に覚えない
@@ -119,9 +186,10 @@ const learn = (member, ability) => {
   return abilities.some(({ id }) => id === ability) ? member : { ...member, abilities: [...abilities, ABILITY_DEFS[ability]] };
 };
 
-function giveReward(state, { food = 0, luck = 0, joins = false, ability = null }) {
+function giveReward(state, { food = 0, luck = 0, morale = 0, joins = false, ability = null }) {
   state.food = Math.min(MAX_FOOD, (state.food ?? 0) + food);
   if (luck) state.luck = Math.max(state.luck ?? 0, Math.min(FULL_LUCK, (state.luck ?? 0) + luck));
+  if (morale) state.morale = Math.min(MAX_MORALE, (state.morale ?? 0) + morale);
   if (joins) state.team = [...state.team, createWashio(state.team[0]?.name)];
   if (ability) state.team = state.team.map((member) => (member.id === 'hero' ? learn(member, ability) : member));
 }
@@ -134,9 +202,13 @@ export function advanceEvent(state) {
     return false;
   }
   const id = event.id ?? WASHIO;
-  giveReward(state, sceneOf(event).reward);
+  rewardsOf(event).forEach((reward) => giveReward(state, reward));
   state.eventCounts = { ...state.eventCounts, [id]: event.step + 1 };
-  if (id === WASHIO) state.eventFlags = { ...state.eventFlags, washioNextWeek: state.week + GAP_WEEKS };
+  state.eventFlags = {
+    ...state.eventFlags,
+    lastEventWeek: state.week,
+    ...(id !== RESOLVE && { [`${id}NextWeek`]: state.week + GAP_WEEKS }),
+  };
   state.event = null;
   return true;
 }

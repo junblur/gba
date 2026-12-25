@@ -483,7 +483,7 @@ export function closeMissionResult(state, rng = Math.random) {
   }
 
   const eventId = dueEvent(state, rng);
-  if (eventId) return openEvent(state, eventId);
+  if (eventId) return openEvent(state, eventId, rng);
 
   if (getScheduledMatchForWeek(state.week)) {
     ensureNineMembers(state);
