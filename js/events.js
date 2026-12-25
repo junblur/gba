@@ -1,5 +1,5 @@
 // 会話の出来事。始まりの「平田との出会い」と、決まった週に起きる「黒田軍曹との初対面」・「ガスパルとの初対面」・「佐伯の写真」・「撃墜された鷲尾を助ける」・「泉水・堰口と一服」・「平田と握り飯」・「早瀬の申し込み」・「早瀬の着任」と、
-// たまに起きる「鷲尾と死兵の意地」・「早瀬と神速」・「平田と漫才」・「食べ物だ！」・「拾い物はなんですか？」。
+// たまに起きる「鷲尾と死兵の意地」・「早瀬と神速」・「平田と漫才」・「食べ物だ！」・「拾い物はなんですか？」・「ヒルがついてるよ」。
 // 任務や休養の結果を閉じたとき（flow.js の closeMissionResult）に、dueEvent が起きるものを選ぶ。
 // 途中の出来事は state.event = { id, step, page }。起きた回数は state.eventCounts に、出来事ごとに残す。
 import { ABILITY_DEFS } from './abilities.js';
@@ -8,6 +8,7 @@ import { createHayase, createWashio } from './characters.js';
 import { FIND_SCENES } from './find_scenes.js';
 import { FOOD_SCENES } from './food_scenes.js';
 import { addItem } from './items.js';
+import { LEECH_SCENES } from './leech_scenes.js';
 import { bringIn } from './lineup.js';
 import { ROYAL_MATCH_SCHEDULE } from './royal_match.js';
 
@@ -48,14 +49,17 @@ const FOOD = 'food'; // 食べ物だ！ 何度でも起き、見つかるもの�
 export const FOOD_CHANCE = 0.1; // 任務や休養が1回終わるごとの確率
 const FIND = 'find'; // 拾い物はなんですか？ これも何度でも起きる
 export const FIND_CHANCE = 0.1; // 任務や休養が1回終わるごとの確率
+const LEECH = 'leech'; // ヒルがついてるよ。これも何度でも起きる
+export const LEECH_CHANCE = 0.1; // 任務や休養が1回終わるごとの確率
 // 何度でも起き、中身が毎回変わる出来事。lastFlag: 前に出た話の番号を残す eventFlags の名前
 const REPEATABLES = {
   [FOOD]: { scenes: FOOD_SCENES, chance: FOOD_CHANCE, lastFlag: 'lastFood' },
   [FIND]: { scenes: FIND_SCENES, chance: FIND_CHANCE, lastFlag: 'lastFind' },
+  [LEECH]: { scenes: LEECH_SCENES, chance: LEECH_CHANCE, lastFlag: 'lastLeech' },
 };
 const REPEAT_FROM_WEEK = 7;
 // 終わったあと、次の話まで4週以上あける出来事。値は、あける相手
-const GAP_BEFORE = { [WASHIO]: WASHIO, [SMOKE]: SMOKE, [TRADE]: DASH, [DASH]: DASH, [MANZAI]: MANZAI, [FOOD]: FOOD, [FIND]: FIND };
+const GAP_BEFORE = { [WASHIO]: WASHIO, [SMOKE]: SMOKE, [TRADE]: DASH, [DASH]: DASH, [MANZAI]: MANZAI, [FOOD]: FOOD, [FIND]: FIND, [LEECH]: LEECH };
 const MAX_STAMINA = 100;
 const MIN_STAMINA = 1; // 会話で体力が減っても、力尽きることはない
 
@@ -460,7 +464,7 @@ export const MANZAI_SCENES = [
   },
 ];
 
-const SCENES = { [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES };
+const SCENES = { [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES };
 
 // いまの出来事の場面。結果が分かれる話は、決まったほうの続きをつなげる
 function sceneOf({ id, step, outcome = 'hit' }) {

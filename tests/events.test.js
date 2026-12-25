@@ -16,10 +16,10 @@ import { syncRoster } from '../js/roster.js';
 import { renderBaseScreen, renderEventScreen } from '../js/ui.js';
 
 const NEVER = () => 0.99;
-// 食べ物と拾い物の話は何度でも、ほかに何もないときに起きるので、ここでは数えない（food-event と find-event のテストで確かめる）
+// 食べ物・拾い物・ヒルの話は何度でも、ほかに何もないときに起きるので、ここでは数えない（それぞれのテストで確かめる）
 const dueEvent = (state, rng) => {
   const id = dueAny(state, rng);
-  return ['food', 'find'].includes(id) ? null : id;
+  return ['food', 'find', 'leech'].includes(id) ? null : id;
 };
 const start = (scene = {}) => ({
   week: 5, food: 50, stamina: 100, luck: 2, morale: 50, rating: 0, points: 0, tourWeeksLeft: 4,

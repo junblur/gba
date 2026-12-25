@@ -1,15 +1,17 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { dueEvent, eventPage, FOOD_CHANCE } from '../js/events.js';
-import { closeMissionResult, createHeroAndTeam, nextEventPage, skipTalk } from '../js/flow.js';
+import { closeMissionResult, createHeroAndTeam, ensureNineMembers, nextEventPage, skipTalk } from '../js/flow.js';
 import { FOOD_SCENES } from '../js/food_scenes.js';
 import { ITEM_DEFS, useItem } from '../js/items.js';
 
 const NEVER = () => 0.99;
 const DONE = { kuroda: 1, gaspar: 1, saeki: 1, bond: 1, hayase: 1, washio: 3, smoke: 2, trade: 1, dash: 3, resolve: 1, manzai: 3 };
+// 補充兵の番号には作った時刻が入るので、9人そろえた部隊を1回だけ作って写す
+const { team: TEAM } = ensureNineMembers({ team: createHeroAndTeam('前田', '遊') });
 const start = (scene = {}) => ({
-  week: 50, food: 50, stamina: 50, luck: 5, morale: 50, rating: 0, points: 0, tourWeeksLeft: 4, items: [], eventFlags: { findNextWeek: 999 },
-  front: 'south', screen: 'base', visitedFronts: [], team: createHeroAndTeam('前田', '遊'), eventCounts: DONE, ...scene,
+  week: 50, food: 50, stamina: 50, luck: 5, morale: 50, rating: 0, points: 0, tourWeeksLeft: 4, items: [], eventFlags: { findNextWeek: 999, leechNextWeek: 999 },
+  front: 'south', screen: 'base', visitedFronts: [], team: structuredClone(TEAM), eventCounts: DONE, ...scene,
 });
 const finish = (state) => {
   while (state.screen === 'event') nextEventPage(state, NEVER);
