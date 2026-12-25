@@ -1,6 +1,8 @@
 // js/items.js
 // 道具袋・配給タバコ・食べ物・勲章・鬼哭島アイテム定義と使用ロジック
 
+import { FULL_LUCK } from './config.js';
+
 export const ITEM_DEFS = {
   // ===== 配給タバコ（consumable / isTobacco: true）=====
   tobacco_bat: {
@@ -26,9 +28,9 @@ export const ITEM_DEFS = {
     name: '配給煙草・ひかり',
     category: 'consumable',
     isTobacco: true,
-    desc: '士気+20・ツキ+3。弱点・病癖（赤）の影響を一時抑止',
+    desc: '士気+20・ツキ+1。弱点・病癖（赤）の影響を一時抑止',
     smokeLine: '「……よし、まだ戦える。」',
-    effect: { morale: 20, luck: 3, clearRedBuffTurns: 2 },
+    effect: { morale: 20, luck: 1, clearRedBuffTurns: 2 },
   },
 
   // ===== 食べ物（consumable）=====
@@ -42,31 +44,31 @@ export const ITEM_DEFS = {
     id: 'enemy_ration',
     name: '敵の携帯食料',
     category: 'consumable',
-    desc: '体力+20 / ツキ+5（ツキ50以下ならさらに+10）',
+    desc: '体力+20 / ツキ+1（ツキの星が2つ以下なら+2）',
   },
   fruit: {
     id: 'fruit',
     name: 'くだもの',
     category: 'consumable',
-    desc: '体力+10 / ツキ+5',
+    desc: '体力+10 / ツキ+1',
   },
   field_crop: {
     id: 'field_crop',
     name: 'はたけの作物',
     category: 'consumable',
-    desc: '体力+12 / ツキ+2（102週以降は50%で農民に撃たれる）',
+    desc: '体力+12。小さいが、甘みがある',
   },
   lizard: {
     id: 'lizard',
     name: 'トカゲ',
     category: 'consumable',
-    desc: '体力+6 / ツキ上昇（週数で変化）',
+    desc: '体力+6（122週からは、ツキ+1も）',
   },
   rat: {
     id: 'rat',
     name: 'ネズミ',
     category: 'consumable',
-    desc: '体力・ツキ回復（週数・回数で変化）',
+    desc: '体力回復（102週からは、ツキ+1も）',
   },
   slug: {
     id: 'slug',
@@ -195,6 +197,43 @@ export function hasItem(state, itemId) {
   return state.items.some((it) => it.id === itemId && it.qty > 0);
 }
 
+const signed = (value) => (value < 0 ? `${value}` : `+${value}`);
+
+// 食べ物の効き目。ツキは星10個での数。食べた回数で変わるものは、回数も数える
+function eatFood(state, itemId) {
+  const week = state.week || 1;
+  const countUp = () => {
+    state.eventCounts[itemId] = (state.eventCounts[itemId] || 0) + 1;
+    return state.eventCounts[itemId];
+  };
+  switch (itemId) {
+    case 'onigiri':
+      return { stamina: 20, luck: 0, text: '平田の握り飯を食べた。' };
+    case 'enemy_ration':
+      return { stamina: 20, luck: (state.luck ?? 0) <= 2 ? 2 : 1, text: '携帯食料を食べた。' };
+    case 'fruit':
+      return { stamina: 10, luck: 1, text: 'くだものを食べた。' };
+    case 'field_crop':
+      return { stamina: 12, luck: 0, text: 'はたけの作物を食べた。' };
+    case 'lizard':
+      return { stamina: 6, luck: week >= 122 ? 1 : 0, text: 'トカゲを焼いて食べた。' };
+    case 'rat': {
+      const count = countUp();
+      const text = `ネズミを焼いて食べた（${count}回目）。`;
+      return week >= 102 ? { stamina: 7, luck: 1, text } : { stamina: count === 1 ? 2 : 4, luck: 0, text };
+    }
+    case 'slug': {
+      const count = countUp();
+      const text = `なめくじを焼いて食べた（${count}回目）。`;
+      if (week >= 172) return { stamina: 1, luck: 1, text };
+      if (week >= 142) return { stamina: 1, luck: 0, text };
+      return count === 1 ? { stamina: 1, luck: -1, text } : { stamina: 2, luck: 0, text };
+    }
+    default:
+      return null;
+  }
+}
+
 /**
  * 消耗品（タバコ・食べ物）を使用
  * 戻り値: { ok, msg, smoke? }
@@ -227,79 +266,16 @@ export function useItem(state, itemId) {
     state.eventFlags.redSuppressTurns = def.effect.clearRedBuffTurns || 1;
     msg = `${def.name}を一服した。士気+${dMorale}`;
   } else {
-    const w = state.week || 1;
-    switch (itemId) {
-      case 'onigiri':
-        dStamina = 20;
-        msg = `平田の握り飯を食べた。体力+${dStamina}`;
-        break;
-      case 'enemy_ration':
-        dStamina = 20;
-        dLuck = 1 + ((state.luck ?? 2) <= 2 ? 1 : 0);
-        msg = `携帯食料を食べた。体力+${dStamina} / ツキ+${dLuck}`;
-        break;
-      case 'fruit':
-        dStamina = 10;
-        dLuck = 5;
-        msg = `くだものを食べた。体力+${dStamina} / ツキ+${dLuck}`;
-        break;
-      case 'field_crop':
-        if (w >= 102 && Math.random() < 0.5) {
-          dStamina = -2;
-          dLuck = -3;
-          msg = `はたけの農民に撃たれた！体力${dStamina} / ツキ${dLuck}`;
-        } else {
-          dStamina = 12;
-          dLuck = 2;
-          msg = `はたけで作物を失敬した。体力+${dStamina} / ツキ+${dLuck}`;
-        }
-        break;
-      case 'lizard':
-        dStamina = 6;
-        dLuck = w <= 61 ? 1 : w <= 121 ? 2 : 3;
-        msg = `トカゲを焼いて食べた。体力+${dStamina} / ツキ+${dLuck}`;
-        break;
-      case 'rat': {
-        state.eventCounts.rat = (state.eventCounts.rat || 0) + 1;
-        const n = state.eventCounts.rat;
-        if (w <= 101) {
-          dStamina = n === 1 ? 2 : 4;
-          dLuck = n === 1 ? 1 : 2;
-        } else if (w <= 151) {
-          dStamina = 7;
-          dLuck = 4;
-        } else {
-          dStamina = 7;
-          dLuck = 5;
-        }
-        msg = `ネズミを食べた（${n}回目）。体力+${dStamina} / ツキ+${dLuck}`;
-        break;
-      }
-      case 'slug': {
-        state.eventCounts.slug = (state.eventCounts.slug || 0) + 1;
-        const n = state.eventCounts.slug;
-        if (w <= 141) {
-          dStamina = n === 1 ? 1 : 2;
-          dLuck = n === 1 ? -2 : 1;
-        } else if (w <= 171) {
-          dStamina = 1;
-          dLuck = 2;
-        } else {
-          dStamina = 1;
-          dLuck = 4;
-        }
-        const luckSign = dLuck >= 0 ? `+${dLuck}` : `${dLuck}`;
-        msg = `なめくじを飲み込んだ（${n}回目）。体力+${dStamina} / ツキ${luckSign}`;
-        break;
-      }
-      default:
-        return { ok: false, msg: '効果が見つかりません。' };
-    }
+    const food = eatFood(state, itemId);
+    if (!food) return { ok: false, msg: '効果が見つかりません。' };
+    dStamina = food.stamina;
+    dLuck = food.luck;
+    msg = `${food.text}体力${signed(dStamina)}${dLuck ? ` / ツキ${signed(dLuck)}` : ''}`;
   }
 
   // ステータス反映
   state.stamina = Math.max(0, Math.min(100, (state.stamina ?? 50) + dStamina));
-  state.luck = Math.max(0, Math.min(100, (state.luck ?? 50) + dLuck));
+  state.luck = Math.max(0, Math.min(FULL_LUCK, (state.luck ?? 0) + dLuck));
   state.morale = Math.max(0, Math.min(100, (state.morale ?? 50) + dMorale));
 
   // 数量を減らし、0になったらリストから削除

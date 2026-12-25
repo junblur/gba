@@ -1,10 +1,11 @@
 // 会話の出来事。始まりの「平田との出会い」と、決まった週に起きる「黒田軍曹との初対面」・「ガスパルとの初対面」・「佐伯の写真」・「撃墜された鷲尾を助ける」・「泉水・堰口と一服」・「平田と握り飯」・「早瀬の申し込み」・「早瀬の着任」と、
-// たまに起きる「鷲尾と死兵の意地」・「早瀬と神速」・「平田と漫才」。
+// たまに起きる「鷲尾と死兵の意地」・「早瀬と神速」・「平田と漫才」・「食べ物だ！」。
 // 任務や休養の結果を閉じたとき（flow.js の closeMissionResult）に、dueEvent が起きるものを選ぶ。
 // 途中の出来事は state.event = { id, step, page }。起きた回数は state.eventCounts に、出来事ごとに残す。
 import { ABILITY_DEFS } from './abilities.js';
 import { FULL_LUCK } from './config.js';
 import { createHayase, createWashio } from './characters.js';
+import { FOOD_SCENES } from './food_scenes.js';
 import { addItem } from './items.js';
 import { bringIn } from './lineup.js';
 import { ROYAL_MATCH_SCHEDULE } from './royal_match.js';
@@ -42,8 +43,11 @@ const MANZAI_AUDIENCE = [KURODA, SAEKI, GASPAR]; // 1〜3回目に見せる相�
 const MANZAI_FROM_WEEK = 7;
 export const MANZAI_CHANCE = 0.2; // 任務や休養が1回終わるごとの確率
 export const MANZAI_HIT_CHANCE = 0.5; // 大ウケする確率
+const FOOD = 'food'; // 食べ物だ！ 何度でも起き、見つかるものは毎回変わる
+const FOOD_FROM_WEEK = 7;
+export const FOOD_CHANCE = 0.1; // 任務や休養が1回終わるごとの確率
 // 終わったあと、次の話まで4週以上あける出来事。値は、あける相手
-const GAP_BEFORE = { [WASHIO]: WASHIO, [SMOKE]: SMOKE, [TRADE]: DASH, [DASH]: DASH, [MANZAI]: MANZAI };
+const GAP_BEFORE = { [WASHIO]: WASHIO, [SMOKE]: SMOKE, [TRADE]: DASH, [DASH]: DASH, [MANZAI]: MANZAI, [FOOD]: FOOD };
 const MAX_STAMINA = 100;
 const MIN_STAMINA = 1; // 会話で体力が減っても、力尽きることはない
 
@@ -448,7 +452,7 @@ export const MANZAI_SCENES = [
   },
 ];
 
-const SCENES = { [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES };
+const SCENES = { [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [FOOD]: FOOD_SCENES };
 
 // いまの出来事の場面。結果が分かれる話は、決まったほうの続きをつなげる
 function sceneOf({ id, step, outcome = 'hit' }) {
@@ -521,6 +525,23 @@ function canPlayManzai(state) {
     && ['hirata', MANZAI_AUDIENCE[met]].every((id) => state.team?.some((member) => member.id === id));
 }
 
+// いま見つかる食べ物の話の番号。前と同じものと、いない隊員が出る話は選ばない
+const foodStepsOf = ({ week, front, team = [], eventFlags }) => FOOD_SCENES
+  .map((scene, step) => ({ ...scene, step }))
+  .filter(({ weeks, step }) => week >= weeks.from && week <= weeks.to && step !== eventFlags?.lastFood)
+  .filter(({ isWarmOnly }) => !(isWarmOnly && front === 'north'))
+  .filter(({ step }) => castOf({ event: { id: FOOD, step } }).every((id) => team.some((member) => member.id === id)))
+  .map(({ step }) => step);
+
+const canFindFood = (state) => state.front !== 'curse' // 呪い島には食べ物がない
+  && state.week >= Math.max(FOOD_FROM_WEEK, state.eventFlags?.foodNextWeek ?? 0)
+  && foodStepsOf(state).length > 0;
+
+function pickFood(state, rng) {
+  const steps = foodStepsOf(state);
+  return steps[Math.floor(rng() * steps.length)];
+}
+
 // 1回目は決まった週に必ず、2回目は1回目から4週以上あけて、たまに起きる
 function isSmokeDue({ week, team = [], eventCounts, eventFlags }, rng) {
   const met = eventCounts?.[SMOKE] ?? 0;
@@ -554,16 +575,17 @@ export function dueEvent(state, rng = Math.random) {
   if (isDashDue(state, rng)) return DASH;
   if (isSmokeDue(state, rng)) return SMOKE;
   if (canLearnResolve(state) && rng() < RESOLVE_CHANCE) return RESOLVE;
-  return canPlayManzai(state) && rng() < MANZAI_CHANCE ? MANZAI : null;
+  if (canPlayManzai(state) && rng() < MANZAI_CHANCE) return MANZAI;
+  return canFindFood(state) && rng() < FOOD_CHANCE ? FOOD : null;
 }
 
 // 能力も覚えるか、結果がどちらになるかは始めに決めて残し、途中で読み込み直しても変わらないようにする
 export function openEvent(state, id = WASHIO, rng = Math.random) {
-  const step = Math.min(countOf(state, id), SCENES[id].length - 1);
+  const step = id === FOOD ? pickFood(state, rng) : Math.min(countOf(state, id), SCENES[id].length - 1);
   const isLearnt = state.team?.some(({ abilities }) => abilities?.some((ability) => ability.id === SMOKE_BONUS.ability));
   const isBonus = id === SMOKE && !isLearnt && rng() < SMOKE_ABILITY_CHANCE;
-  const { hitChance } = SCENES[id][step];
-  const outcome = hitChance && (rng() < hitChance ? 'hit' : 'miss');
+  const { hitChance, riskyFrom = 0 } = SCENES[id][step];
+  const outcome = hitChance && (state.week < riskyFrom || rng() < hitChance ? 'hit' : 'miss');
   state.event = { id, step, page: 0, ...(isBonus && { isBonus }), ...(outcome && { outcome }) };
   state.screen = 'event';
   return state;
@@ -622,10 +644,11 @@ export function advanceEvent(state) {
   }
   const id = event.id ?? WASHIO;
   rewardsOf(event).forEach((reward) => giveReward(state, reward));
-  state.eventCounts = { ...state.eventCounts, [id]: event.step + 1 };
+  state.eventCounts = { ...state.eventCounts, [id]: id === FOOD ? countOf(state, FOOD) + 1 : event.step + 1 };
   state.eventFlags = {
     ...state.eventFlags,
     lastEventWeek: state.week,
+    ...(id === FOOD && { lastFood: event.step }),
     ...(GAP_BEFORE[id] && { [`${GAP_BEFORE[id]}NextWeek`]: state.week + GAP_WEEKS }),
   };
   state.event = null;

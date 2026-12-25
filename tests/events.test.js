@@ -4,7 +4,7 @@ import test from 'node:test';
 import { ABILITY_DEFS } from '../js/abilities.js';
 import { createHayase, createWashio, matchRankOf } from '../js/characters.js';
 import { STATUS_DEFAULT, STATUS_INJURED } from '../js/config.js';
-import { BOND_SCENES, BOND_WEEKS, DASH_ABILITY_CHANCE, DASH_SCENES, dueEvent, eventPage, GASPAR_SCENES, GASPAR_WEEKS, HAYASE_SCENES, INTRO_SCENES, isEventDue, KURODA_SCENES, KURODA_WEEKS, MANZAI_CHANCE, MANZAI_HIT_CHANCE, MANZAI_SCENES, RESOLVE_CHANCE, RESOLVE_SCENES, SAEKI_SCENES, SAEKI_WEEKS, SMOKE_ABILITY_CHANCE, SMOKE_AGAIN_CHANCE, SMOKE_SCENES, SMOKE_WEEKS, TRADE_SCENES, TRADE_WEEKS, WASHIO_SCENES, WASHIO_WEEKS } from '../js/events.js';
+import { BOND_SCENES, BOND_WEEKS, DASH_ABILITY_CHANCE, DASH_SCENES, dueEvent as dueAny, eventPage, GASPAR_SCENES, GASPAR_WEEKS, HAYASE_SCENES, INTRO_SCENES, isEventDue, KURODA_SCENES, KURODA_WEEKS, MANZAI_CHANCE, MANZAI_HIT_CHANCE, MANZAI_SCENES, RESOLVE_CHANCE, RESOLVE_SCENES, SAEKI_SCENES, SAEKI_WEEKS, SMOKE_ABILITY_CHANCE, SMOKE_AGAIN_CHANCE, SMOKE_SCENES, SMOKE_WEEKS, TRADE_SCENES, TRADE_WEEKS, WASHIO_SCENES, WASHIO_WEEKS } from '../js/events.js';
 import { closeMissionResult, createHeroAndTeam, doMission, doRest, ensureNineMembers, nextEventPage, resolveBomb, selectFront, skipTalk, startStory } from '../js/flow.js';
 import { ensureBench } from '../js/bench.js';
 import { autoLineup } from '../js/lineup.js';
@@ -16,6 +16,11 @@ import { syncRoster } from '../js/roster.js';
 import { renderBaseScreen, renderEventScreen } from '../js/ui.js';
 
 const NEVER = () => 0.99;
+// 食べ物の話は何度でも、ほかに何もないときに起きるので、ここでは数えない（food-event.test.js で確かめる）
+const dueEvent = (state, rng) => {
+  const id = dueAny(state, rng);
+  return id === 'food' ? null : id;
+};
 const start = (scene = {}) => ({
   week: 5, food: 50, stamina: 100, luck: 2, morale: 50, rating: 0, points: 0, tourWeeksLeft: 4,
   front: 'south', screen: 'base', visitedFronts: [], team: createHeroAndTeam('前田', '遊'), ...scene,
