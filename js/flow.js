@@ -1,5 +1,6 @@
 import { getScheduledMatchForWeek, ROYAL_MATCH_SCHEDULE } from './royal_match.js';
 import {
+  ACTIONS,
   MISSIONS,
   SPECIAL_ABILITIES,
   STATUS_DEFAULT,
@@ -114,7 +115,7 @@ export function createHeroAndTeam(name, pos) {
         abilities: [],
       };
 
-  return [hero, ...createUniqueMembers(hero.name)];
+  return [hero, ...createUniqueMembers()];
 }
 
 const FIELD_POSITIONS = ['投', '捕', '一', '二', '三', '遊', '外', '外', '外'];
@@ -348,6 +349,30 @@ export function doMission(state, riskId, rng = Math.random) {
     troubleMember,
   };
 
+  return passWeek(state, rng);
+}
+
+// 拠点で休み、1週を使って体力を戻し、隊員のケガと病気を治す。爆撃は来ることがある
+export function doRest(state, rng = Math.random) {
+  const { label, stamina, food, morale } = ACTIONS.rest;
+  const before = state.stamina;
+  state.stamina = clamp(state.stamina + stamina, 0, 100);
+  state.food = clamp(state.food + food, 0, 100);
+  state.morale = clamp(state.morale + morale, 0, 100);
+  const healed = (state.team ?? []).filter(({ status }) => status === STATUS_INJURED || status === STATUS_SICK);
+  for (const member of healed) member.status = STATUS_DEFAULT;
+  state.lastMission = {
+    riskId: 'rest',
+    label,
+    logs: ['一週間、ゆっくり休んだ。', `体力 +${state.stamina - before}／士気 +${morale}`, ...healed.map(({ name }) => `${name} が元気になった！`)],
+    gainedAbility: null,
+    troubleMember: null,
+  };
+  return passWeek(state, rng);
+}
+
+// 任務や休養のあと、1週進める。体力が尽きたか、爆撃が来たかを決める
+function passWeek(state, rng) {
   state.week += 1;
   state.food = clamp(state.food + WEEKLY_RATION, 0, 100);
   state.tourWeeksLeft = Math.max(0, (state.tourWeeksLeft ?? TOUR_WEEKS) - 1);
@@ -358,7 +383,7 @@ export function doMission(state, riskId, rng = Math.random) {
     return state;
   }
 
-  if (!isCurse) {
+  if (state.front !== 'curse') {
     const bombChance = Math.max(0.06, 0.25 - (state.luck || 0) * 0.02);
     if (rng() < bombChance) {
       state.bombSafeIndex = randInt(rng, 0, 3);
@@ -368,7 +393,7 @@ export function doMission(state, riskId, rng = Math.random) {
     }
   }
 
-  state.message = logs[0];
+  state.message = state.lastMission.logs[0];
   state.screen = 'mission_result';
   return state;
 }

@@ -1,6 +1,6 @@
-import { FRONTS, MISSIONS, STATUS_DEFAULT } from './config.js';
+import { ACTIONS, FRONTS, MISSIONS, STATUS_DEFAULT } from './config.js';
 import { ITEM_DEFS } from './items.js';
-import { battingStatsOf, getMatchTeam, getRunnerNames, pitchingStatsOf, ROYAL_MATCH_SCHEDULE } from './royal_match.js';
+import { getMatchTeam, getRunnerNames, ROYAL_MATCH_SCHEDULE } from './royal_match.js';
 import { canSubstitute, needsDefense } from './substitution.js';
 import { aimConfirm, aimPrompt, renderAimCards, renderShiftCards, renderShiftPanel, SHIFT_PROMPT } from './ui_shift.js';
 import {
@@ -13,8 +13,6 @@ import {
 } from './flow.js';
 import { OWN_TEAM_COLOR, teamStyle } from './team_colors.js';
 import { TACTIC_GLOSS } from './words.js';
-import { enemyBatterOf, enemyBattingStats, enemyPitcherOf, enemyPitchingStats } from './rivals.js';
-import { renderBatterPlate, renderPitcherPlate } from './ui_nameplate.js';
 
 function renderHearts(stamina) {
   const filled = Math.max(0, Math.min(10, Math.round(stamina / 10)));
@@ -229,8 +227,12 @@ const MISSION_CHOICES = {
   danger: { name: '危険', note: '見返り大' },
 };
 
+// これより少ないと、普通や危険の任務で倒れるおそれがある
+const LOW_STAMINA = -MISSIONS.danger.stamina;
+
 const BASE_DOCK = [
   { label: '任', sub: '任務', action: 'open-missions' },
+  { label: '休', sub: `体力+${ACTIONS.rest.stamina}`, action: 'do-rest', cls: 'tile-rest' },
   { label: '昇', sub: '強化', action: 'goto-upgrade' },
   { label: '見', sub: '名簿', action: 'goto-roster' },
   { label: '保', sub: 'セーブ', action: 'manual-save' },
@@ -256,7 +258,7 @@ export function renderBaseScreen(state, cursorIndex = 0) {
 
   const dockHtml = (isChoosing ? MISSION_DOCK : BASE_DOCK)
     .map((it, idx) => `
-      <button class="tile-btn ${it.cls || ''} ${idx === cursorIndex ? 'is-cursor' : ''}" data-action="${it.action}" ${it.risk ? `data-risk="${it.risk}"` : ''}>
+      <button class="tile-btn ${it.cls || ''} ${idx === cursorIndex ? 'is-cursor' : ''}" data-action="${it.action}" ${it.risk ? `data-risk="${it.risk}"` : ''} ${it.action === 'do-rest' && state.stamina >= 100 ? 'disabled' : ''}>
         <span class="tile-char">${it.label}</span>
         ${it.sub ? `<span class="tile-sub">${it.sub}</span>` : ''}
       </button>
@@ -272,7 +274,7 @@ export function renderBaseScreen(state, cursorIndex = 0) {
         </div>
         <div class="stage-chara">兵</div>
       </div>
-      ${renderMessageBox(isChoosing ? MISSION_GUIDE : state.message || '「任」を押して任務を選べ。')}
+      ${renderMessageBox(isChoosing ? MISSION_GUIDE : state.stamina <= LOW_STAMINA ? '体力が残り少ない！「休」を押して休め。' : state.message || '「任」を押して任務を選べ。')}
       <div class="cmd-dock cmd-dock-6 ${isChoosing ? 'cmd-dock-missions' : ''}">${dockHtml}</div>
     </section>
   `;
@@ -703,11 +705,11 @@ export function renderRoyalMatchScreen(state) {
   const currentBatter =
     m.half === 'top' && team.length > 0
       ? team[(m.batterIndex ?? 0) % team.length]
-      : enemyBatterOf(m);
+      : { name: `${m.enemyTeam}打者`, pos: '打' };
   const activePitcher =
     m.half === 'bottom'
       ? team.find((p) => p.name === m.activePitcherName) || pitcher
-      : enemyPitcherOf(m);
+      : { name: `${m.enemyTeam}投`, pos: '投' };
 
   const lastLog = (m.logs && m.logs.length > 0) ? m.logs[m.logs.length - 1] : '';
   const isAtk = m.half === 'top';
@@ -772,8 +774,16 @@ export function renderRoyalMatchScreen(state) {
         </div>
 
         <div class="rm-matchup">
-          ${renderBatterPlate(currentBatter, m.pinch?.[currentBatter.id] ?? currentBatter.pos ?? '野', isAtk ? battingStatsOf(currentBatter) : enemyBattingStats(m, currentBatter))}
-          ${renderPitcherPlate(isWaitingDefense ? null : activePitcher, (isAtk ? m.pitchCount?.enemy : m.pitchCount?.team) ?? 0, isAtk ? enemyPitchingStats(m) : pitchingStatsOf(activePitcher), isAtk ? m.stamina.enemy : m.stamina.team)}
+          <div class="rm-player-pill is-batter">
+            <span class="rm-pos-tag">打</span>
+            <span class="rm-p-name">${currentBatter.name}</span>
+            <span class="rm-p-meta">${m.pinch?.[currentBatter.id] ?? currentBatter.pos ?? '野'}</span>
+          </div>
+          <div class="rm-player-pill is-pitcher">
+            <span class="rm-pos-tag">投</span>
+            <span class="rm-p-name">${isWaitingDefense ? '（未定）' : activePitcher.name}</span>
+            <span class="rm-p-meta">球数${isAtk ? (m.pitchCount?.enemy ?? 0) : (m.pitchCount?.team ?? 0)}</span>
+          </div>
         </div>
 
         ${cards.length ? renderShiftPanel(m) : ''}
