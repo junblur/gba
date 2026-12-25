@@ -1,6 +1,6 @@
 import { ACTIONS, FRONTS, MISSIONS, STATUS_DEFAULT } from './config.js';
 import { ITEM_DEFS } from './items.js';
-import { getMatchTeam, getRunnerNames, ROYAL_MATCH_SCHEDULE } from './royal_match.js';
+import { battingStatsOf, getMatchTeam, getRunnerNames, pitchingStatsOf, ROYAL_MATCH_SCHEDULE } from './royal_match.js';
 import { canSubstitute, needsDefense } from './substitution.js';
 import { aimConfirm, aimPrompt, renderAimCards, renderShiftCards, renderShiftPanel, SHIFT_PROMPT } from './ui_shift.js';
 import {
@@ -13,6 +13,8 @@ import {
 } from './flow.js';
 import { OWN_TEAM_COLOR, teamStyle } from './team_colors.js';
 import { TACTIC_GLOSS } from './words.js';
+import { enemyBatterOf, enemyBattingStats, enemyPitcherOf, enemyPitchingStats } from './rivals.js';
+import { renderBatterPlate, renderPitcherPlate } from './ui_nameplate.js';
 
 function renderHearts(stamina) {
   const filled = Math.max(0, Math.min(10, Math.round(stamina / 10)));
@@ -705,11 +707,11 @@ export function renderRoyalMatchScreen(state) {
   const currentBatter =
     m.half === 'top' && team.length > 0
       ? team[(m.batterIndex ?? 0) % team.length]
-      : { name: `${m.enemyTeam}打者`, pos: '打' };
+      : enemyBatterOf(m);
   const activePitcher =
     m.half === 'bottom'
       ? team.find((p) => p.name === m.activePitcherName) || pitcher
-      : { name: `${m.enemyTeam}投`, pos: '投' };
+      : enemyPitcherOf(m);
 
   const lastLog = (m.logs && m.logs.length > 0) ? m.logs[m.logs.length - 1] : '';
   const isAtk = m.half === 'top';
@@ -774,16 +776,8 @@ export function renderRoyalMatchScreen(state) {
         </div>
 
         <div class="rm-matchup">
-          <div class="rm-player-pill is-batter">
-            <span class="rm-pos-tag">打</span>
-            <span class="rm-p-name">${currentBatter.name}</span>
-            <span class="rm-p-meta">${m.pinch?.[currentBatter.id] ?? currentBatter.pos ?? '野'}</span>
-          </div>
-          <div class="rm-player-pill is-pitcher">
-            <span class="rm-pos-tag">投</span>
-            <span class="rm-p-name">${isWaitingDefense ? '（未定）' : activePitcher.name}</span>
-            <span class="rm-p-meta">球数${isAtk ? (m.pitchCount?.enemy ?? 0) : (m.pitchCount?.team ?? 0)}</span>
-          </div>
+          ${renderBatterPlate(currentBatter, m.pinch?.[currentBatter.id] ?? currentBatter.pos ?? '野', isAtk ? battingStatsOf(currentBatter) : enemyBattingStats(m, currentBatter))}
+          ${renderPitcherPlate(isWaitingDefense ? null : activePitcher, (isAtk ? m.pitchCount?.enemy : m.pitchCount?.team) ?? 0, isAtk ? enemyPitchingStats(m) : pitchingStatsOf(activePitcher), isAtk ? m.stamina.enemy : m.stamina.team)}
         </div>
 
         ${cards.length ? renderShiftPanel(m) : ''}

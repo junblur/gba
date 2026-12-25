@@ -46,7 +46,7 @@ import {
 } from './ui.js';
 import { bestSide, BUNTS, SHIFTS } from './shift.js';
 import { autoField, commitSubstitution, needsDefense, openSubstitution, pickSubstitute } from './substitution.js';
-import { renderLineupScreen } from './ui_lineup.js';
+import { isLineupTab, renderLineupScreen } from './ui_lineup.js';
 import { renderSubstitutionScreen } from './ui_substitution.js';
 
 const STORAGE_KEY = 'quietfront.save.v1';
@@ -410,7 +410,7 @@ function handleAction(action, target) {
       break;
     }
     case 'lineup-tab':
-      state.matchPrep = { ...state.matchPrep, tab: target.dataset.tab === 'field' ? 'field' : 'order', selectedId: null };
+      state.matchPrep = { ...state.matchPrep, tab: isLineupTab(target.dataset.tab) ? target.dataset.tab : 'order', selectedId: null };
       break;
     case 'lineup-pick':
       state.matchPrep = pickMember(state.matchPrep, target.dataset.memberId);
