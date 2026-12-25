@@ -2,6 +2,8 @@
 // 姿勢は duel_motion.js、絵の組み立ては duel_view.js。
 import { idlePose, PITCH_TIMING, pitchPose, playPose, resetPose, TIMING } from './duel_motion.js';
 import { composeDuel } from './duel_view.js';
+import { planField } from './fielding.js';
+import { composeField } from './fielding_view.js';
 import { upscale } from './pixels.js';
 import { lookOf } from './player_looks.js';
 
@@ -9,6 +11,7 @@ const TARGET_WIDTH = 290; // 画面の横に入れたいドット数の目安
 const MAX_WIDTH = 480;
 const MAX_STEP_MS = 100; // タブを隠して戻ったときに、早送りしない
 const IDLE_INTERVAL_MS = 90;
+const FIELD_CUT_MS = 430; // 打ってから、グラウンドの映像に変わるまで
 
 // 1ドットを端末の何画素で描くか（整数倍）と、横に入るドット数を決める
 export function sceneSize(cssWidth, dpr = 1) {
@@ -34,7 +37,12 @@ export function createPlayTimeline(play, holdMs = 0) {
   const lastOffsetMs = last ? lastStartMs + PITCH_TIMING.reset - PITCH_TIMING.skip : 0;
   const contactMs = lastOffsetMs + TIMING.contact;
 
+  // 打球が飛んだら、グラウンドを上から見た映像に変える（fielding.js）
+  const plan = play.field ? planField(play) : null;
+  const fieldMs = contactMs + holdMs + FIELD_CUT_MS;
+
   const poseAt = (ms) => {
+    if (plan && ms >= fieldMs) return { field: { plan, ms: ms - fieldMs, isOwnBatting: play.isOwnBatting } };
     const current = laid.find(({ endMs }) => ms < endMs);
     const before = current ? current.before : last?.pitch;
     const sinceStart = ms - (current ? current.startMs : lastStartMs);
@@ -45,7 +53,8 @@ export function createPlayTimeline(play, holdMs = 0) {
   return {
     calls: laid.map(({ pitch, callMs }) => ({ pitch, atMs: callMs })),
     contactMs,
-    durationMs: contactMs + holdMs + TIMING.end,
+    resultMs: plan ? fieldMs + plan.resultMs : contactMs,
+    durationMs: plan ? fieldMs + plan.endMs : contactMs + holdMs + TIMING.end,
     poseAt,
   };
 }
@@ -58,7 +67,8 @@ export function paintDuel(root, pose) {
     const dpr = window.devicePixelRatio || 1;
     const { scale, width } = sceneSize(wrapper.clientWidth, dpr);
     // 風は構えと打席をまたいで続くので、画面を開いてからの時刻で動かす
-    const image = upscale(composeDuel(pose, width, wrapper.dataset.enemyTeam, performance.now()), scale);
+    const { enemyTeam } = wrapper.dataset;
+    const image = upscale(pose.field ? composeField(pose.field, width, enemyTeam) : composeDuel(pose, width, enemyTeam, performance.now()), scale);
     const canvas = wrapper.querySelector('canvas');
     if (canvas.width !== image.w || canvas.height !== image.h) {
       canvas.width = image.w;
@@ -88,15 +98,15 @@ export function startIdle(root, isOwnBatting, ids = {}) {
   return () => clearInterval(timerId);
 }
 
-// 1打席を再生する。onCall は1球の判定ごとに（球の情報と、何球目か）、onContact は結果が出た瞬間に、onDone は再生の終わりに、1回ずつ呼ぶ。
+// 1打席を再生する。onCall は1球の判定ごとに（球の情報と、何球目か）、onResult は結果が出た瞬間に、onDone は再生の終わりに、1回ずつ呼ぶ。
 // 画面は途中で描き直されるので、描く先は毎回 root から探す。
-export function startDuel({ root, play, holdMs, onCall, onContact, onDone }) {
+export function startDuel({ root, play, holdMs, onCall, onResult, onDone }) {
   const timeline = createPlayTimeline(play, holdMs);
   const looks = looksOf(play);
   let elapsedMs = 0;
   let lastMs = null;
   let nextCall = 0;
-  let hasContacted = false;
+  let hasResult = false;
   let frameId = null;
 
   const tick = (nowMs) => {
@@ -106,9 +116,9 @@ export function startDuel({ root, play, holdMs, onCall, onContact, onDone }) {
       nextCall += 1;
       onCall(timeline.calls[nextCall - 1].pitch, nextCall);
     }
-    if (!hasContacted && elapsedMs >= timeline.contactMs) {
-      hasContacted = true;
-      onContact();
+    if (!hasResult && elapsedMs >= timeline.resultMs) {
+      hasResult = true;
+      onResult();
     }
     if (elapsedMs >= timeline.durationMs) {
       onDone();
@@ -120,10 +130,10 @@ export function startDuel({ root, play, holdMs, onCall, onContact, onDone }) {
   frameId = requestAnimationFrame(tick);
 
   return {
-    hasContacted: () => hasContacted,
-    skipToContact() {
+    hasResult: () => hasResult,
+    skipToResult() {
       nextCall = timeline.calls.length; // 飛ばした球の判定は出さない
-      elapsedMs = Math.max(elapsedMs, timeline.contactMs);
+      elapsedMs = Math.max(elapsedMs, timeline.resultMs);
     },
     stop() {
       cancelAnimationFrame(frameId);
