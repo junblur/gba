@@ -5,6 +5,7 @@ export const TALK_VERSIONS = {
   hayase_own: '348797ed',
   hero: 'd2377eb5',
   hirata: 'bfaeb5e0',
+  kuroda: '4f749047',
   recruit: '158691ab',
   unique_pitcher: '59e3a0d5',
   unique_shortstop: 'f898a6d5',

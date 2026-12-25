@@ -1,4 +1,4 @@
-// 会話の出来事。始まりの「平田との出会い」と、決まった週に起きる「ガスパルとの初対面」・「撃墜された鷲尾を助ける」・「泉水・堰口と一服」・「平田と握り飯」・「早瀬の申し込み」・「早瀬の着任」と、
+// 会話の出来事。始まりの「平田との出会い」と、決まった週に起きる「黒田軍曹との初対面」・「ガスパルとの初対面」・「撃墜された鷲尾を助ける」・「泉水・堰口と一服」・「平田と握り飯」・「早瀬の申し込み」・「早瀬の着任」と、
 // たまに起きる「鷲尾と死兵の意地」・「早瀬と神速」。
 // 任務や休養の結果を閉じたとき（flow.js の closeMissionResult）に、dueEvent が起きるものを選ぶ。
 // 途中の出来事は state.event = { id, step, page }。起きた回数は state.eventCounts に、出来事ごとに残す。
@@ -10,8 +10,10 @@ import { bringIn } from './lineup.js';
 import { ROYAL_MATCH_SCHEDULE } from './royal_match.js';
 
 export const INTRO = 'intro'; // 平田との出会い。入隊届を出した直後に、1回だけ
+const KURODA = 'kuroda'; // 黒田軍曹との初対面
+export const KURODA_WEEKS = { from: 2, to: 15 }; // 最初の任務か休養のあとに、必ず起きる。途中のセーブでも、最初の試合（16週）までに起きる
 const GASPAR = 'gaspar'; // ガスパルとの初対面
-export const GASPAR_WEEKS = { from: 2, to: 15 }; // 最初の任務か休養のあとに、必ず起きる。途中のセーブでも、最初の試合（16週）までに起きる
+export const GASPAR_WEEKS = { from: 3, to: 15 }; // 黒田軍曹の次の週に、必ず起きる
 const BOND = 'bond'; // 平田と握り飯を分け合い、仲を深める
 export const BOND_WEEKS = { from: 10, to: 15 }; // 最初の試合（16週）までに、必ず起きる
 const HAYASE = 'hayase'; // 補給先で早瀬に申し込まれ、最初の試合になる
@@ -153,6 +155,29 @@ export const INTRO_SCENES = [
 
 // 部隊にいるガスパルを、平田が主人公に引き合わせる。平田は慣れていて、動揺するのは主人公だけ。
 // ガスパルのせりふは、カタカナの短い言葉にする
+export const KURODA_SCENES = [
+  {
+    place: 'depot',
+    pages: [
+      { put: { hero: 'back', hirata: 'near' }, face: { hirata: 'shock' }, text: '基地へ戻ると、平田が急に<em>背筋</em>を伸ばした。' },
+      { who: 'hirata', put: { hero: 'stand', kuroda: 'far' }, text: 'き、来たッス！ うちの隊長、<em>黒田軍曹</em>ッスよ！' },
+      { who: 'kuroda', put: { kuroda: 'stand' }, text: 'お前が新入りか。……<em>足は二本</em>、ついているな。' },
+      { who: 'hero', face: { hero: 'shock' }, move: 'jump', text: 'は？ ……はい、<em>二本</em>あります！' },
+      { who: 'kuroda', text: 'ならいい。先月の新入りは、三日で<em>病院送り</em>だ。' },
+      { who: 'hirata', face: { hirata: 'cry' }, text: '（顔も話も<em>こわい</em>ッスけど、いつもこうなんスよ……）' },
+      { who: 'kuroda', face: { kuroda: 'kiai', hirata: 'shock' }, move: 'jump', text: '<em>聞こえているぞ、平田！</em>' },
+      { who: 'kuroda', face: { kuroda: 'base', hero: 'base' }, text: '上は『弾を運べ』としか言わん。だが、俺の命令は<em>一つ</em>だ。' },
+      { who: 'kuroda', put: { kuroda: 'near' }, text: '<em>生きて戻れ</em>。荷は捨てても、また運べばいい。' },
+      { who: 'hero', face: { hero: 'smirk', hirata: 'base' }, text: '……了解。<em>必ず</em>戻ります。' },
+      { who: 'kuroda', put: { kuroda: 'stand' }, text: 'うむ。では、本題だ。……お前、<em>野球</em>はできるか？' },
+      { who: 'hero', face: { hero: 'shock' }, move: 'jump', text: 'そっちが<em>本題</em>ですか！？' },
+      { who: 'hirata', face: { hirata: 'smirk' }, text: '軍曹は、うちの<em>捕手</em>なんスよ。鬼みたいにうまいッス！' },
+      { who: 'kuroda', face: { kuroda: 'smirk' }, text: '明日から走り込みだ。今夜は、<em>腹いっぱい</em>食っておけ。' },
+    ],
+    reward: { morale: 5, face: { hero: 'smirk' }, text: '隊長の<em>黒田軍曹</em>と出会った！ 士気 +5' },
+  },
+];
+
 export const GASPAR_SCENES = [
   {
     place: 'depot',
@@ -281,7 +306,7 @@ export const BOND_SCENES = [
   },
 ];
 
-const SCENES = { [INTRO]: INTRO_SCENES, [GASPAR]: GASPAR_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES };
+const SCENES = { [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES };
 const sceneOf = ({ id, step }) => (SCENES[id] ?? WASHIO_SCENES)[step];
 
 // 墜落した飛行機と煙が見えるのは、鷲尾を助ける出来事だけ
@@ -305,14 +330,9 @@ export function isEventDue(state) {
     && !team.some(({ id }) => id === WASHIO);
 }
 
-function isGasparDue({ week, team = [], eventCounts }) {
-  return !eventCounts?.[GASPAR] && week >= GASPAR_WEEKS.from && week <= GASPAR_WEEKS.to && team.some(({ id }) => id === GASPAR);
-}
-
-function isBondDue(state) {
-  const { week, team = [] } = state;
-  return countOf(state, BOND) === 0 && week >= BOND_WEEKS.from && week <= BOND_WEEKS.to && team.some(({ id }) => id === 'hirata');
-}
+// 決まった週のあいだに必ず1回起きる、隊員との話。その人が部隊にいるときだけ
+const isMeetingDue = (state, id, { from, to }, memberId = id) => countOf(state, id) === 0
+  && state.week >= from && state.week <= to && Boolean(state.team?.some((member) => member.id === memberId));
 
 const isHayaseDue = (state) => state.week === ROYAL_MATCH_SCHEDULE[0].week && countOf(state, HAYASE) === 0;
 
@@ -367,8 +387,9 @@ export function dueEvent(state, rng = Math.random) {
   if (isEventDue(state)) return WASHIO;
   if (isHayaseDue(state)) return HAYASE; // 試合の直前なので、同じ週にほかの出来事があっても起こす
   if (state.eventFlags?.lastEventWeek === state.week) return null; // 同じ週に、続けては起こさない
-  if (isGasparDue(state)) return GASPAR;
-  if (isBondDue(state)) return BOND;
+  if (isMeetingDue(state, KURODA, KURODA_WEEKS)) return KURODA;
+  if (isMeetingDue(state, GASPAR, GASPAR_WEEKS)) return GASPAR;
+  if (isMeetingDue(state, BOND, BOND_WEEKS, 'hirata')) return BOND;
   if (isTradeDue(state)) return TRADE;
   if (isDashDue(state, rng)) return DASH;
   if (isSmokeDue(state, rng)) return SMOKE;

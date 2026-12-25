@@ -10,6 +10,7 @@ const TYPE_MS = 32;
 // lean: 吹き出しのしっぽの傾き。主人公の名前は、選手が付けた名前を使う
 const PEOPLE = {
   hirata: { name: '平田', ruby: 'ひらた', lean: 0 },
+  kuroda: { name: '黒田', ruby: 'くろだ', lean: 14, isRight: true },
   gaspar: { name: 'ガスパル', lean: 14, isRight: true },
   recruit: { name: '補充兵', lean: 14, isRight: true },
   hayase_own: { name: '早瀬', ruby: 'はやせ', lean: 14, isRight: true },
@@ -24,6 +25,7 @@ const PEOPLE = {
 const SPOTS = {
   hero: { off: [-14, 16], back: [13, 24], stand: [21, 16], near: [31, 10] },
   hirata: { off: [-14, 20], back: [46, 34], near: [45, 16], away: [114, 18], meet: [58, 16], close: [52, 12] },
+  kuroda: { off: [114, 18], far: [86, 38], stand: [79, 18], near: [70, 12] },
   gaspar: { off: [116, 18], far: [84, 36], stand: [79, 18], near: [70, 12] },
   recruit: { off: [114, 18], stand: [79, 18] },
   hayase_own: { off: [114, 18], stand: [79, 18], near: [70, 12] },
