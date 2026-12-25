@@ -8,7 +8,7 @@ import { battingBonus, LINEUP_SIZE, pitchingBonus, rollConditions } from './matc
 import { getPositionFitRate } from './characters.js';
 import { hasItem } from './items.js';
 import { lineupTeam, misfitHitRate } from './lineup.js';
-import { battedBallOdds, BUNTS, DEFAULT_TRAJECTORY, pickEnemyPlan, pickEnemyShift, resolveOut, tendencyOf } from './shift.js';
+import { battedBallOdds, ADVANCE_LABEL, BUNTS, DEFAULT_TRAJECTORY, pickEnemyPlan, pickEnemyShift, resolveOut, tendencyOf } from './shift.js';
 import { fatigueOf, tire } from './pitcher_stamina.js';
 import { enemyBatterOf, enemyBatting, enemyPitching } from './rivals.js';
 import { createLine, recordPlay } from './scoreboard.js';
@@ -428,8 +428,8 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   if (m.half === 'bottom') {
     const pitCtrl = pitchingStatsOf(activePitcher).control + (pitAbBonus.control || 0) + getBuffBonus(m, 'team', 'control') + (chosenTactic?.controlMod || 0);
     const stamFactor = ownFatigue.rate;
-    const enemyMeet = enemyBat.meet + (pitAbBonus.enemyMeet || 0);
-    const enemyPower = enemyBat.power + (pitAbBonus.enemyPower || 0);
+    const enemyMeet = enemyBat.meet + (pitAbBonus.enemyMeet || 0) + (chosenTactic?.contactMod || 0);
+    const enemyPower = enemyBat.power + (pitAbBonus.enemyPower || 0) + (chosenTactic?.powerMod || 0);
     m.enemyBatterIndex = (m.enemyBatterIndex ?? 0) + 1;
     const fielding = (pitAbBonus.defense || 0) * DEFENSE_HIT_RATE - misfitHitRate(team);
     hitProb = clamp(0.28 + (enemyMeet - pitCtrl * stamFactor) * 0.003 - moraleFactor - lvFactor - fielding, 0.08, 0.62);
@@ -517,7 +517,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     m.runners = formatRunners(walked.bases);
     outcomeText = `${m.inning}：${batterName} 四球！${runsScored > 0 ? '押し出しで1点' : ''}`;
   } else {
-    const result = resolveOut(bases, m.outs, odds);
+    const result = resolveOut(bases, m.outs, { ...odds, advance: chosenTactic?.advanceMod ?? 0 });
     m.outs += result.outs;
     runsScored = result.runs;
     label = result.label;
@@ -587,7 +587,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     pitches,
     pitchesBefore,
     field,
-    ...(special ? { label: special.label, isGood: special.isGood, bunt: special.bunt } : label ? { label, isGood: runsScored > 0 } : {}),
+    ...(special ? { label: special.label, isGood: special.isGood, bunt: special.bunt } : label ? { label, isGood: runsScored > 0 || label === ADVANCE_LABEL } : {}),
   };
 }
 

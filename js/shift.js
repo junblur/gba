@@ -71,7 +71,9 @@ export function battedBallOdds(shiftId, tendencyId, level = DEFAULT_TRAJECTORY) 
   };
 }
 
-// 三振以外のアウトの結果。occupied は塁に走者がいるか。{ bases, outs, runs, label } を返す
+export const ADVANCE_LABEL = 'ゴロの間に進塁';
+
+// 三振以外のアウトの結果。odds.advance は、ゴロの間に走者が1つ進む割合。occupied は塁に走者がいるか。{ bases, outs, runs, label } を返す
 export function resolveOut(occupied, outs, odds, random = Math.random) {
   const [first, second, third] = occupied;
   if (outs < 2 && first && random() < odds.dp) {
@@ -80,6 +82,7 @@ export function resolveOut(occupied, outs, odds, random = Math.random) {
     return { bases: [false, false, second || (third && !scores)], outs: 2, runs: scores ? 1 : 0, label: '併殺打' };
   }
   if (outs < 2 && third && random() < odds.sac) return { bases: [first, second, false], outs: 1, runs: 1, label: '犠牲飛球' };
+  if (outs < 2 && occupied.some(Boolean) && random() < (odds.advance ?? 0)) return { bases: [false, first, second], outs: 1, runs: third ? 1 : 0, label: ADVANCE_LABEL };
   return { bases: occupied, outs: 1, runs: 0, label: '' };
 }
 
