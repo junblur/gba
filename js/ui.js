@@ -1,6 +1,7 @@
 import { FRONTS, MISSIONS, STATUS_DEFAULT } from './config.js';
 import { ITEM_DEFS } from './items.js';
 import { getMatchTeam, ROYAL_MATCH_SCHEDULE } from './royal_match.js';
+import { canSubstitute, needsDefense } from './substitution.js';
 import {
   ALL_BREAKING_BALLS,
   getUpgradeCost,
@@ -706,6 +707,7 @@ export function renderRoyalMatchScreen(state) {
 
   const lastLog = (m.logs && m.logs.length > 0) ? m.logs[m.logs.length - 1] : '';
   const isAtk = m.half === 'top';
+  const isWaitingDefense = needsDefense(m);
   const cards = !m.done && m.needsIntervention ? (m.tactics || []) : [];
 
   const cardsHtml = cards.length
@@ -720,7 +722,7 @@ export function renderRoyalMatchScreen(state) {
         `).join('')}
       </div>
     `
-    : (!m.done
+    : (!m.done && !isWaitingDefense
         ? `
           <div class="rm-card-strip">
             <button type="button" class="rm-tactic-card is-atk" data-action="match-tactic" data-tactic-id="auto_atk">
@@ -734,7 +736,7 @@ export function renderRoyalMatchScreen(state) {
 
   const denreiCount = isAtk ? (m.denreiAtk ?? 0) : (m.denreiDef ?? 0);
   const heroName = hero.name || m.focusPlayer;
-  const canUnique = !m.done && !m.uniqueTacticUsed?.[heroName];
+  const canUnique = !m.done && !m.uniqueTacticUsed?.[heroName] && team.some(({ name }) => name === heroName);
 
   return `
     <section class="game-screen">
@@ -763,11 +765,11 @@ export function renderRoyalMatchScreen(state) {
           <div class="rm-player-pill is-batter">
             <span class="rm-pos-tag">打</span>
             <span class="rm-p-name">${currentBatter.name}</span>
-            <span class="rm-p-meta">${currentBatter.pos || '野'}</span>
+            <span class="rm-p-meta">${m.pinch?.[currentBatter.id] ?? currentBatter.pos ?? '野'}</span>
           </div>
           <div class="rm-player-pill is-pitcher">
             <span class="rm-pos-tag">投</span>
-            <span class="rm-p-name">${activePitcher.name}</span>
+            <span class="rm-p-name">${isWaitingDefense ? '（未定）' : activePitcher.name}</span>
             <span class="rm-p-meta">球数${isAtk ? (m.pitchCount?.enemy ?? 0) : (m.pitchCount?.team ?? 0)}</span>
           </div>
         </div>
@@ -776,7 +778,7 @@ export function renderRoyalMatchScreen(state) {
           <div class="rm-sub-controls">
             <button type="button" class="rm-mini-btn" data-action="match-denrei" ${denreiCount <= 0 || m.done ? 'disabled' : ''}>伝令(${denreiCount})</button>
             <button type="button" class="rm-mini-btn" data-action="match-unique" ${!canUnique ? 'disabled' : ''}>固有${canUnique ? '' : '(済)'}</button>
-            <button type="button" class="rm-mini-btn" data-action="match-sub" ${m.done ? 'disabled' : ''}>交代</button>
+            <button type="button" class="rm-mini-btn" data-action="match-sub" ${canSubstitute(m) ? '' : 'disabled'}>交代</button>
           </div>
           ${cardsHtml}
         </div>
@@ -786,6 +788,8 @@ export function renderRoyalMatchScreen(state) {
         ${
           m.done
             ? `<button class="tile-btn tile-wide is-cursor" data-action="finish-royal-match"><span class="tile-char">試合終了・次へ</span></button>`
+            : isWaitingDefense
+            ? `<button class="tile-btn tile-wide is-cursor" data-action="match-sub"><span class="tile-char">守備位置を決める</span></button>`
             : `<button class="tile-btn tile-wide" data-action="match-tactic" data-tactic-id="${cards[0]?.id || 'auto_atk'}"><span class="tile-char">決定（選択戦術で進行）</span></button>`
         }
       </div>

@@ -46,7 +46,7 @@ function renderDetailStats(member) {
 }
 
 // 長押しで出す、隊員の能力と守れる位置
-function renderDetail(member, { lineup, conditions }) {
+export function renderDetail(member, { lineup, conditions }) {
   const condition = CONDITION_VIEWS[conditions[member.name] ?? 0];
   const status = member.status || STATUS_DEFAULT;
   const fits = POSITIONS.map((position) => {
@@ -75,36 +75,69 @@ function renderDetail(member, { lineup, conditions }) {
   `;
 }
 
-function renderRow(member, index, { lineup, conditions, selectedId, tab }) {
-  const position = lineup.positions[member.id];
+// 隊員1人の行。tag は左端の印（打順・控など）
+export function renderMember(member, { tag, position, conditions, isSelected, showsFits = false, action }) {
   const fit = fitOf(member, position);
   const condition = CONDITION_VIEWS[conditions[member.name] ?? 0];
   const status = member.status || STATUS_DEFAULT;
-  const isSelected = member.id === selectedId;
   return `
-    <button type="button" class="od-row ${isSelected ? 'is-selected' : ''}" data-action="lineup-pick" data-member-id="${member.id}" aria-pressed="${isSelected}">
-      <span class="od-no">${index + 1}</span>
+    <button type="button" class="od-row ${isSelected ? 'is-selected' : ''}" data-action="${action}" data-member-id="${member.id}" aria-pressed="${isSelected}">
+      <span class="od-no">${tag}</span>
       <span class="od-pos ${POSITION_CLASSES[position] ?? ''}">${position}</span>
       <span class="od-fit is-${fit}">${FIT_MARKS[fit]}</span>
       <span class="od-name">${member.name}${status === STATUS_DEFAULT ? '' : `<span class="od-status">${status}</span>`}</span>
-      <span class="od-stats ${tab === 'field' ? 'is-fits' : ''}">${tab === 'field' ? renderFits(member) : renderStats(member)}</span>
+      <span class="od-stats ${showsFits ? 'is-fits' : ''}">${showsFits ? renderFits(member) : renderStats(member)}</span>
       <span class="od-condition is-${condition.cls}">${condition.arrow} ${condition.name}</span>
     </button>
   `;
 }
 
-function guideText({ lineup, selectedId, tab }, team) {
+// 打順どおりに並べた9人
+export function renderRows(team, { lineup, conditions, selectedId, tab, action }) {
+  return lineup.order.map((id, i) => renderMember(team.find((member) => member.id === id), {
+    tag: i + 1, position: lineup.positions[id], conditions, isSelected: id === selectedId, showsFits: tab === 'field', action,
+  })).join('');
+}
+
+// 控え。場所をとらないよう、2人ずつ並べる
+export function renderBench(members, { conditions, selectedId, action }) {
+  if (members.length === 0) return '';
+  const chips = members.map((member) => {
+    const condition = CONDITION_VIEWS[conditions[member.name] ?? 0];
+    const isSelected = member.id === selectedId;
+    return `
+      <button type="button" class="od-row od-chip ${isSelected ? 'is-selected' : ''}" data-action="${action}" data-member-id="${member.id}" aria-pressed="${isSelected}">
+        <span class="od-pos ${POSITION_CLASSES[member.pos] ?? ''}">${member.pos}</span>
+        <span class="od-name">${member.name}</span>
+        <span class="od-condition is-${condition.cls}" aria-label="${condition.name}">${condition.arrow}</span>
+      </button>
+    `;
+  }).join('');
+  return `<div class="od-label">控え</div><div class="od-bench">${chips}</div>`;
+}
+
+const hasWeakSpot = ({ order, positions }, team) =>
+  order.some((id) => fitOf(team.find((member) => member.id === id), positions[id]) === 'bad');
+
+export function guideField({ lineup, selectedId }, team, idleText) {
   const selected = team.find(({ id }) => id === selectedId);
-  const what = tab === 'order' ? '打順' : '守備位置';
-  if (selected) return `${selected.name}を選択中。${what}を入れ替える相手を押せ。`;
-  const isWeak = team.some((member) => lineup.positions[member.id] && fitOf(member, lineup.positions[member.id]) === 'bad');
-  return isWeak ? '×は苦手な守備。相手のヒットが増えるぞ！' : `${what}を入れ替える隊員を2人、順に押せ。長押しで能力が見える。`;
+  if (selected) return `${selected.name}を選択中。守備位置を入れ替える相手を押せ。`;
+  return hasWeakSpot(lineup, team) ? `×は苦手な守備。相手のヒットが増えるぞ！` : idleText;
+}
+
+function guideText(prep, team) {
+  if (prep.tab === 'field') return guideField(prep, team, '守備位置を入れ替える隊員を2人、順に押せ。長押しで能力が見える。');
+  const selected = team.find(({ id }) => id === prep.selectedId);
+  if (selected) return `${selected.name}を選択中。打順を入れ替える相手を押せ。控えとも代えられる。`;
+  return hasWeakSpot(prep.lineup, team) ? '×は苦手な守備。相手のヒットが増えるぞ！' : '打順を入れ替える隊員を2人、順に押せ。長押しで能力が見える。';
 }
 
 export function renderLineupScreen(state) {
   const prep = state.matchPrep;
   const match = ROYAL_MATCH_SCHEDULE.find(({ week }) => week === state.week) ?? { title: '御前試合', enemyTeam: '第二遊撃隊', enemyPower: 45 };
-  const rows = prep.lineup.order.map((id, i) => renderRow(state.team.find((member) => member.id === id), i, prep)).join('');
+  const view = { ...prep, action: 'lineup-pick' };
+  const reserves = state.team.filter(({ id }) => !prep.lineup.order.includes(id));
+  const rows = renderRows(state.team, view) + renderBench(reserves, view);
   const tabs = TABS.map(({ id, name }) =>
     `<button type="button" class="od-tab ${prep.tab === id ? 'is-active' : ''}" data-action="lineup-tab" data-tab="${id}">${name}</button>`).join('');
   const detail = state.team.find(({ id }) => id === prep.detailId);

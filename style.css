@@ -937,6 +937,11 @@ body {
 .od-cell.is-wide { grid-column: 1 / -1; }
 .od-ability { margin-bottom: 3px; font-size: 11px; line-height: 1.5; }
 .od-close { width: 100%; min-height: 40px; margin-top: 10px; border: 3px solid var(--border-dark); border-radius: 4px; background: linear-gradient(180deg, #f8f3b0 0%, #e1d368 100%); color: #111; font-size: 15px; font-weight: 900; -webkit-appearance: none; appearance: none; }
+.od-label { margin: 3px 2px 0; color: #4a3b12; font-size: 11px; font-weight: 900; }
+.od-empty { padding: 8px; color: #4a3b12; font-size: 12px; }
+.od-bench { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; }
+.od-chip .od-condition { width: 22px; font-size: 13px; }
+.od-dock .tile-btn:disabled { opacity: 0.45; }
 @media (max-width: 350px) {
   .od-stats { display: none; }
   .od-stats.is-fits { display: inline; font-size: 11px; }
