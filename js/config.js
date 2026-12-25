@@ -119,3 +119,7 @@ export const STATUS_DEFAULT = '元気';
 export const STATUS_INJURED = '負傷';
 export const STATUS_SICK = '戦病';
 export const STATUS_TIRED = '疲労';
+
+// 爆撃。当たる確率は、ツキの星が0なら39%、10なら2%。その間は星の数に合わせて変わる
+export const BOMB = { hitAtNoLuck: 0.39, hitAtFullLuck: 0.02, damage: 20, luckLoss: 1 };
+export const FULL_LUCK = 10; // ツキの星の数

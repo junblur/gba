@@ -1,6 +1,7 @@
 // 決まった週に起きる出来事。いまは「撃墜された鷲尾を助ける」だけ。3回助けると、鷲尾が部隊に入る。
 // 任務や休養の結果を閉じたとき（flow.js の closeMissionResult）に、その週になっていれば始める。
 // 途中の出来事は state.event = { id, step, page }。助けた回数は state.eventCounts.washio に残す。
+import { FULL_LUCK } from './config.js';
 import { createWashio } from './characters.js';
 
 const WASHIO = 'washio';
@@ -8,7 +9,6 @@ const WASHIO = 'washio';
 export const WASHIO_WEEKS = [4, 8, 12];
 const GAP_WEEKS = 4; // 途中のセーブで週を過ぎていても、続けては起こさない
 const MAX_FOOD = 100;
-const MAX_LUCK = 10;
 
 // 会話の場面。pages は上から順に見せ、最後に reward（もらえるもの）を見せる。
 // who: 話す人（なければ地の文）／put: 立つ場所／face: 表情／move: 'jump' は大きく跳ねる
@@ -76,7 +76,7 @@ export function eventPage({ event }) {
 
 function giveReward(state, { food = 0, luck = 0, joins = false }) {
   state.food = Math.min(MAX_FOOD, (state.food ?? 0) + food);
-  if (luck) state.luck = Math.max(state.luck ?? 0, Math.min(MAX_LUCK, (state.luck ?? 0) + luck));
+  if (luck) state.luck = Math.max(state.luck ?? 0, Math.min(FULL_LUCK, (state.luck ?? 0) + luck));
   if (joins) state.team = [...state.team, createWashio(state.team[0]?.name)];
 }
 

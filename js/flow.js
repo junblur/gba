@@ -1,5 +1,7 @@
 import { getScheduledMatchForWeek, ROYAL_MATCH_SCHEDULE } from './royal_match.js';
 import {
+  BOMB,
+  FULL_LUCK,
   ACTIONS,
   MISSIONS,
   SPECIAL_ABILITIES,
@@ -404,30 +406,41 @@ function passWeek(state, rng) {
   return state;
 }
 
+// 爆弾が当たる確率。ツキの星が多いほど下がる
+export function bombHitRate(luck) {
+  const share = clamp(luck ?? 0, 0, FULL_LUCK) / FULL_LUCK;
+  return BOMB.hitAtNoLuck + (BOMB.hitAtFullLuck - BOMB.hitAtNoLuck) * share;
+}
+
+// 爆弾が落ちる壕。当たらないときは、隠れていない3つのどれかに落ちる
+function pickBombTarget(state, choice, rng) {
+  if (rng() < bombHitRate(state.luck)) return choice;
+  return (choice + randInt(rng, 1, 3)) % 4;
+}
+
 // 隠れる防空壕を選ぶ。どこに落ちるかをここで決めて残し、開き直しても変わらないようにする
 export function chooseShelter(state, choice, rng = Math.random, now = Date.now()) {
-  state.bomb = { choice, hit: randInt(rng, 0, 3), at: now };
+  state.bomb = { choice, hit: pickBombTarget(state, choice, rng), at: now };
   state.screen = 'bomb_fall';
   state.message = '当たるなよ…！';
   return state;
 }
 
 export function resolveBomb(state, choiceIndex, rng = Math.random) {
-  const hitIndex = state.bomb?.hit ?? randInt(rng, 0, 3);
+  const hitIndex = state.bomb?.hit ?? pickBombTarget(state, choiceIndex, rng);
   state.bomb = null;
   if (choiceIndex === hitIndex) {
-    const dmg = 20;
-    state.stamina = clamp(state.stamina - dmg, 0, 100);
-    state.luck = clamp((state.luck || 3) - 1, 0, 10);
+    state.stamina = clamp(state.stamina - BOMB.damage, 0, 100);
+    state.luck = clamp((state.luck ?? 0) - BOMB.luckLoss, 0, FULL_LUCK);
     state.lastMission = {
       riskId: 'bomb',
       label: '爆撃',
-      logs: [`爆撃が直撃した！体力 -${dmg}／ツキ -1`, ...(state.lastMission?.logs || [])],
+      logs: [`爆撃が直撃した！体力 -${BOMB.damage}／ツキ -${BOMB.luckLoss}`, ...(state.lastMission?.logs || [])],
       gainedAbility: state.lastMission?.gainedAbility || null,
     };
     state.message = '直撃を受けた…大ダメージだ！';
   } else {
-    state.luck = clamp((state.luck || 3) + (rng() < 0.35 ? 1 : 0), 0, 10);
+    state.luck = clamp((state.luck ?? 0) + (rng() < 0.35 ? 1 : 0), 0, FULL_LUCK);
     state.lastMission = {
       riskId: 'bomb',
       label: '爆撃回避',
