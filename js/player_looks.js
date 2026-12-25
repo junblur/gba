@@ -1,9 +1,12 @@
-// 自軍の隊員のうち、専用の絵を持つ人を決める。相手チームの人物には使わない（相手は duel_view.js がいつも「rival」で描く）。
+// 自軍の隊員が使う絵を決める。専用の絵を持つ人、補充兵、そのほか（主人公など）に分かれる。相手チームの人物には使わない（相手は duel_view.js がいつも「rival」で描く）。
 
-export const OWN_LOOK = 'own'; // 夏帽の軍服（みんな共通の絵）
-const LOOK_BY_ID = { gaspar: 'gaspar', hirata: 'hirata', kuroda: 'kuroda', unique_shortstop: 'unique_shortstop', unique_pitcher: 'unique_pitcher' };
+export const OWN_LOOK = 'own'; // 夏帽の軍服（主人公の絵。専用の絵がない人も使う）
+export const RECRUIT_LOOK = 'recruit'; // 補充兵の全員が使う絵
+const LOOK_BY_ID = { gaspar: 'gaspar', hirata: 'hirata', kuroda: 'kuroda', saeki: 'saeki', unique_shortstop: 'unique_shortstop', unique_pitcher: 'unique_pitcher' };
+const RECRUIT_ID = /^(mob|bench)_/; // 足りない分の補充兵（flow.js）と、ベンチの控え（bench.js）
 
 // 名前ではなく id で見分ける。主人公に同じ名前を付けても、専用の絵にはならない
 export function lookOf(memberId) {
-  return Object.hasOwn(LOOK_BY_ID, memberId ?? '') ? LOOK_BY_ID[memberId] : OWN_LOOK;
+  if (Object.hasOwn(LOOK_BY_ID, memberId ?? '')) return LOOK_BY_ID[memberId];
+  return RECRUIT_ID.test(memberId ?? '') ? RECRUIT_LOOK : OWN_LOOK;
 }

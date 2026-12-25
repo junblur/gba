@@ -6,10 +6,14 @@ import { composeDuel } from '../js/duel_view.js';
 import { GASPAR_ART } from '../js/gaspar_art.js';
 import { HIRATA_ART } from '../js/hirata_art.js';
 import { KURODA_ART } from '../js/kuroda_art.js';
+import { RECRUIT_ART } from '../js/recruit_art.js';
+import { SAEKI_ART } from '../js/saeki_art.js';
 import { UNIQUE_PITCHER_ART } from '../js/unique_pitcher_art.js';
 import { decodeAsset } from '../js/pixels.js';
-import { lookOf, OWN_LOOK } from '../js/player_looks.js';
+import { lookOf, OWN_LOOK, RECRUIT_LOOK } from '../js/player_looks.js';
+import { ensureBench } from '../js/bench.js';
 import { STATUS_INJURED } from '../js/config.js';
+import { createHeroAndTeam, ensureNineMembers } from '../js/flow.js';
 import { applyMatchTactic, createRoyalMatchState, getOwnCatcherOnField, getOwnMemberOnField } from '../js/royal_match.js';
 import { UNIQUE_SHORTSTOP_ART } from '../js/unique_shortstop_art.js';
 import { SOLDIER_ART } from '../js/soldier_art.js';
@@ -27,7 +31,10 @@ const LOOKS = [
   { id: 'unique_pitcher', name: '泉水', look: 'unique_pitcher', art: UNIQUE_PITCHER_ART, shared: SHARED_UNIFORM, mark: [176, 126, 42] },
   { id: 'hirata', name: '平田', look: 'hirata', art: HIRATA_ART, shared: SHARED_UNIFORM, mark: [236, 150, 100] },
   { id: 'kuroda', name: '黒田', look: 'kuroda', art: KURODA_ART, shared: SHARED_UNIFORM, mark: [231, 153, 103] },
+  { id: 'saeki', name: '佐伯', look: 'saeki', art: SAEKI_ART, shared: SHARED_UNIFORM, mark: [236, 157, 106] },
 ];
+const RECRUIT = { name: '補充兵', look: RECRUIT_LOOK, art: RECRUIT_ART, shared: SHARED_UNIFORM, mark: [254, 199, 149] };
+const ALL_LOOKS = [...LOOKS, RECRUIT]; // 自軍だけに出る絵の全部
 
 const hasColor = ({ data }, color) => {
   for (let i = 0; i < data.length; i += 4) if (color.every((v, c) => data[i + c] === v)) return true;
@@ -45,7 +52,16 @@ test('専用の絵になるのは決めた人だけで、名前が同じでも i
   const special = createUniqueMembers().filter(({ id }) => lookOf(id) !== OWN_LOOK).map(({ id, name }) => ({ id, name, look: lookOf(id) }));
   const byId = (a, b) => a.id.localeCompare(b.id);
   assert.deepEqual(special.sort(byId), LOOKS.map(({ id, name, look }) => ({ id, name, look })).sort(byId));
-  for (const id of ['hero', 'mob_1', 'ガスパル', '堰口', 'toString', null, undefined]) assert.equal(lookOf(id), OWN_LOOK);
+  for (const id of ['hero', 'ガスパル', '堰口', '補充兵1', 'toString', null, undefined]) assert.equal(lookOf(id), OWN_LOOK);
+});
+
+test('補充兵は、足りない分も控えも全員が同じ絵になり、主人公は変わらない', () => {
+  const { team } = ensureBench(ensureNineMembers({ team: createHeroAndTeam('前田', '遊').slice(0, 5) }));
+  const recruits = team.filter(({ name }) => name.startsWith('補充兵'));
+  assert.equal(recruits.length, 8);
+  assert.ok(recruits.every(({ id }) => lookOf(id) === RECRUIT_LOOK));
+  assert.ok(team.filter((member) => !recruits.includes(member)).every(({ id }) => lookOf(id) !== RECRUIT_LOOK));
+  assert.equal(lookOf(team[0].id), OWN_LOOK);
 });
 
 test('どの対戦相手でも、相手の打者・投手・捕手と、ほかの自軍の隊員に専用の絵は出ない', () => {
@@ -53,13 +69,13 @@ test('どの対戦相手でも、相手の打者・投手・捕手と、ほか�
     for (const isOwnBatting of [true, false]) {
       for (const ms of [0, 1100, 1450, 1900]) {
         const image = draw(playPose({ isOwnBatting, kind: 'homerun', runs: 1 }, ms), OWN_LOOK, team);
-        for (const { mark } of LOOKS) assert.ok(!hasColor(image, mark));
+        for (const { mark } of ALL_LOOKS) assert.ok(!hasColor(image, mark));
       }
     }
   }
 });
 
-for (const { id, name, look, art, shared, mark } of LOOKS) {
+for (const { name, look, art, shared, mark } of ALL_LOOKS) {
   test(`${name}の絵は、自軍の打者か投手の場所にだけ出る`, () => {
     for (const team of TEAM_NAMES) {
       const batting = draw(idlePose(true), look, team);
@@ -80,6 +96,9 @@ for (const { id, name, look, art, shared, mark } of LOOKS) {
     }
   });
 
+}
+
+for (const { id, name } of LOOKS) {
   test(`${name}の打席の記録には、本人の id が入る`, () => {
     const team = createUniqueMembers();
     const state = { week: 16, team, items: [], morale: 50 };
@@ -96,7 +115,7 @@ for (const { id, name, look, art, shared, mark } of LOOKS) {
 
 test('投手のグラブは全員が同じ絵で、軍服の色は相手の投手に出ない', () => {
   for (const team of TEAM_NAMES) {
-    for (const look of [OWN_LOOK, ...LOOKS.map((entry) => entry.look)]) {
+    for (const look of [OWN_LOOK, ...ALL_LOOKS.map((entry) => entry.look)]) {
       assert.ok(hasColor(half(draw(idlePose(false), look, team), 'left'), GLOVE_LEATHER), look);
     }
     assert.ok(hasColor(half(draw(idlePose(false), OWN_LOOK, team), 'left'), ARMY_CLOTH));
@@ -118,8 +137,8 @@ test('捕手は黒田で、負傷中か登板中なら堰口が代わる', () =>
   assert.equal(getOwnCatcherOnField({ team }, { half: 'top' }), null);
 });
 
-test('黒田と堰口の捕手の絵は自軍の守りだけに出て、相手の捕手には出ない', () => {
-  for (const { look, mark } of LOOKS.filter(({ id }) => ['kuroda', 'unique_shortstop'].includes(id))) {
+test('黒田・堰口・補充兵の捕手の絵は自軍の守りだけに出て、相手の捕手には出ない', () => {
+  for (const { look, mark } of ALL_LOOKS.filter((entry) => ['kuroda', 'unique_shortstop', RECRUIT_LOOK].includes(entry.look))) {
     for (const team of TEAM_NAMES) {
       const drawCatcher = (isOwnBatting) => composeDuel({ ...idlePose(isOwnBatting), catcherLook: look }, WIDTH, team);
       assert.ok(hasColor(drawCatcher(false), mark));

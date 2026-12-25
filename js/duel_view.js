@@ -1,5 +1,5 @@
 // 投手の後ろから打者を見る画面を、1枚の画像（RGBA）に組み立てる。
-// 人物は自作キャラの部品（soldier_art.js、専用の絵がある人は gaspar_art.js・unique_shortstop_art.js・unique_pitcher_art.js・hirata_art.js・kuroda_art.js）、木は art.js の球場を使い、ほかは下の関数で描く。
+// 人物は自作キャラの部品（soldier_art.js、専用の絵がある人は gaspar_art.js・unique_shortstop_art.js・unique_pitcher_art.js・hirata_art.js・kuroda_art.js・saeki_art.js、補充兵は recruit_art.js）、木は art.js の球場を使い、ほかは下の関数で描く。
 import { ART } from './art.js';
 import { batLine } from './batting_form.js';
 import { drawDust } from './dust.js';
@@ -8,6 +8,8 @@ import { decodeAsset } from './pixels.js';
 import { GASPAR_ART } from './gaspar_art.js';
 import { HIRATA_ART } from './hirata_art.js';
 import { KURODA_ART } from './kuroda_art.js';
+import { RECRUIT_ART } from './recruit_art.js';
+import { SAEKI_ART } from './saeki_art.js';
 import { UNIQUE_PITCHER_ART } from './unique_pitcher_art.js';
 import { OWN_LOOK } from './player_looks.js';
 import { UNIQUE_SHORTSTOP_ART } from './unique_shortstop_art.js';
@@ -46,7 +48,7 @@ const COLORS = {
 // 帽子のマークの中心（首の付け根から見た位置）
 const CAP_MARKS = { head_rival: { x: 0, y: -40 }, head_side_rival: { x: -5, y: -40 } };
 
-const PARTS = { ...SOLDIER_ART, ...GASPAR_ART, ...UNIQUE_SHORTSTOP_ART, ...UNIQUE_PITCHER_ART, ...HIRATA_ART, ...KURODA_ART };
+const PARTS = { ...SOLDIER_ART, ...GASPAR_ART, ...UNIQUE_SHORTSTOP_ART, ...UNIQUE_PITCHER_ART, ...HIRATA_ART, ...KURODA_ART, ...SAEKI_ART, ...RECRUIT_ART };
 
 const RIVAL_LOOK = 'rival';
 

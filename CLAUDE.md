@@ -59,7 +59,9 @@
    ├─ unique_pitcher_art.js   # 泉水専用の部品（自動生成。手で直さない）
    ├─ hirata_art.js  # 平田専用の部品（自動生成。手で直さない）
    ├─ kuroda_art.js  # 黒田専用の部品（自動生成。手で直さない）
-   ├─ player_looks.js # 専用の絵を持つ自軍の隊員を、id で決める
+   ├─ saeki_art.js   # 佐伯専用の部品（自動生成。手で直さない）
+   ├─ recruit_art.js # 補充兵の全員が使う部品（自動生成。手で直さない）
+   ├─ player_looks.js # 自軍の隊員が使う絵（専用・補充兵・共通）を、id で決める
    ├─ ui.js         # 画面描画関数群（既存HTML構造・クラス名を絶対維持）
    └─ main.js       # state管理・localStorageセーブ/ロード・イベント委譲（data-action）
 ```
@@ -458,13 +460,15 @@
 4. **並べて、動かして見る**: 全コマを並べた画像と実際の動きの両方で、足元のずれ、大きさの変化、色のにじみを確かめる。
 5. **拡大は整数倍だけ**: ぼかしのない拡大にする。絵は `tools/art/` を直して作り直し、`js/art.js` は手で直さない。
 6. **出どころを残す**: 自作以外の素材を使うときは、入手先と利用条件を記録する。
-7. **自作キャラの部品**: 元の絵は `tools/art/source/soldier.webp`（作者の自作）。`python3 tools/art/soldier_parts.py` で `js/soldier_art.js` を作り直す。主人公の投手の後ろ姿は `soldier_pitcher.webp`（作者の自作・1ドット10画素）から作る（`tools/art/soldier_pitcher.py`）。頭は「構え」、胴は向きに合わせて「構え」「基本」「投球」、浮いた軸足は「投球」の靴の裏を使う。「投球」の頭は本塁から目を離すので使わない。打者の胴体は `soldier_batter.webp`（作者の自作・構えの1枚）から作る（`tools/art/soldier_batter.py`）。正面と振り終わりは、その絵から起こす。しゃがんだ捕手の胴とミットは `soldier_catcher.webp`（作者の自作）から作る（`tools/art/soldier_catcher.py`）。ミットは対戦相手の捕手も同じ絵を使う。専用の絵がない自軍の隊員にも、これらの絵を使う。専用の絵がある人も、投手のグラブと靴の裏は全員この絵で、夏帽の人（堰口・泉水・平田・黒田）は、打者・捕手・投手の胴と、投手の靴もこれらの絵にする（`js/duel_view.js` の `partName`）。ガスパルの胴と靴は、打者も投手も専用の絵を使う。相手には使わない。投手のフォームは `js/pitching_form.js`、打者のフォームは `js/batting_form.js` の表の数字で調整する。手と靴が胴から浮いているのがこのキャラの作りなので、腕や脚は描き足さず、絵を斜めにゆがめない。夏帽の軍服は自軍だけ。対戦相手は `tools/art/source/helmet.webp`（作者の自作）の線と陰影のまま、色だけをチームの色に染める（`tools/art/ballplayer.py`）。ただし打者と捕手の胴体は、自軍の新しい胴体と同じ形と陰影で描いたユニフォームにする（`tools/art/rival_batter.py`）。投手の後ろ姿も、自軍の投手の帽子・胴・靴・グラブの形を型にして、野球帽と丸刈り、背番号1で描く（`tools/art/rival_pitcher.py`）。髪は丸刈り。色とマークは `js/team_colors.js` に足す。
+7. **自作キャラの部品**: 元の絵は `tools/art/source/soldier.webp`（作者の自作）。`python3 tools/art/soldier_parts.py` で `js/soldier_art.js` を作り直す。主人公の投手の後ろ姿は `soldier_pitcher.webp`（作者の自作・1ドット10画素）から作る（`tools/art/soldier_pitcher.py`）。頭は「構え」、胴は向きに合わせて「構え」「基本」「投球」、浮いた軸足は「投球」の靴の裏を使う。「投球」の頭は本塁から目を離すので使わない。打者の胴体は `soldier_batter.webp`（作者の自作・構えの1枚）から作る（`tools/art/soldier_batter.py`）。正面と振り終わりは、その絵から起こす。しゃがんだ捕手の胴とミットは `soldier_catcher.webp`（作者の自作）から作る（`tools/art/soldier_catcher.py`）。ミットは対戦相手の捕手も同じ絵を使う。専用の絵がない自軍の隊員にも、これらの絵を使う。専用の絵がある人も、投手のグラブと靴の裏は全員この絵で、夏帽の人（堰口・泉水・平田・黒田・佐伯・補充兵）は、打者・捕手・投手の胴と、投手の靴もこれらの絵にする（`js/duel_view.js` の `partName`）。ガスパルの胴と靴は、打者も投手も専用の絵を使う。相手には使わない。投手のフォームは `js/pitching_form.js`、打者のフォームは `js/batting_form.js` の表の数字で調整する。手と靴が胴から浮いているのがこのキャラの作りなので、腕や脚は描き足さず、絵を斜めにゆがめない。夏帽の軍服は自軍だけ。対戦相手は `tools/art/source/helmet.webp`（作者の自作）の線と陰影のまま、色だけをチームの色に染める（`tools/art/ballplayer.py`）。ただし打者と捕手の胴体は、自軍の新しい胴体と同じ形と陰影で描いたユニフォームにする（`tools/art/rival_batter.py`）。投手の後ろ姿も、自軍の投手の帽子・胴・靴・グラブの形を型にして、野球帽と丸刈り、背番号1で描く（`tools/art/rival_pitcher.py`）。髪は丸刈り。色とマークは `js/team_colors.js` に足す。
 8. **ガスパル専用の絵**: 元の絵は `tools/art/source/gaspar.webp`、投手の後ろ姿は `gaspar_pitcher.webp`（どちらも作者の自作）。後ろ姿は主人公と同じ切り出し方で、頭は「構え」、胴は「構え」「基本」「投球」を使う（`tools/art/gaspar_pitcher.py`）。`python3 tools/art/gaspar_parts.py` で `js/gaspar_art.js` を作り直す。**他部隊には絶対に出さない**（作者の指定）。自軍の打者か投手がガスパル（id が `gaspar`）のときだけ使い、見本にある「他部隊の兵」の絵は使わない。`tests/player-looks.test.js` がこれを確かめる。
 9. **堰口専用の絵**: 元の絵は `tools/art/source/unique_shortstop.webp`、投手の後ろ姿は `unique_shortstop_pitcher.webp`（どちらも作者の自作）。後ろ姿の見本からは、「構え」の頭と「基本」の手だけを使う。`python3 tools/art/unique_shortstop_parts.py` で `js/unique_shortstop_art.js` を作り直す。使い方はガスパルと同じで、自軍の打者か投手が堰口（id が `unique_shortstop`）のときだけ使い、他部隊や補充兵には使わない。堰口は捕手のときも専用の絵にし、マスクは眼鏡の前を空ける。
    - 自軍の捕手は `getOwnCatcherOnField`（`js/royal_match.js`）で決める。本職（`pos` が `捕`）が負傷・病気か登板中なら、`subPos` に `捕` がある元気な隊員が代わる。絵を選ぶためだけに使い、試合の計算には影響させない。
-10. **泉水専用の絵**: 元の絵は `tools/art/source/unique_pitcher.webp`、投手の後ろ姿は `unique_pitcher_back.webp`（どちらも作者の自作）。後ろ姿の見本からは、頭の「にやり」（本塁を見ているななめ後ろ）だけを使う（`tools/art/unique_pitcher_back.py`）。`python3 tools/art/unique_pitcher_parts.py` で `js/unique_pitcher_art.js` を作り直す。自軍の打者か投手が泉水（id が `unique_pitcher`）のときだけ使い、他部隊や補充兵には使わない。夏帽の人の共通の作り方は `tools/art/summer_cap.py` にあり、直したら堰口・泉水・平田・黒田の全員を作り直す。
+10. **泉水専用の絵**: 元の絵は `tools/art/source/unique_pitcher.webp`、投手の後ろ姿は `unique_pitcher_back.webp`（どちらも作者の自作）。後ろ姿の見本からは、頭の「にやり」（本塁を見ているななめ後ろ）だけを使う（`tools/art/unique_pitcher_back.py`）。`python3 tools/art/unique_pitcher_parts.py` で `js/unique_pitcher_art.js` を作り直す。自軍の打者か投手が泉水（id が `unique_pitcher`）のときだけ使い、他部隊や補充兵には使わない。夏帽の人の共通の作り方は `tools/art/summer_cap.py` にあり、直したら堰口・泉水・平田・黒田・佐伯・補充兵の全員を作り直す。
 11. **平田専用の絵**: 元の絵は `tools/art/source/hirata.webp`、投手の後ろ姿は `hirata_back.webp`（どちらも作者の自作）。後ろ姿の見本からは、頭の「にやり」（本塁のほうへ少し向いた後ろ姿）だけを使う。`python3 tools/art/hirata_parts.py` で `js/hirata_art.js` を作り直す。自軍の打者か投手が平田（id が `hirata`）のときだけ使い、他部隊や補充兵には使わない。
 12. **黒田専用の絵**: 元の絵は `tools/art/source/kuroda.webp`（横1024画素。ほかの人の約半分）、投手の後ろ姿は `kuroda_back.webp`（どちらも作者の自作）。後ろ姿の見本からは、「基本」の頭と右手だけを使う（「にやり」は頭が傾いている）。`python3 tools/art/kuroda_parts.py` で `js/kuroda_art.js` を作り直す。自軍の打者・投手・捕手が黒田（id が `kuroda`）のときだけ使い、他部隊や補充兵には使わない。
+13. **佐伯専用の絵**: 元の絵は `tools/art/source/saeki.webp`、投手の後ろ姿は `saeki_back.webp`（どちらも作者の自作）。後ろ姿の見本からは、「基本」の頭だけを使う。`python3 tools/art/saeki_parts.py` で `js/saeki_art.js` を作り直す。自軍の打者か投手が佐伯（id が `saeki`）のときだけ使い、他部隊や補充兵には使わない。
+14. **補充兵の絵**: 元の絵は `tools/art/source/recruit.webp`、投手の後ろ姿は `recruit_back.webp`（どちらも作者の自作）。後ろ姿の見本からは、「基本」の頭だけを使う。`python3 tools/art/recruit_parts.py` で `js/recruit_art.js` を作り直す。自軍の補充兵の全員（id が `mob_` か `bench_` で始まる隊員）が打者・投手・捕手のときに使い、主人公と他部隊には使わない。
 
 ---
 
