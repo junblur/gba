@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { ABILITY_DEFS } from '../js/abilities.js';
+import { createUniqueMembers } from '../js/characters.js';
+import { DASH_SCENES, TRAININGS } from '../js/events.js';
+import { rivalTeam } from '../js/rivals.js';
+import { ROYAL_MATCH_SCHEDULE } from '../js/royal_match.js';
+
+const SERIES = [DASH_SCENES, ...Object.values(TRAININGS).map(({ scenes }) => scenes)];
+const learnt = SERIES.flatMap((scenes) => [scenes.at(-1).reward.grows].flat());
+
+test('隊員が強くなる話の3回目で覚えるのは、その人だけの異名。ほかの誰も持っていない', () => {
+  const ids = learnt.map(({ ability }) => ability);
+  assert.equal(ids.length, 5);
+  assert.equal(new Set(ids).size, ids.length);
+  ids.forEach((id) => assert.equal(ABILITY_DEFS[id].type, 'gold'));
+  const rivals = ROYAL_MATCH_SCHEDULE.flatMap(({ enemyTeam }) => rivalTeam(enemyTeam).players);
+  assert.equal(rivals.length, 54);
+  const held = [...rivals, ...createUniqueMembers('前田')]
+    .flatMap(({ abilities = [] }) => abilities.map((ability) => ability.id ?? ability));
+  assert.deepEqual(ids.filter((id) => held.includes(id)), []);
+});

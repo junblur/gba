@@ -395,6 +395,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   const scene = {
     inning: m.inningNum,
     isScoring: isScoringPosition(m.runners),
+    hasRunner: m.runners !== 'なし',
     lead: m.score.team - m.score.enemy,
     tacticId: chosenTactic?.id,
     conditions: m.conditions,

@@ -1,5 +1,5 @@
 // 「ガスパルの特訓」の会話。3回続きで、ガスパル本人が強くなる。書き方は events.js の説明と同じ
-// 1・2回目で能力値が上がり、3回目で「決戦屋」を覚える。ガスパルのせりふは、カタカナの短い言葉にする
+// 1・2回目で能力値が上がり、3回目で、ガスパルだけの「渡洋弾」を覚える。ガスパルのせりふは、カタカナの短い言葉にする
 const GASPAR = 'gaspar';
 
 export const GASPAR_POWER_SCENES = [
@@ -43,6 +43,6 @@ export const GASPAR_POWER_SCENES = [
       { face: { hero: 'shock', hirata: 'shock' }, text: '<em>カキーン！</em> 球は空に吸いこまれ、落ちてこなかった。' },
       { who: 'hirata', face: { hirata: 'cry' }, text: '……拾いに行くの、<em>明日</em>でもいいッスか？' },
     ],
-    reward: { grows: { id: GASPAR, ability: 'kessenya' }, face: { hero: 'smirk', hirata: 'smirk', gaspar: 'smirk' }, text: 'ガスパルが「<em>決戦屋</em>」を覚えた！ 得点圏に強い' },
+    reward: { grows: { id: GASPAR, ability: 'toyou' }, face: { hero: 'smirk', hirata: 'smirk', gaspar: 'smirk' }, text: 'ガスパルは「<em>渡洋弾</em>」を覚えた！<br>走者がいると、よく飛ぶ' },
   },
 ];

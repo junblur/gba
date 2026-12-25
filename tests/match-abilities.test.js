@@ -90,3 +90,38 @@ test('調子の記録がない、前のセーブの試合も続けられる', ()
   applyMatchTactic(state, match, 'auto_atk');
   assert.ok(match.instructedPlay);
 });
+
+test('進軍喇叭は、7回から負けているときだけ、味方全員の打撃を上げる。先頭9人にいなければ効かない', () => {
+  const caller = player('平', '外', 'rappa');
+  const batter = player('打', '三');
+  const at = (scene, team = [batter, caller]) => battingBonus({ team, batter, pitcher: null, scene: { inning: 7, lead: -1, ...scene } });
+  assert.deepEqual([at({}).bonus.meet, at({}).bonus.power, at({}).labels], [10, 10, ['進軍喇叭']]);
+  [{ inning: 6 }, { lead: 0 }].forEach((scene) => assert.deepEqual([at(scene).bonus.meet, at(scene).labels], [0, []]));
+  const bench = [...Array.from({ length: 9 }, () => batter), caller];
+  assert.deepEqual([at({}, bench).bonus.meet, at({}, bench).labels], [0, []]);
+});
+
+test('暁の重砲は、3回から相手の打撃を下げる', () => {
+  const pitcher = player('投', '投', 'juuhou');
+  assert.equal(pitch(pitcher, { inning: 2 }).bonus.enemyPower, undefined);
+  const { bonus, labels } = pitch(pitcher, { inning: 3 });
+  assert.deepEqual([bonus.enemyMeet, bonus.enemyPower, labels], [-8, -12, ['暁の重砲']]);
+});
+
+test('冷汗三斗は、得点圏の打席と、得点圏のピンチの守りで効く', () => {
+  const infielder = player('内', '遊', 'reikan');
+  assert.deepEqual([bat(infielder, { isScoring: true }).bonus.meet, bat(infielder, { isScoring: true }).labels], [12, ['冷汗三斗']]);
+  assert.equal(bat(infielder).bonus.meet, 0);
+  const guard = (over) => pitch(player('投', '投'), over, [player('投', '投'), infielder]);
+  assert.deepEqual([guard({ isScoring: true }).bonus.defense, guard({ isScoring: true }).labels], [12, ['冷汗三斗']]);
+  assert.deepEqual([guard({}).bonus.defense, guard({}).labels], [0, []]);
+});
+
+test('渡洋弾は、走者がいるときだけ効く。韋駄天は、打席でも守りでもいつも効き、札は出さない', () => {
+  const slugger = player('砲', '一', 'toyou');
+  assert.deepEqual([bat(slugger, { hasRunner: true }).bonus.power, bat(slugger, { hasRunner: true }).labels], [18, ['渡洋弾']]);
+  assert.equal(bat(slugger).bonus.power, 0);
+  const runner = player('足', '遊', 'idaten');
+  assert.deepEqual([bat(runner).bonus.meet, bat(runner).labels], [6, []]);
+  assert.equal(pitch(player('投', '投'), {}, [player('投', '投'), runner]).bonus.defense, 12);
+});

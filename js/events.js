@@ -1,4 +1,4 @@
-// 会話の出来事。始まりの「平田との出会い」と、決まった週に起きる「黒田軍曹との初対面」・「ガスパルとの初対面」・「佐伯の写真」・「撃墜された鷲尾を助ける」・「泉水・堰口と一服」・「平田と握り飯」・「早瀬の申し込み」・「早瀬の着任」・「ガスパルの特訓」と、
+// 会話の出来事。始まりの「平田との出会い」と、決まった週に起きる「黒田軍曹との初対面」・「ガスパルとの初対面」・「佐伯の写真」・「撃墜された鷲尾を助ける」・「泉水・堰口と一服」・「平田と握り飯」・「早瀬の申し込み」・「早瀬の着任」・「泉水と堰口の稽古」・「平田の稽古」・「ガスパルの特訓」と、
 // たまに起きる「鷲尾と死兵の意地」・「早瀬と神速」・「平田と漫才」・「食べ物だ！」・「拾い物はなんですか？」・「ヒルがついてるよ」・「煙草欠乏ス」。
 // 任務や休養の結果を閉じたとき（flow.js の closeMissionResult）に、dueEvent が起きるものを選ぶ。
 // 途中の出来事は state.event = { id, step, page }。起きた回数は state.eventCounts に、出来事ごとに残す。
@@ -12,6 +12,8 @@ import { addItem, ITEM_DEFS } from './items.js';
 import { LEECH_SCENES } from './leech_scenes.js';
 import { bringIn } from './lineup.js';
 import { NICOTINE_SCENES } from './nicotine_scenes.js';
+import { BUDDY_SCENES } from './buddy_scenes.js';
+import { PAIR_SCENES } from './pair_scenes.js';
 import { ROYAL_MATCH_SCHEDULE } from './royal_match.js';
 
 export const INTRO = 'intro'; // 平田との出会い。入隊届を出した直後に、1回だけ
@@ -47,10 +49,17 @@ const MANZAI_AUDIENCE = [KURODA, SAEKI, GASPAR]; // 1〜3回目に見せる相�
 const MANZAI_FROM_WEEK = 7;
 export const MANZAI_CHANCE = 0.2; // 任務や休養が1回終わるごとの確率
 export const MANZAI_HIT_CHANCE = 0.5; // 大ウケする確率
-const POWER = 'power'; // ガスパルの特訓。1・2回目は必ず起きて能力値が上がり、3回目に能力を覚える
-export const POWER_FROM_WEEK = 77; // 第3戦（76週）のあと
-const POWER_SURE_TIMES = 2;
-export const POWER_ABILITY_CHANCE = 0.05; // 3回目。任務や休養が1回終わるごとの確率
+const PAIR = 'pair'; // 泉水と堰口の稽古。2人そろって強くなる
+const BUDDY = 'buddy'; // 平田の稽古
+const POWER = 'power'; // ガスパルの特訓
+// 隊員が強くなる、3回続きの話。1・2回目は必ず起きて能力値が上がり、3回目に能力を覚える
+export const TRAININGS = {
+  [PAIR]: { scenes: PAIR_SCENES, fromWeek: 41 }, // 第2戦（40週）のあと
+  [BUDDY]: { scenes: BUDDY_SCENES, fromWeek: 57 }, // 第2戦と第3戦（76週）の、まん中あたり
+  [POWER]: { scenes: GASPAR_POWER_SCENES, fromWeek: 77 }, // 第3戦（76週）のあと
+};
+const TRAINING_SURE_TIMES = 2;
+export const TRAINING_ABILITY_CHANCE = 0.05; // 3回目。任務や休養が1回終わるごとの確率
 const FOOD = 'food'; // 食べ物だ！ 何度でも起き、見つかるものは毎回変わる
 export const FOOD_CHANCE = 0.1; // 任務や休養が1回終わるごとの確率
 const FIND = 'find'; // 拾い物はなんですか？ これも何度でも起きる
@@ -68,7 +77,7 @@ const REPEATABLES = {
 };
 const REPEAT_FROM_WEEK = 7;
 // 終わったあと、次の話まで4週以上あける出来事。値は、あける相手
-const GAP_BEFORE = { [WASHIO]: WASHIO, [SMOKE]: SMOKE, [TRADE]: DASH, [DASH]: DASH, [MANZAI]: MANZAI, [POWER]: POWER, [FOOD]: FOOD, [FIND]: FIND, [LEECH]: LEECH, [NICOTINE]: NICOTINE };
+const GAP_BEFORE = { [WASHIO]: WASHIO, [SMOKE]: SMOKE, [TRADE]: DASH, [DASH]: DASH, [MANZAI]: MANZAI, [PAIR]: PAIR, [BUDDY]: BUDDY, [POWER]: POWER, [FOOD]: FOOD, [FIND]: FIND, [LEECH]: LEECH, [NICOTINE]: NICOTINE };
 const MAX_STAMINA = 100;
 const MAX_STAT = 100; // 隊員の能力値の上限
 const MIN_STAMINA = 1; // 会話で体力が減っても、力尽きることはない
@@ -319,7 +328,7 @@ export const DASH_SCENES = [
       { who: 'hero', put: { hero: 'stand' }, face: { hero: 'smirk' }, text: '教えた奴が、<em>よかった</em>んだよ。' },
       { who: 'hayase_own', put: { hayase_own: 'near' }, face: { hayase_own: 'cry' }, text: '光栄であります……！ 次は、<em>負けません</em>！' },
     ],
-    reward: { ability: DASH_ABILITY, grows: { id: HAYASE, ability: 'teppeki' }, put: { hayase_own: 'stand' }, face: { hayase_own: 'smirk' }, text: '「<em>神速</em>」を覚えた！<br>早瀬は「<em>鉄壁守備</em>」を覚えた！' },
+    reward: { ability: DASH_ABILITY, grows: { id: HAYASE, ability: 'idaten' }, put: { hayase_own: 'stand' }, face: { hayase_own: 'smirk' }, text: '「<em>神速</em>」を覚えた！<br>早瀬は「<em>韋駄天</em>」を覚えた！' },
   },
 ];
 
@@ -474,7 +483,7 @@ export const MANZAI_SCENES = [
   },
 ];
 
-const SCENES = { [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [POWER]: GASPAR_POWER_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES, [NICOTINE]: NICOTINE_SCENES };
+const SCENES = { [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [PAIR]: PAIR_SCENES, [BUDDY]: BUDDY_SCENES, [POWER]: GASPAR_POWER_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES, [NICOTINE]: NICOTINE_SCENES };
 
 // いまの出来事の場面。結果が分かれる話は、決まったほうの続きをつなげる
 function sceneOf({ id, step, outcome = 'hit' }) {
@@ -584,13 +593,14 @@ function isDashDue(state, rng) {
   return isTime && !isLearnt && rng() < DASH_ABILITY_CHANCE;
 }
 
-// 第3戦のあとから、4週以上ずつあけて起きる。1・2回目は必ず、3回目はたまに
-function isPowerDue(state, rng) {
+// 隊員が強くなる、続きものの話。4週以上ずつあけて起きる。1・2回目は必ず、3回目はたまに
+function isTrainingDue(state, id, rng) {
   const { week, team = [], eventFlags } = state;
-  const met = countOf(state, POWER);
-  if (met >= GASPAR_POWER_SCENES.length || week < Math.max(POWER_FROM_WEEK, eventFlags?.powerNextWeek ?? 0)) return false;
-  const isCastHere = castOf({ event: { id: POWER, step: met } }).every((id) => team.some((member) => member.id === id));
-  return isCastHere && (met < POWER_SURE_TIMES || rng() < POWER_ABILITY_CHANCE);
+  const { scenes, fromWeek } = TRAININGS[id];
+  const met = countOf(state, id);
+  if (met >= scenes.length || week < Math.max(fromWeek, eventFlags?.[`${id}NextWeek`] ?? 0)) return false;
+  const isCastHere = castOf({ event: { id, step: met } }).every((person) => team.some((member) => member.id === person));
+  return isCastHere && (met < TRAINING_SURE_TIMES || rng() < TRAINING_ABILITY_CHANCE);
 }
 
 // いま起きる出来事の名前。なければ null
@@ -604,7 +614,8 @@ export function dueEvent(state, rng = Math.random) {
   if (isMeetingDue(state, BOND, BOND_WEEKS, 'hirata')) return BOND;
   if (isTradeDue(state)) return TRADE;
   if (isDashDue(state, rng)) return DASH;
-  if (isPowerDue(state, rng)) return POWER;
+  const training = Object.keys(TRAININGS).find((id) => isTrainingDue(state, id, rng));
+  if (training) return training;
   if (isSmokeDue(state, rng)) return SMOKE;
   if (canLearnResolve(state) && rng() < RESOLVE_CHANCE) return RESOLVE;
   if (canPlayManzai(state) && rng() < MANZAI_CHANCE) return MANZAI;
@@ -651,15 +662,16 @@ const learn = (member, ability) => {
   return abilities.some(({ id }) => id === ability) ? member : { ...member, abilities: [...abilities, ABILITY_DEFS[ability]] };
 };
 
-// 隊員を強くする。stats は { 能力値の名前: 上がる数 }、ability は覚える能力
-function grow(member, { stats = {}, ability }) {
+// 隊員を強くする。stats は { 能力値の名前: 上がる数 }、ability は覚える能力、loses は消える弱点
+function grow(member, { stats = {}, ability, loses }) {
   const grown = Object.entries(stats)
     .reduce((current, [key, amount]) => ({ ...current, [key]: Math.min(MAX_STAT, (current[key] ?? 0) + amount) }), member);
-  return ability ? learn(grown, ability) : grown;
+  const eased = loses ? { ...grown, abilities: (grown.abilities ?? []).filter(({ id }) => id !== loses) } : grown;
+  return ability ? learn(eased, ability) : eased;
 }
 
-// ability は主人公が覚える能力、grows は強くなるほかの隊員（{ id, stats, ability }）
-function giveReward(state, { food = 0, stamina = 0, luck = 0, points = 0, morale = 0, joins = false, trades = false, item = null, ability = null, grows = null }) {
+// ability は主人公が覚える能力、grows は強くなるほかの隊員（{ id, stats, ability, loses }。2人以上なら配列）
+function giveReward(state, { food = 0, stamina = 0, luck = 0, points = 0, morale = 0, joins = false, trades = false, item = null, ability = null, grows = [] }) {
   state.food = Math.min(MAX_FOOD, (state.food ?? 0) + food);
   if (stamina) state.stamina = Math.max(MIN_STAMINA, Math.min(MAX_STAMINA, state.stamina + stamina));
   if (luck > 0) state.luck = Math.max(state.luck ?? 0, Math.min(FULL_LUCK, (state.luck ?? 0) + luck));
@@ -670,7 +682,9 @@ function giveReward(state, { food = 0, stamina = 0, luck = 0, points = 0, morale
   if (trades) tradeForHayase(state);
   if (item) addItem(state, item.id, item.count);
   if (ability) state.team = state.team.map((member) => (member.id === 'hero' ? learn(member, ability) : member));
-  if (grows) state.team = state.team.map((member) => (member.id === grows.id ? grow(member, grows) : member));
+  [grows].flat().forEach((growth) => {
+    state.team = state.team.map((member) => (member.id === growth.id ? grow(member, growth) : member));
+  });
 }
 
 // もらえるもののページに着いたら、もう飛ばすものがない

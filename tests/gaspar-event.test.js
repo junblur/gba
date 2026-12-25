@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { dueEvent, eventPage, POWER_ABILITY_CHANCE, POWER_FROM_WEEK } from '../js/events.js';
+import { dueEvent, eventPage, TRAINING_ABILITY_CHANCE, TRAININGS } from '../js/events.js';
 import { closeMissionResult, createHeroAndTeam, ensureNineMembers, nextEventPage, skipTalk } from '../js/flow.js';
 import { GASPAR_POWER_SCENES } from '../js/gaspar_scenes.js';
 import { ROYAL_MATCH_SCHEDULE } from '../js/royal_match.js';
 
 const NEVER = () => 0.99;
-const DONE = { kuroda: 1, gaspar: 1, saeki: 1, bond: 1, hayase: 1, washio: 3, smoke: 2, trade: 1, dash: 3, resolve: 1, manzai: 3 };
+const DONE = { kuroda: 1, gaspar: 1, saeki: 1, bond: 1, hayase: 1, washio: 3, smoke: 2, trade: 1, dash: 3, resolve: 1, manzai: 3, pair: 3, buddy: 3 };
 // 補充兵の番号には作った時刻が入るので、9人そろえた部隊を1回だけ作って写す
 const { team: TEAM } = ensureNineMembers({ team: createHeroAndTeam('前田', '遊') });
 const start = (scene = {}) => ({
@@ -23,7 +23,7 @@ const gasparOf = ({ team }) => team.find(({ id }) => id === 'gaspar');
 const abilityIds = ({ abilities }) => abilities.map(({ id }) => id);
 
 test('第3戦のあと、1・2回目は運に関係なく、4週あけて必ず起きる', () => {
-  assert.equal(POWER_FROM_WEEK, ROYAL_MATCH_SCHEDULE[2].week + 1);
+  assert.equal(TRAININGS.power.fromWeek, ROYAL_MATCH_SCHEDULE[2].week + 1);
   assert.equal(dueEvent(start({ week: 76 }), NEVER), null);
   const first = finish(closeMissionResult(start(), NEVER));
   assert.equal(first.eventCounts.power, 1);
@@ -35,7 +35,7 @@ test('第3戦のあと、1・2回目は運に関係なく、4週あけて必ず�
 
 test('3回目は低い確率で1回だけ起きる。ガスパルがいなければ、どの回も起きない', () => {
   const only = (roll) => () => roll;
-  assert.deepEqual([POWER_ABILITY_CHANCE - 0.01, POWER_ABILITY_CHANCE].map((roll) => dueEvent(at(2), only(roll)) === 'power'), [true, false]);
+  assert.deepEqual([TRAINING_ABILITY_CHANCE - 0.01, TRAINING_ABILITY_CHANCE].map((roll) => dueEvent(at(2), only(roll)) === 'power'), [true, false]);
   assert.notEqual(dueEvent(at(3), () => 0), 'power');
   const away = TEAM.filter(({ id }) => id !== 'gaspar');
   [0, 1, 2].forEach((times) => assert.notEqual(dueEvent(at(times, { team: away }), () => 0), 'power'));
@@ -46,7 +46,7 @@ test('強くなるのはガスパルだけ。能力値は100を超えない', ()
   const [first, second, third] = [0, 1, 2].map((step) => finish(open(step)));
   assert.equal(gasparOf(first).power, before.power + 4);
   assert.equal(gasparOf(second).meet, before.meet + 6);
-  assert.deepEqual(abilityIds(gasparOf(third)), [...abilityIds(before), 'kessenya']);
+  assert.deepEqual(abilityIds(gasparOf(third)), [...abilityIds(before), 'toyou']);
   const others = ({ team }) => team.filter(({ id }) => id !== 'gaspar');
   [first, second, third].forEach((state) => assert.deepEqual(others(state), others(start())));
   const strong = start().team.map((member) => (member.id === 'gaspar' ? { ...member, power: 98 } : member));

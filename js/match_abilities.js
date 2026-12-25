@@ -13,6 +13,9 @@ const CONDITION_CHANCE = 0.4;
 const CONDITION_SWING = 10;
 const CONDITION_LABELS = { 1: '絶好調', '-1': '絶不調' };
 
+// 足の速さは打席でも守りでもいつも効くので、結果の札には出さない
+const ALWAYS_SWIFT = 'swift';
+
 const toDef = (ability) => (typeof ability === 'string' ? ABILITY_DEFS[ability] : ability);
 export const abilitiesOf = (member) => (member?.abilities ?? []).map(toDef).filter(Boolean);
 
@@ -42,17 +45,22 @@ function conditionOf(member, { conditions = {}, suppressRed }) {
   return suppressRed ? Math.max(0, condition) : condition;
 }
 
-function batterTriggers({ inning, isScoring, lead, tacticId }) {
+const isLateTrailing = ({ inning, lead }) => inning >= LATE_INNING && lead < 0;
+
+function batterTriggers(scene) {
+  const { isScoring, hasRunner, tacticId } = scene;
   return [
     isScoring && 'risp',
-    inning >= LATE_INNING && lead < 0 && 'late_trailing',
+    isScoring && 'clutch',
+    hasRunner && 'runners_on',
+    isLateTrailing(scene) && 'late_trailing',
     POWER_SWINGS.includes(tacticId) && 'power_swing',
     CONTACT_SWINGS.includes(tacticId) && 'contact',
   ].filter(Boolean);
 }
 
 function pitcherTriggers({ inning, isScoring }) {
-  return [isScoring && 'risp', inning <= EARLY_INNINGS && 'early_inning'].filter(Boolean);
+  return [isScoring && 'risp', inning <= EARLY_INNINGS ? 'early_inning' : 'awake'].filter(Boolean);
 }
 
 // 結果の文章に付ける札。いつも効いている能力は出さず、その場面で働いたものだけを出す
@@ -73,19 +81,34 @@ function teamBonus(lineup, pitcher, options) {
   }));
 }
 
+// 7回から負けているとき、先頭9人の誰かの声で、味方全員の打撃が上がる能力
+const rallyAbilities = (lineup, scene) => (isLateTrailing(scene)
+  ? lineup.flatMap(abilitiesOf).filter(({ trigger }) => trigger === 'team_rally') : []);
+
 // 自軍の打席。返り値は { bonus: { meet, power }, labels }
 export function battingBonus({ team, batter, pitcher, scene }) {
   const options = { suppressRed: scene.suppressRed };
   const triggers = batterTriggers(scene);
   const swing = conditionOf(batter, scene) * CONDITION_SWING;
+  const lineup = team.slice(0, LINEUP_SIZE);
+  const rally = rallyAbilities(lineup, scene);
   return {
     bonus: addUp([
-      calcAbilityBonus(batter, triggers, options),
-      teamBonus(team.slice(0, LINEUP_SIZE), pitcher, options),
+      calcAbilityBonus(batter, [...triggers, ALWAYS_SWIFT], options),
+      teamBonus(lineup, pitcher, options),
+      ...rally.map(({ bonus }) => bonus),
       { meet: swing, power: swing },
     ]),
-    labels: activeLabels(batter, triggers, scene),
+    labels: [...activeLabels(batter, triggers, scene), ...rally.map(({ name }) => name)],
   };
+}
+
+// 守っている9人の能力。得点圏のピンチでだけ効くものは、結果の札にも出す
+function fieldingOf(lineup, { isScoring }, options) {
+  const triggers = ['defense', ALWAYS_SWIFT, ...(isScoring ? ['clutch'] : [])];
+  const abilities = lineup.flatMap(abilitiesOf).filter(({ trigger }) => triggers.includes(trigger));
+  const { defense = 0 } = calcAbilityBonus({ abilities }, triggers, options);
+  return { bonus: { defense }, labels: abilities.filter(({ trigger }) => trigger === 'clutch').map(({ name }) => name) };
 }
 
 // 自軍の守り。返り値は { bonus: { control, enemyMeet, enemyPower, defense }, labels }
@@ -94,16 +117,15 @@ export function pitchingBonus({ team, pitcher, scene }) {
   const triggers = pitcherTriggers(scene);
   const lineup = team.slice(0, LINEUP_SIZE);
   const catcher = lineup.find(({ pos }) => pos === '捕');
-  const fielding = lineup.map((member) =>
-    calcAbilityBonus({ abilities: abilitiesOf(member).filter(({ trigger }) => trigger === 'defense') }, 'defense', options));
+  const fielding = fieldingOf(lineup, scene, options);
   const calling = { abilities: abilitiesOf(catcher).filter(({ trigger }) => trigger === 'catcher') };
   return {
     bonus: addUp([
       calcAbilityBonus(pitcher, triggers, options),
       calcAbilityBonus(calling, 'catcher', options),
       { control: conditionOf(pitcher, scene) * CONDITION_SWING },
-      ...fielding,
+      fielding.bonus,
     ]),
-    labels: activeLabels(pitcher, triggers, scene),
+    labels: [...activeLabels(pitcher, triggers, scene), ...fielding.labels],
   };
 }
