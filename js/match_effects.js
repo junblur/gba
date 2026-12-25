@@ -30,7 +30,8 @@ export function describeEffect(play) {
   const isOut = play.kind === 'strikeout' || play.kind === 'out';
   return {
     tier,
-    tone: (play.isGood ?? play.isOwnBatting !== isOut) ? 'good' : 'bad',
+    // isGood は打つ側から見た成否。相手の成功は、こちらには悪い知らせ
+    tone: (play.isGood ?? !isOut) === play.isOwnBatting ? 'good' : 'bad',
     title: isDecisivePlay(play) ? '勝ち越し！' : play.label ?? PLAY_LABELS[play.kind],
     detail: `${play.batterName}${play.runs > 0 ? `　${play.runs}点` : ''}`,
     particleCount: PARTICLE_COUNT[tier],
