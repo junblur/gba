@@ -1,0 +1,24 @@
+// 試合画面の上に出す、回ごとの得点板
+import { cellOf, visibleInnings } from './scoreboard.js';
+import { OWN_TEAM_COLOR, teamStyle } from './team_colors.js';
+
+export function renderScoreboard(m) {
+  const innings = visibleInnings(m);
+  const isNow = (side, inning) => !m.done && inning === m.inningNum && (side === 'team') === (m.half === 'top');
+  const row = (side, name, color) => `
+    <tr>
+      <th scope="row"><i style="background:${color}"></i>${name}</th>
+      ${innings.map((inning) => `<td class="${isNow(side, inning) ? 'is-now' : ''}">${cellOf(m, side, inning)}</td>`).join('')}
+      <td class="sb-total">${m.score?.[side] ?? 0}</td><td class="sb-hits">${m.line?.[side].hits ?? 0}</td>
+    </tr>
+  `;
+  return `
+    <div class="sb-board">
+      <table>
+        <tr><th></th>${innings.map((inning) => `<th scope="col">${inning}</th>`).join('')}<th scope="col">計</th><th scope="col">安</th></tr>
+        ${row('team', '自軍', OWN_TEAM_COLOR)}
+        ${row('enemy', m.enemyTeam ?? '相手', teamStyle(m.enemyTeam).main)}
+      </table>
+    </div>
+  `;
+}
