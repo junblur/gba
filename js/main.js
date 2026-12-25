@@ -15,7 +15,8 @@ import { autoLineup, createMatchPrep, pickMember } from './lineup.js';
 import { listenLongPress } from './long_press.js';
 import { migrateState } from './migrate.js';
 import { replacePlaceholders, syncRoster } from './roster.js';
-import { classifyPlay, HOLD_MS, showMatchEffect } from './match_effects.js';
+import { classifyPlay, HOLD_MS, showMatchEffect, showChange } from './match_effects.js';
+import { describeChange } from './scoreboard.js';
 import { startDuel, startIdle } from './match_scene.js';
 import { showPitchCall } from './pitch_call.js';
 import {
@@ -220,6 +221,7 @@ function presentPlay(play) {
     onDone: () => {
       activeDuel = null;
       showIdleDuel();
+      showChange(document.querySelector('.rm-scene'), describeChange(play, state.royalMatch));
     },
   });
 }
@@ -278,7 +280,9 @@ function handleAction(action, target) {
       return;
     }
     case 'pad-b': {
-      if (state.royalMatch?.aim || state.royalMatch?.isChoosingShift) {
+      if (state.royalMatch?.confirm) {
+        state.royalMatch.confirm = null;
+      } else if (state.royalMatch?.aim || state.royalMatch?.isChoosingShift) {
         Object.assign(state.royalMatch, { aim: null, isChoosingShift: false });
       } else if (state.royalMatch?.sub) {
         if (state.royalMatch.sub.detailId) setDetail(null);
@@ -437,6 +441,7 @@ function handleAction(action, target) {
     }
     case 'match-shift-open':
       state.royalMatch.isChoosingShift = !state.royalMatch.isChoosingShift;
+      state.royalMatch.confirm = null;
       break;
     case 'match-shift':
       if (target.dataset.shift in SHIFTS) state.royalMatch.ownShift = target.dataset.shift;
@@ -466,24 +471,24 @@ function handleAction(action, target) {
       cursorIndex = 0;
       break;
     }
-    case 'match-denrei': {
-      if (state.royalMatch) {
-        const messenger = (state.team && state.team[1]?.name) || '伝令兵';
-        useDenrei(state, state.royalMatch, messenger);
-      }
-      cursorIndex = 0;
+    case 'match-denrei':
+    case 'match-unique':
+      // すぐには使わず、「使う／やめる」を確かめる
+      Object.assign(state.royalMatch, { confirm: action === 'match-denrei' ? 'denrei' : 'unique', aim: null, isChoosingShift: false });
       break;
-    }
-    case 'match-unique': {
-      if (state.royalMatch) {
-        const heroName = (state.team && state.team[0]?.name) || state.royalMatch.focusPlayer;
-        useUniqueTactic(state, state.royalMatch, heroName);
-      }
+    case 'match-confirm-cancel':
+      state.royalMatch.confirm = null;
+      break;
+    case 'match-confirm-use': {
+      const match = state.royalMatch;
+      if (match.confirm === 'denrei') useDenrei(state, match, state.team?.[1]?.name);
+      else if (match.confirm === 'unique') useUniqueTactic(state, match, state.team?.[0]?.name ?? match.focusPlayer);
+      match.confirm = null;
       cursorIndex = 0;
       break;
     }
     case 'match-sub':
-      if (state.royalMatch) state.royalMatch.aim = null;
+      if (state.royalMatch) Object.assign(state.royalMatch, { aim: null, confirm: null });
       if (state.royalMatch) openSubstitution(state, state.royalMatch);
       break;
     case 'sub-tab':
