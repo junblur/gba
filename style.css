@@ -979,7 +979,11 @@ body {
 .sh-side .is-bad { color: #c62828; }
 .sh-side .is-even { color: #4a3b12; }
 .sh-back { background: #ddd; }
+/* 時代に合わせた言葉に添える、今の言い方（js/words.js） */
+.gloss { display: block; font-size: 9px; font-style: normal; font-weight: 700; line-height: 1.2; color: #6b5a2a; white-space: nowrap; }
+.sh-text .gloss { display: inline-block; margin-left: 5px; }
 @media (max-width: 350px) {
+  .gloss { font-size: 8px; }
   .sh-panel { gap: 4px; padding: 4px; }
   .sh-field { width: 86px; height: 77px; }
   .sh-text b { font-size: 14px; }

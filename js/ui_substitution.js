@@ -23,7 +23,7 @@ function renderSwap(state, m) {
     renderMember(find(id), { tag: '控', position: tab === 'pitch' ? '投' : find(id).pos, conditions: m.conditions, isSelected: id === inId, action: 'sub-pick' }));
   return `
     <div class="od-label">退く選手</div>${outgoing.join('') || '<div class="od-empty">なし</div>'}
-    <div class="od-label">ベンチ（残り${reserves.length}人）</div>${reserves.join('')}
+    <div class="od-label">控え（残り${reserves.length}人）</div>${reserves.join('')}
   `;
 }
 

@@ -51,7 +51,7 @@ test('併殺と犠牲フライ: 起きる場面と、そのあとの走者・得
   assert.deepEqual(resolveOut([true, false, false], 0, sure), { bases: [false, false, false], outs: 2, runs: 0, label: '併殺打' });
   assert.deepEqual(resolveOut([true, true, true], 0, sure), { bases: [false, false, true], outs: 2, runs: 1, label: '併殺打' });
   assert.equal(resolveOut([true, false, true], 1, sure).runs, 0); // 3アウト目なので得点にならない
-  assert.deepEqual(resolveOut([false, true, true], 1, sure), { bases: [false, true, false], outs: 1, runs: 1, label: '犠牲フライ' });
+  assert.deepEqual(resolveOut([false, true, true], 1, sure), { bases: [false, true, false], outs: 1, runs: 1, label: '犠牲飛球' });
   assert.equal(resolveOut([true, false, true], 2, sure).label, '');
   assert.equal(resolveOut([false, false, false], 0, sure).label, '');
 });

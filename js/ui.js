@@ -12,6 +12,7 @@ import {
   weeksUntilMatch,
 } from './flow.js';
 import { OWN_TEAM_COLOR, teamStyle } from './team_colors.js';
+import { TACTIC_GLOSS } from './words.js';
 
 function renderHearts(stamina) {
   const filled = Math.max(0, Math.min(10, Math.round(stamina / 10)));
@@ -285,7 +286,7 @@ export function renderUpgradeScreen(state) {
       ? [
           { key: 'speedKmh', label: '球速', disp: `${hero.speedKmh ?? 134}km/h`, btn: '+1km/h', max: (hero.speedKmh ?? 134) >= 165 },
           { key: 'control', label: '制球', disp: renderRankBadge(hero.control ?? 42), btn: '+2', max: (hero.control ?? 42) >= 100 },
-          { key: 'staminaStat', label: 'スタミナ', disp: renderRankBadge(hero.staminaStat ?? 42), btn: '+2', max: (hero.staminaStat ?? 42) >= 100 },
+          { key: 'staminaStat', label: '持久力', disp: renderRankBadge(hero.staminaStat ?? 42), btn: '+2', max: (hero.staminaStat ?? 42) >= 100 },
           ...ALL_BREAKING_BALLS.map((bb) => {
             const found = (hero.breakingBalls || []).find((b) => b.name === bb.name);
             const lv = found ? found.lv : 0;
@@ -300,8 +301,8 @@ export function renderUpgradeScreen(state) {
         ]
       : [
           { key: 'trajectory', label: '弾道', disp: `${hero.trajectory ?? 2}`, btn: '+1', max: (hero.trajectory ?? 2) >= 4 },
-          { key: 'meet', label: 'ミート', disp: renderRankBadge(hero.meet ?? 40), btn: '+2', max: (hero.meet ?? 40) >= 100 },
-          { key: 'power', label: 'パワー', disp: renderRankBadge(hero.power ?? 42), btn: '+2', max: (hero.power ?? 42) >= 100 },
+          { key: 'meet', label: '巧打', disp: renderRankBadge(hero.meet ?? 40), btn: '+2', max: (hero.meet ?? 40) >= 100 },
+          { key: 'power', label: '長打力', disp: renderRankBadge(hero.power ?? 42), btn: '+2', max: (hero.power ?? 42) >= 100 },
           { key: 'speed', label: '走力', disp: renderRankBadge(hero.speed ?? 44), btn: '+2', max: (hero.speed ?? 44) >= 100 },
           { key: 'arm', label: '肩力', disp: renderRankBadge(hero.arm ?? 42), btn: '+2', max: (hero.arm ?? 42) >= 100 },
           { key: 'defense', label: '守備力', disp: renderRankBadge(hero.defense ?? 42), btn: '+2', max: (hero.defense ?? 42) >= 100 },
@@ -500,7 +501,7 @@ export function renderRosterScreen(state) {
       const statsHtml =
         p.pos === '投'
           ? `<div class="stat-line"><span>球速<b>${p.speedKmh ?? 132}km</b></span><span>制${renderRankBadge(p.control ?? 40)}</span><span>ス${renderRankBadge(p.staminaStat ?? 40)}</span></div>`
-          : `<div class="stat-line"><span>弾<b>${p.trajectory ?? 2}</b></span><span>ミ${renderRankBadge(p.meet ?? 40)}</span><span>パ${renderRankBadge(p.power ?? 40)}</span><span>走${renderRankBadge(p.speed ?? 40)}</span></div>`;
+          : `<div class="stat-line"><span>弾<b>${p.trajectory ?? 2}</b></span><span>巧${renderRankBadge(p.meet ?? 40)}</span><span>長${renderRankBadge(p.power ?? 40)}</span><span>走${renderRankBadge(p.speed ?? 40)}</span></div>`;
 
       return `
         <button class="roster-row roster-btn" data-action="open-member" data-index="${idx}">
@@ -559,15 +560,15 @@ export function renderMemberDetailScreen(state) {
         <div class="detail-grid">
           <div>球速：<b>${p.speedKmh ?? 132} km/h</b></div>
           <div>制球：${renderRankBadge(p.control ?? 40)}</div>
-          <div>スタミナ：${renderRankBadge(p.staminaStat ?? 40)}</div>
+          <div>持久力：${renderRankBadge(p.staminaStat ?? 40)}</div>
         </div>
         <div class="detail-sub">変化球：${(p.breakingBalls || []).length ? p.breakingBalls.map((b) => `${b.name} Lv${b.lv}`).join(' ／ ') : 'なし'}</div>
       `
       : `
         <div class="detail-grid">
           <div>弾道：<b>${p.trajectory ?? 2}</b></div>
-          <div>ミート：${renderRankBadge(p.meet ?? 40)}</div>
-          <div>パワー：${renderRankBadge(p.power ?? 42)}</div>
+          <div>巧打：${renderRankBadge(p.meet ?? 40)}</div>
+          <div>長打力：${renderRankBadge(p.power ?? 42)}</div>
           <div>走力：${renderRankBadge(p.speed ?? 44)}</div>
           <div>肩力：${renderRankBadge(p.arm ?? 42)}</div>
           <div>守備力：${renderRankBadge(p.defense ?? 42)}</div>
@@ -643,9 +644,9 @@ function renderCountLights(balls, strikes, outs) {
   const oCount = Math.max(0, Math.min(2, outs ?? 0));
   return `
     <div class="rm-bso">
-      <div class="rm-bso-row"><span class="rm-bso-lbl lbl-b">B</span>${[0,1,2].map(i => `<span class="rm-lamp ${i < bCount ? 'is-ball' : ''}"></span>`).join('')}</div>
-      <div class="rm-bso-row"><span class="rm-bso-lbl lbl-s">S</span>${[0,1].map(i => `<span class="rm-lamp ${i < sCount ? 'is-strike' : ''}"></span>`).join('')}</div>
-      <div class="rm-bso-row"><span class="rm-bso-lbl lbl-o">O</span>${[0,1].map(i => `<span class="rm-lamp ${i < oCount ? 'is-out' : ''}"></span>`).join('')}</div>
+      <div class="rm-bso-row"><span class="rm-bso-lbl lbl-b">悪</span>${[0,1,2].map(i => `<span class="rm-lamp ${i < bCount ? 'is-ball' : ''}"></span>`).join('')}</div>
+      <div class="rm-bso-row"><span class="rm-bso-lbl lbl-s">正</span>${[0,1].map(i => `<span class="rm-lamp ${i < sCount ? 'is-strike' : ''}"></span>`).join('')}</div>
+      <div class="rm-bso-row"><span class="rm-bso-lbl lbl-o">死</span>${[0,1].map(i => `<span class="rm-lamp ${i < oCount ? 'is-out' : ''}"></span>`).join('')}</div>
     </div>
   `;
 }
@@ -724,7 +725,7 @@ export function renderRoyalMatchScreen(state) {
           <button type="button" class="rm-tactic-card ${isAtk ? 'is-atk' : 'is-def'}" data-action="match-tactic" data-tactic-id="${t.id}">
             <span class="rm-card-cost">${t.lv ?? 1}</span>
             <span class="rm-card-art">${isAtk ? '⚔' : '🛡'}</span>
-            <span class="rm-card-name">${t.name}</span>
+            <span class="rm-card-name">${t.name}${TACTIC_GLOSS[t.id] ? `<i class="gloss">${TACTIC_GLOSS[t.id]}</i>` : ''}</span>
           </button>
         `).join('')}
       </div>
@@ -801,7 +802,7 @@ export function renderRoyalMatchScreen(state) {
             : isAiming
             ? `<button class="tile-btn tile-wide is-cursor" data-action="match-aim-commit"><span class="tile-char">${aimConfirm(m)}</span></button>`
             : isChoosingShift
-            ? `<button class="tile-btn tile-wide is-cursor" data-action="match-shift-open"><span class="tile-char">このシフトで守る</span></button>`
+            ? `<button class="tile-btn tile-wide is-cursor" data-action="match-shift-open"><span class="tile-char">この布陣で守る</span></button>`
             : `<button class="tile-btn tile-wide" data-action="match-tactic" data-tactic-id="${cards[0]?.id || 'auto_atk'}"><span class="tile-char">決定（選択戦術で進行）</span></button>`
         }
       </div>

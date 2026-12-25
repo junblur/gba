@@ -24,15 +24,15 @@ export const ROYAL_MATCH_SCHEDULE = [
 export const ATK_TACTICS = [
   { id: 'pull', name: '引っ張り', baseLv: 3, meetMod: -6, powerMod: 14, hrMod: 0.06 },
   { id: 'opposite', name: '流し打ち', baseLv: 3, meetMod: 10, powerMod: -4, hrMod: -0.02 },
-  { id: 'center', name: 'センター返し', baseLv: 4, meetMod: 8, powerMod: 4, hrMod: 0.01 },
+  { id: 'center', name: '中堅返し', baseLv: 4, meetMod: 8, powerMod: 4, hrMod: 0.01 },
   { id: 'grounder', name: '転がせ', baseLv: 3, meetMod: 4, powerMod: -6, advanceMod: 0.14 },
-  { id: 'contact', name: 'ミート多用', baseLv: 4, meetMod: 14, powerMod: -8, kMod: -0.06 },
+  { id: 'contact', name: '巧打多用', baseLv: 4, meetMod: 14, powerMod: -8, kMod: -0.06 },
   { id: 'swing', name: '強振多用', baseLv: 3, meetMod: -10, powerMod: 18, hrMod: 0.08 },
-  { id: 'bunt', name: '送りバント', baseLv: 4, meetMod: 12, powerMod: -20 },
-  { id: 'squeeze', name: 'スクイズ', baseLv: 2, meetMod: 6, powerMod: -20 },
-  { id: 'steal', name: '盗塁', baseLv: 3 },
-  { id: 'hit_and_run', name: 'エンドラン', baseLv: 3 },
-  { id: 'safety', name: 'セーフティバント', baseLv: 3 },
+  { id: 'bunt', name: '送り軽打', baseLv: 4, meetMod: 12, powerMod: -20 },
+  { id: 'squeeze', name: '決死軽打', baseLv: 2, meetMod: 6, powerMod: -20 },
+  { id: 'steal', name: '奪塁', baseLv: 3 },
+  { id: 'hit_and_run', name: '走打', baseLv: 3 },
+  { id: 'safety', name: '奇襲軽打', baseLv: 3 },
   { id: 'auto_atk', name: 'おまかせ', baseLv: 4, meetMod: 4, powerMod: 4 },
 ];
 
@@ -537,7 +537,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   };
   const enemyLeadsAtEnd = m.inningNum >= 9 && m.score.enemy > m.score.team;
   if (enemyLeadsAtEnd && (m.half === 'bottom' || m.outs >= 3)) {
-    const ending = m.half === 'bottom' ? 'サヨナラ負け…' : '敗戦…';
+    const ending = m.half === 'bottom' ? '無念の幕切れ…' : '敗戦…';
     m.done = true;
     m.resultText = `${ending} ${m.score.team} - ${m.score.enemy}`;
     m.logs.push(`試合終了：${m.resultText}`);

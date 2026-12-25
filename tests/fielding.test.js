@@ -32,7 +32,7 @@ const inField = plays.filter(({ field }) => field);
 test('三振と四球のほかは、グラウンドの映像がある', () => {
   for (const { kind, field } of plays) assert.equal(Boolean(field), !['strikeout', 'walk'].includes(kind));
   const labels = new Set(inField.map(({ label, kind }) => label ?? kind));
-  for (const want of ['併殺打', '犠牲フライ', '送りバント成功！', 'single', 'double', 'homerun', 'out']) assert.ok(labels.has(want), want);
+  for (const want of ['併殺打', '犠牲飛球', '送り軽打成功！', 'single', 'double', 'homerun', 'out']) assert.ok(labels.has(want), want);
 });
 
 test('走者の行き先とアウトの数が、試合の結果と合う', () => {

@@ -22,7 +22,7 @@ const badge = (label, value) => {
 
 function renderStats(member) {
   if (member.speedKmh) return `${member.speedKmh}km ${badge('制', member.control ?? 0)}`;
-  return badge('ミ', member.meet ?? 0) + badge('パ', member.power ?? 0) + badge('走', member.speed ?? 0);
+  return badge('巧', member.meet ?? 0) + badge('長', member.power ?? 0) + badge('走', member.speed ?? 0);
 }
 
 // 守備のタブでは、能力の代わりに守れる位置を出す
@@ -32,8 +32,8 @@ function renderFits(member) {
   return `<span class="od-fit is-good">○</span>${list('good')}${sub ? ` <span class="od-fit is-sub">△</span>${sub}` : ''}`;
 }
 
-const BATTER_STATS = [['ミート', 'meet'], ['パワー', 'power'], ['走力', 'speed'], ['肩力', 'arm'], ['守備', 'defense'], ['捕球', 'errorAvoid']];
-const PITCHER_STATS = [['制球', 'control'], ['スタミナ', 'staminaStat']];
+const BATTER_STATS = [['巧打', 'meet'], ['長打力', 'power'], ['走力', 'speed'], ['肩力', 'arm'], ['守備', 'defense'], ['捕球', 'errorAvoid']];
+const PITCHER_STATS = [['制球', 'control'], ['持久力', 'staminaStat']];
 
 function renderDetailStats(member) {
   const stats = member.speedKmh ? PITCHER_STATS : BATTER_STATS;
@@ -122,14 +122,14 @@ const hasWeakSpot = ({ order, positions }, team) =>
 export function guideField({ lineup, selectedId }, team, idleText) {
   const selected = team.find(({ id }) => id === selectedId);
   if (selected) return `${selected.name}を選択中。守備位置を入れ替える相手を押せ。`;
-  return hasWeakSpot(lineup, team) ? `×は苦手な守備。相手のヒットが増えるぞ！` : idleText;
+  return hasWeakSpot(lineup, team) ? `×は苦手な守備。相手の安打が増えるぞ！` : idleText;
 }
 
 function guideText(prep, team) {
   if (prep.tab === 'field') return guideField(prep, team, '守備位置を入れ替える隊員を2人、順に押せ。長押しで能力が見える。');
   const selected = team.find(({ id }) => id === prep.selectedId);
   if (selected) return `${selected.name}を選択中。打順を入れ替える相手を押せ。控えとも代えられる。`;
-  return hasWeakSpot(prep.lineup, team) ? '×は苦手な守備。相手のヒットが増えるぞ！' : '打順を入れ替える隊員を2人、順に押せ。長押しで能力が見える。';
+  return hasWeakSpot(prep.lineup, team) ? '×は苦手な守備。相手の安打が増えるぞ！' : '打順を入れ替える隊員を2人、順に押せ。長押しで能力が見える。';
 }
 
 export function renderLineupScreen(state) {

@@ -112,7 +112,7 @@ export const ITEM_DEFS = {
     id: 'kikoku_bat_good',
     name: '業物の樫木棒',
     category: 'passive',
-    desc: 'よく飛ぶ樫の木棒。長打率・パワーが上がる',
+    desc: 'よく飛ぶ樫の木棒。長打率・長打力が上がる',
   },
 
   // ===== 鬼哭島（きこくじま）マイナス系（curse）=====

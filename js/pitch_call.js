@@ -1,15 +1,19 @@
 // 1球ごとの判定を、試合画面に出す（札・カウントの灯り・球数・メッセージ欄）。
+// ストライクは「よし」、ボールは「だめ」、ファウルは「圏外」と呼ぶ
+import { countBalls, countStrikes } from './words.js';
+
 const CALL_LABELS = {
-  ball: { tone: 'ball', title: 'ボール' },
-  looking: { tone: 'strike', title: 'ストライク', detail: '見逃し' },
-  swinging: { tone: 'strike', title: 'ストライク', detail: '空振り' },
-  foul: { tone: 'foul', title: 'ファウル' },
+  ball: { tone: 'ball', title: ({ balls }) => countBalls(balls) },
+  looking: { tone: 'strike', title: ({ strikes }) => countStrikes(strikes), detail: '見逃し' },
+  swinging: { tone: 'strike', title: ({ strikes }) => countStrikes(strikes), detail: '空振り' },
+  foul: { tone: 'foul', title: () => '圏外' },
 };
 
 export function describePitchCall({ call, balls, strikes }, number) {
-  const { tone, title, detail = '' } = CALL_LABELS[call];
+  const { tone, title: readTitle, detail = '' } = CALL_LABELS[call];
+  const title = readTitle({ balls, strikes });
   const label = detail ? `${title}（${detail}）` : title;
-  return { tone, title, detail, message: `${number}球目：${label}　${balls}ボール ${strikes}ストライク` };
+  return { tone, title, detail, message: `${number}球目：${label}　悪球${balls} 正球${strikes}` };
 }
 
 function lightLamps(stage, rowIndex, className, count) {

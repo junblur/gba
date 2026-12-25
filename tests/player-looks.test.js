@@ -84,7 +84,7 @@ for (const { id, name, look, art, shared, mark } of LOOKS) {
     match.batterIndex = team.findIndex((member) => member.id === id);
     match.runners = 'なし';
     assert.equal(getOwnMemberOnField(state, match).id, id);
-    match.tactics = [{ id: 'contact', name: 'ミート多用', lv: 4 }];
+    match.tactics = [{ id: 'contact', name: '巧打多用', lv: 4 }];
     applyMatchTactic(state, match, 'contact');
     assert.equal(match.instructedPlay.ownMemberId, id);
   });

@@ -94,27 +94,27 @@ function ballFor(id, { aim, bonus }, { isGood, isPop }) {
 const PLAYS = {
   bunt({ bases, batterName, stats }, random, bonus) {
     if (random() < rate(RATES.bunt, stats, bonus)) {
-      return { label: '送りバント成功！', isGood: true, outs: 1, ...advance(bases, 1) };
+      return { label: '送り軽打成功！', isGood: true, outs: 1, ...advance(bases, 1) };
     }
     if (random() < RATES.bunt.leadOut) {
       const lead = bases[1] ? 1 : 0;
-      return { label: '走者アウト…', outs: 1, outAt: lead, ...advance(without(bases, lead), 1, batterName, 1) };
+      return { label: '走者ひけ…', outs: 1, outAt: lead, ...advance(without(bases, lead), 1, batterName, 1) };
     }
-    return { label: 'バント失敗…', outs: 1, bases, runs: 0, isPop: true };
+    return { label: '軽打失敗…', outs: 1, bases, runs: 0, isPop: true };
   },
 
   squeeze({ bases, batterName, stats }, random, bonus) {
     if (random() < rate(RATES.squeeze, stats, bonus)) {
-      return { label: 'スクイズ成功！', isGood: true, outs: 1, ...advance(bases, 1) };
+      return { label: '決死軽打成功！', isGood: true, outs: 1, ...advance(bases, 1) };
     }
     const [first, second] = bases;
-    return { label: 'スクイズ失敗…', outs: 1, outAt: 2, bases: [batterName, first || second, first && second ? second : null], runs: 0 };
+    return { label: '決死軽打失敗…', outs: 1, outAt: 2, bases: [batterName, first || second, first && second ? second : null], runs: 0 };
   },
 
   steal({ bases, stats, speedOf }, random) {
     const isSafe = random() < rate(RATES.steal, { ...stats, speed: speedOf(runnerToGo(bases).name) });
     return {
-      label: isSafe ? '盗塁成功！' : '盗塁失敗…', isGood: isSafe, keepsBatter: true,
+      label: isSafe ? '奪塁成功！' : '奪塁失敗…', isGood: isSafe, keepsBatter: true,
       actor: runnerToGo(bases).name, outs: isSafe ? 0 : 1, bases: run(bases, isSafe), runs: 0,
     };
   },
@@ -127,19 +127,19 @@ const PLAYS = {
       const { name } = runnerToGo(bases);
       const isSafe = random() < rate(RATES.steal, { ...stats, speed: speedOf(name) }) * r.safeOnMiss;
       return {
-        label: isSafe ? '空振り、走者は盗塁成功' : '空振り、走者は盗塁死…', isGood: isSafe, keepsBatter: true,
+        label: isSafe ? '空振り、走者は奪塁成功' : '空振り、走者は奪塁失敗…', isGood: isSafe, keepsBatter: true,
         actor: batterName, outs: isSafe ? 0 : 1, bases: run(bases, isSafe), runs: 0,
       };
     }
     if (roll < missProb + r.doublePlay) {
       const { from } = runnerToGo(bases);
-      return { label: outs < 2 ? 'エンドラン失敗、併殺…' : 'エンドラン失敗…', outs: outs < 2 ? 2 : 1, outAt: outs < 2 ? from : null, bases: without(bases, from), runs: 0 };
+      return { label: outs < 2 ? '走打失敗、併殺…' : '走打失敗…', outs: outs < 2 ? 2 : 1, outAt: outs < 2 ? from : null, bases: without(bases, from), runs: 0 };
     }
     if (roll < missProb + r.doublePlay + hitProb + r.hitBonus) {
-      if (random() < hrProb) return { kind: 'homerun', label: 'エンドランが本塁打！', isGood: true, outs: 0, ...advance(bases, 4, batterName, 4) };
+      if (random() < hrProb) return { kind: 'homerun', label: '走打が本塁打！', isGood: true, outs: 0, ...advance(bases, 4, batterName, 4) };
       const reached = random() < r.double ? 2 : 1;
       return {
-        kind: reached === 2 ? 'double' : 'single', label: 'エンドラン成功！', isGood: true, outs: 0,
+        kind: reached === 2 ? 'double' : 'single', label: '走打成功！', isGood: true, outs: 0,
         ...advance(bases, reached + 1, batterName, reached),
       };
     }
@@ -152,9 +152,9 @@ const PLAYS = {
 
   safety({ bases, batterName, stats }, random, bonus) {
     if (random() < rate(RATES.safety, stats, bonus * SAFETY_AIM_SHARE)) {
-      return { kind: 'single', label: 'セーフティ成功！', isGood: true, outs: 0, ...advance(bases, 1, batterName, 1) };
+      return { kind: 'single', label: '奇襲軽打成功！', isGood: true, outs: 0, ...advance(bases, 1, batterName, 1) };
     }
-    return { label: isCovered(bonus) ? '読まれていた…' : 'セーフティ失敗…', outs: 1, bases, runs: 0 };
+    return { label: isCovered(bonus) ? '読まれていた…' : '奇襲軽打失敗…', outs: 1, bases, runs: 0 };
   },
 };
 

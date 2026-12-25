@@ -255,9 +255,9 @@ export function upgradeHero(state, statKey) {
   hero[statKey] = clamp(current + 2, 1, 100);
   const labels = {
     control: '制球',
-    staminaStat: 'スタミナ',
-    meet: 'ミート',
-    power: 'パワー',
+    staminaStat: '持久力',
+    meet: '巧打',
+    power: '長打力',
     speed: '走力',
     arm: '肩力',
     defense: '守備力',
@@ -312,7 +312,7 @@ export function doMission(state, riskId, rng = Math.random) {
       } else {
         const up = randInt(rng, 1, 2);
         member.power = clamp((member.power || 40) + up, 1, 100);
-        logs.push(`${member.name} のパワーが +${up} 上がった！`);
+        logs.push(`${member.name} の長打力が +${up} 上がった！`);
       }
     }
 
