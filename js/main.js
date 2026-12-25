@@ -19,7 +19,7 @@ import { replacePlaceholders, syncRoster } from './roster.js';
 import { classifyPlay, HOLD_MS, showMatchEffect, showChange } from './match_effects.js';
 import { describeChange } from './scoreboard.js';
 import { startDuel, startIdle } from './match_scene.js';
-import { showPitchCall } from './pitch_call.js';
+import { showPitchCall, showPitchTag } from './pitch_call.js';
 import {
   closeMissionResult,
   createHeroAndTeam,
@@ -219,6 +219,7 @@ function presentPlay(play) {
     play,
     holdMs: HOLD_MS[classifyPlay(play)],
     onCall: (pitch, number) => showPitchCall(document, pitch, number, play.pitchesBefore),
+    onLastPitch: () => showPitchTag(document, play.lastPitch),
     onResult: showResult,
     onDone: () => {
       activeDuel = null;

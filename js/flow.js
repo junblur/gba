@@ -9,6 +9,7 @@ import {
   TOTAL_WEEKS,
   WEEKLY_RATION,
 } from './config.js';
+import { pitchName } from './pitch_types.js';
 import { createUniqueMembers } from './characters.js';
 
 export const TOUR_WEEKS = 4;
@@ -221,16 +222,16 @@ export function upgradeHero(state, statKey) {
     const found = hero.breakingBalls.find((b) => b.name === bName);
     if (found) {
       if (found.lv >= 7) {
-        state.message = `${bName} はもう最大レベルだ！`;
+        state.message = `${pitchName(bName)} はもう最大レベルだ！`;
         return state;
       }
       state.points -= cost;
       found.lv += 1;
-      state.message = `${bName} が Lv${found.lv} に上がった！`;
+      state.message = `${pitchName(bName)} が Lv${found.lv} に上がった！`;
     } else {
       state.points -= cost;
       hero.breakingBalls.push({ name: bName, lv: 1 });
-      state.message = `新変化球「${bName}」を覚えた！`;
+      state.message = `新変化球「${pitchName(bName)}」を覚えた！`;
     }
     return state;
   }

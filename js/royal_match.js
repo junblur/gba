@@ -3,6 +3,7 @@
 // 1打席/場面単位で進行し、戦術カード・伝令・選手交代・特能/一服バフを反映する
 
 import { rollPitchCalls } from './pitch_sequence.js';
+import { rivalPitches, stuffBonus, throwPitch } from './pitch_types.js';
 import { STATUS_DEFAULT } from './config.js';
 import { battingBonus, LINEUP_SIZE, pitchingBonus, rollConditions } from './match_abilities.js';
 import { getPositionFitRate } from './characters.js';
@@ -439,6 +440,9 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     hrProb = clamp(0.04 + (enemyPower - 50 * stamFactor) * 0.002 + (chosenTactic?.hrMod || 0) - lvFactor * 0.4, 0.01, 0.25);
     kProb = clamp(0.16 + (pitCtrl * stamFactor - enemyMeet) * 0.002 + (chosenTactic?.kMod || 0), 0.04, 0.42);
     walkProb = walkChance(pitCtrl * stamFactor);
+    const stuff = stuffBonus(activePitcher);
+    kProb = clamp(kProb + stuff.strikeout, 0.04, 0.5);
+    hitProb = clamp(hitProb + stuff.hit, 0.08, 0.62);
     m.stamina.team = tire(m.stamina.team, pitchingStatsOf(activePitcher).stamina);
   } else {
     m.batterIndex += 1;
@@ -544,7 +548,10 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   }
   recordPlay(m, runsScored, kind);
 
-  const pitches = special?.keepsBatter ? [] : dropThreeBuntFouls(rollPitchCalls(kind), special?.bunt);
+  const thrower = isOwnBatting ? { ...enemyPit.pitcher, ...rivalPitches(m.enemyTeam) } : activePitcher;
+  const throwing = { tacticId: chosenTactic?.id, freshness: (isOwnBatting ? enemyFatigue : ownFatigue).rate };
+  const pitches = (special?.keepsBatter ? [] : dropThreeBuntFouls(rollPitchCalls(kind), special?.bunt)).map((pitch) => ({ ...pitch, ...throwPitch(thrower, throwing) }));
+  const lastPitch = throwPitch(thrower, throwing);
   const pitchingSide = isOwnBatting ? 'enemy' : 'team';
   const pitchesBefore = m.pitchCount[pitchingSide];
   m.pitchCount[pitchingSide] += pitches.length + 1;
@@ -589,6 +596,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     ownCatcherId,
     rivalFace,
     pitches,
+    lastPitch,
     pitchesBefore,
     field,
     ...(special ? { label: special.label, isGood: special.isGood, bunt: special.bunt } : label ? { label, isGood: runsScored > 0 || label === ADVANCE_LABEL } : {}),

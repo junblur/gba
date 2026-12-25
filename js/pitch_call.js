@@ -1,6 +1,7 @@
 // 1球ごとの判定を、試合画面に出す（札・カウントの灯り・球数・メッセージ欄）。
 // ストライクは「よし」、ボールは「だめ」、ファウルは「圏外」と呼ぶ
 import { createCallPaper } from './call_paper.js';
+import { pitchTypeOf } from './pitch_types.js';
 import { countBalls, countStrikes } from './words.js';
 
 const CALL_LABELS = {
@@ -30,6 +31,24 @@ function createBanner(doc, label) {
   return layer;
 }
 
+// 球種と速さの札。投げた球の横に、少しのあいだ出す
+export function showPitchTag(root, pitch) {
+  const scene = root.querySelector('.rm-scene');
+  if (!scene || !pitch?.kmh) return;
+  const { name, gloss } = pitchTypeOf(pitch.type);
+  scene.querySelector('.pt-tag')?.remove();
+  const tag = root.createElement('span');
+  tag.className = `pt-tag${pitch.type ? ' is-breaking' : ''}`;
+  for (const [className, text] of [['pt-name', name], ['pt-gloss', gloss], ['pt-kmh', `${pitch.kmh}粁`]]) {
+    if (!text) continue;
+    const part = root.createElement('span');
+    part.className = className;
+    part.textContent = text;
+    tag.append(part);
+  }
+  scene.append(tag);
+}
+
 // number は、この打席の何球目か。basePitches は、この打席の前までの球数
 export function showPitchCall(root, pitch, number, basePitches) {
   const stage = root.querySelector('.rm-field-stage');
@@ -45,4 +64,5 @@ export function showPitchCall(root, pitch, number, basePitches) {
 
   stage.querySelector('.fx-call')?.remove();
   stage.querySelector('.rm-scene')?.append(createBanner(root, label));
+  showPitchTag(root, pitch);
 }

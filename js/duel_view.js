@@ -3,6 +3,7 @@
 import { ART } from './art.js';
 import { batLine } from './batting_form.js';
 import { drawDust } from './dust.js';
+import { bendAt } from './pitch_types.js';
 import { RELEASE_POINT } from './pitching_form.js';
 import { decodeAsset } from './pixels.js';
 import { GASPAR_ART } from './gaspar_art.js';
@@ -394,11 +395,39 @@ function ballPoint(spot, at, width) {
   return { x: spot.x * width, y: spot.y };
 }
 
+// 投げた球が通ったあとを、だんだん薄くなる白い帯で残す。share は濃さ（着いたあとに消していく）
+const PITCH_TRAIL = { length: 0.8, steps: 44, alpha: 0.8 };
+function drawPitchTrail(img, pointAt, q, share = 1) {
+  const amounts = new Map();
+  for (let i = PITCH_TRAIL.steps; i > 0; i -= 1) {
+    const past = q - (PITCH_TRAIL.length * i) / PITCH_TRAIL.steps;
+    if (past < 0) continue;
+    const { x, y } = pointAt(past);
+    const near = 1 - i / (PITCH_TRAIL.steps + 1);
+    const radius = 1 + near;
+    for (let py = Math.ceil(y - radius); py <= y + radius; py += 1) {
+      for (let px = Math.ceil(x - radius); px <= x + radius; px += 1) {
+        if (px < 0 || py < 0 || px >= img.w || py >= img.h || Math.hypot(px - x, py - y) > radius) continue;
+        const key = (py * img.w + px) * 4;
+        amounts.set(key, Math.max(amounts.get(key) ?? 0, near * PITCH_TRAIL.alpha * share));
+      }
+    }
+  }
+  for (const [key, amount] of amounts) lighten(img, [key], amount);
+}
+
 function drawBall(img, ball, at) {
   const from = ballPoint(ball.from, at, img.w);
   const to = ballPoint(ball.to, at, img.w);
   const lift = (ball.arc ?? 0) * 4 * ball.q * (1 - ball.q);
-  drawBallDot(img, from.x + (to.x - from.x) * ball.q, from.y + (to.y - from.y) * ball.q - lift, ball.size);
+  const pointAt = (q) => {
+    const bend = ball.bend ? bendAt(ball.bend, q) : { x: 0, y: 0 };
+    return { x: from.x + (to.x - from.x) * q + bend.x, y: from.y + (to.y - from.y) * q + bend.y };
+  };
+  if (ball.from === 'pitcher') drawPitchTrail(img, pointAt, ball.q, ball.fade);
+  if (ball.fade !== undefined) return; // 着いたあとは、通ったあとだけを残す
+  const point = pointAt(ball.q);
+  drawBallDot(img, point.x, point.y - lift, ball.size);
 }
 
 // enemyTeam は対戦相手のチーム名。相手のユニフォームの色とマークが決まる。windMs は風の時刻（ミリ秒）
