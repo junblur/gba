@@ -1,16 +1,19 @@
-// 会話の出来事。始まりの「平田との出会い」と、決まった週に起きる「ガスパルとの初対面」・「撃墜された鷲尾を助ける」・「泉水・堰口と一服」・「早瀬の申し込み」・「早瀬の着任」と、
+// 会話の出来事。始まりの「平田との出会い」と、決まった週に起きる「ガスパルとの初対面」・「撃墜された鷲尾を助ける」・「泉水・堰口と一服」・「平田と握り飯」・「早瀬の申し込み」・「早瀬の着任」と、
 // たまに起きる「鷲尾と死兵の意地」・「早瀬と神速」。
 // 任務や休養の結果を閉じたとき（flow.js の closeMissionResult）に、dueEvent が起きるものを選ぶ。
 // 途中の出来事は state.event = { id, step, page }。起きた回数は state.eventCounts に、出来事ごとに残す。
 import { ABILITY_DEFS } from './abilities.js';
 import { FULL_LUCK } from './config.js';
 import { createHayase, createWashio } from './characters.js';
+import { addItem } from './items.js';
 import { bringIn } from './lineup.js';
 import { ROYAL_MATCH_SCHEDULE } from './royal_match.js';
 
 export const INTRO = 'intro'; // 平田との出会い。入隊届を出した直後に、1回だけ
 const GASPAR = 'gaspar'; // ガスパルとの初対面
 export const GASPAR_WEEKS = { from: 2, to: 15 }; // 最初の任務か休養のあとに、必ず起きる。途中のセーブでも、最初の試合（16週）までに起きる
+const BOND = 'bond'; // 平田と握り飯を分け合い、仲を深める
+export const BOND_WEEKS = { from: 10, to: 15 }; // 最初の試合（16週）までに、必ず起きる
 const HAYASE = 'hayase'; // 補給先で早瀬に申し込まれ、最初の試合になる
 const TRADE = 'trade'; // 補充兵と入れ替わりで、早瀬が自軍に入る
 export const TRADE_WEEKS = { from: 20, to: 39 }; // 第1戦（16週）の少しあとから、第2戦（40週）の前まで。必ず起きる
@@ -258,7 +261,27 @@ export const DASH_SCENES = [
   },
 ];
 
-const SCENES = { [INTRO]: INTRO_SCENES, [GASPAR]: GASPAR_SCENES, [HAYASE]: HAYASE_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES };
+// 平田と仲を深め、体力が回復する道具をもらう
+export const BOND_SCENES = [
+  {
+    pages: [
+      { put: { hero: 'stand' }, face: { hero: 'cry' }, text: '日が暮れた。荷運びで<em>くたくた</em>の腹が、大きく鳴った。' },
+      { who: 'hirata', put: { hirata: 'meet' }, face: { hirata: 'smirk', hero: 'base' }, text: 'いい音ッスねえ。隣、<em>いいッスか</em>？' },
+      { who: 'hirata', text: 'じゃーん！ 炊事場を手伝って、もらった<em>握り飯</em>ッス！' },
+      { who: 'hero', face: { hero: 'shock' }, move: 'jump', text: '四つも！？ ……いいのか、<em>お前の分</em>だろ。' },
+      { who: 'hirata', face: { hirata: 'base' }, text: '一人で食う飯は、<em>味がしない</em>んスよ。ほら、半分こッス！' },
+      { who: 'hero', put: { hero: 'near' }, face: { hero: 'smirk' }, text: '……うまい。形は、<em>ひどい</em>けどな。' },
+      { who: 'hirata', face: { hirata: 'shock' }, move: 'jump', text: '失礼な！ 母ちゃん直伝の<em>三角</em>ッスよ！' },
+      { who: 'hero', text: '<em>丸</em>だろ、これ。' },
+      { who: 'hirata', face: { hirata: 'cry' }, text: '……ここに来て、こんなに<em>笑った</em>の、初めてッス。' },
+      { who: 'hero', put: { hero: 'stand' }, face: { hero: 'base' }, text: '帰ったら、本物の<em>三角</em>を食わせてくれ。二人で、必ずだ。' },
+      { who: 'hirata', put: { hirata: 'close' }, face: { hirata: 'kiai', hero: 'shock' }, move: 'jump', text: '<em>約束</em>ッスよ、相棒！ 残りは道具袋に入れとくッス！' },
+    ],
+    reward: { item: { id: 'onigiri', count: 2 }, put: { hirata: 'meet' }, face: { hirata: 'smirk', hero: 'smirk' }, text: '<em>平田の握り飯</em>を2つもらった！' },
+  },
+];
+
+const SCENES = { [INTRO]: INTRO_SCENES, [GASPAR]: GASPAR_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES };
 const sceneOf = ({ id, step }) => (SCENES[id] ?? WASHIO_SCENES)[step];
 
 // 墜落した飛行機と煙が見えるのは、鷲尾を助ける出来事だけ
@@ -284,6 +307,11 @@ export function isEventDue(state) {
 
 function isGasparDue({ week, team = [], eventCounts }) {
   return !eventCounts?.[GASPAR] && week >= GASPAR_WEEKS.from && week <= GASPAR_WEEKS.to && team.some(({ id }) => id === GASPAR);
+}
+
+function isBondDue(state) {
+  const { week, team = [] } = state;
+  return countOf(state, BOND) === 0 && week >= BOND_WEEKS.from && week <= BOND_WEEKS.to && team.some(({ id }) => id === 'hirata');
 }
 
 const isHayaseDue = (state) => state.week === ROYAL_MATCH_SCHEDULE[0].week && countOf(state, HAYASE) === 0;
@@ -340,6 +368,7 @@ export function dueEvent(state, rng = Math.random) {
   if (isHayaseDue(state)) return HAYASE; // 試合の直前なので、同じ週にほかの出来事があっても起こす
   if (state.eventFlags?.lastEventWeek === state.week) return null; // 同じ週に、続けては起こさない
   if (isGasparDue(state)) return GASPAR;
+  if (isBondDue(state)) return BOND;
   if (isTradeDue(state)) return TRADE;
   if (isDashDue(state, rng)) return DASH;
   if (isSmokeDue(state, rng)) return SMOKE;
@@ -378,12 +407,13 @@ const learn = (member, ability) => {
   return abilities.some(({ id }) => id === ability) ? member : { ...member, abilities: [...abilities, ABILITY_DEFS[ability]] };
 };
 
-function giveReward(state, { food = 0, luck = 0, morale = 0, joins = false, trades = false, ability = null }) {
+function giveReward(state, { food = 0, luck = 0, morale = 0, joins = false, trades = false, item = null, ability = null }) {
   state.food = Math.min(MAX_FOOD, (state.food ?? 0) + food);
   if (luck) state.luck = Math.max(state.luck ?? 0, Math.min(FULL_LUCK, (state.luck ?? 0) + luck));
   if (morale) state.morale = Math.min(MAX_MORALE, (state.morale ?? 0) + morale);
   if (joins) state.team = [...state.team, createWashio(state.team[0]?.name)];
   if (trades) tradeForHayase(state);
+  if (item) addItem(state, item.id, item.count);
   if (ability) state.team = state.team.map((member) => (member.id === 'hero' ? learn(member, ability) : member));
 }
 

@@ -4,10 +4,11 @@ import test from 'node:test';
 import { ABILITY_DEFS } from '../js/abilities.js';
 import { createHayase, createWashio, matchRankOf } from '../js/characters.js';
 import { STATUS_DEFAULT, STATUS_INJURED } from '../js/config.js';
-import { DASH_ABILITY_CHANCE, DASH_SCENES, dueEvent, eventPage, GASPAR_SCENES, GASPAR_WEEKS, HAYASE_SCENES, INTRO_SCENES, isEventDue, RESOLVE_CHANCE, RESOLVE_SCENES, SMOKE_ABILITY_CHANCE, SMOKE_AGAIN_CHANCE, SMOKE_SCENES, SMOKE_WEEKS, TRADE_SCENES, TRADE_WEEKS, WASHIO_SCENES, WASHIO_WEEKS } from '../js/events.js';
+import { BOND_SCENES, BOND_WEEKS, DASH_ABILITY_CHANCE, DASH_SCENES, dueEvent, eventPage, GASPAR_SCENES, GASPAR_WEEKS, HAYASE_SCENES, INTRO_SCENES, isEventDue, RESOLVE_CHANCE, RESOLVE_SCENES, SMOKE_ABILITY_CHANCE, SMOKE_AGAIN_CHANCE, SMOKE_SCENES, SMOKE_WEEKS, TRADE_SCENES, TRADE_WEEKS, WASHIO_SCENES, WASHIO_WEEKS } from '../js/events.js';
 import { closeMissionResult, createHeroAndTeam, doMission, doRest, ensureNineMembers, nextEventPage, resolveBomb, selectFront, skipTalk, startStory } from '../js/flow.js';
 import { ensureBench } from '../js/bench.js';
 import { autoLineup } from '../js/lineup.js';
+import { useItem } from '../js/items.js';
 import { battingBonus, pitchingBonus } from '../js/match_abilities.js';
 import { migrateState } from '../js/migrate.js';
 import { ROYAL_MATCH_SCHEDULE } from '../js/royal_match.js';
@@ -84,7 +85,7 @@ test('出来事のあとは、元の続き（試合や帰還）へ戻る', () =>
 });
 
 test('どのページにも文があり、話す人は画面の中にいる', () => {
-  const scenes = Object.entries({ intro: INTRO_SCENES, gaspar: GASPAR_SCENES, hayase: HAYASE_SCENES, trade: TRADE_SCENES, washio: WASHIO_SCENES, resolve: RESOLVE_SCENES, dash: DASH_SCENES, smoke: SMOKE_SCENES })
+  const scenes = Object.entries({ intro: INTRO_SCENES, gaspar: GASPAR_SCENES, bond: BOND_SCENES, hayase: HAYASE_SCENES, trade: TRADE_SCENES, washio: WASHIO_SCENES, resolve: RESOLVE_SCENES, dash: DASH_SCENES, smoke: SMOKE_SCENES })
     .flatMap(([id, list]) => list.map((scene, step) => ({ id, scene, step })));
   scenes.forEach(({ id, scene, step }) => {
     for (let page = 0; page <= scene.pages.length; page++) {
@@ -141,7 +142,7 @@ test('拠点には、主人公の立ち絵が出る', () => {
 });
 
 const withWashio = (pos, extra = {}) => start({
-  week: 20, team: [...createHeroAndTeam('前田', pos), createWashio('前田')], eventCounts: { gaspar: 1, washio: 3, smoke: 2 }, eventFlags: { washioNextWeek: 16 }, ...extra,
+  week: 20, team: [...createHeroAndTeam('前田', pos), createWashio('前田')], eventCounts: { gaspar: 1, bond: 1, washio: 3, smoke: 2 }, eventFlags: { washioNextWeek: 16 }, ...extra,
 });
 const LUCKY = () => 0;
 const heroAbilities = ({ team }) => team.find(({ id }) => id === 'hero').abilities.map(({ id }) => id);
@@ -168,7 +169,7 @@ test('読み込んでも、ツキの星は10個まで残る', () => {
   assert.deepEqual([0, 5, 8, 10, 40].map((luck) => migrateState(start({ luck })).luck), [0, 5, 8, 10, 10]);
 });
 
-const smokeAt = (extra = {}) => start({ week: 6, ...extra, eventCounts: { gaspar: 1, washio: 1, ...extra.eventCounts }, eventFlags: extra.eventFlags ?? { washioNextWeek: 8 } });
+const smokeAt = (extra = {}) => start({ week: 6, ...extra, eventCounts: { gaspar: 1, bond: 1, washio: 1, ...extra.eventCounts }, eventFlags: extra.eventFlags ?? { washioNextWeek: 8 } });
 
 test('最初の試合までに、泉水・堰口の愚痴に必ず居合わせる', () => {
   assert.ok(SMOKE_WEEKS.to < ROYAL_MATCH_SCHEDULE[0].week);
@@ -177,6 +178,7 @@ test('最初の試合までに、泉水・堰口の愚痴に必ず居合わせ�
     playToFirstMatch(state, (now) => doMission(now, 'safe', rng), rng);
     assert.ok(state.eventCounts.smoke >= 1);
     assert.equal(state.eventCounts.gaspar, 1);
+    assert.equal(state.eventCounts.bond, 1);
     assert.equal(state.eventCounts.hayase, 1);
     assert.equal(state.screen, 'match_intro');
   });
@@ -280,6 +282,7 @@ test('どの会話も飛ばせて、もらえるもののページから、最�
     { id: 'smoke', step: 0, isBonus: true },
     { id: 'resolve', step: 0 },
     { id: 'gaspar', step: 0 },
+    { id: 'bond', step: 0 },
     { id: 'hayase', step: 0 },
     { id: 'trade', step: 0 },
     ...DASH_SCENES.map((_, step) => ({ id: 'dash', step })),
@@ -290,7 +293,7 @@ test('どの会話も飛ばせて、もらえるもののページから、最�
     assert.match(renderEventScreen(skipped), /data-action="event-skip"/);
     skipTalk(skipped);
     assert.equal(skipped.screen, 'event');
-    assert.match(eventPage(skipped).text, /助けた|加わった|覚えた|一服|打ち解けた|走りこんだ|教わった|沸き立った/);
+    assert.match(eventPage(skipped).text, /助けた|加わった|覚えた|一服|打ち解けた|もらった|走りこんだ|教わった|沸き立った/);
     assert.doesNotMatch(renderEventScreen(skipped), /event-skip/);
     const { event: atReward } = skipped;
     assert.deepEqual(skipTalk(skipped).event, atReward); // もう飛ばすものがない
@@ -321,7 +324,7 @@ test('最初の任務か休養のあとに、平田がガスパルを紹介す�
 
 test('最初の試合の直前に、補給先の早瀬に申し込まれ、士気が5上がって試合になる', () => {
   const [{ week, enemyTeam }] = ROYAL_MATCH_SCHEDULE;
-  const at = (extra = {}) => start({ week, eventCounts: { gaspar: 1, smoke: 2, washio: 3 }, ...extra });
+  const at = (extra = {}) => start({ week, eventCounts: { gaspar: 1, bond: 1, smoke: 2, washio: 3 }, ...extra });
   const state = meet(at({ eventFlags: { lastEventWeek: week } })); // 同じ週にほかの出来事があっても起きる
   assert.deepEqual([state.screen, state.event.id], ['event', 'hayase']);
   assert.match(renderEventScreen(state), /img\/talk\/hayase\.png/);
@@ -411,4 +414,16 @@ test('早瀬がいないときや、もう神速を覚えた人には、走る�
   learnt.eventCounts.dash = 2;
   learnt.team[0].abilities = [ABILITY_DEFS.shinsoku];
   assert.equal(dueEvent(learnt, lucky), null);
+});
+
+test('最初の試合までに、平田から体力が回復する握り飯を2つもらい、道具袋から食べられる', () => {
+  assert.ok(BOND_WEEKS.to < ROYAL_MATCH_SCHEDULE[0].week);
+  const at = (week) => start({ week, stamina: 50, items: [{ id: 'enemy_ration', qty: 1 }], eventCounts: { gaspar: 1, smoke: 2, washio: 3 } });
+  assert.deepEqual([9, 10, 15, 16].map((week) => dueEvent(at(week), NEVER)), [null, 'bond', 'bond', 'hayase']);
+  const state = finish(meet(at(10)));
+  assert.deepEqual(state.items, [{ id: 'enemy_ration', qty: 1 }, { id: 'onigiri', qty: 2 }]);
+  assert.equal(dueEvent({ ...state, week: 11 }, NEVER), null); // 1回だけ
+  const { stamina, luck } = state;
+  assert.ok(useItem(state, 'onigiri').ok);
+  assert.deepEqual([state.stamina, state.luck, state.items.at(-1)], [stamina + 20, luck, { id: 'onigiri', qty: 1 }]);
 });

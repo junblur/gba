@@ -32,6 +32,12 @@ export const ITEM_DEFS = {
   },
 
   // ===== 食べ物（consumable）=====
+  onigiri: {
+    id: 'onigiri',
+    name: '平田の握り飯',
+    category: 'consumable',
+    desc: '体力+20。少しいびつで、塩がきいている',
+  },
   enemy_ration: {
     id: 'enemy_ration',
     name: '敵の携帯食料',
@@ -223,6 +229,10 @@ export function useItem(state, itemId) {
   } else {
     const w = state.week || 1;
     switch (itemId) {
+      case 'onigiri':
+        dStamina = 20;
+        msg = `平田の握り飯を食べた。体力+${dStamina}`;
+        break;
       case 'enemy_ration':
         dStamina = 20;
         dLuck = 1 + ((state.luck ?? 2) <= 2 ? 1 : 0);
