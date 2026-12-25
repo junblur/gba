@@ -1047,3 +1047,33 @@ body {
 @media (max-width: 350px) {
   .rm-p-gauge { width: 28px; }
 }
+
+/* 伝令・固有を使う前に確かめる欄（js/ui_confirm.js） */
+.cf-panel { min-height: 62px; padding: 6px 9px; border: 2px solid var(--border-dark); border-radius: 4px; background: #fff6d8; color: #111; font-weight: 900; }
+.cf-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 8px; }
+.cf-head b { font-size: 15px; }
+.cf-head span { font-size: 12px; }
+.cf-head em { margin-left: auto; color: #b71c1c; font-size: 12px; font-style: normal; }
+.cf-effect { margin-top: 5px; font-size: 13px; line-height: 1.5; }
+.cf-effect strong { margin-left: 3px; color: #b45309; }
+.cmd-dock .cf-no { background: linear-gradient(180deg, #f5f5f5 0%, #cfcfcf 100%); }
+
+/* 回ごとの得点板（js/ui_scoreboard.js） */
+.sb-board { padding: 4px; background: linear-gradient(180deg, #fae8a8, #dfb85b); border-bottom: 3px solid var(--border-dark); }
+.sb-board table { width: 100%; border: 2px solid #111; border-collapse: collapse; table-layout: fixed; background: #1f3a26; color: #fff; font-weight: 900; text-align: center; }
+.sb-board th, .sb-board td { height: 17px; padding: 0; border: 1px solid #47694f; font-size: 12px; line-height: 1; }
+.sb-board tr:first-child th { height: 13px; color: #d5e6c8; font-size: 9px; }
+.sb-board tr > :first-child { width: 78px; padding-left: 3px; overflow: hidden; font-size: 11px; text-align: left; white-space: nowrap; }
+.sb-board th i { display: inline-block; width: 8px; height: 8px; margin-right: 3px; border: 1px solid #fff; border-radius: 2px; }
+.sb-board .is-now { background: #ffe27a; color: #111; }
+.sb-board .sb-total { background: #0f2115; color: #ffe27a; font-size: 14px; }
+.sb-board .sb-hits { background: #0f2115; }
+@media (max-width: 350px) {
+  .sb-board tr > :first-child { width: 66px; font-size: 10px; }
+  .sb-board th i { width: 6px; height: 6px; margin-right: 2px; }
+}
+
+/* 回と攻守が変わったときの紙（js/match_effects.js の showChange） */
+.fx-change .fx-banner { --fx-tx: -50%; right: auto; left: 50%; animation-duration: 1.5s; }
+.fx-change .fx-title { font-size: 26px; }
+.fx-change .fx-detail { font-size: 13px; }
