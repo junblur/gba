@@ -1093,19 +1093,19 @@ body {
 .stage-south, .stage-north, .stage-west, .stage-curse { min-height: 200px; background-color: #8bb95c; background-position: 50% 58%; background-size: max(400px, 100%) auto; background-repeat: no-repeat; image-rendering: pixelated; }
 .photo-south, .photo-north, .photo-west, .photo-curse { background-position: 50% 70%; background-size: 120px auto; }
 
-/* 会話の画面（js/ui_event.js）。--s は、背景2ドット分の幅（px）。人物は .tk-actor */
+/* 会話の画面（js/ui_event.js）。--s は、背景2ドット分の幅（px）。人物は1ドットを 1px で見せる */
 .tk-stage { position: relative; height: calc(var(--s, 2.5) * 114px); overflow: hidden; border-bottom: 3px solid var(--border-dark); background-position: 50% 100%; background-size: calc(var(--s, 2.5) * 160px) auto; cursor: pointer; isolation: isolate; }
 .tk-wreck { position: absolute; left: 50%; bottom: calc(var(--s, 2.5) * 20px); width: calc(var(--s, 2.5) * 60px); margin-left: calc(var(--s, 2.5) * -27px); image-rendering: pixelated; }
 .tk-smoke { position: absolute; left: 50%; bottom: calc(var(--s, 2.5) * 36px); width: calc(var(--s, 2.5) * 9px); aspect-ratio: 1; margin-left: calc(var(--s, 2.5) * -24px); border-radius: 50%; background: #4b4644; opacity: 0; animation: tkSmoke 3.6s linear infinite; }
 .tk-smoke--2 { animation-delay: -1.2s; }
 .tk-smoke--3 { animation-delay: -2.4s; }
 @keyframes tkSmoke { 0% { transform: scale(0.5); opacity: 0; } 15% { opacity: 0.75; } 100% { transform: translate(calc(var(--s, 2.5) * 13px), calc(var(--s, 2.5) * -52px)) scale(2.3); opacity: 0; } }
-.tk-actor { position: absolute; left: var(--x); bottom: calc(var(--s, 2.5) * var(--y) * 1px); width: calc(var(--s, 2.5) * 51.2px); aspect-ratio: 64 / 82; margin-left: calc(var(--s, 2.5) * -25.6px); transform: scale(var(--z)); transform-origin: 50% 100%; transition: left 0.42s cubic-bezier(0.3, 0.7, 0.3, 1), bottom 0.42s ease-out, transform 0.42s ease-out; }
+.tk-actor { position: absolute; left: var(--x); bottom: var(--y); width: 64px; height: 82px; margin-left: -32px; transition: left 0.5s cubic-bezier(0.3, 0.7, 0.3, 1), bottom 0.5s ease-out; }
 .tk-figure { display: block; width: 100%; height: 100%; background-size: 500% 100%; background-position-x: calc(var(--face) * 25%); background-repeat: no-repeat; image-rendering: pixelated; }
 .tk-actor.is-hop .tk-figure { animation: tkHop 0.3s ease-out; }
-.tk-actor.is-jump .tk-figure { animation: tkHop 0.26s ease-out 2; --hop: 8; }
-@keyframes tkHop { 40% { transform: translateY(calc(var(--s, 2.5) * var(--hop, 3) * -1px)); } }
-.tk-bubble { position: absolute; z-index: 20; top: 19px; left: 8px; right: 8px; min-height: 82px; padding: 12px 12px 9px; border: 3px solid #3c4d1c; border-radius: 9px; background: #fffbe9; box-shadow: inset 0 0 0 2px #c5b56e, 0 3px 0 rgba(20, 26, 8, 0.45); color: #1b1a12; font-size: 14.5px; font-weight: 800; line-height: 1.55; }
+.tk-actor.is-jump .tk-figure { animation: tkHop 0.26s ease-out 2; --hop: 12px; }
+@keyframes tkHop { 40% { transform: translateY(calc(var(--hop, 5px) * -1)); } }
+.tk-bubble { position: absolute; z-index: 100; top: 19px; left: 8px; right: 8px; min-height: 82px; padding: 12px 12px 9px; border: 3px solid #3c4d1c; border-radius: 9px; background: #fffbe9; box-shadow: inset 0 0 0 2px #c5b56e, 0 3px 0 rgba(20, 26, 8, 0.45); color: #1b1a12; font-size: 14.5px; font-weight: 800; line-height: 1.55; }
 .tk-bubble::after { content: ""; position: absolute; bottom: -10px; left: var(--tail); width: 14px; height: 14px; margin-left: -7px; border: solid #3c4d1c; border-width: 0 3px 3px 0; background: #fffbe9; transform: skewX(var(--lean)) rotate(45deg); }
 .tk-bubble.is-plain::after, .tk-bubble.is-plain .tk-name { display: none; }
 .tk-name { position: absolute; top: -19px; left: 12px; padding: 1px 14px 2px; border: 2px solid #26330e; border-radius: 5px; background: linear-gradient(#6d8a37, #3f551a); color: #fff; font-size: 14px; line-height: 1.25; letter-spacing: 0.12em; text-shadow: 1px 1px 0 #1c270a; }

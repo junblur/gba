@@ -6,27 +6,28 @@ const FACES = ['base', 'smirk', 'kiai', 'shock', 'cry']; // img/talk/ の絵の�
 const DOTS_ACROSS = 130; // 画面の幅に入れる大きさの目安
 const TYPE_MS = 32;
 
-// tail: 吹き出しのしっぽの位置%、lean: しっぽの傾き。主人公の名前は、選手が付けた名前を使う
+// lean: 吹き出しのしっぽの傾き。主人公の名前は、選手が付けた名前を使う
 const PEOPLE = {
-  hirata: { name: '平田', ruby: 'ひらた', tail: 47, lean: 0 },
-  washio: { name: '鷲尾', ruby: 'わしお', tail: 78, lean: 14, isRight: true },
-  hero: { name: '主人公', tail: 22, lean: -14 },
+  hirata: { name: '平田', ruby: 'ひらた', lean: 0 },
+  washio: { name: '鷲尾', ruby: 'わしお', lean: 14, isRight: true },
+  hero: { name: '主人公', lean: -14 },
 };
 
-// 立つ場所。[左からの位置%, 高さ, 大きさ]。奥にいるほど小さい
+// 立つ場所。[左からの位置%, 足元の高さpx]。大きさは変えず、奥にいるほど上に立たせる
 const SPOTS = {
-  hero: { off: [-24, -10.5, 1], back: [14, -10.5, 1], stand: [18, -10.5, 1], near: [27, -10.5, 1] },
-  hirata: { off: [-28, -10.5, 1], back: [47, -7, 0.8], near: [52, -10.5, 1] },
-  washio: { off: [128, -10.5, 1], far: [84, -7, 0.8], stand: [83, -10.5, 1], near: [77, -10.5, 1] },
+  hero: { off: [-14, 16], back: [13, 24], stand: [21, 16], near: [31, 10] },
+  hirata: { off: [-14, 20], back: [46, 34], near: [45, 16] },
+  washio: { off: [114, 18], far: [87, 40], stand: [78, 18], near: [67, 12] },
 };
+const FRONT_LAYER = 50; // 手前の人ほど上に重ねる
 
 let typing = null; // 文字を1つずつ出している途中の { timer, finish }
 
 const isCalm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function actorStyle(id, spot = 'off', face = 'base') {
-  const [x, y, z] = SPOTS[id][spot];
-  return `--x:${x}%;--y:${y};--z:${z};--face:${FACES.indexOf(face)}`;
+  const [x, y] = SPOTS[id][spot];
+  return `--x:${x}%;--y:${y}px;--face:${FACES.indexOf(face)};z-index:${FRONT_LAYER - y}`;
 }
 
 export function renderEventStage(state) {
@@ -61,18 +62,18 @@ function moveActors(stage, { who, move, put, face }) {
   });
 }
 
-function showName(stage, who, heroName) {
+function showName(stage, { who, put }, heroName) {
   const bubble = stage.querySelector('.tk-bubble');
   bubble.classList.toggle('is-plain', !who);
   if (!who) return;
-  const { name, ruby, tail, lean, isRight = false } = PEOPLE[who];
+  const { name, ruby, lean, isRight = false } = PEOPLE[who];
   const plate = stage.querySelector('.tk-name');
   const label = document.createElement('ruby');
   label.textContent = who === 'hero' ? heroName : name; // 選手が付けた名前なので、文字として入れる
   if (ruby) label.append(Object.assign(document.createElement('rt'), { textContent: ruby }));
   plate.replaceChildren(label);
   plate.classList.toggle('is-right', isRight);
-  bubble.style.cssText = `--tail:${tail}%;--lean:${lean}deg`;
+  bubble.style.cssText = `--tail:${SPOTS[who][put[who]][0]}%;--lean:${lean}deg`;
 }
 
 // 1文字ずつ span に分ける。先に全部の場所を取っておくので、途中で折り返しが動かない
@@ -127,7 +128,7 @@ export function showTalk(root, state) {
   fitTalk(root);
   const page = eventPage(state);
   moveActors(stage, page);
-  showName(stage, page.who, state.team?.[0]?.name ?? PEOPLE.hero.name);
+  showName(stage, page, state.team?.[0]?.name ?? PEOPLE.hero.name);
   typeText(stage, page.text);
   root.querySelector('.cmd-dock .tile-char').textContent = eventButton(state);
 }

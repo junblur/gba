@@ -478,7 +478,7 @@
 14. **補充兵の絵**: 元の絵は `tools/art/source/recruit.webp`、投手の後ろ姿は `recruit_back.webp`（どちらも作者の自作）。後ろ姿の見本からは、「基本」の頭だけを使う。`python3 tools/art/recruit_parts.py` で `js/recruit_art.js` を作り直す。自軍の補充兵の全員（id が `mob_` か `bench_` で始まる隊員）が打者・投手・捕手のときに使い、主人公と他部隊には使わない。
 15. **対戦相手の絵**: 元の絵は `tools/art/source/rival.webp`（打者と捕手）と `rival_pitcher.webp`（投手の後ろ姿。どちらも作者の自作）。`python3 tools/art/rival_parts.py` で `js/rival_art.js` を作り直す。青い所は目印の色に変え、`js/team_colors.js` で6チームの色に染める。顔は、眠そうな目（`rival.webp`）と丸い目（`helmet.webp` の「他部隊の兵」の目とまゆを、同じ頭に移したもの）の2種類。試合の初めに9人へランダムに振り分け（`js/rival_faces.js`、`royalMatch.enemyFaces`）、その試合のあいだは変えない。驚きと男泣きは2種類で同じ絵。グラブは自軍の投手と同じ絵を使う。
 16. **戦線の景色**: `python3 tools/art/fronts.py` で `img/fronts/` の4枚（南方・北方・西方・呪い島）を作り直す。筆は `tools/art/front_brush.py`。4枚とも同じ描き方でそろえる（作者の指定）。拠点・戦線選びの写真・会話の画面が、同じ絵を使う。
-17. **会話の画面**: 立ち絵は `python3 tools/art/talk_parts.py`（作者の絵から作り、`img/talk/` に人ごとの1枚）、墜落した戦闘機は `tools/art/talk_wreck.py`（仮の絵。素材が届いたら差し替える）で作る。左に主人公と仲間、右に相手を立たせる。せりふ・立つ場所・表情は `js/events.js` の表に、場所の数字は `js/ui_event.js` の `SPOTS` に書く。主人公も話す。
+17. **会話の画面**: 立ち絵は `python3 tools/art/talk_parts.py`（作者の絵から作り、`img/talk/` に人ごとの1枚。素材のドットのまま、1ドットを1pxで見せる。なめらかにしたり、縮尺を変えたりしない）、墜落した戦闘機は `tools/art/talk_wreck.py`（仮の絵。素材が届いたら差し替える）で作る。左に主人公と仲間、右に相手を立たせる。せりふ・立つ場所・表情は `js/events.js` の表に、場所の数字は `js/ui_event.js` の `SPOTS` に書く。主人公も話す。
 
 ---
 

@@ -3,7 +3,7 @@
 
 使い方: python3 tools/art/talk_parts.py
 1枚に FACES の順で5つの表情が横に並ぶ。右を向く人は左右を返す。
-試合の絵の2倍の細かさにして、輪郭の段々をなめらかにする（soldier_parts.double）。
+素材のドットのまま使い、なめらかにする処理はしない（作者の指定）。
 人を足すときは、main に1行足し、js/ui_event.js の PEOPLE にも足す。
 """
 import os
@@ -44,11 +44,11 @@ def turned(im, has_cap):
 
 
 def write(look, images, has_cap, faces_right):
-    sheet = Image.new('RGBA', (CELL_W * 2 * len(FACES), CELL_H * 2))
+    sheet = Image.new('RGBA', (CELL_W * len(FACES), CELL_H))
     for i, name in enumerate(FACES):
         im = turned(images[name], has_cap)
         im = im.transpose(Image.FLIP_LEFT_RIGHT) if faces_right else im
-        sheet.paste(base.double(im), (i * CELL_W * 2, 0))
+        sheet.paste(im, (i * CELL_W, 0))
     path = os.path.join(OUT, f'{look}.png')
     sheet.save(path, optimize=True)
     print(look, sheet.size, os.path.getsize(path))
