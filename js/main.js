@@ -11,6 +11,7 @@ import {
   useUniqueTactic,
 } from './royal_match.js';
 import { autoLineup, createMatchPrep, nextPitcherIndex, pickMember } from './lineup.js';
+import { listenLongPress } from './long_press.js';
 import { migrateState } from './migrate.js';
 import { replacePlaceholders, syncRoster } from './roster.js';
 import { classifyPlay, HOLD_MS, showMatchEffect } from './match_effects.js';
@@ -223,6 +224,7 @@ function prepareMatch() {
   if (state.screen !== 'match_intro' || state.matchPrep?.week === state.week) return;
   ensureNineMembers(state);
   state.matchPrep = createMatchPrep(state);
+  saveState(state); // 開き直しても、調子が変わらないようにする
 }
 
 function handleAction(action, target) {
@@ -252,6 +254,10 @@ function handleAction(action, target) {
       return;
     }
     case 'pad-a': {
+      if (state.matchPrep?.detailId) {
+        handleAction('lineup-detail-close', target);
+        return;
+      }
       const activeBtn =
         document.querySelector('.cmd-dock .tile-btn.is-cursor') ||
         document.querySelector('.cmd-dock .tile-btn');
@@ -262,7 +268,7 @@ function handleAction(action, target) {
     }
     case 'pad-b': {
       if (state.screen === 'match_intro') {
-        state.matchPrep = { ...state.matchPrep, selectedId: null };
+        state.matchPrep = { ...state.matchPrep, selectedId: null, detailId: null };
       } else if (state.screen === 'smoke_insert') {
         state.activeSmoke = null;
         state.screen = 'roster';
@@ -389,6 +395,12 @@ function handleAction(action, target) {
     case 'lineup-pick':
       state.matchPrep = pickMember(state.matchPrep, target.dataset.memberId);
       break;
+    case 'lineup-detail':
+      state.matchPrep = { ...state.matchPrep, detailId: target.dataset.memberId };
+      break;
+    case 'lineup-detail-close':
+      state.matchPrep = { ...state.matchPrep, detailId: null };
+      break;
     case 'lineup-auto':
       state.matchPrep = { ...state.matchPrep, lineup: autoLineup(state.team, state.matchPrep.conditions), selectedId: null };
       break;
@@ -460,6 +472,8 @@ function handleAction(action, target) {
   if (playToShow) presentPlay(playToShow);
   else render();
 }
+
+listenLongPress(document, '.od-row', (row) => handleAction('lineup-detail', row));
 
 document.addEventListener('click', (e) => {
   const btn = e.target.closest('[data-action]');
