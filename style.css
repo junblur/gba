@@ -817,6 +817,7 @@ body {
   opacity: 0;
   animation: fxBanner 1.1s ease-out;
 }
+.fx-field .fx-banner { left: 25%; } /* 1塁のアウト・セーフを隠さない */
 .fx-good .fx-banner { border-color: #b45309; }
 .fx-bad .fx-banner { background: #dbe2ec; border-color: #334155; }
 .fx-title { font-size: 14px; line-height: 1.2; }
