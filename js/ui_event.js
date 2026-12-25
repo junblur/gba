@@ -29,7 +29,7 @@ const SPOTS = {
   hirata: { off: [-14, 20], back: [46, 34], near: [45, 16], away: [114, 18], meet: [58, 16], close: [52, 12], mid: [62, 14] },
   kuroda: { off: [114, 18], far: [86, 38], stand: [79, 18], near: [70, 12], mid: [62, 14] },
   saeki: { off: [114, 18], stand: [79, 18], near: [72, 12] },
-  gaspar: { off: [116, 18], far: [84, 36], stand: [79, 18], near: [70, 12], mid: [62, 14] },
+  gaspar: { off: [116, 18], far: [84, 36], stand: [79, 18], near: [70, 12], mid: [62, 14], edge: [85, 24] },
   recruit: { off: [114, 18], stand: [79, 18] },
   hayase_own: { off: [114, 18], stand: [79, 18], near: [70, 12] },
   hayase: { off: [114, 18], stand: [69, 18], near: [67, 10] }, // 右の端は看板の場所

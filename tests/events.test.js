@@ -400,6 +400,21 @@ const withHayase = (pos, extra = {}) => start({
   assert.equal(dueEvent({ ...state, week: 70 }, () => 0), null);
 }));
 
+test('早瀬と走るたびに、早瀬本人も強くなる。1回目は走力、2回目は巧打、3回目は「鉄壁守備」', () => {
+  const profileOf = ({ team }) => {
+    const { speed, meet, abilities } = team.find(({ id }) => id === 'hayase');
+    return [speed, meet, abilities.map(({ id }) => id)];
+  };
+  const state = withHayase('遊');
+  const [speed, meetStat, abilities] = profileOf(state);
+  finish(meet(state));
+  assert.deepEqual(profileOf(state), [speed + 4, meetStat, abilities]);
+  finish(meet(Object.assign(state, { week: 54 })));
+  assert.deepEqual(profileOf(state), [speed + 4, meetStat + 4, abilities]);
+  finish(closeMissionResult(Object.assign(state, { week: 58 }), () => 0));
+  assert.deepEqual(profileOf(state), [speed + 4, meetStat + 4, [...abilities, 'teppeki']]);
+});
+
 test('早瀬と走る話の1・2回目は、着任が遅れても、第2戦までに必ず起きる', () => {
   const dashWeeks = (from, rng) => {
     const state = afterFirstMatch({ week: from, eventCounts: { manzai: 3, kuroda: 1, gaspar: 1, saeki: 1, hayase: 1, washio: 3, smoke: 1 } });
