@@ -2,10 +2,12 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { ABILITY_DEFS } from '../js/abilities.js';
-import { createWashio, matchRankOf } from '../js/characters.js';
+import { createHayase, createWashio, matchRankOf } from '../js/characters.js';
 import { STATUS_DEFAULT, STATUS_INJURED } from '../js/config.js';
-import { dueEvent, eventPage, GASPAR_SCENES, GASPAR_WEEKS, INTRO_SCENES, isEventDue, RESOLVE_CHANCE, RESOLVE_SCENES, SMOKE_ABILITY_CHANCE, SMOKE_AGAIN_CHANCE, SMOKE_SCENES, SMOKE_WEEKS, WASHIO_SCENES, WASHIO_WEEKS } from '../js/events.js';
-import { closeMissionResult, createHeroAndTeam, doMission, doRest, nextEventPage, resolveBomb, selectFront, skipTalk, startStory } from '../js/flow.js';
+import { DASH_ABILITY_CHANCE, DASH_SCENES, dueEvent, eventPage, GASPAR_SCENES, GASPAR_WEEKS, HAYASE_SCENES, INTRO_SCENES, isEventDue, RESOLVE_CHANCE, RESOLVE_SCENES, SMOKE_ABILITY_CHANCE, SMOKE_AGAIN_CHANCE, SMOKE_SCENES, SMOKE_WEEKS, TRADE_SCENES, TRADE_WEEKS, WASHIO_SCENES, WASHIO_WEEKS } from '../js/events.js';
+import { closeMissionResult, createHeroAndTeam, doMission, doRest, ensureNineMembers, nextEventPage, resolveBomb, selectFront, skipTalk, startStory } from '../js/flow.js';
+import { ensureBench } from '../js/bench.js';
+import { autoLineup } from '../js/lineup.js';
 import { battingBonus, pitchingBonus } from '../js/match_abilities.js';
 import { migrateState } from '../js/migrate.js';
 import { ROYAL_MATCH_SCHEDULE } from '../js/royal_match.js';
@@ -82,7 +84,7 @@ test('出来事のあとは、元の続き（試合や帰還）へ戻る', () =>
 });
 
 test('どのページにも文があり、話す人は画面の中にいる', () => {
-  const scenes = Object.entries({ intro: INTRO_SCENES, gaspar: GASPAR_SCENES, washio: WASHIO_SCENES, resolve: RESOLVE_SCENES, smoke: SMOKE_SCENES })
+  const scenes = Object.entries({ intro: INTRO_SCENES, gaspar: GASPAR_SCENES, hayase: HAYASE_SCENES, trade: TRADE_SCENES, washio: WASHIO_SCENES, resolve: RESOLVE_SCENES, dash: DASH_SCENES, smoke: SMOKE_SCENES })
     .flatMap(([id, list]) => list.map((scene, step) => ({ id, scene, step })));
   scenes.forEach(({ id, scene, step }) => {
     for (let page = 0; page <= scene.pages.length; page++) {
@@ -175,6 +177,7 @@ test('最初の試合までに、泉水・堰口の愚痴に必ず居合わせ�
     playToFirstMatch(state, (now) => doMission(now, 'safe', rng), rng);
     assert.ok(state.eventCounts.smoke >= 1);
     assert.equal(state.eventCounts.gaspar, 1);
+    assert.equal(state.eventCounts.hayase, 1);
     assert.equal(state.screen, 'match_intro');
   });
 });
@@ -277,6 +280,9 @@ test('どの会話も飛ばせて、もらえるもののページから、最�
     { id: 'smoke', step: 0, isBonus: true },
     { id: 'resolve', step: 0 },
     { id: 'gaspar', step: 0 },
+    { id: 'hayase', step: 0 },
+    { id: 'trade', step: 0 },
+    ...DASH_SCENES.map((_, step) => ({ id: 'dash', step })),
   ];
   events.forEach((event) => {
     const open = () => start({ screen: 'event', event: { ...event, page: 0 }, eventCounts: { washio: 3, smoke: 2 } });
@@ -284,7 +290,7 @@ test('どの会話も飛ばせて、もらえるもののページから、最�
     assert.match(renderEventScreen(skipped), /data-action="event-skip"/);
     skipTalk(skipped);
     assert.equal(skipped.screen, 'event');
-    assert.match(eventPage(skipped).text, /助けた|加わった|覚えた|一服|打ち解けた/);
+    assert.match(eventPage(skipped).text, /助けた|加わった|覚えた|一服|打ち解けた|走りこんだ|教わった|沸き立った/);
     assert.doesNotMatch(renderEventScreen(skipped), /event-skip/);
     const { event: atReward } = skipped;
     assert.deepEqual(skipTalk(skipped).event, atReward); // もう飛ばすものがない
@@ -309,6 +315,100 @@ test('最初の任務か休養のあとに、平田がガスパルを紹介す�
   assert.ok(GASPAR_WEEKS.to < ROYAL_MATCH_SCHEDULE[0].week);
   const midway = (week) => start({ week, eventCounts: { washio: 3 } });
   assert.equal(dueEvent(midway(GASPAR_WEEKS.to), NEVER), 'gaspar'); // 途中のセーブでも、最初の試合までに起きる
-  assert.equal(dueEvent(midway(GASPAR_WEEKS.to + 1), NEVER), null);
+  assert.notEqual(dueEvent(midway(GASPAR_WEEKS.to + 1), NEVER), 'gaspar');
   assert.equal(dueEvent(start({ week: 2, team: start().team.filter(({ id }) => id !== 'gaspar') }), NEVER), null);
+});
+
+test('最初の試合の直前に、補給先の早瀬に申し込まれ、士気が5上がって試合になる', () => {
+  const [{ week, enemyTeam }] = ROYAL_MATCH_SCHEDULE;
+  const at = (extra = {}) => start({ week, eventCounts: { gaspar: 1, smoke: 2, washio: 3 }, ...extra });
+  const state = meet(at({ eventFlags: { lastEventWeek: week } })); // 同じ週にほかの出来事があっても起きる
+  assert.deepEqual([state.screen, state.event.id], ['event', 'hayase']);
+  assert.match(renderEventScreen(state), /img\/talk\/hayase\.png/);
+  assert.equal(eventPage({ event: { id: 'hayase', step: 0, page: 2 } }).sign, enemyTeam);
+  finish(state);
+  assert.deepEqual([state.screen, state.morale], ['match_intro', 55]);
+  assert.equal(dueEvent(state, LUCKY), null); // 1回だけ
+  [week - 1, week + 1, ROYAL_MATCH_SCHEDULE[1].week].forEach((other) => assert.equal(dueEvent(at({ week: other }), NEVER), null));
+  const skipped = skipTalk(meet(at()));
+  assert.equal(finish(skipped).screen, 'match_intro');
+});
+
+const afterFirstMatch = (extra = {}) => ensureBench(ensureNineMembers(start({
+  week: TRADE_WEEKS.from, eventCounts: { gaspar: 1, hayase: 1, washio: 3, smoke: 2 }, team: [...createHeroAndTeam('前田', '投'), createWashio('前田')], ...extra,
+})));
+
+test('第1戦と第2戦の間に、補充兵1人と入れ替わりで早瀬が入る。人数と、選手が決めた打順は変わらない', () => {
+  assert.ok(ROYAL_MATCH_SCHEDULE[0].week < TRADE_WEEKS.from && TRADE_WEEKS.to < ROYAL_MATCH_SCHEDULE[1].week);
+  const state = afterFirstMatch();
+  state.savedLineup = autoLineup(state.team);
+  const before = structuredClone(state);
+  const leaving = before.team.find(({ id }) => id.startsWith('mob_'));
+  meet(state);
+  assert.deepEqual([state.screen, state.event.id], ['event', 'trade']);
+  assert.match(renderEventScreen(state), /img\/talk\/recruit\.png[\s\S]*img\/talk\/hayase_own\.png/);
+  finish(state);
+  assert.equal(state.screen, 'base');
+  assert.equal(state.team.length, before.team.length);
+  assert.deepEqual(state.team.map(({ id }) => id), [...before.team.map(({ id }) => id).filter((id) => id !== leaving.id), 'hayase']);
+  assert.deepEqual(state.savedLineup.order, before.savedLineup.order.map((id) => (id === leaving.id ? 'hayase' : id)));
+  const reloaded = syncRoster(JSON.parse(JSON.stringify(ensureBench(ensureNineMembers(state)))));
+  assert.equal(reloaded.team.length, before.team.length); // 去った補充兵は戻らない
+  assert.equal(reloaded.team.filter(({ id }) => id === 'hayase').length, 1);
+  assert.notEqual(dueEvent({ ...state, week: TRADE_WEEKS.from + 5 }, NEVER), 'trade'); // 着任は1回だけ
+});
+
+test('早瀬の着任は、決まった週のあいだに必ず起き、早すぎたり、第2戦を過ぎたりしたら起きない', () => {
+  const dueAt = (week, extra) => dueEvent(afterFirstMatch({ week, ...extra }), NEVER);
+  assert.deepEqual([TRADE_WEEKS.from - 1, TRADE_WEEKS.from, TRADE_WEEKS.to, TRADE_WEEKS.to + 1].map((week) => dueAt(week)), [null, 'trade', 'trade', null]);
+  const heroHayase = afterFirstMatch({ team: createHeroAndTeam('早瀬', '遊') });
+  finish(meet(heroHayase));
+  assert.equal(heroHayase.team.find(({ id }) => id === 'hayase').name, '早瀬駿');
+});
+
+const withHayase = (pos, extra = {}) => start({
+  week: 50, eventCounts: { gaspar: 1, hayase: 1, trade: 1, washio: 3, smoke: 2, resolve: 1 },
+  team: [...createHeroAndTeam('前田', pos), createHayase('前田')], ...extra,
+});
+
+['遊', '投'].forEach((pos) => test(`早瀬と2回走ったあと、低い確率の3回目で、主人公だけが「神速」を覚える（${pos}）`, () => {
+  const state = withHayase(pos);
+  const before = heroAbilities(state);
+  finish(meet(state)); // 1・2回目は、運に関係なく起きる
+  assert.deepEqual([state.eventCounts.dash, state.morale, heroAbilities(state)], [1, 55, before]);
+  assert.equal(dueEvent({ ...state, week: 53 }, () => 0), null); // 4週はあける
+  state.week = 54;
+  finish(meet(state));
+  assert.deepEqual([state.eventCounts.dash, state.luck, heroAbilities(state)], [2, 3, before]);
+  state.week = 58;
+  assert.equal(dueEvent(state, () => DASH_ABILITY_CHANCE), null);
+  finish(closeMissionResult(state, () => DASH_ABILITY_CHANCE - 0.001));
+  assert.deepEqual(heroAbilities(state), [...before, 'shinsoku']);
+  assert.ok(state.team.slice(1).every(({ abilities = [] }) => !abilities.some(({ id }) => id === 'shinsoku')));
+  assert.equal(dueEvent({ ...state, week: 70 }, () => 0), null);
+}));
+
+test('早瀬と走る話の1・2回目は、着任が遅れても、第2戦までに必ず起きる', () => {
+  const dashWeeks = (from, rng) => {
+    const state = afterFirstMatch({ week: from, eventCounts: { gaspar: 1, hayase: 1, washio: 3, smoke: 1 } });
+    const weeks = [];
+    for (; state.week < ROYAL_MATCH_SCHEDULE[1].week; state.week += 1) {
+      closeMissionResult(state, rng);
+      if (state.event?.id === 'dash' && state.event.step < 2) weeks.push(state.week);
+      finish(state);
+    }
+    return weeks;
+  };
+  [NEVER, () => 0].forEach((rng) => { // 2回目の一服と重なっても、ずれない
+    assert.deepEqual([20, 33, 37].map((from) => dashWeeks(from, rng)), [[24, 28], [37, 39], [38, 39]]);
+  });
+});
+
+test('早瀬がいないときや、もう神速を覚えた人には、走る話は起きない', () => {
+  const lucky = () => 0;
+  assert.equal(dueEvent({ ...withHayase('遊'), team: createHeroAndTeam('前田', '遊') }, lucky), null);
+  const learnt = withHayase('遊');
+  learnt.eventCounts.dash = 2;
+  learnt.team[0].abilities = [ABILITY_DEFS.shinsoku];
+  assert.equal(dueEvent(learnt, lucky), null);
 });

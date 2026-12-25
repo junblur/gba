@@ -18,7 +18,7 @@ const RIVAL_TEAMS = {
     smallBall: 1.8, // バントの多さ
     adjust: { batting: 0, pitching: 0 },
     players: [
-      { name: '早瀬', rank: '伍長', pos: '遊', type: 'speed', meet: 4, abilities: ['kouki_up'], rival: {
+      { name: '早瀬', look: 'hayase', rank: '伍長', pos: '遊', type: 'speed', meet: 4, abilities: ['kouki_up'], rival: {
         epithet: '韋駄天', profile: '伝令で鍛えた足が自慢の、まっすぐな若手。',
         line: '第二遊撃隊、早瀬伍長であります！ 足だけは、どこの隊にも負けません！' } },
       { name: '小暮', rank: '上等兵', pos: '二', type: 'contact' },

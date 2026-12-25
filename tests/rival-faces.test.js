@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { createUniqueMembers } from '../js/characters.js';
 import { idlePose, playPose } from '../js/duel_motion.js';
 import { composeDuel } from '../js/duel_view.js';
+import { HAYASE_ART } from '../js/hayase_art.js';
 import { decodeAsset } from '../js/pixels.js';
 import { COLOR_ROLES, RIVAL_ART } from '../js/rival_art.js';
 import { RIVAL_FACES, rivalFaceOnField, rollRivalFaces } from '../js/rival_faces.js';
@@ -33,16 +34,17 @@ test('どの試合でも、9人に2種類の顔が偏らずに混ざる', () => 
 test('顔は選手ごとに決まり、攻撃中は捕手、守備中は打者の顔になる', () => {
   const enemyFaces = ['round', 'sleepy', 'sleepy', 'round', 'sleepy', 'round', 'round', 'sleepy', 'sleepy'];
   for (const enemyTeam of TEAM_NAMES) {
-    const catcher = rivalTeam(enemyTeam).players.findIndex(({ pos }) => pos === '捕');
+    const { players } = rivalTeam(enemyTeam);
+    const catcher = players.findIndex(({ pos }) => pos === '捕');
     assert.equal(rivalFaceOnField({ enemyTeam, enemyFaces, half: 'top' }), enemyFaces[catcher]);
     enemyFaces.forEach((face, enemyBatterIndex) => {
-      assert.equal(rivalFaceOnField({ enemyTeam, enemyFaces, half: 'bottom', enemyBatterIndex }), face);
+      assert.equal(rivalFaceOnField({ enemyTeam, enemyFaces, half: 'bottom', enemyBatterIndex }), players[enemyBatterIndex].look ?? face);
     });
   }
 });
 
 test('顔の記録がない途中のセーブでも、顔が決まる', () => {
-  for (const half of ['top', 'bottom']) assert.ok(RIVAL_FACES.includes(rivalFaceOnField({ enemyTeam: TEAM_NAMES[0], half })));
+  for (const half of ['top', 'bottom']) assert.ok(RIVAL_FACES.includes(rivalFaceOnField({ enemyTeam: TEAM_NAMES[0], half, enemyBatterIndex: 1 })));
 });
 
 test('試合の記録と打席の記録に、相手の顔が入る', () => {
@@ -72,6 +74,26 @@ test('相手の絵は、目印の色を残さずチームの色に染まる', ()
     for (const isOwnBatting of [true, false]) {
       const { data } = draw(idlePose(isOwnBatting), 'round', team);
       for (let i = 0; i < data.length; i += 4) assert.ok(!marks.has(data[i] * 65536 + data[i + 1] * 256 + data[i + 2]));
+    }
+  }
+});
+
+test('早瀬だけがいつも専用の顔になり、どの場面でも、帽子なしの髪と本人の手で描ける', () => {
+  const owners = TEAM_NAMES.flatMap((enemyTeam) => rivalTeam(enemyTeam).players.filter(({ look }) => look === 'hayase').map(({ name }) => [enemyTeam, name]));
+  assert.deepEqual(owners, [['第二遊撃隊', '早瀬']]);
+  Object.values(HAYASE_ART).forEach(decodeAsset);
+  const hair = [86, 76, 68];
+  const skin = [254, 220, 184];
+  const has = ({ data }, color) => {
+    for (let i = 0; i < data.length; i += 4) if (color.every((v, c) => data[i + c] === v)) return true;
+    return false;
+  };
+  for (const kind of KINDS) {
+    for (let ms = 0; ms <= 2900; ms += 100) {
+      const pose = playPose({ isOwnBatting: false, kind, runs: 0 }, ms);
+      const image = draw(pose, 'hayase');
+      assert.ok(has(image, hair) && has(image, skin));
+      for (const face of RIVAL_FACES) assert.ok(!has(draw(pose, face), hair));
     }
   }
 });

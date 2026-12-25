@@ -1,4 +1,5 @@
 // 対戦相手の顔。試合の初めに、9人へ2種類をランダムに振り分ける。その試合のあいだは変えない（絵は rival_art.js）。
+// 専用の絵がある宿敵（rivals.js の look）は、いつもその顔にする。
 import { enemyBatterOf, rivalTeam } from './rivals.js';
 
 export const RIVAL_FACES = ['sleepy', 'round']; // 眠そうな目と、丸い目
@@ -16,5 +17,5 @@ export function rollRivalFaces(random = Math.random) {
 export function rivalFaceOnField(m) {
   const player = m.half === 'top' ? rivalTeam(m.enemyTeam).players.find(({ pos }) => pos === '捕') : enemyBatterOf(m);
   const index = player.spot - 1;
-  return m.enemyFaces?.[index] ?? RIVAL_FACES[index % RIVAL_FACES.length];
+  return player.look ?? m.enemyFaces?.[index] ?? RIVAL_FACES[index % RIVAL_FACES.length];
 }

@@ -4,6 +4,7 @@ import { createUniqueMembers, UNIQUE_MEMBERS } from '../js/characters.js';
 import { idlePose, playPose } from '../js/duel_motion.js';
 import { composeDuel } from '../js/duel_view.js';
 import { GASPAR_ART } from '../js/gaspar_art.js';
+import { HAYASE_OWN_ART } from '../js/hayase_art.js';
 import { HIRATA_ART } from '../js/hirata_art.js';
 import { KURODA_ART } from '../js/kuroda_art.js';
 import { RECRUIT_ART } from '../js/recruit_art.js';
@@ -34,6 +35,7 @@ const LOOKS = [
   { id: 'kuroda', name: '黒田', look: 'kuroda', art: KURODA_ART, shared: SHARED_UNIFORM, mark: [231, 153, 103] },
   { id: 'saeki', name: '佐伯', look: 'saeki', art: SAEKI_ART, shared: SHARED_UNIFORM, mark: [236, 157, 106] },
   { id: 'washio', name: '鷲尾', look: 'washio', art: WASHIO_ART, shared: SHARED_UNIFORM, mark: [254, 197, 147] },
+  { id: 'hayase', name: '早瀬', look: 'hayase', art: HAYASE_OWN_ART, shared: SHARED_UNIFORM, mark: [86, 76, 68] }, // 帽子なしの髪。どの場面でも出る
 ];
 const RECRUIT = { name: '補充兵', look: RECRUIT_LOOK, art: RECRUIT_ART, shared: SHARED_UNIFORM, mark: [254, 199, 149] };
 const ALL_LOOKS = [...LOOKS, RECRUIT]; // 自軍だけに出る絵の全部

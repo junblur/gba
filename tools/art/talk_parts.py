@@ -11,7 +11,9 @@ import os
 from PIL import Image
 
 import gaspar_parts
+import hayase_parts
 import hirata_parts
+import recruit_parts
 import soldier_parts as base
 import summer_cap
 import unique_pitcher_parts
@@ -68,6 +70,9 @@ def main():
     write('unique_pitcher', capped(unique_pitcher_parts.UNIQUE_PITCHER), has_cap=True, faces_right=False)
     write('unique_shortstop', capped(unique_shortstop_parts.UNIQUE_SHORTSTOP), has_cap=True, faces_right=False)
     write('washio', washio_parts.figures(), has_cap=False, faces_right=False)
+    write('recruit', capped(recruit_parts.RECRUIT), has_cap=True, faces_right=False)
+    write('hayase', hayase_parts.rival_figures(), has_cap=False, faces_right=False)     # 第二遊撃隊のとき（青い襟章）
+    write('hayase_own', hayase_parts.figures(), has_cap=False, faces_right=False)       # 自軍に入ったあと（赤い襟章）
     write_sheet('gaspar', gaspar_parts.figures())     # 帽子のつばが広いので、向きは変えず、幅も広い
 
 

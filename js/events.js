@@ -1,14 +1,19 @@
-// 会話の出来事。始まりの「平田との出会い」と、決まった週に起きる「ガスパルとの初対面」・「撃墜された鷲尾を助ける」・「泉水・堰口と一服」と、
-// たまに起きる「鷲尾と死兵の意地」。
+// 会話の出来事。始まりの「平田との出会い」と、決まった週に起きる「ガスパルとの初対面」・「撃墜された鷲尾を助ける」・「泉水・堰口と一服」・「早瀬の申し込み」・「早瀬の着任」と、
+// たまに起きる「鷲尾と死兵の意地」・「早瀬と神速」。
 // 任務や休養の結果を閉じたとき（flow.js の closeMissionResult）に、dueEvent が起きるものを選ぶ。
 // 途中の出来事は state.event = { id, step, page }。起きた回数は state.eventCounts に、出来事ごとに残す。
 import { ABILITY_DEFS } from './abilities.js';
 import { FULL_LUCK } from './config.js';
-import { createWashio } from './characters.js';
+import { createHayase, createWashio } from './characters.js';
+import { bringIn } from './lineup.js';
+import { ROYAL_MATCH_SCHEDULE } from './royal_match.js';
 
 export const INTRO = 'intro'; // 平田との出会い。入隊届を出した直後に、1回だけ
 const GASPAR = 'gaspar'; // ガスパルとの初対面
 export const GASPAR_WEEKS = { from: 2, to: 15 }; // 最初の任務か休養のあとに、必ず起きる。途中のセーブでも、最初の試合（16週）までに起きる
+const HAYASE = 'hayase'; // 補給先で早瀬に申し込まれ、最初の試合になる
+const TRADE = 'trade'; // 補充兵と入れ替わりで、早瀬が自軍に入る
+export const TRADE_WEEKS = { from: 20, to: 39 }; // 第1戦（16週）の少しあとから、第2戦（40週）の前まで。必ず起きる
 const WASHIO = 'washio';
 // 1〜3回目が起きる週。最初の試合（16週）に間に合い、まだ呪い島へ渡れない12週までに収める
 export const WASHIO_WEEKS = [4, 8, 12];
@@ -21,6 +26,12 @@ export const SMOKE_AGAIN_CHANCE = 0.1; // 2回目。任務や休養が1回終わ
 export const SMOKE_ABILITY_CHANCE = 0.1; // 一服で、能力も覚える確率
 const RESOLVE = 'resolve'; // 鷲尾と死兵の意地
 export const RESOLVE_CHANCE = 0.05; // 任務や休養が1回終わるごとの確率
+const DASH = 'dash'; // 早瀬と神速。1・2回目は走る稽古で、必ず起きる。3回目に覚える
+const DASH_LAST_WEEKS = [TRADE_WEEKS.to - 1, TRADE_WEEKS.to]; // 早瀬の着任が遅れたとき、間をあけずに1・2回目を起こす週。第2戦に間に合わせる
+export const DASH_ABILITY_CHANCE = 0.05; // 3回目。任務や休養が1回終わるごとの確率
+const DASH_ABILITY = 'shinsoku';
+// 終わったあと、次の話まで4週以上あける出来事。値は、あける相手
+const GAP_BEFORE = { [WASHIO]: WASHIO, [SMOKE]: SMOKE, [TRADE]: DASH, [DASH]: DASH };
 
 // 会話の場面。pages は上から順に見せ、最後に reward（もらえるもの）を見せる。
 // who: 話す人（なければ地の文）／put: 立つ場所／face: 表情／move: 'jump' は大きく跳ねる
@@ -162,7 +173,92 @@ export const GASPAR_SCENES = [
   },
 ];
 
-const SCENES = { [INTRO]: INTRO_SCENES, [GASPAR]: GASPAR_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [RESOLVE]: RESOLVE_SCENES };
+// 最初の試合の直前。補給を届けた先が、対戦相手の第二遊撃隊。早瀬の設定は rivals.js
+export const HAYASE_SCENES = [
+  {
+    pages: [
+      { put: { hero: 'back', hirata: 'back' }, text: '補給品を背負って歩くこと半日。ようやく<em>届け先の陣地</em>に着いた。' },
+      { who: 'hirata', put: { hirata: 'near' }, text: 'ここッスね。……あれ、誰か<em>すごい速さ</em>で走ってくるッスよ？' },
+      { who: 'hayase', put: { hayase: 'stand', hero: 'stand' }, face: { hayase: 'kiai' }, move: 'jump', sign: '第二遊撃隊', text: 'お待ちしておりました！ <em>早瀬伍長</em>であります！' },
+      { who: 'hero', text: '第一補給隊だ。米と缶詰、それに<em>薬</em>を届けに来た。' },
+      { who: 'hayase', face: { hayase: 'cry' }, text: '米……！ 三日ぶりに、<em>腹いっぱい</em>食えます……！' },
+      { who: 'hirata', face: { hirata: 'smirk' }, text: '泣くほどッスか。……おや、荷の底に<em>バットと球</em>もあるッス。' },
+      { who: 'hayase', put: { hayase: 'near' }, face: { hayase: 'shock' }, move: 'jump', text: '頼んでいた<em>野球道具</em>！ 本当に届くとは！' },
+      { who: 'hayase', face: { hayase: 'kiai' }, text: '補給隊の皆さん！ 自分たちと<em>一試合</em>、お願いできませんか！' },
+      { who: 'hero', face: { hero: 'shock' }, move: 'jump', text: '試合！？ 俺たちは、荷物を<em>届けに来ただけ</em>だぞ。' },
+      { who: 'hayase', put: { hayase: 'stand' }, face: { hayase: 'smirk' }, text: '自分は隊で<em>「韋駄天」</em>と呼ばれております。足では負けませんよ！' },
+      { who: 'hirata', face: { hirata: 'kiai' }, move: 'jump', text: '毎日荷物をかつぐ<em>足腰</em>を、なめてもらっちゃ困るッス！' },
+      { who: 'hero', face: { hero: 'base' }, text: '平田、勝手に……。いや、<em>野球</em>か。みんな、やりたいだろうな。' },
+      { who: 'hayase', text: '司令官殿も観に来られます。戦のことは忘れて、<em>いい試合</em>を！' },
+      { who: 'hero', face: { hero: 'smirk', hirata: 'smirk' }, text: 'ああ、受けて立つ。<em>手加減</em>はしないぞ！' },
+    ],
+    reward: { morale: 5, face: { hayase: 'smirk' }, text: '部隊が<em>沸き立った</em>！ 士気 +5' },
+  },
+];
+
+// 補充兵は去り、早瀬が来る。hayase_own は、襟章を自軍の赤に替えた早瀬
+export const TRADE_SCENES = [
+  {
+    place: 'depot',
+    pages: [
+      { put: { hero: 'stand', hirata: 'near', recruit: 'stand' }, text: 'あの試合からしばらくして、部隊に<em>一枚の辞令</em>が届いた。' },
+      { who: 'hirata', text: '人員の入れ替えッス。うちの<em>補充兵</em>が、第二遊撃隊に移るッスよ。' },
+      { who: 'recruit', face: { recruit: 'kiai' }, text: '向こうでも、腹いっぱい<em>米</em>を食わせてやります！' },
+      { who: 'hero', text: '頼もしいな。……<em>達者</em>でな。' },
+      { who: 'recruit', face: { recruit: 'cry' }, text: '<em>お世話</em>になりました……！' },
+      { put: { recruit: 'off' }, face: { hirata: 'cry' }, text: '補充兵は、何度も振り返りながら<em>去っていった</em>。' },
+      { who: 'hirata', face: { hirata: 'shock' }, move: 'jump', text: '……ぐすっ。で、代わりの人が……あれ、もう<em>土煙</em>が見えるッス！' },
+      { who: 'hayase_own', put: { hayase_own: 'near' }, face: { hayase_own: 'kiai' }, move: 'jump', text: '早瀬伍長、<em>ただいま着任</em>しました！ 走ってまいりました！' },
+      { who: 'hero', face: { hero: 'shock' }, move: 'jump', text: 'お前か！ 向こうの陣地から、<em>ここまで走って</em>！？' },
+      { who: 'hayase_own', put: { hayase_own: 'stand' }, face: { hayase_own: 'smirk' }, text: 'あの試合が忘れられず、<em>自分から</em>志願いたしました！' },
+      { who: 'hirata', face: { hirata: 'smirk' }, text: '物好きッスねえ。うちは<em>荷物運び</em>ばっかりッスよ？' },
+      { who: 'hayase_own', face: { hayase_own: 'base', hero: 'base' }, text: '米の恩があります。今度は<em>自分が運ぶ番</em>であります！' },
+      { who: 'hayase_own', face: { hayase_own: 'smirk' }, text: '襟章も、ほら。もう<em>皆さんと同じ赤</em>であります！' },
+      { who: 'hero', face: { hero: 'smirk' }, text: 'よし。その足、<em>頼りにしてる</em>ぞ、早瀬！' },
+    ],
+    reward: { trades: true, face: { hayase_own: 'smirk' }, text: '補充兵と入れ替わりで、<em>早瀬</em>（内野手）が部隊に加わった！' },
+  },
+];
+
+// 早瀬が部隊に入ったあとの話。3回目で、主人公が「神速」を覚える
+export const DASH_SCENES = [
+  {
+    pages: [
+      { put: { hero: 'stand' }, text: '夜明け前。誰かの<em>足音</em>が、陣地のまわりを回っている。' },
+      { who: 'hayase_own', put: { hayase_own: 'near' }, face: { hayase_own: 'kiai', hero: 'shock' }, move: 'jump', text: 'おはようございます！ ただいま<em>二十周目</em>であります！' },
+      { who: 'hero', put: { hayase_own: 'stand' }, face: { hero: 'base', hayase_own: 'base' }, text: '朝から元気だな。……よし、<em>俺も走る</em>。' },
+      { put: { hero: 'near', hayase_own: 'off' }, face: { hero: 'kiai' }, move: 'jump', text: '並んで駆け出した。が、早瀬の背中は<em>あっという間</em>に消えた。' },
+      { who: 'hayase_own', put: { hero: 'stand', hayase_own: 'near' }, face: { hero: 'cry', hayase_own: 'smirk' }, text: '一周して、<em>追いつきました</em>！ さあ、もう一周であります！' },
+      { who: 'hero', text: 'ま、待て……。息が……。' },
+    ],
+    reward: { morale: 5, put: { hayase_own: 'stand' }, face: { hero: 'smirk' }, text: '早瀬と、朝まで<em>走りこんだ</em>！ 士気 +5' },
+  },
+  {
+    pages: [
+      { put: { hero: 'stand', hayase_own: 'stand' }, text: '今朝も、早瀬と<em>走りこみ</em>だ。' },
+      { who: 'hero', text: '今日は、背中が見えてる時間が<em>少し長かった</em>ぞ。' },
+      { who: 'hayase_own', face: { hayase_own: 'smirk' }, text: 'お見事です！ では、伝令の<em>奥の手</em>をお教えします。' },
+      { who: 'hayase_own', put: { hayase_own: 'near' }, face: { hayase_own: 'kiai' }, move: 'jump', text: '速さは足ではなく、<em>最初の一歩</em>で決まるのであります！' },
+      { who: 'hero', face: { hero: 'shock' }, text: '最初の、一歩……。<em>盗塁</em>と同じか！' },
+      { who: 'hirata', put: { hirata: 'near', hayase_own: 'stand' }, face: { hirata: 'smirk', hayase_own: 'base' }, text: '自分は、<em>飯</em>の合図なら最初の一歩が速いッスよ！' },
+    ],
+    reward: { luck: 1, face: { hero: 'smirk', hayase_own: 'smirk' }, text: '<em>最初の一歩</em>のコツを教わった！ ツキ +1' },
+  },
+  {
+    pages: [
+      { put: { hero: 'stand', hayase_own: 'stand' }, text: '荷運びの途中。早瀬が、急に<em>足を止めた</em>。' },
+      { who: 'hayase_own', face: { hayase_own: 'shock' }, move: 'jump', text: '……<em>爆音</em>です！ 防空壕まで、二百歩！' },
+      { who: 'hero', put: { hero: 'near' }, face: { hero: 'kiai', hayase_own: 'kiai' }, move: 'jump', text: '<em>最初の一歩</em>だ！ 走れ、早瀬！' },
+      { put: { hero: 'off', hayase_own: 'off' }, text: '二人は<em>風</em>になった。後ろで、土が高く跳ね上がる。' },
+      { who: 'hayase_own', put: { hero: 'near', hayase_own: 'stand' }, face: { hayase_own: 'shock', hero: 'base' }, text: 'はあ、はあ……。じ、自分が、<em>抜かれた</em>……！？' },
+      { who: 'hero', put: { hero: 'stand' }, face: { hero: 'smirk' }, text: '教えた奴が、<em>よかった</em>んだよ。' },
+      { who: 'hayase_own', put: { hayase_own: 'near' }, face: { hayase_own: 'cry' }, text: '光栄であります……！ 次は、<em>負けません</em>！' },
+    ],
+    reward: { ability: DASH_ABILITY, put: { hayase_own: 'stand' }, face: { hayase_own: 'smirk' }, text: '「<em>神速</em>」を覚えた！ 爆撃をよけやすい' },
+  },
+];
+
+const SCENES = { [INTRO]: INTRO_SCENES, [GASPAR]: GASPAR_SCENES, [HAYASE]: HAYASE_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES };
 const sceneOf = ({ id, step }) => (SCENES[id] ?? WASHIO_SCENES)[step];
 
 // 墜落した飛行機と煙が見えるのは、鷲尾を助ける出来事だけ
@@ -190,6 +286,27 @@ function isGasparDue({ week, team = [], eventCounts }) {
   return !eventCounts?.[GASPAR] && week >= GASPAR_WEEKS.from && week <= GASPAR_WEEKS.to && team.some(({ id }) => id === GASPAR);
 }
 
+const isHayaseDue = (state) => state.week === ROYAL_MATCH_SCHEDULE[0].week && countOf(state, HAYASE) === 0;
+
+// 部隊を去る補充兵。ベンチの控え（bench_）は抜けても補われるので、頭数を埋めている人（mob_）を先に選ぶ
+const leavingRecruit = ({ team = [] }) => ['mob_', 'bench_']
+  .map((prefix) => team.find(({ id }) => String(id).startsWith(prefix)))
+  .find(Boolean);
+
+function isTradeDue(state) {
+  const { week, team = [] } = state;
+  return countOf(state, TRADE) === 0 && week >= TRADE_WEEKS.from && week <= TRADE_WEEKS.to
+    && !team.some(({ id }) => id === HAYASE) && Boolean(leavingRecruit(state));
+}
+
+// 補充兵と早瀬を入れ替える。選手が決めた打順は残し、去る人の場所に早瀬を入れる
+function tradeForHayase(state) {
+  const leaving = leavingRecruit(state);
+  const joining = createHayase(state.team[0]?.name);
+  state.team = [...state.team.filter((member) => member !== leaving), joining];
+  if (leaving && state.savedLineup?.order?.includes(leaving.id)) state.savedLineup = bringIn(state.savedLineup, leaving.id, joining.id);
+}
+
 // 主人公の守備位置に関係なく起きる。鷲尾が入ってすぐには起きない
 function canLearnResolve({ week, team = [], eventCounts, eventFlags }) {
   return !eventCounts?.[RESOLVE]
@@ -206,11 +323,25 @@ function isSmokeDue({ week, team = [], eventCounts, eventFlags }, rng) {
   return isTime && ['unique_pitcher', 'unique_shortstop'].every((id) => team.some((member) => member.id === id));
 }
 
+// 早瀬が入ってから、4週以上ずつあけて起きる。1・2回目は必ず、3回目は、まだ神速を覚えていなければたまに起きる
+function isDashDue(state, rng) {
+  const { week, team = [], eventFlags } = state;
+  const met = countOf(state, DASH);
+  if (met >= DASH_SCENES.length || !team.some(({ id }) => id === HAYASE)) return false;
+  const isTime = week >= (eventFlags?.dashNextWeek ?? 0);
+  if (met < DASH_LAST_WEEKS.length) return isTime || (week >= DASH_LAST_WEEKS[met] && week <= TRADE_WEEKS.to);
+  const isLearnt = team.some(({ id, abilities }) => id === 'hero' && abilities?.some((ability) => ability.id === DASH_ABILITY));
+  return isTime && !isLearnt && rng() < DASH_ABILITY_CHANCE;
+}
+
 // いま起きる出来事の名前。なければ null
 export function dueEvent(state, rng = Math.random) {
   if (isEventDue(state)) return WASHIO;
+  if (isHayaseDue(state)) return HAYASE; // 試合の直前なので、同じ週にほかの出来事があっても起こす
   if (state.eventFlags?.lastEventWeek === state.week) return null; // 同じ週に、続けては起こさない
   if (isGasparDue(state)) return GASPAR;
+  if (isTradeDue(state)) return TRADE;
+  if (isDashDue(state, rng)) return DASH;
   if (isSmokeDue(state, rng)) return SMOKE;
   return canLearnResolve(state) && rng() < RESOLVE_CHANCE ? RESOLVE : null;
 }
@@ -247,11 +378,12 @@ const learn = (member, ability) => {
   return abilities.some(({ id }) => id === ability) ? member : { ...member, abilities: [...abilities, ABILITY_DEFS[ability]] };
 };
 
-function giveReward(state, { food = 0, luck = 0, morale = 0, joins = false, ability = null }) {
+function giveReward(state, { food = 0, luck = 0, morale = 0, joins = false, trades = false, ability = null }) {
   state.food = Math.min(MAX_FOOD, (state.food ?? 0) + food);
   if (luck) state.luck = Math.max(state.luck ?? 0, Math.min(FULL_LUCK, (state.luck ?? 0) + luck));
   if (morale) state.morale = Math.min(MAX_MORALE, (state.morale ?? 0) + morale);
   if (joins) state.team = [...state.team, createWashio(state.team[0]?.name)];
+  if (trades) tradeForHayase(state);
   if (ability) state.team = state.team.map((member) => (member.id === 'hero' ? learn(member, ability) : member));
 }
 
@@ -277,7 +409,7 @@ export function advanceEvent(state) {
   state.eventFlags = {
     ...state.eventFlags,
     lastEventWeek: state.week,
-    ...(![INTRO, GASPAR, RESOLVE].includes(id) && { [`${id}NextWeek`]: state.week + GAP_WEEKS }),
+    ...(GAP_BEFORE[id] && { [`${GAP_BEFORE[id]}NextWeek`]: state.week + GAP_WEEKS }),
   };
   state.event = null;
   return true;

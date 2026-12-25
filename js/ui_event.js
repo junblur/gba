@@ -11,6 +11,9 @@ const TYPE_MS = 32;
 const PEOPLE = {
   hirata: { name: '平田', ruby: 'ひらた', lean: 0 },
   gaspar: { name: 'ガスパル', lean: 14, isRight: true },
+  recruit: { name: '補充兵', lean: 14, isRight: true },
+  hayase_own: { name: '早瀬', ruby: 'はやせ', lean: 14, isRight: true },
+  hayase: { name: '早瀬', ruby: 'はやせ', lean: 14, isRight: true },
   washio: { name: '鷲尾', ruby: 'わしお', lean: 14, isRight: true },
   unique_pitcher: { name: '泉水', lean: 0 },
   unique_shortstop: { name: '堰口', lean: 14, isRight: true },
@@ -22,6 +25,9 @@ const SPOTS = {
   hero: { off: [-14, 16], back: [13, 24], stand: [21, 16], near: [31, 10] },
   hirata: { off: [-14, 20], back: [46, 34], near: [45, 16], away: [114, 18], meet: [58, 16], close: [52, 12] },
   gaspar: { off: [116, 18], far: [84, 36], stand: [79, 18], near: [70, 12] },
+  recruit: { off: [114, 18], stand: [79, 18] },
+  hayase_own: { off: [114, 18], stand: [79, 18], near: [70, 12] },
+  hayase: { off: [114, 18], stand: [69, 18], near: [67, 10] }, // 右の端は看板の場所
   washio: { off: [114, 18], far: [87, 40], stand: [78, 18], near: [67, 12] },
   unique_pitcher: { off: [114, 30], stand: [53, 32] },
   unique_shortstop: { off: [114, 18], stand: [82, 18] },

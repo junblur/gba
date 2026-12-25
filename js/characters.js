@@ -193,8 +193,35 @@ const WASHIO_MEMBER = {
   },
 };
 
+// 第1戦の宿敵（rivals.js）。第1戦のあと、補充兵と入れ替わりで入る
+const HAYASE_MEMBER = {
+  id: 'hayase',
+  name: '早瀬',
+  nameMark: '駿',
+  rank: '伍長',
+  role: '韋駄天',
+  pos: '遊',
+  subPos: ['二', '外'],
+  isUnique: true,
+  status: STATUS_DEFAULT,
+  trajectory: 1,
+  meet: 52,
+  power: 36,
+  speed: 78,
+  arm: 52,
+  defense: 58,
+  errorAvoid: 52,
+  abilities: [ABILITY_DEFS.kouki_up],
+  personality: '元は第二遊撃隊の伝令。足が自慢の、まっすぐな若手。米の恩を忘れない。',
+  lines: {
+    base: '「早瀬伍長、いつでも走れます！ 次の届け先はどこでありますか！」',
+    happy: '「今日は足が軽い！ もう一往復、行ってまいります！」',
+    pinch: '「なんの、これしき……。足さえ無事なら、自分は走れます！」',
+  },
+};
+
 // 専用の設定を持つ隊員の全員
-export const UNIQUE_MEMBERS = [...INITIAL_UNIQUE_MEMBERS, WASHIO_MEMBER];
+export const UNIQUE_MEMBERS = [...INITIAL_UNIQUE_MEMBERS, WASHIO_MEMBER, HAYASE_MEMBER];
 
 // 階級の決まっていない隊員（主人公・補充兵）は二等兵
 const DEFAULT_RANK = '二等兵';
@@ -218,7 +245,9 @@ export function createUniqueMembers(heroName) {
   ].map((member) => ({ ...structuredClone(member), name: memberName(member, heroName) }));
 }
 
-export const createWashio = (heroName) => ({ ...structuredClone(WASHIO_MEMBER), name: memberName(WASHIO_MEMBER, heroName) });
+const createMember = (member, heroName) => ({ ...structuredClone(member), name: memberName(member, heroName) });
+export const createWashio = (heroName) => createMember(WASHIO_MEMBER, heroName);
+export const createHayase = (heroName) => createMember(HAYASE_MEMBER, heroName);
 
 /**
  * イベント・他部隊・特殊枠の主要NPC定義

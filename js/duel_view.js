@@ -1,5 +1,5 @@
 // 投手の後ろから打者を見る画面を、1枚の画像（RGBA）に組み立てる。
-// 人物は自作キャラの部品（soldier_art.js、専用の絵がある人は gaspar_art.js・unique_shortstop_art.js・unique_pitcher_art.js・hirata_art.js・kuroda_art.js・saeki_art.js、補充兵は recruit_art.js、対戦相手は rival_art.js）、木は art.js の球場を使い、ほかは下の関数で描く。
+// 人物は自作キャラの部品（soldier_art.js、専用の絵がある人は gaspar_art.js・unique_shortstop_art.js・unique_pitcher_art.js・hirata_art.js・kuroda_art.js・saeki_art.js、補充兵は recruit_art.js、対戦相手は rival_art.js、早瀬は相手でも自軍でも hayase_art.js）、木は art.js の球場を使い、ほかは下の関数で描く。
 import { ART } from './art.js';
 import { batLine } from './batting_form.js';
 import { drawDust } from './dust.js';
@@ -7,6 +7,7 @@ import { bendAt } from './pitch_types.js';
 import { RELEASE_POINT } from './pitching_form.js';
 import { decodeAsset } from './pixels.js';
 import { GASPAR_ART } from './gaspar_art.js';
+import { HAYASE_ART, HAYASE_OWN_ART } from './hayase_art.js';
 import { HIRATA_ART } from './hirata_art.js';
 import { KURODA_ART } from './kuroda_art.js';
 import { RECRUIT_ART } from './recruit_art.js';
@@ -51,9 +52,10 @@ const COLORS = {
 // 帽子のマークの中心（首の付け根から見た位置）
 const CAP_MARK = { x: 0, y: -40 };
 const SIDE_CAP_MARK = { x: -5, y: -40 };
-const capMarkOf = (name) => (name.startsWith('head_side_') ? SIDE_CAP_MARK : name.startsWith('head_') ? CAP_MARK : null);
+const isBareHead = (name) => Object.hasOwn(HAYASE_ART, name); // 帽子をかぶらない人には、マークを入れない
+const capMarkOf = (name) => (isBareHead(name) ? null : name.startsWith('head_side_') ? SIDE_CAP_MARK : name.startsWith('head_') ? CAP_MARK : null);
 
-const PARTS = { ...SOLDIER_ART, ...GASPAR_ART, ...UNIQUE_SHORTSTOP_ART, ...UNIQUE_PITCHER_ART, ...HIRATA_ART, ...KURODA_ART, ...SAEKI_ART, ...WASHIO_ART, ...RECRUIT_ART, ...RIVAL_ART };
+const PARTS = { ...SOLDIER_ART, ...GASPAR_ART, ...UNIQUE_SHORTSTOP_ART, ...UNIQUE_PITCHER_ART, ...HIRATA_ART, ...KURODA_ART, ...SAEKI_ART, ...WASHIO_ART, ...RECRUIT_ART, ...RIVAL_ART, ...HAYASE_ART, ...HAYASE_OWN_ART };
 
 const RIVAL_LOOK = 'rival';
 
@@ -258,12 +260,18 @@ function blendForm(a, b, q) {
   return { handX: mix('handX'), handY: mix('handY'), turn: mix('turn'), lift: mix('lift') };
 }
 
-// rivalFace は相手の顔の種類（rival_faces.js）。丸い目の人も、驚きと男泣きは共通の絵を使う
+// rivalFace は相手の顔の種類（rival_faces.js）。その顔の絵がない表情は、共通の絵を使う
 function batterHead(team, face, isHeadSide, rivalFace) {
   const side = isHeadSide && (face === 'base' || face === 'kiai') ? 'side_' : '';
-  const roundHead = `head_${side}round_${face}_${team}`;
-  if (team === RIVAL_LOOK && rivalFace === 'round' && hasPart(roundHead)) return roundHead;
+  const ownHead = `head_${side}${rivalFace}_${face}_${team}`;
+  if (team === RIVAL_LOOK && hasPart(ownHead)) return ownHead;
   return `head_${side}${face}${team === OWN_LOOK ? '' : `_${team}`}`;
+}
+
+// 手の部品。肌の色が違う相手は、その人の手を使う
+function handName(side, team, rivalFace) {
+  const ownHand = `hand_${side}_${rivalFace}_${team}`;
+  return team === RIVAL_LOOK && hasPart(ownHand) ? ownHand : `hand_${side}_${team}`;
 }
 
 function drawBatter(img, team, x, { face, hop, form }, rivalFace) {
@@ -284,8 +292,8 @@ function drawBatter(img, team, x, { face, hop, form }, rivalFace) {
   // バントでは、片方の手をバットの先のほうへずらす
   const top = batLine(form);
   const slide = form.slide ?? 0;
-  blit(img, `hand_right_${team}`, grip.x + 1 + top.x * slide, grip.y - 4 * (1 - Math.min(1, slide * 2)) + top.y * slide);
-  blit(img, `hand_left_${team}`, grip.x, grip.y + 4);
+  blit(img, handName('right', team, rivalFace), grip.x + 1 + top.x * slide, grip.y - 4 * (1 - Math.min(1, slide * 2)) + top.y * slide);
+  blit(img, handName('left', team, rivalFace), grip.x, grip.y + 4);
 }
 
 // 捕手のマスクの格子。縦は顔の中心から、横は首の付け根からの位置。堰口は、眼鏡のレンズの前を空ける
