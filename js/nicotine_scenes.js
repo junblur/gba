@@ -1,4 +1,4 @@
-// 「ニコチンが切れたよ」の会話。泉水と堰口は必ず出て、半分の話にはほかの隊員も来る。書き方は events.js の説明と同じ
+// 「煙草欠乏ス」の会話。泉水と堰口は必ず出て、半分の話にはほかの隊員も来る。書き方は events.js の説明と同じ
 // 結末は、一服する・煙草の火で敵に見つかる・煙草の箱を見つける、の3通り。それぞれ2話ずつ
 // randomItems: この中のどれか1つをもらう。もらえるもののページの {item} が、その名前になる
 import { ITEM_DEFS } from './items.js';
@@ -18,7 +18,7 @@ export const NICOTINE_SCENES = [
     weeks: ALWAYS,
     pages: [
       { put: TRIO, face: { unique_pitcher: 'cry', unique_shortstop: 'cry' }, text: '物陰で、泉水と堰口が<em>空の箱</em>をのぞき込んでいる。' },
-      { who: 'unique_pitcher', text: 'まずいです。……<em>ニコチン</em>が、切れました。' },
+      { who: 'unique_pitcher', text: 'ご報告します。……<em>煙草、欠乏</em>であります。' },
       { who: 'unique_shortstop', face: { unique_shortstop: 'kiai' }, text: '三日も吸ってないんすよ！ 手が<em>プルプル</em>するっす！' },
       { who: 'hero', text: '試合で震えられても困る。……ほら、俺の<em>最後の一本</em>だ。' },
       { who: 'unique_shortstop', face: { unique_shortstop: 'shock' }, move: 'jump', text: '何言ってんすか！ <em>最後の</em>は、もらえないっすよ！' },
@@ -31,7 +31,7 @@ export const NICOTINE_SCENES = [
     weeks: ALWAYS,
     pages: [
       { put: QUARTET, face: { unique_pitcher: 'kiai', unique_shortstop: 'kiai' }, text: '泉水と堰口が、真剣な顔で<em>枯れ葉</em>を紙に巻いている。' },
-      { who: 'unique_pitcher', text: '<em>ニコチン</em>が切れたので、代わりを作っています。' },
+      { who: 'unique_pitcher', text: '<em>煙草が欠乏</em>したので、代わりを作っています。' },
       { who: 'unique_shortstop', face: { unique_shortstop: 'smirk' }, text: '見た目は<em>完璧</em>っす！ あとは味だけっすね！' },
       { who: 'kuroda', put: { kuroda: 'mid' }, face: { hero: 'shock', unique_pitcher: 'shock', unique_shortstop: 'shock' }, text: '……お前たち、<em>何をしている</em>。' },
       { who: 'unique_shortstop', move: 'jump', text: 'た、焚き火の練習っすよ！ この汗は、<em>火が熱い</em>だけっす！' },
@@ -46,7 +46,7 @@ export const NICOTINE_SCENES = [
     weeks: ALWAYS,
     pages: [
       { put: TRIO, face: { unique_pitcher: 'cry' }, text: '薄暗い林で見張り。泉水と堰口が、<em>そわそわ</em>している。' },
-      { who: 'unique_pitcher', text: '<em>ニコチン</em>が切れて、まる二日。もう限界です。' },
+      { who: 'unique_pitcher', text: '<em>ヤニ</em>が切れて、まる二日。もう限界です。' },
       { who: 'unique_shortstop', face: { unique_shortstop: 'smirk' }, move: 'jump', text: 'じゃーん！ 隠してた一本、<em>三人で</em>分けるっすよ！' },
       { who: 'hero', face: { unique_pitcher: 'smirk' }, lit: ['unique_shortstop'], text: '気前がいいな。……でも、<em>その火</em>、目立たないか？' },
       { who: 'unique_shortstop', text: '何言ってんすか！ こんな<em>小さい火</em>、見えるわけ……。' },
@@ -60,7 +60,7 @@ export const NICOTINE_SCENES = [
     pages: [
       { put: { ...QUARTET, hirata: 'mid' }, face: { unique_pitcher: 'cry', unique_shortstop: 'cry' }, text: '見張りの合間。泉水と堰口が、そろって<em>ため息</em>をついた。' },
       { who: 'hirata', text: 'お二人とも、顔が真っ青ッスよ。<em>腹痛</em>ッスか？' },
-      { who: 'unique_pitcher', text: 'いえ、<em>ニコチン切れ</em>です。……最後の一本、今、使います。' },
+      { who: 'unique_pitcher', text: 'いえ、<em>ヤニ切れ</em>です。……最後の一本、今、使います。' },
       { who: 'unique_shortstop', face: { unique_pitcher: 'smirk', unique_shortstop: 'smirk' }, lit: ['unique_pitcher', 'unique_shortstop'], text: '半分ずつっすね！ ……はぁ、<em>生き返る</em>っす。' },
       { who: 'hirata', face: { hirata: 'shock' }, text: 'あの……向こうの茂みも、<em>光った</em>ッスよ？' },
       { who: 'hero', face: { hero: 'shock', unique_pitcher: 'shock', unique_shortstop: 'shock' }, lit: [], move: 'jump', text: '<em>敵だ</em>！ 火を消せ！ 伏せろ！' },
@@ -75,7 +75,7 @@ export const NICOTINE_SCENES = [
     pages: [
       { put: TRIO, text: '行軍の休憩中。泉水と堰口が、<em>地面</em>ばかり見ている。' },
       { who: 'hero', text: '二人とも、何か<em>落とした</em>のか？' },
-      { who: 'unique_pitcher', text: 'いえ。<em>ニコチン</em>が切れたので、吸い殻を探しています。' },
+      { who: 'unique_pitcher', text: 'いえ。<em>配給の煙草</em>が尽きたので、吸い殻を探しています。' },
       { who: 'unique_shortstop', face: { unique_shortstop: 'kiai' }, text: '笑いごとじゃないっす！ こっちは<em>命がけ</em>……うわっ！' },
       { face: { hero: 'shock', unique_pitcher: 'shock', unique_shortstop: 'shock' }, text: '堰口が、何かに<em>つまずいた</em>。' },
       { who: 'unique_pitcher', face: { unique_pitcher: 'smirk' }, text: 'お手柄です。足元のそれ、<em>煙草の箱</em>ですよ。' },
@@ -89,7 +89,7 @@ export const NICOTINE_SCENES = [
     randomItems: TOBACCOS,
     pages: [
       { put: QUARTET, face: { unique_pitcher: 'cry', unique_shortstop: 'cry' }, text: '泉水と堰口が、そろって<em>しょんぼり</em>している。' },
-      { who: 'unique_shortstop', text: '<em>ニコチン</em>が切れたっす……。もう、球も追えないっす……。' },
+      { who: 'unique_shortstop', text: '<em>ヤニ</em>が切れたっす……。もう、球も追えないっす……。' },
       { who: 'gaspar', put: { gaspar: 'mid' }, text: 'ミチデ、<em>ヘンナ ハコ</em> ヒロイマシタ。' },
       { who: 'unique_pitcher', face: { unique_pitcher: 'shock', unique_shortstop: 'shock' }, move: 'jump', text: 'そ、それは……<em>煙草の箱</em>じゃないですか！' },
       { who: 'gaspar', text: 'コレ、ワタシノ <em>マクラ</em> デス。' },

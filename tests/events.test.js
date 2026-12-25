@@ -16,7 +16,7 @@ import { syncRoster } from '../js/roster.js';
 import { renderBaseScreen, renderEventScreen } from '../js/ui.js';
 
 const NEVER = () => 0.99;
-// 食べ物・拾い物・ヒル・ニコチンの話は何度でも、ほかに何もないときに起きるので、ここでは数えない（それぞれのテストで確かめる）
+// 食べ物・拾い物・ヒル・煙草の話は何度でも、ほかに何もないときに起きるので、ここでは数えない（それぞれのテストで確かめる）
 const dueEvent = (state, rng) => {
   const id = dueAny(state, rng);
   return ['food', 'find', 'leech', 'nicotine'].includes(id) ? null : id;

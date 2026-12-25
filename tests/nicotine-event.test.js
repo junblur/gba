@@ -25,7 +25,7 @@ const meet = (state, step, tobacco = 0) => {
 const STEPS = NICOTINE_SCENES.map((_, step) => step);
 const BOX_STEPS = [4, 5];
 
-test('ニコチン切れは、7週目から確率どおりに、4週以上あけて何度でも起きる。同じ話は続かない', () => {
+test('煙草の欠乏は、7週目から確率どおりに、4週以上あけて何度でも起きる。同じ話は続かない', () => {
   assert.deepEqual([6, 7].map((week) => dueEvent(start({ week }), () => 0)), [null, 'nicotine']);
   assert.deepEqual([NICOTINE_CHANCE - 0.01, NICOTINE_CHANCE].map((roll) => dueEvent(start(), () => roll)), ['nicotine', null]);
   assert.equal(dueEvent(start({ front: 'curse' }), () => 0), null);

@@ -1,5 +1,5 @@
 // 会話の出来事。始まりの「平田との出会い」と、決まった週に起きる「黒田軍曹との初対面」・「ガスパルとの初対面」・「佐伯の写真」・「撃墜された鷲尾を助ける」・「泉水・堰口と一服」・「平田と握り飯」・「早瀬の申し込み」・「早瀬の着任」と、
-// たまに起きる「鷲尾と死兵の意地」・「早瀬と神速」・「平田と漫才」・「食べ物だ！」・「拾い物はなんですか？」・「ヒルがついてるよ」・「ニコチンが切れたよ」。
+// たまに起きる「鷲尾と死兵の意地」・「早瀬と神速」・「平田と漫才」・「食べ物だ！」・「拾い物はなんですか？」・「ヒルがついてるよ」・「煙草欠乏ス」。
 // 任務や休養の結果を閉じたとき（flow.js の closeMissionResult）に、dueEvent が起きるものを選ぶ。
 // 途中の出来事は state.event = { id, step, page }。起きた回数は state.eventCounts に、出来事ごとに残す。
 import { ABILITY_DEFS } from './abilities.js';
@@ -52,7 +52,7 @@ const FIND = 'find'; // 拾い物はなんですか？ これも何度でも起�
 export const FIND_CHANCE = 0.1; // 任務や休養が1回終わるごとの確率
 const LEECH = 'leech'; // ヒルがついてるよ。これも何度でも起きる
 export const LEECH_CHANCE = 0.1; // 任務や休養が1回終わるごとの確率
-const NICOTINE = 'nicotine'; // ニコチンが切れたよ。泉水と堰口が中心。これも何度でも起きる
+const NICOTINE = 'nicotine'; // 煙草欠乏ス。泉水と堰口が中心。これも何度でも起きる
 export const NICOTINE_CHANCE = 0.1; // 任務や休養が1回終わるごとの確率
 // 何度でも起き、中身が毎回変わる出来事。lastFlag: 前に出た話の番号を残す eventFlags の名前
 const REPEATABLES = {
