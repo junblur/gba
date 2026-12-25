@@ -1,4 +1,4 @@
-"""夏帽をかぶった固有の隊員（堰口・泉水・平田）の部品を作る、共通の手順。
+"""夏帽をかぶった固有の隊員（堰口・泉水・平田・黒田）の部品を作る、共通の手順。
 
 見本の並びは soldier.webp と同じなので、同じ大きさのドットにして、同じ切り出し方をする。
 見本の6番目（他部隊の兵）は読まない。人ごとの違いは Person に書く。
@@ -13,7 +13,7 @@ from PIL import Image
 
 import soldier_parts as base
 
-SCALE = 2000 / 1024          # 見本は soldier.webp の約2倍の大きさ
+BASE_WIDTH = 1024            # soldier.webp の横幅。見本の大きさは、これとの比で合わせる
 FACES = [name for name in base.FACES if name != 'rival']
 NECK = (32, base.HEAD_BOTTOM)
 SHARED = ('core_', 'near_core_back_', 'near_foot_')     # 胴と投手の靴は、同じ軍服の共通の絵（soldier_batter.py・soldier_pitcher.py）を使う
@@ -62,8 +62,8 @@ def dot_color(person, block, x, y):
 
 def cell(person, sheet, name):
     left, top = base.FACES[name]
-    pitch = base.DOT * SCALE
-    edge = lambda start, i: round(start * SCALE + i * pitch)
+    scale = sheet.width / BASE_WIDTH
+    edge = lambda start, i: round((start + i * base.DOT) * scale)
     out = Image.new('RGBA', (base.CELL_W // base.DOT, base.CELL_H // base.DOT))
     for y in range(out.height):
         for x in range(out.width):

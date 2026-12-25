@@ -28,18 +28,6 @@ COLLAR = range(24, 41)                 # 頭と一緒に動かし、胴とのす
 BUTTONS = [(9, 23), (9, 24), (54, 23), (54, 24)]     # 帽子の横の金具。縮めるとつぶれるので引き直す
 
 
-def repaint(im, new_color):
-    """new_color(x, y, 色) が色を返したドットだけを、その色に変える。"""
-    out = im.copy()
-    for y in range(im.height):
-        for x in range(im.width):
-            color = im.getpixel((x, y))
-            changed = color[3] and new_color(x, y, color[:3])
-            if changed:
-                out.putpixel((x, y), changed + (255,))
-    return out
-
-
 def clean_face(im):
     """髪に混ざった瞳の色と、目の横に混ざった服の色、輪郭線の外の粒を直す。"""
     def fixed(x, y, color):
@@ -48,7 +36,7 @@ def clean_face(im):
         if color in summer_cap.CLOTH and summer_cap.is_in(BESIDE_EYES, x, y):
             return SKIN
         return None
-    return summer_back.without_fringe(repaint(im, fixed))
+    return summer_back.without_fringe(summer_back.repaint(im, fixed))
 
 
 def clean_back(im):
@@ -61,20 +49,15 @@ def clean_back(im):
         if color in (EYE, MOUTH, SKIN_SHADE) and y >= HEAD_ROWS:
             return summer_cap.INK
         return None
-    out = repaint(im, fixed)
+    out = summer_back.repaint(im, fixed)
     summer_back.paint(out, BUTTONS, summer_cap.GOLD)
     return out
 
 
-def back_head(cell):
-    is_below = lambda x: x in COLLAR or any(x in columns for columns in FLAPS)
-    cut = base.take(clean_back(cell), lambda x, y: y < HEAD_ROWS or y < base.HEAD_BOTTOM and is_below(x))
-    return summer_back.without_fringe(summer_back.closed_below(cut, HEAD_ROWS - 3))
-
-
 def back_parts(person, near):
     sheet = Image.open(BACK_SOURCE).convert('RGB')
-    return {f'near_head_back_{person.look}': near(back_head(summer_cap.cell(person, sheet, 'smirk')), summer_cap.NECK)}
+    head = summer_back.cut_head(clean_back(summer_cap.cell(person, sheet, 'smirk')), HEAD_ROWS, FLAPS, COLLAR)
+    return {f'near_head_back_{person.look}': near(head, summer_cap.NECK)}
 
 
 HIRATA = summer_cap.Person(

@@ -5,6 +5,7 @@ import { idlePose, playPose } from '../js/duel_motion.js';
 import { composeDuel } from '../js/duel_view.js';
 import { GASPAR_ART } from '../js/gaspar_art.js';
 import { HIRATA_ART } from '../js/hirata_art.js';
+import { KURODA_ART } from '../js/kuroda_art.js';
 import { UNIQUE_PITCHER_ART } from '../js/unique_pitcher_art.js';
 import { decodeAsset } from '../js/pixels.js';
 import { lookOf, OWN_LOOK } from '../js/player_looks.js';
@@ -25,6 +26,7 @@ const LOOKS = [
   { id: 'unique_shortstop', name: '堰口', look: 'unique_shortstop', art: UNIQUE_SHORTSTOP_ART, shared: SHARED_UNIFORM, mark: [240, 161, 113] },
   { id: 'unique_pitcher', name: '泉水', look: 'unique_pitcher', art: UNIQUE_PITCHER_ART, shared: SHARED_UNIFORM, mark: [176, 126, 42] },
   { id: 'hirata', name: '平田', look: 'hirata', art: HIRATA_ART, shared: SHARED_UNIFORM, mark: [236, 150, 100] },
+  { id: 'kuroda', name: '黒田', look: 'kuroda', art: KURODA_ART, shared: SHARED_UNIFORM, mark: [231, 153, 103] },
 ];
 
 const hasColor = ({ data }, color) => {
@@ -116,11 +118,12 @@ test('捕手は黒田で、負傷中か登板中なら堰口が代わる', () =>
   assert.equal(getOwnCatcherOnField({ team }, { half: 'top' }), null);
 });
 
-test('堰口の捕手の絵は自軍の守りだけに出て、相手の捕手には出ない', () => {
-  const { look, mark } = LOOKS[1];
-  for (const team of TEAM_NAMES) {
-    const drawCatcher = (isOwnBatting) => composeDuel({ ...idlePose(isOwnBatting), catcherLook: look }, WIDTH, team);
-    assert.ok(hasColor(drawCatcher(false), mark));
-    assert.ok(!hasColor(drawCatcher(true), mark));
+test('黒田と堰口の捕手の絵は自軍の守りだけに出て、相手の捕手には出ない', () => {
+  for (const { look, mark } of LOOKS.filter(({ id }) => ['kuroda', 'unique_shortstop'].includes(id))) {
+    for (const team of TEAM_NAMES) {
+      const drawCatcher = (isOwnBatting) => composeDuel({ ...idlePose(isOwnBatting), catcherLook: look }, WIDTH, team);
+      assert.ok(hasColor(drawCatcher(false), mark));
+      assert.ok(!hasColor(drawCatcher(true), mark));
+    }
   }
 });

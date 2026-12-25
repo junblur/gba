@@ -1,4 +1,5 @@
 """夏帽の後ろ姿の頭を、後ろ姿の見本から切り出すときの共通の手順。"""
+import soldier_parts as base
 import summer_cap
 
 INK = summer_cap.INK
@@ -29,3 +30,22 @@ def closed_below(im, from_row):
         if bottom >= from_row:
             out.putpixel((x, bottom), INK + (255,))
     return out
+
+
+def repaint(im, new_color):
+    """new_color(x, y, 色) が色を返したドットだけを、その色に変える。"""
+    out = im.copy()
+    for y in range(im.height):
+        for x in range(im.width):
+            color = im.getpixel((x, y))
+            changed = color[3] and new_color(x, y, color[:3])
+            if changed:
+                out.putpixel((x, y), changed + (255,))
+    return out
+
+
+def cut_head(im, head_rows, flaps, collar):
+    """後ろ姿から頭を切り出す。head_rows 行までは全部、その下は垂れ布（flaps の列）と襟（collar の列）だけを残す。"""
+    is_below = lambda x: x in collar or any(x in columns for columns in flaps)
+    cut = base.take(im, lambda x, y: y < head_rows or y < base.HEAD_BOTTOM and is_below(x))
+    return without_fringe(closed_below(cut, head_rows - 3))
