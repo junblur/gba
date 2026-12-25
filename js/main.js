@@ -3,14 +3,14 @@ import { createInitialItems, useItem } from './items.js';
 import {
   applyMatchTactic,
   createRoyalMatchState,
-  getMatchTeam,
   getOwnCatcherOnField,
   getOwnMemberOnField,
-  substituteMatchPlayer,
+  advanceUntilInterventionOrEnd,
   useDenrei,
   useUniqueTactic,
 } from './royal_match.js';
-import { autoLineup, createMatchPrep, nextPitcherIndex, pickMember } from './lineup.js';
+import { ensureBench } from './bench.js';
+import { autoLineup, createMatchPrep, pickMember } from './lineup.js';
 import { listenLongPress } from './long_press.js';
 import { migrateState } from './migrate.js';
 import { replacePlaceholders, syncRoster } from './roster.js';
@@ -42,7 +42,9 @@ import {
   renderTopBar,
   renderUpgradeScreen,
 } from './ui.js';
+import { autoField, commitSubstitution, needsDefense, openSubstitution, pickSubstitute } from './substitution.js';
 import { renderLineupScreen } from './ui_lineup.js';
+import { renderSubstitutionScreen } from './ui_substitution.js';
 
 const STORAGE_KEY = 'quietfront.save.v1';
 
@@ -157,7 +159,7 @@ function render() {
       body = renderLineupScreen(state);
       break;
     case 'royal_match':
-      body = renderRoyalMatchScreen(state);
+      body = state.royalMatch?.sub ? renderSubstitutionScreen(state) : renderRoyalMatchScreen(state);
       break;
     case 'gameover':
       body = renderEndScreen(state, true);
@@ -222,9 +224,15 @@ function presentPlay(play) {
 // 試合前の画面に入ったら、調子とオーダーを用意する
 function prepareMatch() {
   if (state.screen !== 'match_intro' || state.matchPrep?.week === state.week) return;
-  ensureNineMembers(state);
+  ensureBench(ensureNineMembers(state));
   state.matchPrep = createMatchPrep(state);
   saveState(state); // 開き直しても、調子が変わらないようにする
+}
+
+// 長押しの画面は、試合前と選手交代の両方で使う
+function setDetail(detailId) {
+  if (state.royalMatch?.sub) state.royalMatch.sub = { ...state.royalMatch.sub, detailId };
+  else if (state.matchPrep) state.matchPrep = { ...state.matchPrep, detailId };
 }
 
 function handleAction(action, target) {
@@ -254,7 +262,7 @@ function handleAction(action, target) {
       return;
     }
     case 'pad-a': {
-      if (state.matchPrep?.detailId) {
+      if (state.matchPrep?.detailId || state.royalMatch?.sub?.detailId) {
         handleAction('lineup-detail-close', target);
         return;
       }
@@ -267,7 +275,10 @@ function handleAction(action, target) {
       return;
     }
     case 'pad-b': {
-      if (state.screen === 'match_intro') {
+      if (state.royalMatch?.sub) {
+        if (state.royalMatch.sub.detailId) setDetail(null);
+        else state.royalMatch.sub = null;
+      } else if (state.screen === 'match_intro') {
         state.matchPrep = { ...state.matchPrep, selectedId: null, detailId: null };
       } else if (state.screen === 'smoke_insert') {
         state.activeSmoke = null;
@@ -396,10 +407,10 @@ function handleAction(action, target) {
       state.matchPrep = pickMember(state.matchPrep, target.dataset.memberId);
       break;
     case 'lineup-detail':
-      state.matchPrep = { ...state.matchPrep, detailId: target.dataset.memberId };
+      setDetail(target.dataset.memberId);
       break;
     case 'lineup-detail-close':
-      state.matchPrep = { ...state.matchPrep, detailId: null };
+      setDetail(null);
       break;
     case 'lineup-auto':
       state.matchPrep = { ...state.matchPrep, lineup: autoLineup(state.team, state.matchPrep.conditions), selectedId: null };
@@ -439,14 +450,25 @@ function handleAction(action, target) {
       cursorIndex = 0;
       break;
     }
-    case 'match-sub': {
-      if (state.royalMatch && Array.isArray(state.team) && state.team.length > 1) {
-        const lineup = getMatchTeam(state, state.royalMatch);
-        const { half, activePitcherName, batterIndex } = state.royalMatch;
-        const nextIdx = half === 'bottom' ? nextPitcherIndex(lineup, activePitcherName) : (batterIndex + 1) % lineup.length;
-        substituteMatchPlayer(state, state.royalMatch, nextIdx);
-      }
-      cursorIndex = 0;
+    case 'match-sub':
+      if (state.royalMatch) openSubstitution(state, state.royalMatch);
+      break;
+    case 'sub-tab':
+      openSubstitution(state, state.royalMatch, target.dataset.tab);
+      break;
+    case 'sub-pick':
+      pickSubstitute(state.royalMatch, target.dataset.memberId);
+      break;
+    case 'sub-auto':
+      autoField(state, state.royalMatch);
+      break;
+    case 'sub-close':
+      state.royalMatch.sub = null;
+      break;
+    case 'sub-commit': {
+      const wasWaiting = needsDefense(state.royalMatch);
+      // 守備位置が決まったら、止めていた試合を進める
+      if (commitSubstitution(state, state.royalMatch) && wasWaiting) advanceUntilInterventionOrEnd(state, state.royalMatch);
       break;
     }
     case 'finish-royal-match': {

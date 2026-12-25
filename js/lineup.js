@@ -23,6 +23,8 @@ const EXTREME_ABILITY = 'choushi_kyokutan';
 // 投手は打撃の能力を、野手は投球の能力を持たない。慣れないことをするときの値
 const UNTRAINED = { meet: 35, power: 35, speed: 35, control: 22 };
 
+const STAY_BONUS = 30;
+
 const homeOf = ({ pos }) => (OUTFIELD.includes(pos) ? '外' : pos);
 const isPitcher = (member) => homeOf(member) === '投';
 const isHurt = ({ status }) => status === STATUS_INJURED || status === STATUS_SICK;
@@ -58,12 +60,14 @@ const batting = ({ meet = UNTRAINED.meet, power = UNTRAINED.power, speed = UNTRA
 function slotValue(member, position, condition) {
   const { meet, power } = batting(member);
   const skill = position === '投' ? (member.control ?? UNTRAINED.control - 200) : (meet + power) / 2 + (member.defense ?? UNTRAINED.meet) * 0.3;
-  const heroBonus = member.id === 'hero' && homeOf(member) === position ? 40 : 0;
+  // 主人公は必ず先発させ、できれば得意な位置に置く
+  const heroBonus = member.id === 'hero' ? 1000 + (homeOf(member) === position ? 40 : 0) : 0;
   return FIT_RATES[fitOf(member, position)] * 150 + skill + condition * 10 + heroBonus;
 }
 
-// 9つの守備位置に、合計がいちばん良くなるように隊員を割り当てる。{ id: 守備位置 }
-function assignPositions(team, conditions) {
+// 9つの守備位置に、合計がいちばん良くなるように隊員を割り当てる。{ id: 守備位置 }。
+// current があれば、いまの位置からなるべく動かさない
+function assignPositions(team, conditions, current = {}) {
   const full = (1 << SLOTS.length) - 1;
   let best = new Map([[0, { value: 0, picks: [] }]]);
   for (const member of team) {
@@ -71,7 +75,7 @@ function assignPositions(team, conditions) {
     for (const [mask, { value, picks }] of best) {
       SLOTS.forEach((position, slot) => {
         if (mask & (1 << slot)) return;
-        const total = value + slotValue(member, position, conditions[member.name] ?? 0);
+        const total = value + slotValue(member, position, conditions[member.name] ?? 0) + (current[member.id] === position ? STAY_BONUS : 0);
         const nextMask = mask | (1 << slot);
         if (total > (next.get(nextMask)?.value ?? -Infinity)) next.set(nextMask, { value: total, picks: [...picks, [member.id, position]] });
       });
@@ -117,6 +121,19 @@ export function autoLineup(team, conditions = {}) {
   return { order: arrangeOrder(team, positions, conditions), positions };
 }
 
+// 試合中の守備のおまかせ。打順は変えず、いまの9人で守備位置を決め直す。
+// 本職の投手がいなくなっていて控えにいれば、守る場所のない人と代える
+export function arrangeField(team, lineup, reserveIds, conditions = {}) {
+  const find = (id) => team.find((member) => member.id === id);
+  let next = lineup;
+  if (!lineup.order.some((id) => isPitcher(find(id)))) {
+    const relief = reserveIds.map(find).filter(isPitcher).sort((a, b) => b.control - a.control)[0];
+    const outId = lineup.order.find((id) => lineup.positions[id] === '投');
+    if (relief) next = bringIn(lineup, outId, relief.id);
+  }
+  return { ...next, positions: assignPositions(next.order.map(find), conditions, next.positions) };
+}
+
 function isUsable(lineup, team) {
   if (!Array.isArray(lineup?.order) || lineup.order.length !== SLOTS.length || new Set(lineup.order).size !== SLOTS.length) return false;
   if (!lineup.order.every((id) => team.some((member) => member.id === id))) return false;
@@ -130,7 +147,16 @@ export function createMatchPrep(state, random = Math.random) {
   return { week: state.week, conditions, lineup, initial: lineup, tab: 'order', selectedId: null, detailId: null };
 }
 
+// 先発を控えと入れ替える。控えは、退く人の打順と守備位置に入る
+export function bringIn(lineup, outId, inId) {
+  const { [outId]: position, ...positions } = lineup.positions;
+  return { order: lineup.order.map((id) => (id === outId ? inId : id)), positions: { ...positions, [inId]: position } };
+}
+
 function swap(lineup, tab, a, b) {
+  const [hasA, hasB] = [a, b].map((id) => lineup.order.includes(id));
+  if (!hasA && !hasB) return lineup; // 控えどうし
+  if (hasA !== hasB) return hasA ? bringIn(lineup, a, b) : bringIn(lineup, b, a);
   if (tab === 'order') {
     const other = { [a]: b, [b]: a };
     return { ...lineup, order: lineup.order.map((id) => other[id] ?? id) };
@@ -161,10 +187,4 @@ const LAPSE_HIT_RATE = 0.04;
 // 慣れない守備でふえる、相手の安打の確率。サブ守備なら約0.5%、苦手なら1.6%ずつ
 export function misfitHitRate(team) {
   return team.reduce((sum, { fit }) => sum + (1 - (FIT_RATES[fit] ?? 1)) * LAPSE_HIT_RATE, 0);
-}
-
-// 投手を代えるときの、次の投手の打順。本職がいなければ次の打順の人
-export function nextPitcherIndex(team, activeName) {
-  const index = team.findIndex((member) => member.name !== activeName && Boolean(member.speedKmh));
-  return index >= 0 ? index : (team.findIndex(({ name }) => name === activeName) + 1) % team.length;
 }

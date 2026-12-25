@@ -8,6 +8,7 @@ import { battingBonus, LINEUP_SIZE, pitchingBonus, rollConditions } from './matc
 import { getPositionFitRate } from './characters.js';
 import { hasItem } from './items.js';
 import { lineupTeam, misfitHitRate } from './lineup.js';
+import { needsDefense } from './substitution.js';
 import { isTacticUsable, placeRunners, playSmallBall } from './small_ball.js';
 
 export const ROYAL_MATCH_SCHEDULE = [
@@ -200,6 +201,10 @@ export function createRoyalMatchState(state, preset = null, prep = null) {
     batterIndex: 0,
     uniqueTacticUsed,
     lineup: prep?.lineup ?? null,
+    bench: prep ? roster.map(({ id }) => id).filter((id) => !prep.lineup.order.includes(id)) : [],
+    retired: [],
+    pinch: {},
+    sub: null,
     conditions: prep?.conditions ?? rollConditions(team),
     activeBuffs: buildInitialBuffs(state),
     logs: [`【御前試合】${state.teamName || '第一補給隊'} vs ${sched.enemyTeam}（${sched.title}）開始！`],
@@ -519,12 +524,16 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
  */
 export function advanceUntilInterventionOrEnd(state, m) {
   let guard = 0;
-  while (!m.done && !shouldStopForIntervention(state, m) && guard < 120) {
+  while (!m.done && !needsDefense(m) && !shouldStopForIntervention(state, m) && guard < 120) {
     simulateOnePlateAppearance(state, m, null);
     guard += 1;
   }
 
-  if (!m.done && shouldStopForIntervention(state, m)) {
+  if (needsDefense(m)) {
+    // 代打や代走のあとは、守備位置を決めるまで進めない
+    m.needsIntervention = true;
+    m.tactics = [];
+  } else if (!m.done && shouldStopForIntervention(state, m)) {
     m.needsIntervention = true;
     const scene = { bases: getRunnerNames(m), outs: m.outs };
     const pool = m.half === 'top' ? ATK_TACTICS.filter(({ id }) => isTacticUsable(id, scene)) : DEF_TACTICS;
@@ -540,7 +549,7 @@ export function advanceUntilInterventionOrEnd(state, m) {
  * 戦術カードを選択して1打席進め、次の介入場面まで進める
  */
 export function applyMatchTactic(state, m, tacticId) {
-  if (!m || m.done) return m;
+  if (!m || m.done || needsDefense(m)) return m;
   const tactic = (m.tactics || []).find((t) => t.id === tacticId) || { id: tacticId, name: '指示', lv: 4 };
   m.logs.push(`【指示】${tactic.name}（Lv.${tactic.lv}）`);
   m.instructedPlay = simulateOnePlateAppearance(state, m, tactic);
@@ -588,26 +597,6 @@ export function useDenrei(state, m, messengerName = '伝令兵') {
       { target: 'team', effect: { control: 10 }, duration: 2, label: `伝令(${messengerName})` },
     ];
     m.logs.push(`【守備伝令】${messengerName}が指示を伝えた！（残り${m.denreiDef}回）`);
-  }
-  return m;
-}
-
-/**
- * 選手交代（投手交代または注目/先発打者交代）
- */
-export function substituteMatchPlayer(state, m, memberIndex) {
-  if (!m || m.done) return m;
-  const team = getMatchTeam(state, m);
-  const target = team[memberIndex];
-  if (!target) return m;
-
-  if (m.half === 'bottom') {
-    m.activePitcherName = target.name;
-    m.stamina.team = 95;
-    m.logs.push(`【投手交代】${target.name}がマウンドへ！`);
-  } else {
-    m.batterIndex = memberIndex;
-    m.logs.push(`【打順変更】${target.name}を打席へ送る！`);
   }
   return m;
 }
