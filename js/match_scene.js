@@ -83,12 +83,12 @@ export function paintDuel(root, pose) {
   }
 }
 
-// ownMemberId は自軍の打者か投手、ownCatcherId は自軍の捕手
-function looksOf({ ownMemberId, ownCatcherId }) {
-  return { ownLook: lookOf(ownMemberId), catcherLook: lookOf(ownCatcherId) };
+// ownMemberId は自軍の打者か投手、ownCatcherId は自軍の捕手、rivalFace は相手の打者か捕手の顔
+function looksOf({ ownMemberId, ownCatcherId, rivalFace }) {
+  return { ownLook: lookOf(ownMemberId), catcherLook: lookOf(ownCatcherId), rivalFace };
 }
 
-// 構えの絵を、小さく動かし続ける。ids は画面に出る自軍の隊員。戻り値は止める関数
+// 構えの絵を、小さく動かし続ける。ids は画面に出る人（looksOf を参照）。戻り値は止める関数
 export function startIdle(root, isOwnBatting, ids = {}) {
   const looks = looksOf(ids);
   const startMs = performance.now();

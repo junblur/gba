@@ -14,6 +14,7 @@ import { ensureBench } from './bench.js';
 import { autoLineup, createMatchPrep, pickMember } from './lineup.js';
 import { listenLongPress } from './long_press.js';
 import { migrateState } from './migrate.js';
+import { rivalFaceOnField } from './rival_faces.js';
 import { replacePlaceholders, syncRoster } from './roster.js';
 import { classifyPlay, HOLD_MS, showMatchEffect, showChange } from './match_effects.js';
 import { describeChange } from './scoreboard.js';
@@ -201,6 +202,7 @@ function showIdleDuel() {
   stopIdle = startIdle(document, match.half === 'top', {
     ownMemberId: getOwnMemberOnField(state, match)?.id,
     ownCatcherId: getOwnCatcherOnField(state, match)?.id,
+    rivalFace: rivalFaceOnField(match),
   });
 }
 

@@ -2,7 +2,7 @@
 """自作キャラの画像（tools/art/source/soldier.webp）を、動かせる部品に分けて js/soldier_art.js を作る。
 
 使い方: python3 tools/art/soldier_parts.py [--sheet 見本.png]
-自軍は soldier.webp の表情と基本の体から、対戦相手は helmet.webp の「他部隊の兵」から切り出す。
+soldier.webp の表情と基本の体から切り出す。対戦相手の部品は rival_parts.py が作る。
 絵の形式は js/pixels.js の decodeAsset と同じ。ox・oy は、部品の中心（足は下端の中央）からの位置。
 """
 import json
@@ -11,11 +11,9 @@ import os
 import sys
 from collections import Counter
 from PIL import Image
-import ballplayer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SOURCE = os.path.join(HERE, 'source', 'soldier.webp')        # 自軍（夏帽）
-RIVAL_SOURCE = os.path.join(HERE, 'source', 'helmet.webp')   # 対戦相手
+SOURCE = os.path.join(HERE, 'source', 'soldier.webp')
 OUT_JS = os.path.normpath(os.path.join(HERE, '..', '..', 'js', 'soldier_art.js'))
 CODE = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'
 DOT = 3            # 元の画像の3画素を1ドットにする
@@ -31,7 +29,6 @@ FACES = {                           # 切り出し範囲の左上
 HAND_R = 7.6
 HANDS = {'left': (13.7, 61.7), 'right': (50.3, 61.7)}    # ドット単位の中心
 HEAD_BOTTOM, FOOT_TOP = 52, 70
-RIVAL_NECK = 50    # 対戦相手の絵は、あごの線がここまで
 
 
 def is_background(c):
@@ -215,11 +212,10 @@ def team_parts(team, im, near):
     """手と靴。胴と投手の靴は、*_batter.py と *_pitcher.py が作る。"""
     parts = {}
     left, right = in_hand('left'), in_hand('right')
-    wear = ballplayer.shoes if team == 'rival' else lambda part: part
     for side, keep in (('left', left), ('right', right)):
         parts[f'hand_{side}_{team}'] = encode(take(im, keep), HANDS[side])
     for side, keep, anchor in (('left', lambda x, y: y >= FOOT_TOP and x < 32, (19, 80)), ('right', lambda x, y: y >= FOOT_TOP and x >= 32, (45, 80))):
-        parts[f'foot_{side}_{team}'] = encode(wear(take(im, keep)), anchor)
+        parts[f'foot_{side}_{team}'] = encode(take(im, keep), anchor)
     parts[f'near_hand_right_{team}'] = near(take(im, right), HANDS['right'])
     return parts
 
@@ -228,29 +224,19 @@ def build():
     source = Image.open(SOURCE).convert('RGB')
     cell = lambda image, name: to_dots(image.crop((*FACES[name], FACES[name][0] + CELL_W, FACES[name][1] + CELL_H)))
     dots = unify_colors({n: cell(source, n) for n in FACES if n != 'rival'})
-    dots.update(unify_colors({'rival': cell(Image.open(RIVAL_SOURCE).convert('RGB'), 'rival')}))
     for name in ('kiai', 'shock'):
         dots[name] = without_fists(dots[name], dots['base'])
     parts = {}
-    faces = {n: im for n, im in dots.items() if n != 'rival'}
-    for name, im in faces.items():
+    for name, im in dots.items():
         parts[f'head_{name}'] = encode(take(im, in_head), (32, HEAD_BOTTOM))
     for name in ('base', 'kiai'):
         parts[f'head_side_{name}'] = encode(side_head(take(dots[name], in_head)), (32, HEAD_BOTTOM))
-    rival = take(dots['rival'], lambda x, y: y < RIVAL_NECK)
-    rival_side = rival.copy()
-    turn(rival, rival_side, range(29, HEAD_BOTTOM - 1), 14, 49, 13)
-    parts['head_rival'] = encode(ballplayer.front_head(rival), (32, HEAD_BOTTOM))
-    parts['head_side_rival'] = encode(ballplayer.front_head(rival_side), (32, HEAD_BOTTOM))
     near = lambda im, anchor: encode(enlarge(im, NEAR_SCALE), [v * NEAR_SCALE for v in anchor])
-    for team, im in (('own', dots['base']), ('rival', dots['rival'])):
-        parts.update(team_parts(team, im, near))
-    import rival_batter       # 下の5つもこのファイルを使うので、ここで読む
-    import rival_pitcher
-    import soldier_batter
+    parts.update(team_parts('own', dots['base'], near))
+    import soldier_batter     # 下の3つもこのファイルを使うので、ここで読む
     import soldier_catcher
     import soldier_pitcher
-    parts.update({**soldier_batter.parts(), **rival_batter.parts(), **soldier_pitcher.parts(), **rival_pitcher.parts(), **soldier_catcher.parts()})
+    parts.update({**soldier_batter.parts(), **soldier_pitcher.parts(), **soldier_catcher.parts()})
     return dots, parts
 
 
@@ -264,7 +250,7 @@ def main():
             sheet.paste(big, (i * 66 * k, 0), big)
         x = 2
         for name, a in parts.items():
-            if not name.startswith(('near_head', 'near_core', 'near_hand', 'core')) or name.endswith('rival'):
+            if not name.startswith(('near_head', 'near_core', 'near_hand', 'core')):
                 continue
             for r, row in enumerate(a['rows']):
                 for c, ch in enumerate(row):
@@ -274,8 +260,6 @@ def main():
         sheet.save(sys.argv[sys.argv.index('--sheet') + 1])
     with open(OUT_JS, 'w', encoding='utf-8') as f:
         f.write('// 自動生成（tools/art/soldier_parts.py）。手で直さない。\n')
-        roles = {f'#{r:02x}{g:02x}{b:02x}': n for n, (r, g, b, _) in ballplayer.ROLE.items()}
-        f.write(f'// 相手の絵の中で、チームの色に置きかえる目印の色\nexport const COLOR_ROLES = {json.dumps(roles)};\n')
         f.write(f'export const NEAR_SCALE = {NEAR_SCALE};\nexport const SOLDIER_ART = {{\n')
         for name, a in parts.items():
             f.write(f'  {name}: {json.dumps(a, separators=(",", ":"))},\n')

@@ -1,6 +1,6 @@
 // 対戦相手のユニフォームの色と、帽子のマーク。自軍は夏帽の軍服なので、ここには入れない。
 // 軍服の色（黄土色・緑）は、自軍と見分けにくいので使わない。
-import { COLOR_ROLES } from './soldier_art.js';
+import { COLOR_ROLES } from './rival_art.js';
 
 // マークは # がマークの色。横は奇数にする
 const MARKS = {

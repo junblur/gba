@@ -11,6 +11,7 @@ import { lineupTeam, misfitHitRate } from './lineup.js';
 import { battedBallOdds, ADVANCE_LABEL, BUNTS, DEFAULT_TRAJECTORY, pickEnemyPlan, pickEnemyShift, resolveOut, tendencyOf } from './shift.js';
 import { fatigueOf, tire } from './pitcher_stamina.js';
 import { enemyBatterOf, enemyBatting, enemyPitching } from './rivals.js';
+import { rivalFaceOnField, rollRivalFaces } from './rival_faces.js';
 import { createLine, recordPlay } from './scoreboard.js';
 import { needsDefense } from './substitution.js';
 import { isTacticUsable, placeRunners, playSmallBall } from './small_ball.js';
@@ -213,6 +214,7 @@ export function createRoyalMatchState(state, preset = null, prep = null) {
     pinch: {},
     sub: null,
     enemyBatterIndex: 0,
+    enemyFaces: rollRivalFaces(), // 相手の9人の顔（打順の順）
     enemyShift: 'normal', // 相手の守備シフト
     ownShift: 'normal', // 自軍の守備シフト。守りの回が終わると戻る
     enemyPlan: null, // 相手の打者のねらい
@@ -387,6 +389,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     m.half === 'top' && team.length > 0 ? team[m.batterIndex % team.length] : null;
   const activePitcher = findActivePitcher(team, m);
   const ownCatcherId = getOwnCatcherOnField(state, m)?.id ?? null;
+  const rivalFace = rivalFaceOnField(m);
 
   const scene = {
     inning: m.inningNum,
@@ -574,7 +577,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   // 盗塁などは打席が終わらないので、打席の演出はしない
   if (special?.keepsBatter) return null;
 
-  // 演出用の記録。ownMemberId・ownCatcherId は画面に出る自軍の隊員（絵を選ぶため）。leadBefore は打席の前の攻撃側のリード、pitches は最後の1球より前の判定
+  // 演出用の記録。ownMemberId・ownCatcherId は画面に出る自軍の隊員、rivalFace は相手の顔（絵を選ぶため）。leadBefore は打席の前の攻撃側のリード、pitches は最後の1球より前の判定
   return {
     kind,
     runs: runsScored,
@@ -584,6 +587,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     batterName,
     ownMemberId: (isOwnBatting ? activeBatter : activePitcher)?.id ?? null,
     ownCatcherId,
+    rivalFace,
     pitches,
     pitchesBefore,
     field,

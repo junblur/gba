@@ -1,0 +1,77 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createUniqueMembers } from '../js/characters.js';
+import { idlePose, playPose } from '../js/duel_motion.js';
+import { composeDuel } from '../js/duel_view.js';
+import { decodeAsset } from '../js/pixels.js';
+import { COLOR_ROLES, RIVAL_ART } from '../js/rival_art.js';
+import { RIVAL_FACES, rivalFaceOnField, rollRivalFaces } from '../js/rival_faces.js';
+import { rivalTeam } from '../js/rivals.js';
+import { applyMatchTactic, createRoyalMatchState } from '../js/royal_match.js';
+import { TEAM_NAMES } from '../js/team_colors.js';
+
+const WIDTH = 290;
+const KINDS = ['homerun', 'double', 'single', 'out', 'strikeout', 'walk'];
+const draw = (pose, rivalFace, team = TEAM_NAMES[0]) => composeDuel({ ...pose, rivalFace }, WIDTH, team);
+const isSame = (a, b) => Buffer.compare(Buffer.from(a.data), Buffer.from(b.data)) === 0;
+const newMatch = () => {
+  const state = { week: 16, team: createUniqueMembers(), items: [], morale: 50 };
+  return { state, match: createRoyalMatchState(state) };
+};
+
+test('どの試合でも、9人に2種類の顔が偏らずに混ざる', () => {
+  const rolls = Array.from({ length: 50 }, () => rollRivalFaces());
+  for (const faces of rolls) {
+    const sleepy = faces.filter((face) => face === 'sleepy').length;
+    assert.equal(faces.length, 9);
+    assert.ok(faces.every((face) => RIVAL_FACES.includes(face)));
+    assert.ok(sleepy === 4 || sleepy === 5);
+  }
+  assert.ok(new Set(rolls.map((faces) => faces.join())).size > 1);
+});
+
+test('顔は選手ごとに決まり、攻撃中は捕手、守備中は打者の顔になる', () => {
+  const enemyFaces = ['round', 'sleepy', 'sleepy', 'round', 'sleepy', 'round', 'round', 'sleepy', 'sleepy'];
+  for (const enemyTeam of TEAM_NAMES) {
+    const catcher = rivalTeam(enemyTeam).players.findIndex(({ pos }) => pos === '捕');
+    assert.equal(rivalFaceOnField({ enemyTeam, enemyFaces, half: 'top' }), enemyFaces[catcher]);
+    enemyFaces.forEach((face, enemyBatterIndex) => {
+      assert.equal(rivalFaceOnField({ enemyTeam, enemyFaces, half: 'bottom', enemyBatterIndex }), face);
+    });
+  }
+});
+
+test('顔の記録がない途中のセーブでも、顔が決まる', () => {
+  for (const half of ['top', 'bottom']) assert.ok(RIVAL_FACES.includes(rivalFaceOnField({ enemyTeam: TEAM_NAMES[0], half })));
+});
+
+test('試合の記録と打席の記録に、相手の顔が入る', () => {
+  const { state, match } = newMatch();
+  assert.equal(match.enemyFaces.length, 9);
+  match.half = 'top';
+  match.runners = 'なし';
+  match.tactics = [{ id: 'contact', name: '巧打多用', lv: 4 }];
+  const expected = rivalFaceOnField(match);
+  applyMatchTactic(state, match, 'contact');
+  assert.equal(match.instructedPlay.rivalFace, expected);
+});
+
+test('2種類の顔は別の絵で、どのチームのどの場面でも描ける', () => {
+  Object.values(RIVAL_ART).forEach(decodeAsset);
+  for (const team of TEAM_NAMES) {
+    for (const isOwnBatting of [true, false]) {
+      assert.ok(!isSame(draw(idlePose(isOwnBatting), 'sleepy', team), draw(idlePose(isOwnBatting), 'round', team)));
+      for (const face of RIVAL_FACES) for (const kind of KINDS) draw(playPose({ isOwnBatting, kind, runs: 0 }, 2300), face, team);
+    }
+  }
+});
+
+test('相手の絵は、目印の色を残さずチームの色に染まる', () => {
+  const marks = new Set(Object.keys(COLOR_ROLES).map((color) => parseInt(color.slice(1), 16)));
+  for (const team of TEAM_NAMES) {
+    for (const isOwnBatting of [true, false]) {
+      const { data } = draw(idlePose(isOwnBatting), 'round', team);
+      for (let i = 0; i < data.length; i += 4) assert.ok(!marks.has(data[i] * 65536 + data[i + 1] * 256 + data[i + 2]));
+    }
+  }
+});

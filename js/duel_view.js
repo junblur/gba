@@ -1,5 +1,5 @@
 // 投手の後ろから打者を見る画面を、1枚の画像（RGBA）に組み立てる。
-// 人物は自作キャラの部品（soldier_art.js、専用の絵がある人は gaspar_art.js・unique_shortstop_art.js・unique_pitcher_art.js・hirata_art.js・kuroda_art.js・saeki_art.js、補充兵は recruit_art.js）、木は art.js の球場を使い、ほかは下の関数で描く。
+// 人物は自作キャラの部品（soldier_art.js、専用の絵がある人は gaspar_art.js・unique_shortstop_art.js・unique_pitcher_art.js・hirata_art.js・kuroda_art.js・saeki_art.js、補充兵は recruit_art.js、対戦相手は rival_art.js）、木は art.js の球場を使い、ほかは下の関数で描く。
 import { ART } from './art.js';
 import { batLine } from './batting_form.js';
 import { drawDust } from './dust.js';
@@ -9,6 +9,7 @@ import { GASPAR_ART } from './gaspar_art.js';
 import { HIRATA_ART } from './hirata_art.js';
 import { KURODA_ART } from './kuroda_art.js';
 import { RECRUIT_ART } from './recruit_art.js';
+import { RIVAL_ART } from './rival_art.js';
 import { SAEKI_ART } from './saeki_art.js';
 import { UNIQUE_PITCHER_ART } from './unique_pitcher_art.js';
 import { OWN_LOOK } from './player_looks.js';
@@ -46,9 +47,11 @@ const COLORS = {
 };
 
 // 帽子のマークの中心（首の付け根から見た位置）
-const CAP_MARKS = { head_rival: { x: 0, y: -40 }, head_side_rival: { x: -5, y: -40 } };
+const CAP_MARK = { x: 0, y: -40 };
+const SIDE_CAP_MARK = { x: -5, y: -40 };
+const capMarkOf = (name) => (name.startsWith('head_side_') ? SIDE_CAP_MARK : name.startsWith('head_') ? CAP_MARK : null);
 
-const PARTS = { ...SOLDIER_ART, ...GASPAR_ART, ...UNIQUE_SHORTSTOP_ART, ...UNIQUE_PITCHER_ART, ...HIRATA_ART, ...KURODA_ART, ...SAEKI_ART, ...RECRUIT_ART };
+const PARTS = { ...SOLDIER_ART, ...GASPAR_ART, ...UNIQUE_SHORTSTOP_ART, ...UNIQUE_PITCHER_ART, ...HIRATA_ART, ...KURODA_ART, ...SAEKI_ART, ...RECRUIT_ART, ...RIVAL_ART };
 
 const RIVAL_LOOK = 'rival';
 
@@ -59,7 +62,8 @@ function part(name, rival) {
   if (!partCache.has(key)) {
     if (!PARTS[name]) throw new Error(`人物の部品がありません: ${name}`);
     const sprite = decodeAsset(isRival ? dyeAsset(PARTS[name], rival) : PARTS[name]);
-    partCache.set(key, CAP_MARKS[name] ? withMark(sprite, rival, CAP_MARKS[name]) : sprite);
+    const center = isRival && capMarkOf(name);
+    partCache.set(key, center ? withMark(sprite, rival, center) : sprite);
   }
   return partCache.get(key);
 }
@@ -252,13 +256,15 @@ function blendForm(a, b, q) {
   return { handX: mix('handX'), handY: mix('handY'), turn: mix('turn'), lift: mix('lift') };
 }
 
-function batterHead(team, face, isHeadSide) {
-  if (team === RIVAL_LOOK) return isHeadSide ? 'head_side_rival' : 'head_rival';
-  const suffix = team === OWN_LOOK ? '' : `_${team}`;
-  return `head_${isHeadSide && (face === 'base' || face === 'kiai') ? 'side_' : ''}${face}${suffix}`;
+// rivalFace は相手の顔の種類（rival_faces.js）。丸い目の人も、驚きと男泣きは共通の絵を使う
+function batterHead(team, face, isHeadSide, rivalFace) {
+  const side = isHeadSide && (face === 'base' || face === 'kiai') ? 'side_' : '';
+  const roundHead = `head_${side}round_${face}_${team}`;
+  if (team === RIVAL_LOOK && rivalFace === 'round' && hasPart(roundHead)) return roundHead;
+  return `head_${side}${face}${team === OWN_LOOK ? '' : `_${team}`}`;
 }
 
-function drawBatter(img, team, x, { face, hop, form }) {
+function drawBatter(img, team, x, { face, hop, form }, rivalFace) {
   const foot = BATTER_FOOT - hop;
   const chest = { x: x + form.hipX, y: foot - WAIST + form.hipY };
   const grip = { x: x + form.handX, y: foot + form.handY };
@@ -270,7 +276,7 @@ function drawBatter(img, team, x, { face, hop, form }) {
   blit(img, partName(`core_${form.chest}`, team), chest.x, chest.y);
   // 投手へ正対したときは、左足のつま先が外（右）を向く
   blit(img, `foot_${form.isFacing ? 'right' : 'left'}_${team}`, x + form.frontX, foot + form.frontY - 1);
-  blit(img, batterHead(team, face, form.isHeadSide), x + form.headX, foot - WAIST + form.headY);
+  blit(img, batterHead(team, face, form.isHeadSide, rivalFace), x + form.headX, foot - WAIST + form.headY);
   drawTrail(img, x, foot, form.trail);
   if (!isBatBehind) drawBat(img, grip, form);
   // バントでは、片方の手をバットの先のほうへずらす
@@ -289,7 +295,7 @@ const MASKS = {
 const BARE_HAND = { x: -17, y: -11 }; // ミットと逆の手。胴の横に浮かせる（足元の中心から）
 const OWN_CATCHER_WAIST = 22; // 自軍の捕手の、足元から首の付け根までの高さ
 
-function drawCatcher(img, team, x, mitt) {
+function drawCatcher(img, team, x, mitt, rivalFace) {
   const isRival = team === RIVAL_LOOK;
   const waist = CATCHER_FOOT - (isRival ? 17 : OWN_CATCHER_WAIST); // しゃがんでいるので、頭を低くする
   shadow(img, x, CATCHER_FOOT - 1, 30);
@@ -297,7 +303,7 @@ function drawCatcher(img, team, x, mitt) {
   blit(img, `foot_left_${team}`, x - 17, CATCHER_FOOT - 1);
   blit(img, `foot_right_${team}`, x + 17, CATCHER_FOOT - 1);
   blit(img, `hand_left_${team}`, x + BARE_HAND.x, CATCHER_FOOT + BARE_HAND.y);
-  blit(img, batterHead(team, 'base', false), x, waist);
+  blit(img, batterHead(team, 'base', false, rivalFace), x, waist);
   const mask = MASKS[team] ?? MASKS.own;
   for (const i of mask.bars) {
     line(img, x + i, waist - 24, x + i, waist - 3, COLORS.mask);
@@ -404,14 +410,14 @@ export function composeDuel(pose, width, enemyTeam, windMs = 0) {
   // pose.mitt は、捕手がミットを動かした量
   const mitt = { x: spots.catcher + MITT.x + (pose.mitt?.x ?? 0), y: CATCHER_FOOT + MITT.y + (pose.mitt?.y ?? 0) };
   const at = { ...spots, mitt };
-  // pose.ownLook は自軍の打者か投手、pose.catcherLook は自軍の捕手の絵（player_looks.js）。相手には使わない
-  const { ownLook = OWN_LOOK, catcherLook = OWN_LOOK } = pose;
+  // pose.ownLook は自軍の打者か投手、pose.catcherLook は自軍の捕手の絵（player_looks.js）。相手には使わない。pose.rivalFace は相手の打者か捕手の顔
+  const { ownLook = OWN_LOOK, catcherLook = OWN_LOOK, rivalFace } = pose;
   const [batter, pitcher, catcher] = pose.isOwnBatting ? [ownLook, RIVAL_LOOK, RIVAL_LOOK] : [RIVAL_LOOK, ownLook, catcherLook];
   const isHit = pose.ball?.from === 'plate';
-  drawCatcher(img, catcher, at.catcher, at.mitt);
+  drawCatcher(img, catcher, at.catcher, at.mitt, rivalFace);
   if (pose.ball && !isHit) drawBall(img, pose.ball, at);
   if (pose.dust) drawDust(img, 'mitt', at.mitt.x, at.mitt.y, pose.dust.mittMs);
-  drawBatter(img, batter, at.batter, pose.batter);
+  drawBatter(img, batter, at.batter, pose.batter, rivalFace);
   drawPitcher(img, pitcher, at.pitcher, pose.pitcher, pose.dust);
   if (isHit) drawBall(img, pose.ball, at);
   return img;
