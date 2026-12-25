@@ -89,7 +89,8 @@ export function getUpgradeCost(hero, statKey) {
   return 14;
 }
 
-export function createHeroAndTeam(name, pos) {
+// hands は { throws, bats }（player_forms.js）
+export function createHeroAndTeam(name, pos, hands = {}) {
   const isPitcher = pos === '投';
   const hero = isPitcher
     ? {
@@ -120,7 +121,7 @@ export function createHeroAndTeam(name, pos) {
         abilities: [],
       };
 
-  return [hero, ...createUniqueMembers(hero.name)];
+  return [{ ...hero, ...hands }, ...createUniqueMembers(hero.name)];
 }
 
 const FIELD_POSITIONS = ['投', '捕', '一', '二', '三', '遊', '外', '外', '外'];

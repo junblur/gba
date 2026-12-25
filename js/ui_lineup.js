@@ -1,4 +1,5 @@
 // 試合前のオーダー画面
+import { battingLabel, handLabel, pitchingLabel } from './player_forms.js';
 import { pitchName } from './pitch_types.js';
 import { STATUS_DEFAULT } from './config.js';
 import { toRank } from './flow.js';
@@ -68,6 +69,7 @@ export function renderDetail(member, { lineup, conditions }) {
         </div>
         <div class="od-card-title">守れる位置（青い枠＝今の位置）</div>
         <div class="od-fits">${fits}</div>
+        <div class="od-card-title">利き手とフォーム　<b class="od-form">${handLabel(member)}・${member.speedKmh ? `${pitchingLabel(member)}投げ` : battingLabel(member)}</b></div>
         <div class="od-card-title">能力</div>
         <div class="od-cells">${renderDetailStats(member)}</div>
         <div class="od-card-title">特殊能力</div>

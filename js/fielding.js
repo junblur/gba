@@ -11,13 +11,14 @@ const OUTFIELD = ['左', '中', '右'];
 
 const BASE_MS = 950; // 走者が1つの塁を進む時間
 const START_MS = 120;
+const LEFT_START_MS = 40; // 左打ちは1塁に近いので、少し早く走り出す
 const FIELDER_SPEED = 0.028; // 1ミリ秒に進む量
 const THROW_SPEED = 0.075;
 const GRAB_MS = 170; // 捕ってから投げるまで
 const MARGIN_MS = 140; // 送球と走者の、着く時刻の差
 const AFTER_RESULT_MS = 1150; // 結果の札が消えるまで
 
-// 打球の傾向ごとの、左・中・右への行きやすさ（打者は右打ち）
+// 打球の傾向ごとの、左・中・右への行きやすさ（右打ちの場合）
 const SIDE_WEIGHTS = { normal: [4, 3, 3], pull: [7, 2, 1], slugger: [5, 3, 2], contact: [3, 4, 3], opposite: [1, 3, 6], ground: [5, 2, 3] };
 const GROUND_SHARE = { normal: 0.5, pull: 0.5, slugger: 0.2, contact: 0.4, opposite: 0.4, ground: 0.85 };
 const MAX_GROUND_SHARE = 0.88; // 弾道が低くても、フライは残す
@@ -77,9 +78,11 @@ function chooseLanding(spots, players, weights, r) {
 export function planField(play) {
   const { field, kind, runs, label } = play;
   const [r1, r2, r3] = field.roll;
-  const spots = { ...spotsOf(field.shift), 捕: CATCHER };
+  const spots = { ...spotsOf(field.shift, field.isLeft), 捕: CATCHER };
   const type = chooseType(play, r1);
-  const weights = SIDE_WEIGHTS[field.tendency];
+  const usual = SIDE_WEIGHTS[field.tendency];
+  const weights = field.isLeft ? [...usual].reverse() : usual; // 左打ちは、左右が逆になる
+  const startMs = field.isLeft ? LEFT_START_MS : START_MS;
   const runners = readRunners(field, runs);
   const fielders = Object.fromEntries(Object.entries(spots).map(([name, spot]) => [name, [{ t: 0, at: spot }]]));
   const ball = [];
@@ -121,10 +124,10 @@ export function planField(play) {
   const arrivals = new Map(); // 走者ごとの、着く時刻
   const leaveMs = new Map();
   const setRun = (runner, startMs, endMs) => { leaveMs.set(runner, startMs); arrivals.set(runner, endMs); };
-  const natural = ({ from, to }, startMs = from === 0 ? START_MS : 0) => startMs + (to - from) * BASE_MS;
+  const natural = ({ from, to }, leaveAt = from === 0 ? startMs : 0) => leaveAt + (to - from) * BASE_MS;
   const batter = runners[runners.length - 1];
   const outRunner = runners.find(({ isOut, from }) => isOut && from > 0);
-  for (const runner of runners) setRun(runner, runner.from === 0 ? START_MS : 0, natural(runner));
+  for (const runner of runners) setRun(runner, runner.from === 0 ? startMs : 0, natural(runner));
   const lastScore = () => Math.max(0, ...runners.filter(({ to, isOut }) => to === 4 && !isOut).map((runner) => arrivals.get(runner)));
   const outOn = (runner, { atMs }, base) => {
     setRun(runner, leaveMs.get(runner), atMs + MARGIN_MS);

@@ -10,8 +10,12 @@ function toRects(row, y) {
 }
 
 // 絵のない作戦（おまかせ）は、さいころにする
-export function renderCardArt(tacticId) {
+// 左打ちでは、打つ方向とコースの絵を左右逆にする
+const SIDED = ['pull', 'opposite', 'low_ball', 'inside', 'outside'];
+
+export function renderCardArt(tacticId, isLeft = false) {
   const id = Object.hasOwn(CARD_ART, tacticId) ? tacticId : 'auto';
+  if (isLeft && SIDED.includes(id)) return renderCardArt(id).replace('<svg', '<svg class="is-flipped"');
   if (!cache.has(id)) {
     const rows = CARD_ART[id];
     cache.set(id, `<svg viewBox="0 0 ${rows[0].length} ${rows.length}" shape-rendering="crispEdges" aria-hidden="true">${rows.map(toRects).join('')}</svg>`);

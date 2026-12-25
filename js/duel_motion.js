@@ -48,14 +48,17 @@ const STRIKEOUT_CATCH_SHARE = 0.12; // 三振の球がミットに届くまで�
 const mix = (a, b, q) => a + (b - a) * q;
 
 // 構えているあいだの、小さな揺れ
-export function idlePose(isOwnBatting, ms = 0) {
+// forms は { batter: { stance, swing, isLeft }, pitcher: { arm, isLeft } }。ないところは、右打ちの並行の構えと、右の上手投げ
+export function idlePose(isOwnBatting, ms = 0, forms = {}) {
   return {
     isOwnBatting,
-    batter: { face: 'base', hop: 0, form: stanceForm(ms) },
-    pitcher: { form: setForm(ms) },
+    batter: { ...forms.batter, face: 'base', hop: 0, form: stanceForm(ms, forms.batter) },
+    pitcher: { ...forms.pitcher, form: setForm(ms) },
     ball: null,
   };
 }
+
+const pitcherPose = (forms, ms) => ({ ...forms?.pitcher, form: throwForm(ms, forms?.pitcher?.arm) });
 
 function ballAt(kind, ms) {
   if (ms < TIMING.release) return null;
@@ -87,8 +90,8 @@ function buntPose(play, ms) {
   const isResultShown = ms >= TIMING.contact + TIMING.react;
   return {
     isOwnBatting: play.isOwnBatting,
-    batter: { face: isResultShown ? (play.isGood ? 'smirk' : 'shock') : 'base', hop: 0, form: buntForm(ms, play.bunt.style) },
-    pitcher: { form: throwForm(ms) },
+    batter: { ...play.forms?.batter, face: isResultShown ? (play.isGood ? 'smirk' : 'shock') : 'base', hop: 0, form: buntForm(ms, play.bunt.style, play.forms?.batter) },
+    pitcher: pitcherPose(play.forms, ms),
     ball: buntBallAt(BUNT_PATHS[play.bunt.ball], ms),
     dust: dustAt(ms, null),
   };
@@ -107,11 +110,12 @@ export function playPose(play, ms) {
   return {
     isOwnBatting: play.isOwnBatting,
     batter: {
+      ...play.forms?.batter,
       face: batterFace(play.kind, ms),
       hop: isJumping ? Math.round(Math.abs(Math.sin((ms - TIMING.contact - TIMING.react) / 110)) * 7) : 0,
-      form: swingForm(play.kind === 'strikeout' ? ms - LATE_SWING_MS : ms),
+      form: swingForm(play.kind === 'strikeout' ? ms - LATE_SWING_MS : ms, play.forms?.batter),
     },
-    pitcher: { form: throwForm(ms) },
+    pitcher: pitcherPose(play.forms, ms),
     ball: ballAt(play.kind, ms),
     dust: dustAt(ms, play.kind === 'strikeout' ? TIMING.contact + TIMING.flight * STRIKEOUT_CATCH_SHARE : null),
   };
@@ -138,19 +142,19 @@ function pitchedBall(call, ms, bunt) {
 // 途中の球でもバントの構えをするか。セーフティは、見送る球では構えを見せない
 const showsBunt = (call, bunt) => Boolean(bunt) && (bunt.style !== 'safety' || HAS_SWING[call]);
 
-function pitchBatterForm(call, ms, bunt) {
-  if (showsBunt(call, bunt)) return buntForm(ms, bunt.style);
-  if (!HAS_SWING[call]) return takeForm(ms);
-  return swingForm(call === 'swinging' ? ms - LATE_SWING_MS : ms);
+function pitchBatterForm(call, ms, bunt, style) {
+  if (showsBunt(call, bunt)) return buntForm(ms, bunt.style, style);
+  if (!HAS_SWING[call]) return takeForm(ms, style);
+  return swingForm(call === 'swinging' ? ms - LATE_SWING_MS : ms, style);
 }
 
 // 決着しなかった1球の姿勢。bunt は、バントの作戦のときだけ渡す
-export function pitchPose(pitch, isOwnBatting, ms, bunt = null) {
+export function pitchPose(pitch, isOwnBatting, ms, bunt = null, forms = {}) {
   const isSwinging = !bunt && HAS_SWING[pitch.call] && ms >= SWING_START && ms < TIMING.contact + TIMING.react;
   return {
     isOwnBatting,
-    batter: { face: isSwinging ? 'kiai' : 'base', hop: 0, form: pitchBatterForm(pitch.call, ms, bunt) },
-    pitcher: { form: throwForm(ms) },
+    batter: { ...forms.batter, face: isSwinging ? 'kiai' : 'base', hop: 0, form: pitchBatterForm(pitch.call, ms, bunt, forms.batter) },
+    pitcher: pitcherPose(forms, ms),
     ball: pitchedBall(pitch.call, ms, bunt),
     mitt: mittAt(pitch, ms),
     dust: dustAt(ms, pitch.call === 'foul' ? null : PITCH_TIMING.call),
@@ -159,18 +163,18 @@ export function pitchPose(pitch, isOwnBatting, ms, bunt = null) {
 
 // 四球になる最後の1球。外れた球を見送る
 function walkPose(play, ms) {
-  const pose = pitchPose({ call: 'ball', spot: 0 }, play.isOwnBatting, ms);
+  const pose = pitchPose({ call: 'ball', spot: 0 }, play.isOwnBatting, ms, null, play.forms);
   return { ...pose, batter: { ...pose.batter, face: batterFace('walk', ms) } };
 }
 
 // 前の1球を終えて、構えに戻る途中の姿勢。q は 0〜1
-export function resetPose(pitch, isOwnBatting, q, bunt = null) {
-  const swingBack = () => (HAS_SWING[pitch.call] ? resetStance(q) : takeForm(PITCH_TIMING.end));
+export function resetPose(pitch, isOwnBatting, q, bunt = null, forms = {}) {
+  const swingBack = () => (HAS_SWING[pitch.call] ? resetStance(q, forms.batter) : takeForm(PITCH_TIMING.end, forms.batter));
   const mitt = mittAt(pitch, TIMING.contact);
   return {
     isOwnBatting,
-    batter: { face: 'base', hop: 0, form: showsBunt(pitch.call, bunt) ? resetBunt(q) : swingBack() },
-    pitcher: { form: resetSet(q) },
+    batter: { ...forms.batter, face: 'base', hop: 0, form: showsBunt(pitch.call, bunt) ? resetBunt(q, forms.batter) : swingBack() },
+    pitcher: { ...forms.pitcher, form: resetSet(q) },
     ball: null,
     mitt: { x: mitt.x * (1 - q), y: mitt.y * (1 - q) },
   };

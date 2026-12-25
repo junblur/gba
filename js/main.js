@@ -5,6 +5,7 @@ import {
   createRoyalMatchState,
   getRunnerNames,
   getOwnCatcherOnField,
+  getFormsOnField,
   getOwnMemberOnField,
   advanceUntilInterventionOrEnd,
   useDenrei,
@@ -18,7 +19,9 @@ import { rivalFaceOnField } from './rival_faces.js';
 import { replacePlaceholders, syncRoster } from './roster.js';
 import { classifyPlay, HOLD_MS, showMatchEffect, showChange } from './match_effects.js';
 import { describeChange } from './scoreboard.js';
+import { startFormPreview } from './form_preview.js';
 import { startDuel, startIdle } from './match_scene.js';
+import { FORM_CHOICES } from './player_forms.js';
 import { showPitchCall, showPitchTag } from './pitch_call.js';
 import {
   closeMissionResult,
@@ -44,6 +47,7 @@ import {
   renderEndScreen,
   renderEventScreen,
   renderHandheldControls,
+  renderHeroFormScreen,
   renderMemberDetailScreen,
   renderMissionResultScreen,
   renderRosterScreen,
@@ -112,6 +116,9 @@ let state = loadState();
 let soundEnabled = false;
 let draftName = '前田';
 let draftPos = '投';
+let draftHands = { throws: 'R', bats: 'R' };
+let formView = 'bat'; // フォームの見本に出す動き
+let stopPreview = () => {};
 let cursorIndex = 0;
 let activeDuel = null;
 let stopIdle = () => {};
@@ -151,7 +158,7 @@ function render() {
   let body = '';
   switch (state.screen) {
     case 'create_hero':
-      body = renderCreateHeroScreen(draftName, draftPos);
+      body = renderCreateHeroScreen(draftName, draftPos, draftHands);
       break;
     case 'command':
       body = renderCommandScreen(state, cursorIndex);
@@ -176,6 +183,9 @@ function render() {
       break;
     case 'smoke_insert':
       body = renderSmokeInsertScreen(state);
+      break;
+    case 'forms':
+      body = renderHeroFormScreen(state, formView);
       break;
     case 'member_detail':
       body = renderMemberDetailScreen(state);
@@ -212,6 +222,8 @@ function render() {
   `;
   if (state.screen === 'event') showTalk(document, state, cursorIndex);
   showIdleDuel();
+  stopPreview();
+  stopPreview = state.screen === 'forms' ? startFormPreview(document, state.team[0]) : () => {};
 }
 
 function showIdleDuel() {
@@ -224,6 +236,7 @@ function showIdleDuel() {
     ownMemberId: getOwnMemberOnField(state, match)?.id,
     ownCatcherId: getOwnCatcherOnField(state, match)?.id,
     rivalFace: rivalFaceOnField(match),
+    forms: getFormsOnField(state, match),
   });
 }
 
@@ -320,6 +333,8 @@ function handleAction(action, target) {
       } else if (state.screen === 'mission_select') {
         state.screen = 'base';
         cursorIndex = 0;
+      } else if (state.screen === 'forms') {
+        state.screen = 'member_detail';
       } else if (state.screen === 'member_detail') {
         state.screen = 'roster';
       } else if (state.screen === 'roster' || state.screen === 'upgrade') {
@@ -327,6 +342,27 @@ function handleAction(action, target) {
       }
       break;
     }
+    case 'pick-hand': {
+      const input = document.getElementById('hero-name-input');
+      if (input) draftName = input.value.trim() || '前田';
+      draftHands = { ...draftHands, [target.dataset.hand]: target.dataset.value };
+      break;
+    }
+    case 'open-forms':
+      state.screen = 'forms';
+      formView = state.team[0].pos === '投' ? 'pitch' : 'bat';
+      break;
+    case 'form-view':
+      formView = target.dataset.value;
+      break;
+    case 'set-form': {
+      const { form, value } = target.dataset;
+      if (Object.hasOwn(FORM_CHOICES[form] ?? {}, value)) state.team[0][form] = value;
+      break;
+    }
+    case 'close-forms':
+      state.screen = 'member_detail';
+      break;
     case 'pick-pos': {
       const input = document.getElementById('hero-name-input');
       if (input) draftName = input.value.trim() || '前田';
@@ -337,7 +373,7 @@ function handleAction(action, target) {
       const input = document.getElementById('hero-name-input');
       const finalName = (input ? input.value.trim() : draftName) || '前田';
       state = createBlankState();
-      state.team = createHeroAndTeam(finalName, draftPos);
+      state.team = createHeroAndTeam(finalName, draftPos, draftHands);
       startStory(state);
       cursorIndex = 0;
       break;
