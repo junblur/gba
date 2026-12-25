@@ -1201,3 +1201,21 @@ body {
 .tk-photo { position: absolute; z-index: 60; width: 22px; height: 16px; margin-left: -11px; image-rendering: pixelated; transition: left 0.4s ease-out, bottom 0.4s ease-out; }
 .tk-photo[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { .tk-photo { transition: none; } }
+
+/* 利き手とフォーム（js/ui_forms.js） */
+.is-flipped { transform: scaleX(-1); }
+.sh-text > span.sh-form { color: #1e3a8a; }
+.fm-hands { display: grid; grid-template-columns: 2fr 3fr; gap: 10px; }
+.fm-chips { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: 4px; }
+.fm-chips .pos-chip { min-height: 38px; }
+.fm-panel { padding: 8px 10px; background: #f5efd6; border-bottom: 3px solid var(--border-dark); }
+.fm-stage { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-bottom: 6px; font-size: 14px; }
+.fm-preview { width: 210px; overflow: hidden; border: 3px solid var(--border-dark); border-radius: 4px; background: #58b244; }
+.fm-preview canvas { display: block; width: 100%; image-rendering: pixelated; }
+.fm-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; width: 210px; }
+.fm-group { margin-bottom: 7px; }
+.fm-group .create-label small { margin-left: 6px; color: #6b5a2a; font-size: 10px; }
+.fm-note { margin: 3px 0 0; font-size: 11px; font-weight: 900; color: #1e3a8a; }
+.fm-open { margin-left: 8px; padding: 5px 9px; border: 2px solid var(--border-dark); border-radius: 4px; background: #ffea66; color: #111; font-size: 12px; font-weight: 900; -webkit-appearance: none; appearance: none; }
+.od-form { color: #1e3a8a; }
+.fm-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; }
