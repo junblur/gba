@@ -4,7 +4,7 @@ import test from 'node:test';
 import { ABILITY_DEFS } from '../js/abilities.js';
 import { createWashio, matchRankOf } from '../js/characters.js';
 import { STATUS_DEFAULT, STATUS_INJURED } from '../js/config.js';
-import { dueEvent, eventPage, INTRO_SCENES, isEventDue, RESOLVE_CHANCE, RESOLVE_SCENES, SMOKE_ABILITY_CHANCE, SMOKE_AGAIN_CHANCE, SMOKE_SCENES, SMOKE_WEEKS, WASHIO_SCENES, WASHIO_WEEKS } from '../js/events.js';
+import { dueEvent, eventPage, GASPAR_SCENES, GASPAR_WEEKS, INTRO_SCENES, isEventDue, RESOLVE_CHANCE, RESOLVE_SCENES, SMOKE_ABILITY_CHANCE, SMOKE_AGAIN_CHANCE, SMOKE_SCENES, SMOKE_WEEKS, WASHIO_SCENES, WASHIO_WEEKS } from '../js/events.js';
 import { closeMissionResult, createHeroAndTeam, doMission, doRest, nextEventPage, resolveBomb, selectFront, skipTalk, startStory } from '../js/flow.js';
 import { battingBonus, pitchingBonus } from '../js/match_abilities.js';
 import { migrateState } from '../js/migrate.js';
@@ -82,7 +82,7 @@ test('出来事のあとは、元の続き（試合や帰還）へ戻る', () =>
 });
 
 test('どのページにも文があり、話す人は画面の中にいる', () => {
-  const scenes = Object.entries({ intro: INTRO_SCENES, washio: WASHIO_SCENES, resolve: RESOLVE_SCENES, smoke: SMOKE_SCENES })
+  const scenes = Object.entries({ intro: INTRO_SCENES, gaspar: GASPAR_SCENES, washio: WASHIO_SCENES, resolve: RESOLVE_SCENES, smoke: SMOKE_SCENES })
     .flatMap(([id, list]) => list.map((scene, step) => ({ id, scene, step })));
   scenes.forEach(({ id, scene, step }) => {
     for (let page = 0; page <= scene.pages.length; page++) {
@@ -139,7 +139,7 @@ test('拠点には、主人公の立ち絵が出る', () => {
 });
 
 const withWashio = (pos, extra = {}) => start({
-  week: 20, team: [...createHeroAndTeam('前田', pos), createWashio('前田')], eventCounts: { washio: 3, smoke: 2 }, eventFlags: { washioNextWeek: 16 }, ...extra,
+  week: 20, team: [...createHeroAndTeam('前田', pos), createWashio('前田')], eventCounts: { gaspar: 1, washio: 3, smoke: 2 }, eventFlags: { washioNextWeek: 16 }, ...extra,
 });
 const LUCKY = () => 0;
 const heroAbilities = ({ team }) => team.find(({ id }) => id === 'hero').abilities.map(({ id }) => id);
@@ -166,7 +166,7 @@ test('読み込んでも、ツキの星は10個まで残る', () => {
   assert.deepEqual([0, 5, 8, 10, 40].map((luck) => migrateState(start({ luck })).luck), [0, 5, 8, 10, 10]);
 });
 
-const smokeAt = (extra = {}) => start({ week: 6, eventCounts: { washio: 1 }, eventFlags: { washioNextWeek: 8 }, ...extra });
+const smokeAt = (extra = {}) => start({ week: 6, ...extra, eventCounts: { gaspar: 1, washio: 1, ...extra.eventCounts }, eventFlags: extra.eventFlags ?? { washioNextWeek: 8 } });
 
 test('最初の試合までに、泉水・堰口の愚痴に必ず居合わせる', () => {
   assert.ok(SMOKE_WEEKS.to < ROYAL_MATCH_SCHEDULE[0].week);
@@ -174,6 +174,7 @@ test('最初の試合までに、泉水・堰口の愚痴に必ず居合わせ�
     const state = start({ week: 1, screen: 'command' });
     playToFirstMatch(state, (now) => doMission(now, 'safe', rng), rng);
     assert.ok(state.eventCounts.smoke >= 1);
+    assert.equal(state.eventCounts.gaspar, 1);
     assert.equal(state.screen, 'match_intro');
   });
 });
@@ -256,7 +257,7 @@ test('始まりは平田と出会い、部隊名を知って、ツキの星が1�
   finish(state);
   assert.deepEqual([state.screen, state.week, state.luck, state.event], ['command', 1, 3, null]);
   assert.equal(state.message, '前田（遊）、入隊完了！派遣先を選べ！');
-  assert.equal(dueEvent({ ...state, week: 2 }, LUCKY), null); // もう一度は起きない
+  assert.equal(dueEvent({ ...state, week: 2 }, LUCKY), 'gaspar'); // 次は、ガスパルとの初対面
 });
 
 test('始まりの話は途中で飛ばせて、最後まで見たときと同じ結果になる', () => {
@@ -275,6 +276,7 @@ test('どの会話も飛ばせて、もらえるもののページから、最�
     ...SMOKE_SCENES.map((_, step) => ({ id: 'smoke', step })),
     { id: 'smoke', step: 0, isBonus: true },
     { id: 'resolve', step: 0 },
+    { id: 'gaspar', step: 0 },
   ];
   events.forEach((event) => {
     const open = () => start({ screen: 'event', event: { ...event, page: 0 }, eventCounts: { washio: 3, smoke: 2 } });
@@ -282,10 +284,31 @@ test('どの会話も飛ばせて、もらえるもののページから、最�
     assert.match(renderEventScreen(skipped), /data-action="event-skip"/);
     skipTalk(skipped);
     assert.equal(skipped.screen, 'event');
-    assert.match(eventPage(skipped).text, /助けた|加わった|覚えた|一服/);
+    assert.match(eventPage(skipped).text, /助けた|加わった|覚えた|一服|打ち解けた/);
     assert.doesNotMatch(renderEventScreen(skipped), /event-skip/);
     const { event: atReward } = skipped;
     assert.deepEqual(skipTalk(skipped).event, atReward); // もう飛ばすものがない
     assert.deepEqual(finish(skipped), finish(open()));
   });
+});
+
+test('最初の任務か休養のあとに、平田がガスパルを紹介する。1回だけで、名簿は変わらない', () => {
+  [(state, rng) => doMission(state, 'safe', rng), doRest].forEach((act) => {
+    const state = start({ week: 1, stamina: 50 });
+    const before = state.team.map(({ id }) => id);
+    act(state, NEVER);
+    meet(state);
+    assert.deepEqual([state.week, state.screen, state.event.id], [GASPAR_WEEKS.from, 'event', 'gaspar']);
+    const { luck } = state;
+    assert.match(renderEventScreen(state), /stage-depot[\s\S]*img\/talk\/gaspar\.png/);
+    finish(state);
+    assert.deepEqual([state.screen, state.luck], ['base', luck + 1]);
+    assert.deepEqual(state.team.map(({ id }) => id), before);
+    assert.equal(dueEvent({ ...state, week: 3 }, LUCKY), null);
+  });
+  assert.ok(GASPAR_WEEKS.to < ROYAL_MATCH_SCHEDULE[0].week);
+  const midway = (week) => start({ week, eventCounts: { washio: 3 } });
+  assert.equal(dueEvent(midway(GASPAR_WEEKS.to), NEVER), 'gaspar'); // 途中のセーブでも、最初の試合までに起きる
+  assert.equal(dueEvent(midway(GASPAR_WEEKS.to + 1), NEVER), null);
+  assert.equal(dueEvent(start({ week: 2, team: start().team.filter(({ id }) => id !== 'gaspar') }), NEVER), null);
 });

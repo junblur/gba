@@ -1,4 +1,4 @@
-// 会話の出来事。始まりの「平田との出会い」と、決まった週に起きる「撃墜された鷲尾を助ける」・「泉水・堰口と一服」と、
+// 会話の出来事。始まりの「平田との出会い」と、決まった週に起きる「ガスパルとの初対面」・「撃墜された鷲尾を助ける」・「泉水・堰口と一服」と、
 // たまに起きる「鷲尾と死兵の意地」。
 // 任務や休養の結果を閉じたとき（flow.js の closeMissionResult）に、dueEvent が起きるものを選ぶ。
 // 途中の出来事は state.event = { id, step, page }。起きた回数は state.eventCounts に、出来事ごとに残す。
@@ -7,6 +7,8 @@ import { FULL_LUCK } from './config.js';
 import { createWashio } from './characters.js';
 
 export const INTRO = 'intro'; // 平田との出会い。入隊届を出した直後に、1回だけ
+const GASPAR = 'gaspar'; // ガスパルとの初対面
+export const GASPAR_WEEKS = { from: 2, to: 15 }; // 最初の任務か休養のあとに、必ず起きる。途中のセーブでも、最初の試合（16週）までに起きる
 const WASHIO = 'washio';
 // 1〜3回目が起きる週。最初の試合（16週）に間に合い、まだ呪い島へ渡れない12週までに収める
 export const WASHIO_WEEKS = [4, 8, 12];
@@ -135,7 +137,32 @@ export const INTRO_SCENES = [
   },
 ];
 
-const SCENES = { [INTRO]: INTRO_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [RESOLVE]: RESOLVE_SCENES };
+// 部隊にいるガスパルを、平田が主人公に引き合わせる。平田は慣れていて、動揺するのは主人公だけ。
+// ガスパルのせりふは、カタカナの短い言葉にする
+export const GASPAR_SCENES = [
+  {
+    place: 'depot',
+    pages: [
+      { put: { hero: 'back', hirata: 'back', gaspar: 'far' }, face: { gaspar: 'smirk' }, text: '基地へ戻ると、見慣れない<em>大きな帽子</em>の男が、米俵を運んでいた。' },
+      { who: 'hirata', put: { hero: 'stand', hirata: 'near' }, face: { hirata: 'smirk' }, text: 'あ、紹介がまだだったッスね。うちの<em>ガスパル</em>ッス！' },
+      { who: 'gaspar', put: { gaspar: 'stand' }, face: { gaspar: 'base' }, text: 'ハジメマシテ！ ワタシ、<em>ガスパル</em>。ニモツ ハコブ、トクイ デス！' },
+      { who: 'hero', face: { hero: 'shock' }, move: 'jump', text: '……か、<em>カタコト</em>！？' },
+      { who: 'hirata', face: { hirata: 'base' }, text: 'どうかしたッスか？ いつも<em>こんな感じ</em>ッスよ。' },
+      { who: 'hero', text: 'いや、どこから来たんだ。その帽子、うちの<em>支給品</em>じゃないだろ。' },
+      { who: 'gaspar', face: { gaspar: 'smirk' }, text: 'ボウシ、<em>オキニイリ</em>。アメモ ヒザシモ、ヘッチャラ デス。' },
+      { who: 'hero', face: { hero: 'base' }, text: '……<em>答え</em>になってないぞ。平田、お前は気にならないのか？' },
+      { who: 'hirata', face: { hirata: 'smirk' }, text: '気になるのは、最初の三日だけッス。米俵を<em>三つ</em>かつぐ、頼れる人ッスよ！' },
+      { who: 'gaspar', put: { gaspar: 'near', hirata: 'back' }, face: { gaspar: 'kiai', hirata: 'smirk', hero: 'shock' }, move: 'jump', text: '<em>ヤキュウ</em>モ スキ！ タマ、トオクヘ トバシマス！' },
+      { who: 'hero', face: { hero: 'base' }, text: '……もしかして、気にしてる<em>俺のほう</em>がおかしいのか？' },
+      { who: 'gaspar', put: { gaspar: 'stand' }, face: { gaspar: 'smirk' }, text: 'シンパイ ナイ。ワタシタチ、モウ <em>ナカマ</em> デス。' },
+      { who: 'hero', put: { hero: 'near', hirata: 'near' }, face: { hero: 'smirk' }, text: '……まあ、いいか。<em>二人とも</em>、よろしく頼む。' },
+      { who: 'hirata', put: { hero: 'stand' }, face: { hirata: 'shock' }, move: 'jump', text: 'ヨロシク デスッス！ ……あれ、<em>うつった</em>ッス！？' },
+    ],
+    reward: { luck: 1, face: { hirata: 'smirk' }, text: '<em>ガスパル</em>と打ち解けた！ ツキ +1' },
+  },
+];
+
+const SCENES = { [INTRO]: INTRO_SCENES, [GASPAR]: GASPAR_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [RESOLVE]: RESOLVE_SCENES };
 const sceneOf = ({ id, step }) => (SCENES[id] ?? WASHIO_SCENES)[step];
 
 // 墜落した飛行機と煙が見えるのは、鷲尾を助ける出来事だけ
@@ -159,6 +186,10 @@ export function isEventDue(state) {
     && !team.some(({ id }) => id === WASHIO);
 }
 
+function isGasparDue({ week, team = [], eventCounts }) {
+  return !eventCounts?.[GASPAR] && week >= GASPAR_WEEKS.from && week <= GASPAR_WEEKS.to && team.some(({ id }) => id === GASPAR);
+}
+
 // 主人公の守備位置に関係なく起きる。鷲尾が入ってすぐには起きない
 function canLearnResolve({ week, team = [], eventCounts, eventFlags }) {
   return !eventCounts?.[RESOLVE]
@@ -179,6 +210,7 @@ function isSmokeDue({ week, team = [], eventCounts, eventFlags }, rng) {
 export function dueEvent(state, rng = Math.random) {
   if (isEventDue(state)) return WASHIO;
   if (state.eventFlags?.lastEventWeek === state.week) return null; // 同じ週に、続けては起こさない
+  if (isGasparDue(state)) return GASPAR;
   if (isSmokeDue(state, rng)) return SMOKE;
   return canLearnResolve(state) && rng() < RESOLVE_CHANCE ? RESOLVE : null;
 }
@@ -245,7 +277,7 @@ export function advanceEvent(state) {
   state.eventFlags = {
     ...state.eventFlags,
     lastEventWeek: state.week,
-    ...(![INTRO, RESOLVE].includes(id) && { [`${id}NextWeek`]: state.week + GAP_WEEKS }),
+    ...(![INTRO, GASPAR, RESOLVE].includes(id) && { [`${id}NextWeek`]: state.week + GAP_WEEKS }),
   };
   state.event = null;
   return true;

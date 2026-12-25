@@ -10,6 +10,7 @@ import os
 
 from PIL import Image
 
+import gaspar_parts
 import hirata_parts
 import soldier_parts as base
 import summer_cap
@@ -45,15 +46,19 @@ def turned(im, has_cap):
     return out
 
 
-def write(look, images, has_cap, faces_right):
-    sheet = Image.new('RGBA', (CELL_W * len(FACES), CELL_H))
+def write_sheet(look, images):
+    width, height = images[FACES[0]].size
+    sheet = Image.new('RGBA', (width * len(FACES), height))
     for i, name in enumerate(FACES):
-        im = turned(images[name], has_cap)
-        im = im.transpose(Image.FLIP_LEFT_RIGHT) if faces_right else im
-        sheet.paste(im, (i * CELL_W, 0))
+        sheet.paste(images[name], (i * width, 0))
     path = os.path.join(OUT, f'{look}.png')
     sheet.save(path, optimize=True)
     print(look, sheet.size, os.path.getsize(path))
+
+
+def write(look, images, has_cap, faces_right):
+    faced = {name: turned(im, has_cap) for name, im in images.items()}
+    write_sheet(look, {name: im.transpose(Image.FLIP_LEFT_RIGHT) if faces_right else im for name, im in faced.items()})
 
 
 def main():
@@ -63,6 +68,7 @@ def main():
     write('unique_pitcher', capped(unique_pitcher_parts.UNIQUE_PITCHER), has_cap=True, faces_right=False)
     write('unique_shortstop', capped(unique_shortstop_parts.UNIQUE_SHORTSTOP), has_cap=True, faces_right=False)
     write('washio', washio_parts.figures(), has_cap=False, faces_right=False)
+    write_sheet('gaspar', gaspar_parts.figures())     # 帽子のつばが広いので、向きは変えず、幅も広い
 
 
 if __name__ == '__main__':

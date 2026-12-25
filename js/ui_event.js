@@ -10,6 +10,7 @@ const TYPE_MS = 32;
 // lean: 吹き出しのしっぽの傾き。主人公の名前は、選手が付けた名前を使う
 const PEOPLE = {
   hirata: { name: '平田', ruby: 'ひらた', lean: 0 },
+  gaspar: { name: 'ガスパル', lean: 14, isRight: true },
   washio: { name: '鷲尾', ruby: 'わしお', lean: 14, isRight: true },
   unique_pitcher: { name: '泉水', lean: 0 },
   unique_shortstop: { name: '堰口', lean: 14, isRight: true },
@@ -20,6 +21,7 @@ const PEOPLE = {
 const SPOTS = {
   hero: { off: [-14, 16], back: [13, 24], stand: [21, 16], near: [31, 10] },
   hirata: { off: [-14, 20], back: [46, 34], near: [45, 16], away: [114, 18], meet: [58, 16], close: [52, 12] },
+  gaspar: { off: [116, 18], far: [84, 36], stand: [79, 18], near: [70, 12] },
   washio: { off: [114, 18], far: [87, 40], stand: [78, 18], near: [67, 12] },
   unique_pitcher: { off: [114, 30], stand: [53, 32] },
   unique_shortstop: { off: [114, 18], stand: [82, 18] },

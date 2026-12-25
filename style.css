@@ -1108,6 +1108,7 @@ body {
 @keyframes tkSmoke { 0% { transform: scale(0.5); opacity: 0; } 15% { opacity: 0.75; } 100% { transform: translate(calc(var(--s, 2.5) * 13px), calc(var(--s, 2.5) * -52px)) scale(2.3); opacity: 0; } }
 .tk-actor { position: absolute; left: var(--x); bottom: var(--y); width: 64px; height: 82px; margin-left: -32px; transition: left 0.5s cubic-bezier(0.3, 0.7, 0.3, 1), bottom 0.5s ease-out; }
 .tk-figure { display: block; width: 100%; height: 100%; background-size: 500% 100%; background-position-x: calc(var(--face) * 25%); background-repeat: no-repeat; image-rendering: pixelated; }
+.tk-actor[data-who="gaspar"] { width: 76px; height: 83px; margin-left: -38px; } /* 帽子のつばが広い */
 .tk-actor.is-hop .tk-figure { animation: tkHop 0.3s ease-out; }
 .tk-actor.is-jump .tk-figure { animation: tkHop 0.26s ease-out 2; --hop: 12px; }
 @keyframes tkHop { 40% { transform: translateY(calc(var(--hop, 5px) * -1)); } }

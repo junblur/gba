@@ -63,6 +63,12 @@ def to_dots(source, name):
     return base.clean_edge(out)
 
 
+def figures():
+    """会話の画面で使う、表情ごとの全身（talk_parts.py が img/talk/ に書く）。"""
+    source = Image.open(SOURCE).convert('RGB')
+    return {name: to_dots(source, name) for name in FACES}
+
+
 def heads(dots):
     """手が重なっていない「にやり」の頭に、それぞれの表情の顔をはめる。"""
     bare = base.take(dots['smirk'], lambda x, y: y <= NECK and not (y >= 50 and abs(x - CENTER) > 15))
