@@ -3,6 +3,7 @@ import { createInitialItems, useItem } from './items.js';
 import {
   applyMatchTactic,
   createRoyalMatchState,
+  getRunnerNames,
   getOwnCatcherOnField,
   getOwnMemberOnField,
   advanceUntilInterventionOrEnd,
@@ -42,6 +43,7 @@ import {
   renderTopBar,
   renderUpgradeScreen,
 } from './ui.js';
+import { bestSide, BUNTS, SHIFTS } from './shift.js';
 import { autoField, commitSubstitution, needsDefense, openSubstitution, pickSubstitute } from './substitution.js';
 import { renderLineupScreen } from './ui_lineup.js';
 import { renderSubstitutionScreen } from './ui_substitution.js';
@@ -275,7 +277,9 @@ function handleAction(action, target) {
       return;
     }
     case 'pad-b': {
-      if (state.royalMatch?.sub) {
+      if (state.royalMatch?.aim || state.royalMatch?.isChoosingShift) {
+        Object.assign(state.royalMatch, { aim: null, isChoosingShift: false });
+      } else if (state.royalMatch?.sub) {
         if (state.royalMatch.sub.detailId) setDetail(null);
         else state.royalMatch.sub = null;
       } else if (state.screen === 'match_intro') {
@@ -426,9 +430,32 @@ function handleAction(action, target) {
       cursorIndex = 0;
       break;
     }
+    case 'match-shift-open':
+      state.royalMatch.isChoosingShift = !state.royalMatch.isChoosingShift;
+      break;
+    case 'match-shift':
+      if (target.dataset.shift in SHIFTS) state.royalMatch.ownShift = target.dataset.shift;
+      break;
+    case 'match-aim':
+      state.royalMatch.aim = { ...state.royalMatch.aim, side: target.dataset.side };
+      break;
+    case 'match-aim-cancel':
+      state.royalMatch.aim = null;
+      break;
+    case 'match-aim-commit': {
+      const { tacticId, side } = state.royalMatch.aim;
+      applyMatchTactic(state, state.royalMatch, tacticId, side);
+      playToShow = state.royalMatch.instructedPlay;
+      cursorIndex = 0;
+      break;
+    }
     case 'match-tactic': {
-      if (state.royalMatch) {
-        applyMatchTactic(state, state.royalMatch, target.dataset.tacticId);
+      const { tacticId } = target.dataset;
+      if (state.royalMatch?.half === 'top' && tacticId in BUNTS) {
+        // バントは、転がす方向を選んでから進める
+        state.royalMatch.aim = { tacticId, side: bestSide(state.royalMatch.enemyShift, tacticId, getRunnerNames(state.royalMatch)) };
+      } else if (state.royalMatch) {
+        applyMatchTactic(state, state.royalMatch, tacticId);
         playToShow = state.royalMatch.instructedPlay;
       }
       cursorIndex = 0;
@@ -451,6 +478,7 @@ function handleAction(action, target) {
       break;
     }
     case 'match-sub':
+      if (state.royalMatch) state.royalMatch.aim = null;
       if (state.royalMatch) openSubstitution(state, state.royalMatch);
       break;
     case 'sub-tab':

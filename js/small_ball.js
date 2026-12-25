@@ -1,6 +1,8 @@
 // 足とバントの作戦（送りバント・スクイズ・盗塁・エンドラン・セーフティバント）の、使える場面と結果。
 // 塁は [1塁, 2塁, 3塁] の並びで、走者の名前か null が入る。確率はすべて RATES で調整する。
 
+import { aimBonus, bestSide, isCovered } from './shift.js';
+
 const AVERAGE = 50;
 const BASE_LV = 4;
 
@@ -10,15 +12,14 @@ const RATES = {
   steal: { base: 0.62, speed: 0.007, lv: 0.04, min: 0.2, max: 0.93 },
   // エンドラン: miss=空振り、doublePlay=併殺、hitBonus=守りの穴でふえる安打
   hitAndRun: { miss: 0.16, meet: 0.003, lv: 0.015, minMiss: 0.05, maxMiss: 0.35, safeOnMiss: 0.5, doublePlay: 0.14, hitBonus: 0.08, double: 0.22 },
-  // セーフティバント: read=読まれる割合。同じ試合で使うたびに readStep ずつふえる
-  safety: { base: 0.36, speed: 0.006, meet: 0.002, lv: 0.03, min: 0.1, max: 0.65, read: 0.2, readStep: 0.2, maxRead: 0.8, readPenalty: 0.3 },
+  safety: { base: 0.3, speed: 0.006, meet: 0.002, lv: 0.03, min: 0.08, max: 0.65 },
 };
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-function rate({ base, meet = 0, speed = 0, lv = 0, min, max }, stats) {
+function rate({ base, meet = 0, speed = 0, lv = 0, min, max }, stats, bonus = 0) {
   return clamp(
-    base + (stats.meet - AVERAGE) * meet + (stats.speed - AVERAGE) * speed + (stats.lv - BASE_LV) * lv,
+    base + bonus + (stats.meet - AVERAGE) * meet + (stats.speed - AVERAGE) * speed + (stats.lv - BASE_LV) * lv,
     min,
     max,
   );
@@ -73,42 +74,37 @@ function run(bases, isSafe) {
 // バントの作戦の構え方（batting_form.js の BUNT_TURN）
 const BUNT_STYLES = { bunt: 'bunt', squeeze: 'bunt', safety: 'safety' };
 
-// ころがす先。絵と結果の文章に使い、成功率は変えない
+// ころがった先。絵（duel_motion.js の BUNT_PATHS）と結果の文章に使う
 const AIMS = { first: '1塁側へ', third: '3塁側へ', gap: '投手と野手の間へ', push: '内野手の間へ', pitcher: '投手の正面へ', pop: '' };
-const GAP_SHARE = 0.5; // 終盤の接戦は相手も前に出てくるので、投手と野手の間をねらう割合
-const SAFETY_AIMS = [{ aim: 'third', share: 0.7 }, { aim: 'push', share: 0.15 }, { aim: 'first', share: 0.15 }];
+const SAFETY_AIM_SHARE = 0.6; // セーフティはもとの成功率が低いので、方向の効き目も小さくする
 
-function pickSafetyAim(random) {
-  let rest = random();
-  return (SAFETY_AIMS.find(({ share }) => (rest -= share) < 0) ?? SAFETY_AIMS[0]).aim;
+// ねらった方向と、シフトによる成功率の足し引き。方向を選んでいなければ、いちばん良い方向にする
+function readAim(id, { bases, shift = 'normal', side }) {
+  const aim = side ?? bestSide(shift, id, bases);
+  return { aim, bonus: aimBonus(shift, aim, id, bases) };
 }
 
-const AIM_OF = {
-  // 走者1塁なら1塁側、2塁にもいれば3塁側（塁をあけられない野手のほう）
-  bunt({ bases, isClose }, { isLeadOut }, random) {
-    if (isLeadOut) return 'pitcher';
-    if (isClose && random() < GAP_SHARE) return 'gap';
-    return bases[1] ? 'third' : 'first';
-  },
-  squeeze: (scene, { isGood }, random) => (isGood ? (random() < 0.5 ? 'first' : 'third') : 'pitcher'),
-  // 3塁線が基本。読まれずに失敗したときは、投手の正面へ行ってしまった
-  safety: (scene, { isGood, isRead }, random) => (isGood || isRead ? pickSafetyAim(random) : 'pitcher'),
-};
+function ballFor(id, { aim, bonus }, { isGood, isPop }) {
+  if (isPop) return 'pop';
+  if (!isGood && !isCovered(bonus)) return 'pitcher'; // 守りが薄い所をねらったのに、投手の正面へ行ってしまった
+  if (aim !== 'push') return aim;
+  return id === 'safety' ? 'push' : 'gap';
+}
 
 const PLAYS = {
-  bunt({ bases, batterName, stats }, random) {
-    if (random() < rate(RATES.bunt, stats)) {
+  bunt({ bases, batterName, stats }, random, bonus) {
+    if (random() < rate(RATES.bunt, stats, bonus)) {
       return { label: '送りバント成功！', isGood: true, outs: 1, ...advance(bases, 1) };
     }
     if (random() < RATES.bunt.leadOut) {
       const lead = bases[1] ? 1 : 0;
-      return { label: '走者アウト…', isLeadOut: true, outs: 1, ...advance(without(bases, lead), 1, batterName, 1) };
+      return { label: '走者アウト…', outs: 1, ...advance(without(bases, lead), 1, batterName, 1) };
     }
     return { label: 'バント失敗…', outs: 1, bases, runs: 0, isPop: true };
   },
 
-  squeeze({ bases, batterName, stats }, random) {
-    if (random() < rate(RATES.squeeze, stats)) {
+  squeeze({ bases, batterName, stats }, random, bonus) {
+    if (random() < rate(RATES.squeeze, stats, bonus)) {
       return { label: 'スクイズ成功！', isGood: true, outs: 1, ...advance(bases, 1) };
     }
     const [first, second] = bases;
@@ -154,25 +150,25 @@ const PLAYS = {
       : { label: '内野ゴロ…', outs: 1, bases, runs: 0 };
   },
 
-  safety({ bases, batterName, stats, safetyCount }, random) {
-    const r = RATES.safety;
-    const isRead = random() < Math.min(r.maxRead, r.read + safetyCount * r.readStep);
-    if (random() < rate(r, stats) * (isRead ? r.readPenalty : 1)) {
+  safety({ bases, batterName, stats }, random, bonus) {
+    if (random() < rate(RATES.safety, stats, bonus * SAFETY_AIM_SHARE)) {
       return { kind: 'single', label: 'セーフティ成功！', isGood: true, outs: 0, ...advance(bases, 1, batterName, 1) };
     }
-    return { label: isRead ? '読まれていた…' : 'セーフティ失敗…', outs: 1, bases, runs: 0, isRead };
+    return { label: isCovered(bonus) ? '読まれていた…' : 'セーフティ失敗…', outs: 1, bases, runs: 0 };
   },
 };
 
+// scene.shift は相手の守備シフト、scene.side はバントを転がす方向（どちらも shift.js）。
 // 作戦の結果。使えない場面や、ほかの作戦なら null（ふつうの打席にする）。
 // { kind, label, isGood, keepsBatter, actor, outs, bases, runs } を返す。keepsBatter なら同じ打者で続ける。bunt は、バントの絵の選び方
 export function playSmallBall(id, scene, random = Math.random) {
   if (!PLAYS[id] || !isTacticUsable(id, scene)) return null;
-  const { isPop, isLeadOut, isRead, ...result } = PLAYS[id](scene, random);
   const style = BUNT_STYLES[id];
+  const target = style ? readAim(id, scene) : null;
+  const { isPop, ...result } = PLAYS[id](scene, random, target?.bonus);
   const play = { kind: 'out', isGood: false, keepsBatter: false, actor: scene.batterName, aimText: '', ...result };
   if (!style) return play;
-  const ball = isPop ? 'pop' : AIM_OF[id](scene, { isGood: play.isGood, isLeadOut, isRead }, random);
+  const ball = ballFor(id, target, { isGood: play.isGood, isPop });
   return { ...play, aimText: AIMS[ball], bunt: { style, ball } };
 }
 

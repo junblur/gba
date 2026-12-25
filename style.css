@@ -947,3 +947,41 @@ body {
   .od-stats.is-fits { display: inline; font-size: 11px; }
   .od-condition { width: 46px; font-size: 9px; }
 }
+
+/* 守備シフトの図と、シフト選び・バントの方向選び（js/ui_shift.js） */
+.sh-panel { display: flex; align-items: center; gap: 8px; min-height: 108px; margin: 0 6px 5px; padding: 4px 6px; border: 2px solid var(--border-dark); border-radius: 5px; background: #f5efd6; color: #111; font-weight: 900; }
+.sh-field { flex: none; width: 108px; height: 96px; }
+.sh-grass { fill: #6cab4f; stroke: #111; }
+.sh-dirt { fill: #d9a766; stroke: #fff; }
+.sh-field circle { fill: #1e58c0; stroke: #fff; }
+.sh-field.is-own circle { fill: #6b5a1e; }
+.sh-field circle.is-moved { fill: #d32f2f; }
+.sh-field text { fill: #fff; font-size: 8.5px; font-weight: 900; text-anchor: middle; }
+.sh-field .sh-aim { fill: none; stroke: #d32f2f; stroke-width: 3.5; stroke-dasharray: 4 2; }
+.sh-field circle.sh-ball { fill: #fff; stroke: #111; }
+.sh-text { flex: 1; min-width: 0; }
+.sh-text > span { display: block; color: #4a3b12; font-size: 11px; }
+.sh-text > span strong { color: #111; font-size: 13px; }
+.sh-text > span.is-alert { color: #c62828; }
+.sh-text b { display: block; font-size: 15px; }
+.sh-text small { display: block; font-size: 11px; line-height: 1.4; }
+.sh-change, .sh-choice, .sh-side, .sh-back { padding: 0; border: 2px solid var(--border-dark); border-radius: 4px; background: #fff; color: #111; font-size: 12px; font-weight: 900; -webkit-appearance: none; appearance: none; }
+.sh-change { flex: none; width: 50px; min-height: 64px; background: linear-gradient(180deg, #f8f3b0 0%, #e1d368 100%); line-height: 1.4; }
+.sh-shifts { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+.sh-choice { position: relative; min-height: 40px; white-space: nowrap; }
+.sh-choice i { position: absolute; top: -3px; left: 2px; color: #d84315; font-size: 12px; font-style: normal; }
+.sh-choice.is-active, .sh-side.is-active { border-color: #1e88e5; background: #fff3a8; box-shadow: 0 0 0 2px #64b5f6; }
+.sh-sides { display: grid; grid-template-columns: repeat(3, 1fr) 46px; gap: 5px; }
+.sh-side { min-height: 74px; background: #f8f3b0; font-size: 14px; }
+.sh-side em { display: block; margin-top: 3px; font-size: 11px; font-style: normal; }
+.sh-side .is-good { color: #2e7d32; }
+.sh-side .is-bad { color: #c62828; }
+.sh-side .is-even { color: #4a3b12; }
+.sh-back { background: #ddd; }
+@media (max-width: 350px) {
+  .sh-panel { gap: 4px; padding: 4px; }
+  .sh-field { width: 86px; height: 77px; }
+  .sh-text b { font-size: 14px; }
+  .sh-change { width: 42px; font-size: 11px; }
+  .sh-choice { font-size: 11px; letter-spacing: -0.5px; }
+}

@@ -1,7 +1,8 @@
 import { FRONTS, MISSIONS, STATUS_DEFAULT } from './config.js';
 import { ITEM_DEFS } from './items.js';
-import { getMatchTeam, ROYAL_MATCH_SCHEDULE } from './royal_match.js';
+import { getMatchTeam, getRunnerNames, ROYAL_MATCH_SCHEDULE } from './royal_match.js';
 import { canSubstitute, needsDefense } from './substitution.js';
+import { aimConfirm, aimPrompt, renderAimCards, renderShiftCards, renderShiftPanel, SHIFT_PROMPT } from './ui_shift.js';
 import {
   ALL_BREAKING_BALLS,
   getUpgradeCost,
@@ -710,7 +711,13 @@ export function renderRoyalMatchScreen(state) {
   const isWaitingDefense = needsDefense(m);
   const cards = !m.done && m.needsIntervention ? (m.tactics || []) : [];
 
-  const cardsHtml = cards.length
+  const isAiming = Boolean(m.aim) && cards.length > 0;
+  const isChoosingShift = Boolean(m.isChoosingShift) && m.half === 'bottom' && cards.length > 0;
+  const cardsHtml = isAiming
+    ? renderAimCards(m, getRunnerNames(m))
+    : isChoosingShift
+    ? renderShiftCards(m, getRunnerNames(m))
+    : cards.length
     ? `
       <div class="rm-card-strip">
         ${cards.map((t) => `
@@ -774,6 +781,7 @@ export function renderRoyalMatchScreen(state) {
           </div>
         </div>
 
+        ${cards.length ? renderShiftPanel(m) : ''}
         <div class="rm-deck-panel">
           <div class="rm-sub-controls">
             <button type="button" class="rm-mini-btn" data-action="match-denrei" ${denreiCount <= 0 || m.done ? 'disabled' : ''}>伝令(${denreiCount})</button>
@@ -783,13 +791,17 @@ export function renderRoyalMatchScreen(state) {
           ${cardsHtml}
         </div>
       </div>
-      ${renderMessageBox(m.done ? m.resultText : (lastLog || state.message || '戦術カードを選べ！'))}
+      ${renderMessageBox(isAiming ? aimPrompt(m) : isChoosingShift ? SHIFT_PROMPT : m.done ? m.resultText : (lastLog || state.message || '戦術カードを選べ！'))}
       <div class="cmd-dock">
         ${
           m.done
             ? `<button class="tile-btn tile-wide is-cursor" data-action="finish-royal-match"><span class="tile-char">試合終了・次へ</span></button>`
             : isWaitingDefense
             ? `<button class="tile-btn tile-wide is-cursor" data-action="match-sub"><span class="tile-char">守備位置を決める</span></button>`
+            : isAiming
+            ? `<button class="tile-btn tile-wide is-cursor" data-action="match-aim-commit"><span class="tile-char">${aimConfirm(m)}</span></button>`
+            : isChoosingShift
+            ? `<button class="tile-btn tile-wide is-cursor" data-action="match-shift-open"><span class="tile-char">このシフトで守る</span></button>`
             : `<button class="tile-btn tile-wide" data-action="match-tactic" data-tactic-id="${cards[0]?.id || 'auto_atk'}"><span class="tile-char">決定（選択戦術で進行）</span></button>`
         }
       </div>

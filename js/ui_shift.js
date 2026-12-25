@@ -1,0 +1,96 @@
+// 試合画面の、守備シフトの図と、シフト選び・バントの方向選び
+import { aimBonus, BUNTS, getEnemyBatter, rateAim, SHIFTS, SIDES, suggestShifts } from './shift.js';
+
+// 図は野球中継と同じ、本塁が下の向き。シフトごとに、通常から動く選手だけを書く
+const SPOTS = {
+  左: [25, 27], 中: [56, 15], 右: [87, 27], 三: [28, 54], 遊: [41, 39], 二: [71, 39], 一: [84, 54], 投: [56, 61],
+};
+const MOVES = {
+  normal: {},
+  bunt: { 三: [39, 72], 一: [73, 72], 二: [86, 56], 遊: [55, 38] },
+  third: { 三: [39, 72] },
+  first: { 一: [73, 72] },
+  dp: { 遊: [48, 36], 二: [65, 36] },
+  pull: { 左: [19, 31], 中: [40, 18], 右: [72, 21], 遊: [35, 42], 二: [55, 36] },
+  shallow: { 左: [27, 34], 中: [56, 25], 右: [85, 34] },
+  deep: { 左: [23, 19], 中: [56, 5], 右: [89, 19] },
+  in: { 左: [27, 36], 中: [56, 27], 右: [85, 36], 三: [35, 64], 遊: [45, 48], 二: [67, 48], 一: [77, 64] },
+  five: { 左: [38, 20], 中: [56, 42], 右: [74, 20], 三: [33, 62], 一: [79, 62] },
+};
+const HOME = [56, 87];
+const AIM_ENDS = { third: [32, 70], push: [45, 62], first: [80, 70] };
+const AIM_LABELS = { good: 'ねらい目！', even: 'ふつう', bad: '危ない' };
+// attack は相手が敷いたとき、defend は自分で選ぶときの説明
+const NOTES = {
+  normal: { attack: 'かたよりなし。', defend: 'かたよりのない守り。' },
+  bunt: { attack: '一・三塁手が前。打てばヒットが出やすい！', defend: 'バントに強い。打たれるとヒットになりやすい。' },
+  third: { attack: '三塁手が前。1塁側があいた。', defend: '3塁側のバントに強い。' },
+  first: { attack: '一塁手が前。3塁側があいた。', defend: '1塁側のバントに強い。' },
+  dp: { attack: '併殺ねらい。転がすと危ない！', defend: '走者1塁で併殺を取りやすい。' },
+  pull: { attack: '引っ張りを警戒。流し打ちがねらい目！', defend: '引っ張りや強打に強い。ほかの打者には弱い。' },
+  shallow: { attack: '外野が浅い。強振で頭を越せ！', defend: '巧打のポテンヒットを防ぐ。長打には弱い。' },
+  deep: { attack: '外野が深い。ミート重視で前に落とせ！', defend: '二塁打を防ぐ。前に落ちるヒットは増える。' },
+  in: { attack: '1点もやらない守り。ヒットが出やすい！', defend: '3塁からの1点を防ぐ。ヒットと長打は増える。' },
+  five: { attack: '外野が2人だけ。強振で外野へ！', defend: 'ゴロに強く1点を防ぐ。外野へ飛ぶと長打。' },
+};
+
+function renderField(shiftId, side, isOwn) {
+  const moves = MOVES[shiftId];
+  const players = Object.entries({ ...SPOTS, ...moves }).map(([name, [x, y]]) =>
+    `<circle cx="${x}" cy="${y}" r="7" class="${moves[name] ? 'is-moved' : ''}"/><text x="${x}" y="${y + 3.2}">${name}</text>`).join('');
+  const [x, y] = AIM_ENDS[side] ?? HOME;
+  const aim = side ? `<path class="sh-aim" d="M${HOME.join(' ')}L${x} ${y}"/><circle class="sh-ball" cx="${x}" cy="${y}" r="3.5"/>` : '';
+  return `
+    <svg class="sh-field ${isOwn ? 'is-own' : ''}" viewBox="0 -7 112 100" role="img" aria-label="${SHIFTS[shiftId].name}">
+      <path class="sh-grass" d="M56 91L2 40Q56 -50 110 40Z"/><path class="sh-dirt" d="M56 88L30 62L56 36L82 62Z"/>${players}${aim}
+    </svg>
+  `;
+}
+
+export function renderShiftPanel(m) {
+  if (m.half === 'top') {
+    const shiftId = m.enemyShift ?? 'normal';
+    return `
+      <div class="sh-panel">
+        ${renderField(shiftId, m.aim?.side, false)}
+        <div class="sh-text"><span>相手の守備</span><b>${SHIFTS[shiftId].name}</b><small>${NOTES[shiftId].attack}</small></div>
+      </div>
+    `;
+  }
+  const shiftId = m.ownShift ?? 'normal';
+  const batter = getEnemyBatter(m.enemyBatterIndex);
+  return `
+    <div class="sh-panel">
+      ${renderField(shiftId, null, true)}
+      <div class="sh-text">
+        <span>${batter.spot}番 <strong>${batter.name}</strong>の打者</span>
+        ${m.enemyPlan?.hasSign ? '<span class="is-alert">バットを短く持った…！</span>' : ''}
+        <b>${SHIFTS[shiftId].name}</b><small>${NOTES[shiftId].defend}</small>
+      </div>
+      <button type="button" class="sh-change" data-action="match-shift-open" aria-expanded="${Boolean(m.isChoosingShift)}">${m.isChoosingShift ? '決定' : 'シフト<br>変更'}</button>
+    </div>
+  `;
+}
+
+// 10種類のシフト。★は場面に合いそうなもの
+export function renderShiftCards(m, bases) {
+  const batter = getEnemyBatter(m.enemyBatterIndex);
+  const isClose = m.inningNum >= 7 && Math.abs(m.score.team - m.score.enemy) <= 1;
+  const suggested = suggestShifts({ bases, outs: m.outs, isClose, inningNum: m.inningNum, batter, hasSign: m.enemyPlan?.hasSign });
+  const current = m.ownShift ?? 'normal';
+  return `<div class="sh-shifts">${Object.entries(SHIFTS).map(([id, { short }]) =>
+    `<button type="button" class="sh-choice ${id === current ? 'is-active' : ''}" data-action="match-shift" data-shift="${id}" aria-pressed="${id === current}">${suggested.includes(id) ? '<i>★</i>' : ''}${short}</button>`).join('')}</div>`;
+}
+
+export function renderAimCards(m, bases) {
+  const { tacticId, side } = m.aim;
+  const cards = SIDES.map(({ id, name }) => {
+    const rating = rateAim(aimBonus(m.enemyShift ?? 'normal', id, tacticId, bases));
+    return `<button type="button" class="sh-side ${id === side ? 'is-active' : ''}" data-action="match-aim" data-side="${id}" aria-pressed="${id === side}">${name}<em class="is-${rating}">${AIM_LABELS[rating]}</em></button>`;
+  }).join('');
+  return `<div class="sh-sides">${cards}<button type="button" class="sh-back" data-action="match-aim-cancel">戻る</button></div>`;
+}
+
+export const SHIFT_PROMPT = 'シフトを選べ。★は場面に合いそうな守り。';
+export const aimPrompt = ({ aim }) => `${BUNTS[aim.tacticId]}：どこへ転がす？`;
+export const aimConfirm = ({ aim }) => (aim.side === 'push' ? 'プッシュで転がす' : `${SIDES.find(({ id }) => id === aim.side).name}へ転がす`);
