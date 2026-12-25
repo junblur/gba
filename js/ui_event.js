@@ -30,10 +30,16 @@ function actorStyle(id, spot = 'off', face = 'base') {
   return `--x:${x}%;--y:${y}px;--face:${FACES.indexOf(face)};z-index:${FRONT_LAYER - y}`;
 }
 
+// 立ち絵1人分。表情は、外側の要素の --face で決める
+const renderFigure = (id) => `<i class="tk-figure" style="background-image:url('img/talk/${id}.png')"></i>`;
+
+// 拠点に立つ主人公
+export const renderStageHero = () => `<div class="stage-hero" style="--face:${FACES.indexOf('base')}" role="img" aria-label="${PEOPLE.hero.name}">${renderFigure('hero')}</div>`;
+
 export function renderEventStage(state) {
   const front = STAGE_FRONTS.includes(state.front) ? state.front : 'south';
   const actors = Object.entries(PEOPLE).map(([id, { name }]) => `
-      <div class="tk-actor" data-who="${id}" style="${actorStyle(id)}" role="img" aria-label="${name}"><i class="tk-figure" style="background-image:url('img/talk/${id}.png')"></i></div>`).join('');
+      <div class="tk-actor" data-who="${id}" style="${actorStyle(id)}" role="img" aria-label="${name}">${renderFigure(id)}</div>`).join('');
   return `
     <div class="tk-stage stage-${front}" data-action="event-next">
       <i class="tk-smoke"></i><i class="tk-smoke tk-smoke--2"></i><i class="tk-smoke tk-smoke--3"></i>

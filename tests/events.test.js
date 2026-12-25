@@ -7,7 +7,7 @@ import { eventPage, isEventDue, WASHIO_SCENES, WASHIO_WEEKS } from '../js/events
 import { closeMissionResult, createHeroAndTeam, doMission, doRest, nextEventPage, resolveBomb, selectFront } from '../js/flow.js';
 import { ROYAL_MATCH_SCHEDULE } from '../js/royal_match.js';
 import { syncRoster } from '../js/roster.js';
-import { renderEventScreen } from '../js/ui.js';
+import { renderBaseScreen, renderEventScreen } from '../js/ui.js';
 
 const NEVER = () => 0.99;
 const start = (scene = {}) => ({
@@ -125,4 +125,10 @@ test('「不死身」の隊員は負傷しにくい', () => {
   };
   assert.equal(injured([]), true);
   assert.equal(injured([{ id: 'fujimi', warEffect: { injuryRateMul: 0.5 } }]), false);
+});
+
+test('拠点には、主人公の立ち絵が出る', () => {
+  const html = renderBaseScreen(start());
+  assert.match(html, /stage-hero[^>]*>.*img\/talk\/hero\.png/);
+  assert.doesNotMatch(html, /stage-chara/);
 });

@@ -1090,7 +1090,7 @@ body {
 @keyframes ptTag { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
 
 /* 戦線の景色（tools/art/fronts.py）。1ドットを 1.25px で見せ、地平線のあたりを枠に入れる */
-.stage-south, .stage-north, .stage-west, .stage-curse { min-height: 200px; background-color: #8bb95c; background-position: 50% 58%; background-size: max(400px, 100%) auto; background-repeat: no-repeat; image-rendering: pixelated; }
+.stage-south, .stage-north, .stage-west, .stage-curse { overflow: hidden; min-height: 200px; background-color: #8bb95c; background-position: 50% 58%; background-size: max(400px, 100%) auto; background-repeat: no-repeat; image-rendering: pixelated; }
 .photo-south, .photo-north, .photo-west, .photo-curse { background-position: 50% 70%; background-size: 120px auto; }
 
 /* 会話の画面（js/ui_event.js）。--s は、背景2ドット分の幅（px）。人物は1ドットを 1px で見せる */
@@ -1118,3 +1118,8 @@ body {
 @keyframes tkBlink { 50% { opacity: 0; } }
 @media (max-width: 350px) { .stage-south, .stage-north, .stage-west, .stage-curse { min-height: 158px; } .tk-bubble { min-height: 74px; font-size: 13px; } }
 @media (prefers-reduced-motion: reduce) { .tk-actor, .tk-figure, .tk-smoke, .tk-more { transition: none; animation: none !important; } }
+
+/* 拠点の主人公。1ドットを 1.5px で見せ、腰から下は枠で切る。--dot は、端末の画素で割り切れる大きさにする */
+.stage-hero { --dot: 1.5px; position: absolute; left: 16px; bottom: calc(var(--dot) * -13); width: calc(var(--dot) * 64); height: calc(var(--dot) * 82); }
+@media (max-resolution: 1.4dppx) { .stage-hero { --dot: 2px; } }
+@media (min-resolution: 2.5dppx) { .stage-hero { --dot: calc(5px / 3); } }

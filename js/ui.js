@@ -17,7 +17,7 @@ import { enemyBatterOf, enemyBattingStats, enemyPitcherOf, enemyPitchingStats } 
 import { CONFIRM_DOCK, CONFIRM_PROMPT, renderConfirmPanel } from './ui_confirm.js';
 import { pitchName } from './pitch_types.js';
 import { renderCardArt } from './ui_card_art.js';
-import { eventButton, renderEventStage } from './ui_event.js';
+import { eventButton, renderEventStage, renderStageHero } from './ui_event.js';
 import { renderScoreboard } from './ui_scoreboard.js';
 import { renderBatterPlate, renderPitcherPlate } from './ui_nameplate.js';
 
@@ -279,7 +279,7 @@ export function renderBaseScreen(state, cursorIndex = 0) {
         <div class="stage-info">
           ${front.name}（あと${left}週）／ 御前試合あと${remain}週 ／ 経験点${state.points ?? 0}
         </div>
-        <div class="stage-chara">兵</div>
+        ${renderStageHero()}
       </div>
       ${renderMessageBox(isChoosing ? MISSION_GUIDE : state.stamina <= LOW_STAMINA ? '体力が残り少ない！「休」を押して休め。' : state.message || '「任」を押して任務を選べ。')}
       <div class="cmd-dock cmd-dock-6 ${isChoosing ? 'cmd-dock-missions' : ''}">${dockHtml}</div>
