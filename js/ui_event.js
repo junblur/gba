@@ -23,18 +23,19 @@ const PEOPLE = {
 };
 
 // 立つ場所。[左からの位置%, 足元の高さpx]。大きさは変えず、奥にいるほど上に立たせる
+// 4人のときは、左から hero の back・泉水の side・ほかの隊員の mid・堰口の edge に並べる
 const SPOTS = {
   hero: { off: [-14, 16], back: [13, 24], stand: [21, 16], near: [31, 10] },
-  hirata: { off: [-14, 20], back: [46, 34], near: [45, 16], away: [114, 18], meet: [58, 16], close: [52, 12] },
-  kuroda: { off: [114, 18], far: [86, 38], stand: [79, 18], near: [70, 12] },
+  hirata: { off: [-14, 20], back: [46, 34], near: [45, 16], away: [114, 18], meet: [58, 16], close: [52, 12], mid: [62, 14] },
+  kuroda: { off: [114, 18], far: [86, 38], stand: [79, 18], near: [70, 12], mid: [62, 14] },
   saeki: { off: [114, 18], stand: [79, 18], near: [72, 12] },
-  gaspar: { off: [116, 18], far: [84, 36], stand: [79, 18], near: [70, 12] },
+  gaspar: { off: [116, 18], far: [84, 36], stand: [79, 18], near: [70, 12], mid: [62, 14] },
   recruit: { off: [114, 18], stand: [79, 18] },
   hayase_own: { off: [114, 18], stand: [79, 18], near: [70, 12] },
   hayase: { off: [114, 18], stand: [69, 18], near: [67, 10] }, // 右の端は看板の場所
   washio: { off: [114, 18], far: [87, 40], stand: [78, 18], near: [67, 12] },
-  unique_pitcher: { off: [114, 30], stand: [53, 32] },
-  unique_shortstop: { off: [114, 18], stand: [82, 18] },
+  unique_pitcher: { off: [114, 30], stand: [53, 32], side: [37, 30] },
+  unique_shortstop: { off: [114, 18], stand: [82, 18], edge: [87, 24] },
 };
 // 佐伯の写真がある所。[左からの位置%, そこからのずれpx, 下からの高さpx]。持っているときは、その人の手の上
 const PHOTO_SPOTS = { ground: [62, 0, 8], hero: [SPOTS.hero.near[0], 25, 26], saeki: [SPOTS.saeki.near[0], -26, 28] };

@@ -1,5 +1,5 @@
 // 会話の出来事。始まりの「平田との出会い」と、決まった週に起きる「黒田軍曹との初対面」・「ガスパルとの初対面」・「佐伯の写真」・「撃墜された鷲尾を助ける」・「泉水・堰口と一服」・「平田と握り飯」・「早瀬の申し込み」・「早瀬の着任」と、
-// たまに起きる「鷲尾と死兵の意地」・「早瀬と神速」・「平田と漫才」・「食べ物だ！」・「拾い物はなんですか？」・「ヒルがついてるよ」。
+// たまに起きる「鷲尾と死兵の意地」・「早瀬と神速」・「平田と漫才」・「食べ物だ！」・「拾い物はなんですか？」・「ヒルがついてるよ」・「ニコチンが切れたよ」。
 // 任務や休養の結果を閉じたとき（flow.js の closeMissionResult）に、dueEvent が起きるものを選ぶ。
 // 途中の出来事は state.event = { id, step, page }。起きた回数は state.eventCounts に、出来事ごとに残す。
 import { ABILITY_DEFS } from './abilities.js';
@@ -7,9 +7,10 @@ import { FULL_LUCK } from './config.js';
 import { createHayase, createWashio } from './characters.js';
 import { FIND_SCENES } from './find_scenes.js';
 import { FOOD_SCENES } from './food_scenes.js';
-import { addItem } from './items.js';
+import { addItem, ITEM_DEFS } from './items.js';
 import { LEECH_SCENES } from './leech_scenes.js';
 import { bringIn } from './lineup.js';
+import { NICOTINE_SCENES } from './nicotine_scenes.js';
 import { ROYAL_MATCH_SCHEDULE } from './royal_match.js';
 
 export const INTRO = 'intro'; // 平田との出会い。入隊届を出した直後に、1回だけ
@@ -51,15 +52,18 @@ const FIND = 'find'; // 拾い物はなんですか？ これも何度でも起�
 export const FIND_CHANCE = 0.1; // 任務や休養が1回終わるごとの確率
 const LEECH = 'leech'; // ヒルがついてるよ。これも何度でも起きる
 export const LEECH_CHANCE = 0.1; // 任務や休養が1回終わるごとの確率
+const NICOTINE = 'nicotine'; // ニコチンが切れたよ。泉水と堰口が中心。これも何度でも起きる
+export const NICOTINE_CHANCE = 0.1; // 任務や休養が1回終わるごとの確率
 // 何度でも起き、中身が毎回変わる出来事。lastFlag: 前に出た話の番号を残す eventFlags の名前
 const REPEATABLES = {
   [FOOD]: { scenes: FOOD_SCENES, chance: FOOD_CHANCE, lastFlag: 'lastFood' },
   [FIND]: { scenes: FIND_SCENES, chance: FIND_CHANCE, lastFlag: 'lastFind' },
   [LEECH]: { scenes: LEECH_SCENES, chance: LEECH_CHANCE, lastFlag: 'lastLeech' },
+  [NICOTINE]: { scenes: NICOTINE_SCENES, chance: NICOTINE_CHANCE, lastFlag: 'lastNicotine' },
 };
 const REPEAT_FROM_WEEK = 7;
 // 終わったあと、次の話まで4週以上あける出来事。値は、あける相手
-const GAP_BEFORE = { [WASHIO]: WASHIO, [SMOKE]: SMOKE, [TRADE]: DASH, [DASH]: DASH, [MANZAI]: MANZAI, [FOOD]: FOOD, [FIND]: FIND, [LEECH]: LEECH };
+const GAP_BEFORE = { [WASHIO]: WASHIO, [SMOKE]: SMOKE, [TRADE]: DASH, [DASH]: DASH, [MANZAI]: MANZAI, [FOOD]: FOOD, [FIND]: FIND, [LEECH]: LEECH, [NICOTINE]: NICOTINE };
 const MAX_STAMINA = 100;
 const MIN_STAMINA = 1; // 会話で体力が減っても、力尽きることはない
 
@@ -464,7 +468,7 @@ export const MANZAI_SCENES = [
   },
 ];
 
-const SCENES = { [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES };
+const SCENES = { [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES, [NICOTINE]: NICOTINE_SCENES };
 
 // いまの出来事の場面。結果が分かれる話は、決まったほうの続きをつなげる
 function sceneOf({ id, step, outcome = 'hit' }) {
@@ -591,20 +595,25 @@ export function dueEvent(state, rng = Math.random) {
   return Object.keys(REPEATABLES).find((id) => canRepeat(state, id) && rng() < REPEATABLES[id].chance) ?? null;
 }
 
-// 能力も覚えるか、結果がどちらになるかは始めに決めて残し、途中で読み込み直しても変わらないようにする
+// 能力も覚えるか、結果がどちらになるか、何をもらうかは始めに決めて残し、途中で読み込み直しても変わらないようにする
 export function openEvent(state, id = WASHIO, rng = Math.random) {
   const step = REPEATABLES[id] ? pickStep(state, id, rng) : Math.min(countOf(state, id), SCENES[id].length - 1);
   const isLearnt = state.team?.some(({ abilities }) => abilities?.some((ability) => ability.id === SMOKE_BONUS.ability));
   const isBonus = id === SMOKE && !isLearnt && rng() < SMOKE_ABILITY_CHANCE;
-  const { hitChance, riskyFrom = 0 } = SCENES[id][step];
+  const { hitChance, riskyFrom = 0, randomItems } = SCENES[id][step];
   const outcome = hitChance && (state.week < riskyFrom || rng() < hitChance ? 'hit' : 'miss');
-  state.event = { id, step, page: 0, ...(isBonus && { isBonus }), ...(outcome && { outcome }) };
+  const item = randomItems?.[Math.floor(rng() * randomItems.length)];
+  state.event = { id, step, page: 0, ...(isBonus && { isBonus }), ...(outcome && { outcome }), ...(item && { item }) };
   state.screen = 'event';
   return state;
 }
 
+// 種類が毎回変わるものは、始めに決めた1つにする
+const withItem = (reward, id) => ({ ...reward, item: { id, count: 1 }, text: reward.text.replace('{item}', ITEM_DEFS[id].name) });
+
 const rewardsOf = (event) => {
-  const { reward, bonus } = sceneOf(event);
+  const { reward: base, bonus, randomItems } = sceneOf(event);
+  const reward = randomItems ? withItem(base, event.item ?? randomItems[0]) : base;
   return event.isBonus ? [reward, bonus] : [reward];
 };
 
