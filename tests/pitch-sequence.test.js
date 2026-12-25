@@ -34,8 +34,8 @@ test('乱数がかたよっても、配球の作成は必ず終わる', () => {
 
 test('判定の文字には、球の順番とカウントが入る', () => {
   const label = describePitchCall({ call: 'swinging', balls: 1, strikes: 2 }, 4);
-  assert.equal(label.title, 'ストライク');
-  assert.equal(label.message, '4球目：ストライク（空振り）　1ボール 2ストライク');
+  assert.equal(label.title, 'よし二本');
+  assert.equal(label.message, '4球目：よし二本（空振り）　悪球1 正球2');
 });
 
 test('指示した打席の球数だけ、投手の球数が増える', () => {
@@ -76,7 +76,7 @@ test('球と球のあいだで、投手と打者の姿勢が急に飛ばない',
 function walkOnce(t, runners) {
   const state = { week: 16, morale: 50, team: [{ name: '前田', pos: '投' }, { name: '平田', pos: '捕' }] };
   const match = createRoyalMatchState(state);
-  Object.assign(match, { half: 'top', runners, outs: 0, inningNum: 7 }); // 7回以降は、次の打席の前で必ず止まる
+  Object.assign(match, { half: 'top', runners, outs: 0, inningNum: 7, enemyShift: 'normal' }); // 7回以降は、次の打席の前で必ず止まる
   const random = t.mock.method(Math, 'random', () => 0.5);
   random.mock.mockImplementationOnce(() => 0.45);
   const score = match.score.team;
