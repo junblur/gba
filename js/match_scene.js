@@ -4,6 +4,7 @@ import { idlePose, PITCH_TIMING, pitchPose, playPose, resetPose, TIMING } from '
 import { composeDuel } from './duel_view.js';
 import { planField } from './fielding.js';
 import { composeField } from './fielding_view.js';
+import { bendOf, extraFlightMs } from './pitch_types.js';
 import { upscale } from './pixels.js';
 import { lookOf } from './player_looks.js';
 
@@ -20,12 +21,29 @@ export function sceneSize(cssWidth, dpr = 1) {
   return { scale, width: Math.ceil(deviceWidth / scale) };
 }
 
+// 遅い球ほど、手を離れてから届くまでを長くする。姿勢の時計を、そのあいだだけゆっくり（速い球では早く）進める
+const FLIGHT_MS = TIMING.contact - TIMING.release;
+function warp(ms, extraMs) {
+  if (ms <= TIMING.release) return ms;
+  if (ms < TIMING.contact + extraMs) return TIMING.release + ((ms - TIMING.release) * FLIGHT_MS) / (FLIGHT_MS + extraMs);
+  return ms - extraMs;
+}
+
+// 飛んでいる途中の球に、球種の曲がりを付ける。変化球が捕手に届いたら、通ったあとをしばらく残す
+const TRAIL_MS = 420;
+function addBend(pose, pitch, sinceCatchMs = -1) {
+  if (pose.ball?.from === 'pitcher') return { ...pose, ball: { ...pose.ball, bend: bendOf(pitch) } };
+  if (pose.ball || !pitch?.type || sinceCatchMs < 0 || sinceCatchMs >= TRAIL_MS) return pose;
+  return { ...pose, ball: { from: 'pitcher', to: 'mitt', q: 1, bend: bendOf(pitch), fade: 1 - sinceCatchMs / TRAIL_MS } };
+}
+
 // 決着しなかった球を、時間の順に並べる。2球目からは、構えに戻る時間が頭に付く
 function layPitches(pitches) {
   return pitches.reduce((laid, pitch, i) => {
     const startMs = i === 0 ? 0 : laid[i - 1].endMs;
     const offsetMs = i === 0 ? startMs : startMs + PITCH_TIMING.reset - PITCH_TIMING.skip;
-    return [...laid, { pitch, before: pitches[i - 1], startMs, offsetMs, callMs: offsetMs + PITCH_TIMING.call, endMs: offsetMs + PITCH_TIMING.end }];
+    const extraMs = extraFlightMs(pitch.kmh);
+    return [...laid, { pitch, extraMs, before: pitches[i - 1], startMs, offsetMs, callMs: offsetMs + PITCH_TIMING.call + extraMs, endMs: offsetMs + PITCH_TIMING.end + extraMs }];
   }, []);
 }
 
@@ -35,7 +53,8 @@ export function createPlayTimeline(play, holdMs = 0) {
   const last = laid[laid.length - 1];
   const lastStartMs = last?.endMs ?? 0;
   const lastOffsetMs = last ? lastStartMs + PITCH_TIMING.reset - PITCH_TIMING.skip : 0;
-  const contactMs = lastOffsetMs + TIMING.contact;
+  const lastExtraMs = extraFlightMs(play.lastPitch?.kmh);
+  const contactMs = lastOffsetMs + TIMING.contact + lastExtraMs;
 
   // 打球が飛んだら、グラウンドを上から見た映像に変える（fielding.js）
   const plan = play.field ? planField(play) : null;
@@ -47,8 +66,9 @@ export function createPlayTimeline(play, holdMs = 0) {
     const before = current ? current.before : last?.pitch;
     const sinceStart = ms - (current ? current.startMs : lastStartMs);
     if (before && sinceStart < PITCH_TIMING.reset) return resetPose(before, play.isOwnBatting, sinceStart / PITCH_TIMING.reset, play.bunt);
-    if (current) return pitchPose(current.pitch, play.isOwnBatting, ms - current.offsetMs, play.bunt);
-    return playPose(play, ms <= contactMs ? ms - lastOffsetMs : Math.max(TIMING.contact, ms - lastOffsetMs - holdMs));
+    if (current) return addBend(pitchPose(current.pitch, play.isOwnBatting, warp(ms - current.offsetMs, current.extraMs), play.bunt), current.pitch, current.pitch.call === 'foul' ? -1 : ms - current.callMs);
+    const passedMs = warp(ms - lastOffsetMs, lastExtraMs);
+    return addBend(playPose(play, ms <= contactMs ? passedMs : Math.max(TIMING.contact, passedMs - holdMs)), play.lastPitch);
   };
   return {
     calls: laid.map(({ pitch, callMs }) => ({ pitch, atMs: callMs })),
@@ -98,15 +118,16 @@ export function startIdle(root, isOwnBatting, ids = {}) {
   return () => clearInterval(timerId);
 }
 
-// 1打席を再生する。onCall は1球の判定ごとに（球の情報と、何球目か）、onResult は結果が出た瞬間に、onDone は再生の終わりに、1回ずつ呼ぶ。
+// 1打席を再生する。onCall は1球の判定ごとに（球の情報と、何球目か）、onLastPitch は最後の球が本塁に着いたときに、onResult は結果が出た瞬間に、onDone は再生の終わりに、1回ずつ呼ぶ。
 // 画面は途中で描き直されるので、描く先は毎回 root から探す。
-export function startDuel({ root, play, holdMs, onCall, onResult, onDone }) {
+export function startDuel({ root, play, holdMs, onCall, onLastPitch, onResult, onDone }) {
   const timeline = createPlayTimeline(play, holdMs);
   const looks = looksOf(play);
   let elapsedMs = 0;
   let lastMs = null;
   let nextCall = 0;
   let hasResult = false;
+  let hasLastPitch = false;
   let frameId = null;
 
   const tick = (nowMs) => {
@@ -119,6 +140,10 @@ export function startDuel({ root, play, holdMs, onCall, onResult, onDone }) {
     if (!hasResult && elapsedMs >= timeline.resultMs) {
       hasResult = true;
       onResult();
+    }
+    if (!hasLastPitch && elapsedMs >= timeline.contactMs) {
+      hasLastPitch = true;
+      onLastPitch();
     }
     if (elapsedMs >= timeline.durationMs) {
       onDone();

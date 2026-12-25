@@ -1,4 +1,5 @@
 // 試合前のオーダー画面
+import { pitchName } from './pitch_types.js';
 import { STATUS_DEFAULT } from './config.js';
 import { toRank } from './flow.js';
 import { fitOf, POSITIONS } from './lineup.js';
@@ -43,7 +44,7 @@ function renderDetailStats(member) {
     .filter(([, key]) => typeof member[key] === 'number')
     .map(([label, key]) => `<span class="od-cell">${badge(label, member[key])}<b>${member[key]}</b></span>`);
   if (!member.speedKmh) return cells.join('');
-  const balls = (member.breakingBalls ?? []).map(({ name, lv, level }) => `${name}${lv ?? level ?? 1}`).join('・') || 'なし';
+  const balls = (member.breakingBalls ?? []).map(({ name, lv, level }) => `${pitchName(name)}${lv ?? level ?? 1}`).join('・') || 'なし';
   return `<span class="od-cell">球速<b>${member.speedKmh}km</b></span>${cells.join('')}<span class="od-cell is-wide">変化球 ${balls}</span>`;
 }
 

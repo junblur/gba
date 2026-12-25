@@ -15,6 +15,7 @@ import { OWN_TEAM_COLOR, teamStyle } from './team_colors.js';
 import { TACTIC_GLOSS } from './words.js';
 import { enemyBatterOf, enemyBattingStats, enemyPitcherOf, enemyPitchingStats } from './rivals.js';
 import { CONFIRM_DOCK, CONFIRM_PROMPT, renderConfirmPanel } from './ui_confirm.js';
+import { pitchName } from './pitch_types.js';
 import { renderCardArt } from './ui_card_art.js';
 import { renderScoreboard } from './ui_scoreboard.js';
 import { renderBatterPlate, renderPitcherPlate } from './ui_nameplate.js';
@@ -301,7 +302,7 @@ export function renderUpgradeScreen(state) {
             const lv = found ? found.lv : 0;
             return {
               key: `break:${bb.name}`,
-              label: bb.name,
+              label: `${pitchName(bb.name)}（${bb.name}）`,
               disp: lv > 0 ? `Lv${lv}` : '未習得',
               btn: lv > 0 ? '+1Lv' : '習得',
               max: lv >= 7,
@@ -509,7 +510,7 @@ export function renderRosterScreen(state) {
 
       const statsHtml =
         p.pos === '投'
-          ? `<div class="stat-line"><span>球速<b>${p.speedKmh ?? 132}km</b></span><span>制${renderRankBadge(p.control ?? 40)}</span><span>ス${renderRankBadge(p.staminaStat ?? 40)}</span></div>`
+          ? `<div class="stat-line"><span>球速<b>${p.speedKmh ?? 132}km</b></span><span>制${renderRankBadge(p.control ?? 40)}</span><span>持${renderRankBadge(p.staminaStat ?? 40)}</span></div>`
           : `<div class="stat-line"><span>弾<b>${p.trajectory ?? 2}</b></span><span>巧${renderRankBadge(p.meet ?? 40)}</span><span>長${renderRankBadge(p.power ?? 40)}</span><span>走${renderRankBadge(p.speed ?? 40)}</span></div>`;
 
       return `
@@ -571,7 +572,7 @@ export function renderMemberDetailScreen(state) {
           <div>制球：${renderRankBadge(p.control ?? 40)}</div>
           <div>持久力：${renderRankBadge(p.staminaStat ?? 40)}</div>
         </div>
-        <div class="detail-sub">変化球：${(p.breakingBalls || []).length ? p.breakingBalls.map((b) => `${b.name} Lv${b.lv}`).join(' ／ ') : 'なし'}</div>
+        <div class="detail-sub">変化球：${(p.breakingBalls || []).length ? p.breakingBalls.map((b) => `${pitchName(b.name)} Lv${b.lv}`).join(' ／ ') : 'なし'}</div>
       `
       : `
         <div class="detail-grid">
