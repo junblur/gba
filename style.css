@@ -1077,3 +1077,7 @@ body {
 .fx-change .fx-banner { --fx-tx: -50%; right: auto; left: 50%; animation-duration: 1.5s; }
 .fx-change .fx-title { font-size: 26px; }
 .fx-change .fx-detail { font-size: 13px; }
+
+/* 作戦カードの絵（js/ui_card_art.js） */
+.rm-card-strip .rm-card-art { width: 100%; margin: 9px 0 3px; font-size: 16px; text-align: center; }
+.rm-card-art svg { display: block; width: 52px; max-width: 100%; height: auto; margin: 0 auto; }
