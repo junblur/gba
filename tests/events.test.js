@@ -4,8 +4,8 @@ import test from 'node:test';
 import { ABILITY_DEFS } from '../js/abilities.js';
 import { createWashio, matchRankOf } from '../js/characters.js';
 import { STATUS_DEFAULT, STATUS_INJURED } from '../js/config.js';
-import { dueEvent, eventPage, isEventDue, RESOLVE_CHANCE, RESOLVE_SCENES, SMOKE_ABILITY_CHANCE, SMOKE_AGAIN_CHANCE, SMOKE_SCENES, SMOKE_WEEKS, WASHIO_SCENES, WASHIO_WEEKS } from '../js/events.js';
-import { closeMissionResult, createHeroAndTeam, doMission, doRest, nextEventPage, resolveBomb, selectFront } from '../js/flow.js';
+import { dueEvent, eventPage, INTRO_SCENES, isEventDue, RESOLVE_CHANCE, RESOLVE_SCENES, SMOKE_ABILITY_CHANCE, SMOKE_AGAIN_CHANCE, SMOKE_SCENES, SMOKE_WEEKS, WASHIO_SCENES, WASHIO_WEEKS } from '../js/events.js';
+import { closeMissionResult, createHeroAndTeam, doMission, doRest, nextEventPage, resolveBomb, selectFront, skipTalk, startStory } from '../js/flow.js';
 import { battingBonus, pitchingBonus } from '../js/match_abilities.js';
 import { migrateState } from '../js/migrate.js';
 import { ROYAL_MATCH_SCHEDULE } from '../js/royal_match.js';
@@ -82,7 +82,7 @@ test('出来事のあとは、元の続き（試合や帰還）へ戻る', () =>
 });
 
 test('どのページにも文があり、話す人は画面の中にいる', () => {
-  const scenes = Object.entries({ washio: WASHIO_SCENES, resolve: RESOLVE_SCENES, smoke: SMOKE_SCENES })
+  const scenes = Object.entries({ intro: INTRO_SCENES, washio: WASHIO_SCENES, resolve: RESOLVE_SCENES, smoke: SMOKE_SCENES })
     .flatMap(([id, list]) => list.map((scene, step) => ({ id, scene, step })));
   scenes.forEach(({ id, scene, step }) => {
     for (let page = 0; page <= scene.pages.length; page++) {
@@ -239,4 +239,53 @@ test('「紫煙の間合い」を覚えていれば、2回目の一服では能�
   const learnt = finish(opened);
   const again = closeMissionResult({ ...learnt, week: 20, eventCounts: { washio: 3, smoke: 1 } }, LUCKY);
   assert.deepEqual([again.event.id, again.event.isBonus], ['smoke', undefined]);
+});
+
+test('始まりは平田と出会い、部隊名を知って、ツキの星が1つ増え、戦線を選ぶ画面へ進む', () => {
+  const state = startStory(start({ week: 1 }));
+  assert.deepEqual([state.screen, state.event.id], ['event', 'intro']);
+  const html = renderEventScreen(state);
+  assert.match(html, /stage-depot/);
+  assert.doesNotMatch(html, /tk-wreck/);
+  const signs = INTRO_SCENES[0].pages.map((_, page) => eventPage({ event: { id: 'intro', step: 0, page } }).sign);
+  const shownAt = signs.indexOf('第一補給隊');
+  assert.match(INTRO_SCENES[0].pages[shownAt - 1].text, /うちの部隊にようこそッス！/);
+  assert.ok(signs.slice(0, shownAt).every((sign) => sign === null));
+  assert.ok(signs.slice(shownAt).every((sign) => sign === '第一補給隊')); // 出たあとは、立てたまま
+  finish(JSON.parse(JSON.stringify(state)));
+  finish(state);
+  assert.deepEqual([state.screen, state.week, state.luck, state.event], ['command', 1, 3, null]);
+  assert.equal(state.message, '前田（遊）、入隊完了！派遣先を選べ！');
+  assert.equal(dueEvent({ ...state, week: 2 }, LUCKY), null); // もう一度は起きない
+});
+
+test('始まりの話は途中で飛ばせて、最後まで見たときと同じ結果になる', () => {
+  const watched = finish(startStory(start({ week: 1 })));
+  [0, 5, INTRO_SCENES[0].pages.length - 1].forEach((page) => {
+    const state = startStory(start({ week: 1 }));
+    for (let i = 0; i < page; i++) nextEventPage(state, NEVER);
+    assert.match(renderEventScreen(state), /data-action="event-skip"/);
+    assert.deepEqual(skipTalk(state), watched);
+  });
+});
+
+test('どの会話も飛ばせて、もらえるもののページから、最後まで見たときと同じ結果になる', () => {
+  const events = [
+    ...WASHIO_SCENES.map((_, step) => ({ id: 'washio', step })),
+    ...SMOKE_SCENES.map((_, step) => ({ id: 'smoke', step })),
+    { id: 'smoke', step: 0, isBonus: true },
+    { id: 'resolve', step: 0 },
+  ];
+  events.forEach((event) => {
+    const open = () => start({ screen: 'event', event: { ...event, page: 0 }, eventCounts: { washio: 3, smoke: 2 } });
+    const skipped = open();
+    assert.match(renderEventScreen(skipped), /data-action="event-skip"/);
+    skipTalk(skipped);
+    assert.equal(skipped.screen, 'event');
+    assert.match(eventPage(skipped).text, /助けた|加わった|覚えた|一服/);
+    assert.doesNotMatch(renderEventScreen(skipped), /event-skip/);
+    const { event: atReward } = skipped;
+    assert.deepEqual(skipTalk(skipped).event, atReward); // もう飛ばすものがない
+    assert.deepEqual(finish(skipped), finish(open()));
+  });
 });

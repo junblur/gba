@@ -14,7 +14,7 @@ import {
 } from './config.js';
 import { pitchName } from './pitch_types.js';
 import { createUniqueMembers } from './characters.js';
-import { advanceEvent, dueEvent, openEvent } from './events.js';
+import { advanceEvent, canSkipEvent, dueEvent, INTRO, openEvent, skipToReward } from './events.js';
 
 export const TOUR_WEEKS = 4;
 export const RETURN_ALLOW_WEEK = 41;
@@ -520,7 +520,27 @@ export function closeMissionResult(state, rng = Math.random) {
   return state;
 }
 
+// 入隊届を出したら、平田と出会う話から始める
+export const startStory = (state) => openEvent(state, INTRO);
+
+// 出会いの話が終わったら、最初の戦線を選ぶ
+function chooseFirstFront(state) {
+  const [{ name, pos }] = state.team;
+  state.screen = 'command';
+  state.message = `${name}（${pos}）、入隊完了！派遣先を選べ！`;
+  return state;
+}
+
 // 出来事を1ページ進める。終わったら、任務の結果を閉じたあとの続きへ戻る
 export function nextEventPage(state, rng = Math.random) {
-  return advanceEvent(state) ? closeMissionResult(state, rng) : state;
+  const isIntro = state.event.id === INTRO;
+  if (!advanceEvent(state)) return state;
+  return isIntro ? chooseFirstFront(state) : closeMissionResult(state, rng);
+}
+
+// 会話を飛ばす。もらえるものは出来事ごとに違うので、そのページは見せる。始まりの話だけは、すぐに最初の戦線を選ぶ
+export function skipTalk(state) {
+  if (!canSkipEvent(state)) return state;
+  skipToReward(state);
+  return state.event.id === INTRO ? nextEventPage(state) : state;
 }

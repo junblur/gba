@@ -1,4 +1,4 @@
-// 会話の出来事。決まった週に起きる「撃墜された鷲尾を助ける」・「泉水・堰口と一服」と、
+// 会話の出来事。始まりの「平田との出会い」と、決まった週に起きる「撃墜された鷲尾を助ける」・「泉水・堰口と一服」と、
 // たまに起きる「鷲尾と死兵の意地」。
 // 任務や休養の結果を閉じたとき（flow.js の closeMissionResult）に、dueEvent が起きるものを選ぶ。
 // 途中の出来事は state.event = { id, step, page }。起きた回数は state.eventCounts に、出来事ごとに残す。
@@ -6,6 +6,7 @@ import { ABILITY_DEFS } from './abilities.js';
 import { FULL_LUCK } from './config.js';
 import { createWashio } from './characters.js';
 
+export const INTRO = 'intro'; // 平田との出会い。入隊届を出した直後に、1回だけ
 const WASHIO = 'washio';
 // 1〜3回目が起きる週。最初の試合（16週）に間に合い、まだ呪い島へ渡れない12週までに収める
 export const WASHIO_WEEKS = [4, 8, 12];
@@ -22,6 +23,7 @@ export const RESOLVE_CHANCE = 0.05; // 任務や休養が1回終わるごとの�
 // 会話の場面。pages は上から順に見せ、最後に reward（もらえるもの）を見せる。
 // who: 話す人（なければ地の文）／put: 立つ場所／face: 表情／move: 'jump' は大きく跳ねる
 // lit: 煙草をくわえている人（変わるページにだけ、全員分を書く）
+// sign: 出したままにする部隊の看板の文字／place: 戦線とは別の景色の名前（場面ごと）
 // put と face は、変わる人だけを書く。場所と表情の名前は ui_event.js の SPOTS と FACES
 export const WASHIO_SCENES = [
   {
@@ -110,11 +112,37 @@ export const SMOKE_SCENES = [
   },
 ];
 
-const SCENES = { [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [RESOLVE]: RESOLVE_SCENES };
+// ゲームの始まり。平田と出会い、部隊の名前を知って、最初の任務へ向かう
+export const INTRO_SCENES = [
+  {
+    place: 'depot',
+    pages: [
+      { put: { hero: 'back', hirata: 'away' }, text: '一枚の<em>召集令状</em>を手に、たどり着いたのは、前線近くの補給基地。' },
+      { who: 'hero', put: { hero: 'stand' }, text: '……ここで合ってるのか？ 誰も出てこないぞ。' },
+      { who: 'hirata', put: { hirata: 'meet' }, face: { hirata: 'shock', hero: 'shock' }, move: 'jump', text: 'あーっ！ <em>新入りさん</em>ッスね！？ 待ってたッスよ！' },
+      { who: 'hirata', face: { hirata: 'smirk', hero: 'base' }, text: '自分は二等兵の<em>平田</em>であります！ 下っ端どうし、仲良くするッス！' },
+      { who: 'hero', put: { hero: 'near' }, text: 'ああ、よろしく。……で、ここは<em>何の部隊</em>なんだ？' },
+      { who: 'hirata', put: { hero: 'stand' }, face: { hirata: 'kiai' }, move: 'jump', text: 'よくぞ聞いてくれたッス！ <em>うちの部隊にようこそッス！</em>' },
+      { who: 'hirata', face: { hero: 'shock' }, sign: '第一補給隊', text: 'その名も、<em>第一補給隊</em>ッス！' },
+      { who: 'hero', face: { hero: 'base', hirata: 'smirk' }, text: '補給隊……。鉄砲より<em>米俵</em>をかつぐ隊か。' },
+      { who: 'hirata', text: '米も弾も運ぶッス。それと、うちは<em>野球</em>もやるッスよ！' },
+      { who: 'hero', face: { hero: 'shock' }, move: 'jump', text: '……<em>野球</em>？' },
+      { who: 'hirata', text: '司令官の前で戦う<em>御前試合</em>ッス。最初の試合は、第16週でありますよ！' },
+      { who: 'hirata', put: { hirata: 'close' }, face: { hirata: 'shock', hero: 'base' }, text: 'おっと、<em>黒田軍曹</em>が呼んでるッス。さっそく任務ッスよ！' },
+      { who: 'hero', put: { hero: 'near' }, face: { hero: 'kiai', hirata: 'smirk' }, text: '着いたその日にか。……よし、<em>行こう</em>！' },
+    ],
+    reward: { luck: 1, face: { hero: 'smirk' }, text: '相棒の<em>平田</em>と出会った！ ツキ +1' },
+  },
+];
+
+const SCENES = { [INTRO]: INTRO_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [RESOLVE]: RESOLVE_SCENES };
 const sceneOf = ({ id, step }) => (SCENES[id] ?? WASHIO_SCENES)[step];
 
 // 墜落した飛行機と煙が見えるのは、鷲尾を助ける出来事だけ
 export const hasWreck = ({ event }) => (event?.id ?? WASHIO) === WASHIO;
+
+// 戦線とは別の景色で話すときの、その名前
+export const placeOf = ({ event }) => sceneOf(event).place;
 
 // 出来事に出てくる人
 export const castOf = ({ event }) => [...new Set(sceneOf(event).pages.flatMap(({ put = {} }) => Object.keys(put)))];
@@ -177,7 +205,8 @@ export function eventPage({ event }) {
   const { who = null, move = 'hop', text } = shown[shown.length - 1];
   const gather = (key) => Object.assign({}, ...shown.map((page) => page[key]));
   const lit = shown.filter((page) => page.lit).pop()?.lit ?? [];
-  return { who, move, text, lit, put: gather('put'), face: gather('face'), isLast: event.page >= all.length - 1 };
+  const sign = shown.find((page) => page.sign)?.sign ?? null;
+  return { who, move, text, lit, sign, put: gather('put'), face: gather('face'), isLast: event.page >= all.length - 1 };
 }
 
 // 同じ能力は、二重に覚えない
@@ -194,6 +223,15 @@ function giveReward(state, { food = 0, luck = 0, morale = 0, joins = false, abil
   if (ability) state.team = state.team.map((member) => (member.id === 'hero' ? learn(member, ability) : member));
 }
 
+// もらえるもののページに着いたら、もう飛ばすものがない
+export const canSkipEvent = ({ event }) => Boolean(event) && event.page < sceneOf(event).pages.length;
+
+// 残りの会話を飛ばして、もらえるもののページへ進む
+export function skipToReward(state) {
+  if (canSkipEvent(state)) state.event = { ...state.event, page: sceneOf(state.event).pages.length };
+  return state;
+}
+
 // 次のページへ進む。最後まで見たら、もらえるものを渡して true を返す
 export function advanceEvent(state) {
   const { event } = state;
@@ -207,7 +245,7 @@ export function advanceEvent(state) {
   state.eventFlags = {
     ...state.eventFlags,
     lastEventWeek: state.week,
-    ...(id !== RESOLVE && { [`${id}NextWeek`]: state.week + GAP_WEEKS }),
+    ...(![INTRO, RESOLVE].includes(id) && { [`${id}NextWeek`]: state.week + GAP_WEEKS }),
   };
   state.event = null;
   return true;

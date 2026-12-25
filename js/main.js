@@ -28,6 +28,8 @@ import {
   doRest,
   ensureNineMembers,
   nextEventPage,
+  skipTalk,
+  startStory,
   chooseShelter,
   resolveBomb,
   selectFront,
@@ -142,7 +144,7 @@ function render() {
 
   // 会話の途中は、画面を作り直さず、人物を動かす
   if (state.screen === 'event' && document.querySelector('.tk-stage')) {
-    showTalk(document, state);
+    showTalk(document, state, cursorIndex);
     return;
   }
 
@@ -208,7 +210,7 @@ function render() {
       ${renderHandheldControls()}
     </div>
   `;
-  if (state.screen === 'event') showTalk(document, state);
+  if (state.screen === 'event') showTalk(document, state, cursorIndex);
   showIdleDuel();
 }
 
@@ -336,9 +338,8 @@ function handleAction(action, target) {
       const finalName = (input ? input.value.trim() : draftName) || '前田';
       state = createBlankState();
       state.team = createHeroAndTeam(finalName, draftPos);
-      state.screen = 'command';
+      startStory(state);
       cursorIndex = 0;
-      state.message = `${finalName}（${draftPos}）、入隊完了！派遣先を選べ！`;
       break;
     }
     case 'select-front': {
@@ -416,6 +417,11 @@ function handleAction(action, target) {
     }
     case 'close-mission':
       closeMissionResult(state);
+      cursorIndex = 0;
+      break;
+    case 'event-skip':
+      finishTalk();
+      skipTalk(state);
       cursorIndex = 0;
       break;
     case 'event-next':

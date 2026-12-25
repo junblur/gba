@@ -19,7 +19,7 @@ import { pitchName } from './pitch_types.js';
 import { renderCardArt } from './ui_card_art.js';
 import { previewFront, renderWarMap } from './ui_map.js';
 import { SHELTERS, renderBombFallStage, renderBombStage } from './ui_bomb.js';
-import { eventButton, renderEventStage, renderStageHero } from './ui_event.js';
+import { renderEventDock, renderEventStage, renderStageHero } from './ui_event.js';
 import { renderScoreboard } from './ui_scoreboard.js';
 import { renderBatterPlate, renderPitcherPlate } from './ui_nameplate.js';
 
@@ -382,9 +382,7 @@ export function renderEventScreen(state) {
     <section class="game-screen">
       ${renderEventStage(state)}
       ${renderStatusHeader(state)}
-      <div class="cmd-dock">
-        <button class="tile-btn tile-wide is-cursor" data-action="event-next"><span class="tile-char">${eventButton(state)}</span></button>
-      </div>
+      ${renderEventDock(state)}
     </section>
   `;
 }

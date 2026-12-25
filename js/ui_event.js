@@ -1,5 +1,5 @@
 // 会話の画面。戦線の景色の前で、立ち絵が近づいたり離れたりしながら話す。中身は events.js
-import { castOf, eventPage, hasWreck } from './events.js';
+import { canSkipEvent, castOf, eventPage, hasWreck, placeOf } from './events.js';
 
 const STAGE_FRONTS = ['north', 'west', 'south', 'curse'];
 const FACES = ['base', 'smirk', 'kiai', 'shock', 'cry']; // img/talk/ の絵の、左からの並び（tools/art/talk_parts.py の FACES と同じ）
@@ -18,7 +18,7 @@ const PEOPLE = {
 // 立つ場所。[左からの位置%, 足元の高さpx]。大きさは変えず、奥にいるほど上に立たせる
 const SPOTS = {
   hero: { off: [-14, 16], back: [13, 24], stand: [21, 16], near: [31, 10] },
-  hirata: { off: [-14, 20], back: [46, 34], near: [45, 16] },
+  hirata: { off: [-14, 20], back: [46, 34], near: [45, 16], away: [114, 18], meet: [58, 16], close: [52, 12] },
   washio: { off: [114, 18], far: [87, 40], stand: [78, 18], near: [67, 12] },
   unique_pitcher: { off: [114, 30], stand: [53, 32] },
   unique_shortstop: { off: [114, 18], stand: [82, 18] },
@@ -49,13 +49,29 @@ export function renderEventStage(state) {
   const wreck = hasWreck(state) ? `
       <i class="tk-smoke"></i><i class="tk-smoke tk-smoke--2"></i><i class="tk-smoke tk-smoke--3"></i>
       <img class="tk-wreck" src="img/talk/wreck.png" alt="墜落した戦闘機">` : '';
+  const place = placeOf(state);
   return `
-    <div class="tk-stage ${frontClass(state)}" data-action="event-next">${wreck}${actors}
+    <div class="tk-stage ${place ? `stage-${place}` : frontClass(state)}" data-action="event-next">${wreck}${actors}
+      <div class="tk-sign" hidden></div>
       <div class="tk-bubble is-plain"><div class="tk-name"></div><div class="tk-text" role="status"></div><i class="tk-more" hidden></i></div>
     </div>`;
 }
 
 export const eventButton = (state) => (eventPage(state).isLast ? '先へ進む' : '次へ');
+
+// 会話を進めるボタン。飛ばせる間は、右に「飛ばす」を並べる
+export const renderEventDock = (state) => `
+      <div class="cmd-dock">
+        <button class="tile-btn tile-wide is-cursor" data-action="event-next"><span class="tile-char">${eventButton(state)}</span></button>${canSkipEvent(state) ? `
+        <button class="tile-btn tk-skip" data-action="event-skip"><span class="tile-char">飛ばす</span></button>` : ''}
+      </div>`;
+
+// 会話の途中は画面を作り直さないので、ボタンだけを合わせる
+function updateDock(root, state, cursorIndex) {
+  if (!canSkipEvent(state)) root.querySelector('.tk-skip')?.remove();
+  root.querySelector('.cmd-dock .tile-char').textContent = eventButton(state);
+  root.querySelectorAll('.cmd-dock .tile-btn').forEach((button, index) => button.classList.toggle('is-cursor', index === cursorIndex));
+}
 
 // ドットの大きさを、端末の画素の数に合わせる
 export function fitTalk(root) {
@@ -74,6 +90,13 @@ function moveActors(stage, { who, move, put, face, lit }) {
     actor.classList.toggle('is-lit', lit.includes(id));
     if (id === who) actor.classList.add(`is-${move}`);
   });
+}
+
+// 部隊の看板。出たあとは、会話が終わるまで立てておく
+function showSign(stage, { sign }) {
+  const board = stage.querySelector('.tk-sign');
+  board.hidden = !sign;
+  board.textContent = sign ?? '';
 }
 
 function showName(stage, { who, put }, heroName) {
@@ -133,7 +156,8 @@ export function finishTalk() {
 }
 
 // いまのページを見せる。同じページで呼ばれても、やり直さない
-export function showTalk(root, state) {
+export function showTalk(root, state, cursorIndex = 0) {
+  updateDock(root, state, cursorIndex);
   const stage = root.querySelector('.tk-stage');
   const pageKey = `${state.event.id}-${state.event.step}-${state.event.page}`;
   if (!stage || stage.dataset.page === pageKey) return;
@@ -142,7 +166,7 @@ export function showTalk(root, state) {
   fitTalk(root);
   const page = eventPage(state);
   moveActors(stage, page);
+  showSign(stage, page);
   showName(stage, page, state.team?.[0]?.name ?? PEOPLE.hero.name);
   typeText(stage, page.text);
-  root.querySelector('.cmd-dock .tile-char').textContent = eventButton(state);
 }

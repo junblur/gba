@@ -11,6 +11,7 @@ import sys
 
 from PIL import Image
 
+from depot import depot
 from front_brush import H, W, Brush, mix, ramp, rgb
 
 OUT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'img', 'fronts'))
@@ -365,7 +366,7 @@ def curse():
     return b.image
 
 
-SCENES = {'south': south, 'north': north, 'west': west, 'curse': curse}
+SCENES = {'south': south, 'north': north, 'west': west, 'curse': curse, 'depot': depot}
 
 
 def main():
@@ -376,7 +377,7 @@ def main():
         im.save(path, optimize=True)
         print(name, os.path.getsize(path))
     if '--sheet' in sys.argv:
-        sheet = Image.new('RGB', (W * 4, H * 4))
+        sheet = Image.new('RGB', (W * 4, H * 6))
         for i, im in enumerate(images.values()):
             sheet.paste(im.convert('RGB').resize((W * 2, H * 2), 0), (i % 2 * W * 2, i // 2 * H * 2))
         sheet.save(sys.argv[sys.argv.index('--sheet') + 1])
