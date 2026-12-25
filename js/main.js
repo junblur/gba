@@ -23,6 +23,7 @@ import {
   createHeroAndTeam,
   doEarlyReturn,
   doMission,
+  doRest,
   ensureNineMembers,
   resolveBomb,
   selectFront,
@@ -367,6 +368,10 @@ function handleAction(action, target) {
       cursorIndex = 0;
       break;
     }
+    case 'do-rest':
+      doRest(state);
+      cursorIndex = 0;
+      break;
     case 'resolve-bomb': {
       const choice = Number(target.dataset.choice ?? 0);
       resolveBomb(state, choice);

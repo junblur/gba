@@ -1,4 +1,4 @@
-import { FRONTS, MISSIONS, STATUS_DEFAULT } from './config.js';
+import { ACTIONS, FRONTS, MISSIONS, STATUS_DEFAULT } from './config.js';
 import { ITEM_DEFS } from './items.js';
 import { battingStatsOf, getMatchTeam, getRunnerNames, pitchingStatsOf, ROYAL_MATCH_SCHEDULE } from './royal_match.js';
 import { canSubstitute, needsDefense } from './substitution.js';
@@ -229,8 +229,12 @@ const MISSION_CHOICES = {
   danger: { name: '危険', note: '見返り大' },
 };
 
+// これより少ないと、普通や危険の任務で倒れるおそれがある
+const LOW_STAMINA = -MISSIONS.danger.stamina;
+
 const BASE_DOCK = [
   { label: '任', sub: '任務', action: 'open-missions' },
+  { label: '休', sub: `体力+${ACTIONS.rest.stamina}`, action: 'do-rest', cls: 'tile-rest' },
   { label: '昇', sub: '強化', action: 'goto-upgrade' },
   { label: '見', sub: '名簿', action: 'goto-roster' },
   { label: '保', sub: 'セーブ', action: 'manual-save' },
@@ -256,7 +260,7 @@ export function renderBaseScreen(state, cursorIndex = 0) {
 
   const dockHtml = (isChoosing ? MISSION_DOCK : BASE_DOCK)
     .map((it, idx) => `
-      <button class="tile-btn ${it.cls || ''} ${idx === cursorIndex ? 'is-cursor' : ''}" data-action="${it.action}" ${it.risk ? `data-risk="${it.risk}"` : ''}>
+      <button class="tile-btn ${it.cls || ''} ${idx === cursorIndex ? 'is-cursor' : ''}" data-action="${it.action}" ${it.risk ? `data-risk="${it.risk}"` : ''} ${it.action === 'do-rest' && state.stamina >= 100 ? 'disabled' : ''}>
         <span class="tile-char">${it.label}</span>
         ${it.sub ? `<span class="tile-sub">${it.sub}</span>` : ''}
       </button>
@@ -272,7 +276,7 @@ export function renderBaseScreen(state, cursorIndex = 0) {
         </div>
         <div class="stage-chara">兵</div>
       </div>
-      ${renderMessageBox(isChoosing ? MISSION_GUIDE : state.message || '「任」を押して任務を選べ。')}
+      ${renderMessageBox(isChoosing ? MISSION_GUIDE : state.stamina <= LOW_STAMINA ? '体力が残り少ない！「休」を押して休め。' : state.message || '「任」を押して任務を選べ。')}
       <div class="cmd-dock cmd-dock-6 ${isChoosing ? 'cmd-dock-missions' : ''}">${dockHtml}</div>
     </section>
   `;
