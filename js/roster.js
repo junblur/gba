@@ -1,10 +1,13 @@
 // 途中のセーブの隊員を、いまのキャラクター設定に合わせる
-import { createUniqueMembers, INITIAL_UNIQUE_MEMBERS } from './characters.js';
+import { createUniqueMembers, INITIAL_UNIQUE_MEMBERS, memberName } from './characters.js';
 import { ensureNineMembers } from './flow.js';
 
 const PLACEHOLDERS = { u1: '森下 剛', u2: '高峰 勇', u3: '佐伯 誠', u4: '黒田 健' };
 const FULL_TEAM = 9;
+// 前は姓名で登録していた隊員
+const FORMER_NAMES = { hirata: '平田 圭介', kuroda: '黒田 源一郎', saeki: '佐伯 誠一', unique_pitcher: '泉水 純夫', unique_shortstop: '堰口 俊弥' };
 
+const heroNameOf = ({ team }) => (Array.isArray(team) ? team[0]?.name : undefined);
 const isPlaceholder = ({ id, name }) => PLACEHOLDERS[id] === name;
 const isReinforcement = ({ id }) => String(id).startsWith('mob_');
 
@@ -15,20 +18,30 @@ export function replacePlaceholders(state) {
 
   const [hero, ...mates] = team;
   const others = mates.filter((member) => !isPlaceholder(member) && !isReinforcement(member));
-  const replaced = { ...state, team: [hero, ...createUniqueMembers(), ...others] };
+  const replaced = { ...state, team: [hero, ...createUniqueMembers(hero.name), ...others] };
   // 9人そろっていた部隊は、空いた守備位置に補充兵を入れ直す
   return team.length >= FULL_TEAM ? ensureNineMembers(replaced) : replaced;
 }
 
+// 途中の試合では、調子・投手・走者・記録も名前で隊員を指しているので、セーブ全体をまとめて直す
+function shortenNames(state) {
+  const heroName = heroNameOf(state);
+  const before = JSON.stringify(state);
+  const after = INITIAL_UNIQUE_MEMBERS
+    .filter(({ id }) => FORMER_NAMES[id])
+    .reduce((text, member) => text.replaceAll(FORMER_NAMES[member.id], memberName(member, heroName)), before);
+  return after === before ? state : JSON.parse(after);
+}
+
 // セーブには隊員の写しが入っているので、人物の説明だけを最新の設定にする（能力や状態はそのまま）
-function refreshProfile(member) {
-  const profile = member.id !== 'hero' && INITIAL_UNIQUE_MEMBERS.find(({ name }) => name === member.name);
+function refreshProfile(member, heroName) {
+  const profile = member.id !== 'hero' && INITIAL_UNIQUE_MEMBERS.find((setting) => memberName(setting, heroName) === member.name);
   if (!profile) return member;
   const { id, rank, role, personality, lines } = profile;
   return { ...member, id, rank, role, personality, lines };
 }
 
 export function syncRoster(state) {
-  const replaced = replacePlaceholders(state);
-  return Array.isArray(replaced.team) ? { ...replaced, team: replaced.team.map(refreshProfile) } : replaced;
+  const replaced = replacePlaceholders(shortenNames(state));
+  return Array.isArray(replaced.team) ? { ...replaced, team: replaced.team.map((member) => refreshProfile(member, heroNameOf(replaced))) } : replaced;
 }

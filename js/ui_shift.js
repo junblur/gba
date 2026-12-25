@@ -1,6 +1,7 @@
 // 試合画面の、守備シフトの図と、シフト選び・バントの方向選び
 import { MOVES, SPOTS } from './field_positions.js';
-import { aimBonus, BUNTS, getEnemyBatter, rateAim, SHIFTS, SIDES, suggestShifts } from './shift.js';
+import { aimBonus, BUNTS, rateAim, SHIFTS, SIDES, suggestShifts } from './shift.js';
+import { enemyBatterOf } from './rivals.js';
 import { SHIFT_GLOSS, SIDE_GLOSS } from './words.js';
 
 const gloss = (word) => (word ? `<i class="gloss">${word}</i>` : '');
@@ -45,12 +46,12 @@ export function renderShiftPanel(m) {
     `;
   }
   const shiftId = m.ownShift ?? 'normal';
-  const batter = getEnemyBatter(m.enemyBatterIndex);
+  const batter = enemyBatterOf(m);
   return `
     <div class="sh-panel">
       ${renderField(shiftId, null, true)}
       <div class="sh-text">
-        <span>${batter.spot}番 <strong>${batter.name}</strong>の打者</span>
+        <span>${batter.spot}番 <strong>${batter.name}</strong>（${batter.typeName}）</span>
         ${m.enemyPlan?.hasSign ? '<span class="is-alert">打棒を短く持った…！</span>' : ''}
         <b>${SHIFTS[shiftId].name}${gloss(SHIFT_GLOSS[shiftId])}</b><small>${NOTES[shiftId].defend}</small>
       </div>
@@ -61,7 +62,7 @@ export function renderShiftPanel(m) {
 
 // 10種類のシフト。★は場面に合いそうなもの
 export function renderShiftCards(m, bases) {
-  const batter = getEnemyBatter(m.enemyBatterIndex);
+  const batter = enemyBatterOf(m);
   const isClose = m.inningNum >= 7 && Math.abs(m.score.team - m.score.enemy) <= 1;
   const suggested = suggestShifts({ bases, outs: m.outs, isClose, inningNum: m.inningNum, batter, hasSign: m.enemyPlan?.hasSign });
   const current = m.ownShift ?? 'normal';

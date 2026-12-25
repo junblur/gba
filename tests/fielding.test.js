@@ -78,3 +78,15 @@ test('結果の札は、守備が終わってから出る', () => {
   const strikeout = createPlayTimeline({ kind: 'strikeout', isOwnBatting: true, runs: 0, pitches: [] });
   assert.equal(strikeout.resultMs, strikeout.contactMs);
 });
+
+test('弾道が低い打者の凡退はゴロが多く、高い打者はフライが多い。弾道の記録がない打席は、ふつうとして動く', () => {
+  const groundShare = (trajectory) => {
+    const isGrounder = (r) => planField({
+      kind: 'out', runs: 0,
+      field: { shift: 'normal', tendency: 'normal', trajectory, before: [false, false, false], after: [false, false, false], outsBefore: 0, outs: 1, outAt: null, roll: [r, 0.5, 0.5] },
+    }).ball[0].isGround;
+    return Array.from({ length: 100 }, (_, i) => isGrounder(i / 100)).filter(Boolean).length;
+  };
+  assert.deepEqual([1, 2, 3, 4].map(groundShare), [70, 50, 40, 30]);
+  assert.equal(groundShare(undefined), 50);
+});

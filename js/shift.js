@@ -29,38 +29,44 @@ const TENDENCIES = {
   opposite: { dp: 0.8, sac: 0.9, double: 0.8 },
   ground: { dp: 1.5, sac: 0.4, double: 0.6 },
 };
+// 弾道（打球の軌道。低い1〜高い4）。hit は安打の確率への足し引き、ground は映像でゴロにする割合への足し引き、ほかは倍率
+export const DEFAULT_TRAJECTORY = 2;
+const TRAJECTORIES = {
+  1: { hit: 0, homer: 0.6, double: 0.85, dp: 1.3, sac: 0.7, ground: 0.2 },
+  2: { hit: 0, homer: 1, double: 1, dp: 1, sac: 1, ground: 0 },
+  3: { hit: 0, homer: 1.25, double: 1.1, dp: 0.9, sac: 1.15, ground: -0.1 },
+  4: { hit: -0.005, homer: 1.9, double: 1.15, dp: 0.75, sac: 1.4, ground: -0.2 },
+};
+export const trajectoryOf = (level) => TRAJECTORIES[level] ?? TRAJECTORIES[DEFAULT_TRAJECTORY];
+
 // 自軍の打者は、選んだ作戦で傾向が決まる
 const TACTIC_TENDENCIES = { pull: 'pull', opposite: 'opposite', center: 'contact', contact: 'contact', grounder: 'ground', swing: 'slugger' };
 export const tendencyOf = (tacticId) => TACTIC_TENDENCIES[tacticId] ?? 'normal';
 
-// 相手の打線。1番から順に並ぶ
-const ENEMY_TYPES = {
-  speed: { name: '俊足', tendency: 'ground', meet: 0, power: -14, safety: 3 },
-  contact: { name: '巧打', tendency: 'contact', meet: 6, power: -10 },
-  pull: { name: '引っ張り', tendency: 'pull', meet: -1, power: 6 },
-  slugger: { name: '強打', tendency: 'slugger', meet: -6, power: 14 },
-  normal: { name: '標準', tendency: 'normal', meet: 0, power: 0 },
+// 相手の打者の型。だれがどの型かは rivals.js で決める。数字は、チームの戦力への上乗せ（弾道 trajectory だけは、低い1〜高い4の値そのもの）
+export const BATTER_TYPES = {
+  speed: { name: '俊足', tendency: 'ground', trajectory: 1, meet: 0, power: -14, speed: 15, safety: 3 },
+  contact: { name: '巧打', tendency: 'contact', trajectory: 2, meet: 6, power: -10 },
+  pull: { name: '引っ張り', tendency: 'pull', trajectory: 3, meet: -1, power: 6 },
+  slugger: { name: '強打', tendency: 'slugger', trajectory: 4, meet: -6, power: 14 },
+  normal: { name: '標準', tendency: 'normal', trajectory: 2, meet: 0, power: 0 },
 };
-const ENEMY_ORDER = ['speed', 'contact', 'pull', 'slugger', 'pull', 'contact', 'normal', 'normal', 'normal'];
-
-export function getEnemyBatter(index = 0) {
-  const spot = index % ENEMY_ORDER.length;
-  return { spot: spot + 1, ...ENEMY_TYPES[ENEMY_ORDER[spot]] };
-}
 
 const DP_CHANCE = 0.18; // 三振以外のアウトのうち、併殺になる割合（1塁に走者・2アウト未満）
 const SAC_CHANCE = 0.32; // 同じく、犠牲フライになる割合（3塁に走者・2アウト未満）
 const SCORE_CHANCE = 0.5; // 単打で、2塁の走者が生還する割合
 
-// 1打席ぶんの、シフトと打者の傾向による確率
-export function battedBallOdds(shiftId, tendencyId) {
+// 1打席ぶんの、シフトと打者の傾向・弾道による確率。homer だけは、本塁打の確率に掛ける倍率
+export function battedBallOdds(shiftId, tendencyId, level = DEFAULT_TRAJECTORY) {
   const shift = SHIFTS[shiftId] ?? SHIFTS.normal;
   const tendency = TENDENCIES[tendencyId] ?? TENDENCIES.normal;
+  const trajectory = trajectoryOf(level);
   return {
-    hit: shift.hit + (shift.vs?.[tendencyId] ?? 0),
-    double: shift.double * tendency.double,
-    dp: DP_CHANCE * shift.dp * tendency.dp,
-    sac: SAC_CHANCE * shift.sac * tendency.sac,
+    hit: shift.hit + (shift.vs?.[tendencyId] ?? 0) + trajectory.hit,
+    homer: trajectory.homer,
+    double: shift.double * tendency.double * trajectory.double,
+    dp: DP_CHANCE * shift.dp * tendency.dp * trajectory.dp,
+    sac: SAC_CHANCE * shift.sac * tendency.sac * trajectory.sac,
     score: SCORE_CHANCE * shift.score,
   };
 }
@@ -131,10 +137,11 @@ const ENEMY_USUAL_SIDE = 0.7;
 
 // 相手の打者が次に何をするか。{ tacticId: バントの作戦か null, side, hasSign: バントの気配 }
 export function pickEnemyPlan({ bases, outs, isClose, batter }, random = Math.random) {
+  const often = batter?.smallBall ?? 1; // 小技の好きな部隊ほど、バントが増える
   let tacticId = null;
-  if (outs < 2 && bases[2]) tacticId = random() < PLAN_CHANCES.squeeze ? 'squeeze' : null;
-  else if (outs < 2 && bases.some(Boolean)) tacticId = random() < (isClose ? PLAN_CHANCES.buntClose : PLAN_CHANCES.bunt) ? 'bunt' : null;
-  if (!tacticId && random() < PLAN_CHANCES.safety * (batter?.safety ?? 1)) tacticId = 'safety';
+  if (outs < 2 && bases[2]) tacticId = random() < PLAN_CHANCES.squeeze * often ? 'squeeze' : null;
+  else if (outs < 2 && bases.some(Boolean)) tacticId = random() < (isClose ? PLAN_CHANCES.buntClose : PLAN_CHANCES.bunt) * often ? 'bunt' : null;
+  if (!tacticId && random() < PLAN_CHANCES.safety * often * (batter?.safety ?? 1)) tacticId = 'safety';
   const usual = tacticId ? bestSide('normal', tacticId, bases) : null;
   const side = random() < ENEMY_USUAL_SIDE ? usual : SIDES[Math.floor(random() * SIDES.length)].id;
   return { tacticId, side: tacticId ? side : null, hasSign: random() < (tacticId ? SIGN_CHANCES.real : SIGN_CHANCES.fake) };

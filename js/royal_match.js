@@ -8,7 +8,9 @@ import { battingBonus, LINEUP_SIZE, pitchingBonus, rollConditions } from './matc
 import { getPositionFitRate } from './characters.js';
 import { hasItem } from './items.js';
 import { lineupTeam, misfitHitRate } from './lineup.js';
-import { battedBallOdds, BUNTS, getEnemyBatter, pickEnemyPlan, pickEnemyShift, resolveOut, tendencyOf } from './shift.js';
+import { battedBallOdds, BUNTS, DEFAULT_TRAJECTORY, pickEnemyPlan, pickEnemyShift, resolveOut, tendencyOf } from './shift.js';
+import { fatigueOf, tire } from './pitcher_stamina.js';
+import { enemyBatterOf, enemyBatting, enemyPitching } from './rivals.js';
 import { needsDefense } from './substitution.js';
 import { isTacticUsable, placeRunners, playSmallBall } from './small_ball.js';
 
@@ -67,8 +69,9 @@ const AVERAGE_CONTROL = 50;
 // 四球で増える出塁の分だけ、安打を減らす割合（得点の入り方を保つ）
 const WALK_HIT_TRADE = 0.74;
 // 守備の能力1につき、相手の安打の確率を下げる量
-const AVERAGE_ENEMY = 50;
 const DEFENSE_HIT_RATE = 0.001;
+// 安打のうち本塁打になる割合の上限（弾道を掛けたあと）
+const MAX_HOMER_RATE = 0.35;
 
 function walkChance(control) {
   return clamp(BASE_WALK_PROB + (AVERAGE_CONTROL - control) * 0.0015, 0.03, 0.18);
@@ -263,13 +266,21 @@ export function getMatchTeam(state, m) {
   return lineupTeam(state.team || [], m?.lineup);
 }
 
+// 打席で使う力。投手には打撃の能力がないので、決まった値にする
+export const battingStatsOf = (member) => ({
+  trajectory: member?.trajectory ?? DEFAULT_TRAJECTORY, meet: member?.meet ?? 50, power: member?.power ?? 50, speed: member?.speed ?? 40,
+});
+
+// 投手の力。野手が投げるときは、低い値にする
+export const pitchingStatsOf = (member) => ({ stamina: member?.staminaStat ?? 20, control: member?.control ?? 50 });
+
 function getCurrentBatterName(state, m) {
   const team = getMatchTeam(state, m);
   if (m.half === 'top') {
     if (team.length === 0) return m.focusPlayer;
     return team[m.batterIndex % team.length].name;
   }
-  return `${m.enemyTeam}打者`;
+  return enemyBatterOf(m).name;
 }
 
 function shouldStopForIntervention(state, m) {
@@ -349,17 +360,16 @@ function dropThreeBuntFouls(pitches, bunt) {
 }
 
 // 打球の結果の確率。シフトは、指示を出した打席にだけ効く
-function getBattedBallOdds(m, tactic, enemyBatter) {
-  if (m.half === 'top') return battedBallOdds(tactic ? m.enemyShift : 'normal', tendencyOf(tactic?.id));
-  return battedBallOdds(tactic ? m.ownShift : 'normal', enemyBatter.tendency);
+function getBattedBallOdds(m, tactic, enemyBatter, ownTrajectory) {
+  if (m.half === 'top') return battedBallOdds(tactic ? m.enemyShift : 'normal', tendencyOf(tactic?.id), ownTrajectory);
+  return battedBallOdds(tactic ? m.ownShift : 'normal', enemyBatter.tendency, enemyBatter.trajectory);
 }
 
-function playEnemyBunt(m, runnerNames, batterName) {
+function playEnemyBunt(m, runnerNames, { batter, meet, speed }) {
   const { tacticId, side } = m.enemyPlan ?? {};
   if (!tacticId) return null;
   return playSmallBall(tacticId, {
-    bases: runnerNames, outs: m.outs, batterName, shift: m.ownShift, side,
-    stats: { meet: m.enemyPower ?? AVERAGE_ENEMY, speed: m.enemyPower ?? AVERAGE_ENEMY, lv: 4 },
+    bases: runnerNames, outs: m.outs, batterName: batter.name, shift: m.ownShift, side, stats: { meet, speed, lv: 4 },
   });
 }
 
@@ -384,42 +394,49 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   const pitching = pitchingBonus({ team, pitcher: activePitcher, scene });
   const batAbBonus = batting.bonus;
   const pitAbBonus = pitching.bonus;
-  const abilityLabels = (m.half === 'top' ? batting : pitching).labels;
+  const enemyBat = enemyBatting(m, scene);
+  const enemyPit = enemyPitching(m, scene);
+  const ownFatigue = fatigueOf(activePitcher, m.stamina.team);
+  const enemyFatigue = fatigueOf(enemyPit.pitcher, m.stamina.enemy);
+  const abilityLabels = m.half === 'top'
+    ? [...batting.labels, ...enemyPit.labels, ...enemyFatigue.labels]
+    : [...pitching.labels, ...ownFatigue.labels, ...enemyBat.labels];
 
   const lv = chosenTactic?.lv ?? 4;
   const lvFactor = (lv - 4) * 0.04;
   const moraleFactor = ((state.morale ?? 50) - 50) * 0.002;
 
-  const teamMeet = (activeBatter?.meet ?? 50) + (batAbBonus.meet || 0) + getBuffBonus(m, 'team', 'meet') + extraMeet + (chosenTactic?.meetMod || 0);
-  const teamPower = (activeBatter?.power ?? 50) + (batAbBonus.power || 0) + getBuffBonus(m, 'team', 'power') + extraPower + (chosenTactic?.powerMod || 0);
+  const ownStats = battingStatsOf(activeBatter);
+  const teamMeet = ownStats.meet + (batAbBonus.meet || 0) + getBuffBonus(m, 'team', 'meet') + extraMeet + (chosenTactic?.meetMod || 0) + enemyPit.ownMeet;
+  const teamPower = ownStats.power + (batAbBonus.power || 0) + getBuffBonus(m, 'team', 'power') + extraPower + (chosenTactic?.powerMod || 0) + enemyPit.ownPower;
   const enemyDef = m.enemyPower ?? 50;
-  const enemyBatter = getEnemyBatter(m.enemyBatterIndex);
-  const odds = getBattedBallOdds(m, chosenTactic, enemyBatter);
+  const enemyBatter = enemyBat.batter;
+  const odds = getBattedBallOdds(m, chosenTactic, enemyBatter, ownStats.trajectory);
 
-  let hitProb = clamp(0.27 + (teamMeet - enemyDef) * 0.003 + moraleFactor + lvFactor, 0.08, 0.62);
+  let hitProb = clamp(0.27 + (teamMeet - enemyPit.control) * 0.003 + moraleFactor + lvFactor - enemyPit.defense * DEFENSE_HIT_RATE, 0.08, 0.62);
   let hrProb = clamp(0.04 + (teamPower - enemyDef) * 0.002 + (chosenTactic?.hrMod || 0) + lvFactor * 0.5, 0.01, 0.25);
-  let kProb = clamp(0.18 - (teamMeet - enemyDef) * 0.002 + (chosenTactic?.kMod || 0), 0.04, 0.42);
+  let kProb = clamp(0.18 - (teamMeet - enemyPit.control) * 0.002 + (chosenTactic?.kMod || 0), 0.04, 0.42);
 
-  // 相手投手の制球は、相手の強さで代える
-  let walkProb = walkChance(enemyDef * Math.max(0.5, (m.stamina.enemy ?? 100) / 100));
+  let walkProb = walkChance(enemyPit.control * enemyFatigue.rate);
 
   if (m.half === 'bottom') {
-    const pitCtrl = (activePitcher?.control ?? 50) + (pitAbBonus.control || 0) + (chosenTactic?.controlMod || 0);
-    const stamFactor = Math.max(0.5, (m.stamina.team ?? 100) / 100);
-    const enemyMeet = enemyDef + enemyBatter.meet + (pitAbBonus.enemyMeet || 0);
-    const enemyPower = enemyDef + enemyBatter.power + (pitAbBonus.enemyPower || 0);
+    const pitCtrl = pitchingStatsOf(activePitcher).control + (pitAbBonus.control || 0) + (chosenTactic?.controlMod || 0);
+    const stamFactor = ownFatigue.rate;
+    const enemyMeet = enemyBat.meet + (pitAbBonus.enemyMeet || 0);
+    const enemyPower = enemyBat.power + (pitAbBonus.enemyPower || 0);
     m.enemyBatterIndex = (m.enemyBatterIndex ?? 0) + 1;
     const fielding = (pitAbBonus.defense || 0) * DEFENSE_HIT_RATE - misfitHitRate(team);
     hitProb = clamp(0.28 + (enemyMeet - pitCtrl * stamFactor) * 0.003 - moraleFactor - lvFactor - fielding, 0.08, 0.62);
     hrProb = clamp(0.04 + (enemyPower - 50 * stamFactor) * 0.002 + (chosenTactic?.hrMod || 0) - lvFactor * 0.4, 0.01, 0.25);
     kProb = clamp(0.16 + (pitCtrl * stamFactor - enemyMeet) * 0.002 + (chosenTactic?.kMod || 0), 0.04, 0.42);
     walkProb = walkChance(pitCtrl * stamFactor);
-    m.stamina.team = clamp(m.stamina.team - 4, 0, 100);
+    m.stamina.team = tire(m.stamina.team, pitchingStatsOf(activePitcher).stamina);
   } else {
     m.batterIndex += 1;
-    m.stamina.enemy = clamp(m.stamina.enemy - 4, 0, 100);
+    m.stamina.enemy = tire(m.stamina.enemy, enemyPit.pitcher.staminaStat);
   }
 
+  hrProb = Math.min(MAX_HOMER_RATE, hrProb * odds.homer);
   hitProb = Math.max(0.05, hitProb - walkProb * WALK_HIT_TRADE);
   if (!(chosenTactic?.id in BUNTS)) hitProb = Math.max(0.05, hitProb + odds.hit);
 
@@ -429,7 +446,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
       bases: runnerNames,
       outs: m.outs,
       batterName: activeBatter?.name ?? m.focusPlayer,
-      stats: { meet: teamMeet - (chosenTactic.meetMod || 0), speed: activeBatter?.speed ?? 40, lv },
+      stats: { meet: teamMeet - (chosenTactic.meetMod || 0), speed: ownStats.speed, lv },
       speedOf: (name) => team.find((x) => x.name === name)?.speed ?? 40,
       hitProb,
       hrProb,
@@ -438,7 +455,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     })
     : null;
   const special = m.half === 'bottom' && chosenTactic
-    ? playEnemyBunt(m, runnerNames, getCurrentBatterName(state, m))
+    ? playEnemyBunt(m, runnerNames, enemyBat)
     : ownSpecial;
   if (special && chosenTactic.id === 'safety') m.safetyCount = (m.safetyCount ?? 0) + 1;
   if (special?.keepsBatter) m.batterIndex -= 1;
@@ -448,7 +465,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   const isOwnBatting = m.half === 'top';
   const inningNum = m.inningNum;
   const scoreGap = m.score.team - m.score.enemy;
-  const batterName = activeBatter?.name ?? getCurrentBatterName(state, m);
+  const batterName = isOwnBatting ? activeBatter?.name ?? m.focusPlayer : enemyBatter.name;
   let kind = 'out';
   let outcomeText = '';
   let runsScored = 0;
@@ -531,6 +548,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   const field = ['strikeout', 'walk'].includes(kind) ? null : {
     shift: (isOwnBatting ? m.enemyShift : m.ownShift) ?? 'normal',
     tendency: isOwnBatting ? tendencyOf(chosenTactic?.id) : enemyBatter.tendency,
+    trajectory: isOwnBatting ? ownStats.trajectory : enemyBatter.trajectory,
     before: bases, after: getRunnerList(m.runners), outsBefore, outs: outsAfterPlay - outsBefore,
     outAt: special?.outAt ?? (label === '併殺打' ? 0 : null),
     roll: [Math.random(), Math.random(), Math.random()],
@@ -580,7 +598,7 @@ function readyOpponent(state, m) {
   if (m.isSameBatter) return;
   const scene = {
     bases: getRunnerNames(m), outs: m.outs, safetyCount: m.safetyCount, inningNum: m.inningNum,
-    power: m.half === 'top' ? getCurrentBatter(state, m)?.power : undefined, batter: getEnemyBatter(m.enemyBatterIndex),
+    power: m.half === 'top' ? getCurrentBatter(state, m)?.power : undefined, batter: enemyBatterOf(m),
     isClose: m.inningNum >= 7 && Math.abs(m.score.team - m.score.enemy) <= 1,
   };
   m.enemyShift = m.half === 'top' ? pickEnemyShift(scene) : 'normal';

@@ -11,7 +11,8 @@ import { STATUS_DEFAULT } from './config.js';
 export const INITIAL_UNIQUE_MEMBERS = [
   {
     id: 'hirata',
-    name: '平田 圭介',
+    name: '平田',
+    nameMark: '圭',
     rank: '二等兵',
     role: '相棒',
     pos: '外',
@@ -35,7 +36,8 @@ export const INITIAL_UNIQUE_MEMBERS = [
   },
   {
     id: 'kuroda',
-    name: '黒田 源一郎',
+    name: '黒田',
+    nameMark: '源',
     rank: '軍曹',
     role: '部隊長',
     pos: '捕',
@@ -59,7 +61,8 @@ export const INITIAL_UNIQUE_MEMBERS = [
   },
   {
     id: 'saeki',
-    name: '佐伯 誠一',
+    name: '佐伯',
+    nameMark: '誠',
     rank: '一等兵',
     role: '良心枠',
     pos: '三',
@@ -84,6 +87,7 @@ export const INITIAL_UNIQUE_MEMBERS = [
   {
     id: 'gaspar',
     name: 'ガスパル',
+    nameMark: '補',
     rank: '補給兵',
     role: '異色枠',
     pos: '一',
@@ -107,7 +111,8 @@ export const INITIAL_UNIQUE_MEMBERS = [
   },
   {
     id: 'unique_pitcher',
-    name: '泉水 純夫',
+    name: '泉水',
+    nameMark: '純',
     rank: '一等兵',
     role: '気配り投手',
     pos: '投',
@@ -132,7 +137,8 @@ export const INITIAL_UNIQUE_MEMBERS = [
   },
   {
     id: 'unique_shortstop',
-    name: '堰口 俊弥',
+    name: '堰口',
+    nameMark: '俊',
     rank: '一等兵',
     role: '万能内野手',
     pos: '遊',
@@ -159,14 +165,26 @@ export const INITIAL_UNIQUE_MEMBERS = [
   },
 ];
 
+// 階級の決まっていない隊員（主人公・補充兵）は二等兵
+const DEFAULT_RANK = '二等兵';
+const MATCH_RANK_LENGTH = 2;
+
+// 試合の画面に出す階級。場所がせまいので2文字以内にする（一等兵 → 一等、軍曹はそのまま）
+export const matchRankOf = ({ rank = DEFAULT_RANK }) => rank.slice(0, MATCH_RANK_LENGTH);
+
+// 名前は苗字だけ。試合では名前で隊員を見分けるので、主人公と同じなら nameMark（名前の一文字）を足す
+export function memberName({ name, nameMark }, heroName) {
+  return name === heroName ? `${name}${nameMark}` : name;
+}
+
 // 部隊に入れるための写し。能力が上がっても、元の設定は変わらない。
 // 投手交代では2人目が登板するので、投手を先頭（主人公の次）に並べる
-export function createUniqueMembers() {
+export function createUniqueMembers(heroName) {
   const isPitcher = ({ pos }) => pos === '投';
   return [
     ...INITIAL_UNIQUE_MEMBERS.filter(isPitcher),
     ...INITIAL_UNIQUE_MEMBERS.filter((member) => !isPitcher(member)),
-  ].map((member) => structuredClone(member));
+  ].map((member) => ({ ...structuredClone(member), name: memberName(member, heroName) }));
 }
 
 /**
@@ -174,16 +192,16 @@ export function createUniqueMembers() {
  */
 export const NPC_DEFS = {
   // トラブル三兄弟（ランダムイベント）
-  akai_1: { id: 'akai_1', name: '赤井 鉄男', rank: '補給兵', side: 'ally', role: '三兄弟・長男' },
-  akai_2: { id: 'akai_2', name: '赤井 鉄次', rank: '補給兵', side: 'ally', role: '三兄弟・次男' },
-  akai_3: { id: 'akai_3', name: '赤井 鉄三', rank: '補給兵', side: 'ally', role: '三兄弟・三男' },
+  akai_1: { id: 'akai_1', name: '赤井男', rank: '補給兵', side: 'ally', role: '三兄弟・長男' },
+  akai_2: { id: 'akai_2', name: '赤井次', rank: '補給兵', side: 'ally', role: '三兄弟・次男' },
+  akai_3: { id: 'akai_3', name: '赤井三', rank: '補給兵', side: 'ally', role: '三兄弟・三男' },
 
   // 軍の幹部・他兵科
   washio: { id: 'washio', name: '鷲尾 亮太', rank: '海軍航空兵', side: 'ally', role: '不死身の航空兵' },
   todoroki: { id: 'todoroki', name: '轟 健太郎', rank: '戦車長', side: 'ally', role: '不運な戦車長' },
-  kujo_tsukasa: { id: 'kujo_tsukasa', name: '九条 司', rank: '大本営少佐', side: 'ally', role: '後方のエリート' },
+  kujo_tsukasa: { id: 'kujo_tsukasa', name: '九条司', rank: '大本営少佐', side: 'ally', role: '後方のエリート' },
   kabayama: { id: 'kabayama', name: '樺山 鉄蔵', rank: '北方守備隊長', side: 'ally', role: '北方戦線隊長' },
-  kujo_gozo: { id: 'kujo_gozo', name: '九条 剛造', rank: '西方参謀長', side: 'ally', role: '西方戦線参謀長' },
+  kujo_gozo: { id: 'kujo_gozo', name: '九条剛', rank: '西方参謀長', side: 'ally', role: '西方戦線参謀長' },
   shimazaki: { id: 'shimazaki', name: '島崎 徳次郎', rank: '南方曹長', side: 'ally', role: '南方戦線曹長' },
 
   // 敵軍・特殊枠

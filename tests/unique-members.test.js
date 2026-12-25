@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createUniqueMembers, INITIAL_UNIQUE_MEMBERS } from '../js/characters.js';
+import { createUniqueMembers, INITIAL_UNIQUE_MEMBERS, NPC_DEFS } from '../js/characters.js';
 import { createHeroAndTeam, ensureNineMembers } from '../js/flow.js';
 import { replacePlaceholders, syncRoster } from '../js/roster.js';
 import { renderMemberDetailScreen, renderRosterScreen } from '../js/ui.js';
@@ -62,7 +62,7 @@ test('試合の途中では入れ替えない', () => {
 
 test('詳細画面に、階級・性格・サブ守備・そのときのひとことが出る', () => {
   const team = createHeroAndTeam('前田', '投');
-  const index = team.findIndex(({ name }) => name === '堰口 俊弥');
+  const index = team.findIndex(({ name }) => name === '堰口');
   const show = (over, status) => renderMemberDetailScreen({
     ...oldSave(over), selectedMemberIndex: index, team: team.map((m, i) => (i === index && status ? { ...m, status } : m)),
   });
@@ -81,11 +81,45 @@ test('得意な能力と弱点は、別の色の札で出る', () => {
 
 test('途中のセーブでも、人物の説明は最新になり、育った能力と状態は残る', () => {
   const team = createHeroAndTeam('前田', '投').map((m) =>
-    (m.name === '泉水 純夫' ? { ...m, id: 'old_pitcher_id', personality: '古い説明', control: 88, status: '負傷' } : m));
+    (m.name === '泉水' ? { ...m, id: 'old_pitcher_id', personality: '古い説明', control: 88, status: '負傷' } : m));
   const saved = { ...oldSave(), team };
-  const pitcher = syncRoster(saved).team.find(({ name }) => name === '泉水 純夫');
-  const setting = INITIAL_UNIQUE_MEMBERS.find(({ name }) => name === '泉水 純夫');
+  const pitcher = syncRoster(saved).team.find(({ name }) => name === '泉水');
+  const setting = INITIAL_UNIQUE_MEMBERS.find(({ name }) => name === '泉水');
   assert.deepEqual([pitcher.id, pitcher.personality], [setting.id, setting.personality]);
   assert.deepEqual([pitcher.control, pitcher.status], [88, '負傷']);
   assert.deepEqual(syncRoster(saved).team[0], team[0]);
+});
+
+// 姓名で登録していたころのセーブ
+function fullNameSave(heroName) {
+  const team = createHeroAndTeam(heroName, '投').map((m) => (m.id === 'kuroda' ? { ...m, name: '黒田 源一郎', meet: 90 } : m));
+  const royalMatch = { half: 'top', activePitcherName: '黒田 源一郎', runnerNames: ['黒田 源一郎', null, null], conditions: { '黒田 源一郎': 1 }, logs: ['1回表：黒田 源一郎 単打！'] };
+  return { ...oldSave({ royalMatch }), team };
+}
+
+test('姓名のころのセーブは、試合の途中でも、記録ごと苗字だけになる', () => {
+  const saved = fullNameSave('前田');
+  const after = syncRoster(saved);
+  assert.equal(after.team.find(({ id }) => id === 'kuroda').name, '黒田');
+  assert.equal(after.team.find(({ id }) => id === 'kuroda').meet, 90);
+  assert.deepEqual(after.royalMatch, { half: 'top', activePitcherName: '黒田', runnerNames: ['黒田', null, null], conditions: { 黒田: 1 }, logs: ['1回表：黒田 単打！'] });
+  assert.equal(saved.royalMatch.activePitcherName, '黒田 源一郎');
+});
+
+test('主人公が同じ苗字でも、隊員には名前の一文字が付いて、混ざらない', () => {
+  for (const [i, heroName] of INITIAL_UNIQUE_MEMBERS.map(({ name }) => name).entries()) {
+    const team = createHeroAndTeam(heroName, '投');
+    assert.equal(new Set(team.map(({ name }) => name)).size, team.length);
+    assert.equal(team[0].name, heroName);
+    assert.ok(team.some(({ id, name }) => id === INITIAL_UNIQUE_MEMBERS[i].id && name.startsWith(heroName)));
+    assert.deepEqual(syncRoster({ ...oldSave(), team }).team.map(({ name }) => name), team.map(({ name }) => name));
+  }
+  const after = syncRoster(fullNameSave('黒田'));
+  assert.deepEqual([after.team[0].name, after.team.find(({ id }) => id === 'kuroda').name], ['黒田', '黒田源']);
+  assert.equal(after.royalMatch.activePitcherName, '黒田源');
+});
+
+test('人物の名前は、だれとも重ならない', () => {
+  const names = [...INITIAL_UNIQUE_MEMBERS, ...Object.values(NPC_DEFS)].map(({ name }) => name);
+  assert.equal(new Set(names).size, names.length);
 });

@@ -3,6 +3,8 @@ import { STATUS_DEFAULT } from './config.js';
 import { toRank } from './flow.js';
 import { fitOf, POSITIONS } from './lineup.js';
 import { ROYAL_MATCH_SCHEDULE } from './royal_match.js';
+import { rivalTeam } from './rivals.js';
+import { POSITION_CLASSES, renderScout, scoutGuide } from './ui_scout.js';
 
 const FIT_MARKS = { good: '○', sub: '△', bad: '×' };
 const CONDITION_VIEWS = {
@@ -12,8 +14,8 @@ const CONDITION_VIEWS = {
   '-0.5': { name: '不調', arrow: '↘', cls: 'poor' },
   '-1': { name: '絶不調', arrow: '↓', cls: 'worst' },
 };
-const POSITION_CLASSES = { 投: 'is-pitcher', 捕: 'is-catcher', 外: 'is-outfield' };
-const TABS = [{ id: 'order', name: '打順' }, { id: 'field', name: '守備・投手' }];
+const TABS = [{ id: 'order', name: '打順' }, { id: 'field', name: '守備・投手' }, { id: 'scout', name: '敵情' }];
+export const isLineupTab = (tab) => TABS.some(({ id }) => id === tab);
 
 const badge = (label, value) => {
   const rank = toRank(value);
@@ -137,7 +139,9 @@ export function renderLineupScreen(state) {
   const match = ROYAL_MATCH_SCHEDULE.find(({ week }) => week === state.week) ?? { title: '御前試合', enemyTeam: '第二遊撃隊', enemyPower: 45 };
   const view = { ...prep, action: 'lineup-pick' };
   const reserves = state.team.filter(({ id }) => !prep.lineup.order.includes(id));
-  const rows = renderRows(state.team, view) + renderBench(reserves, view);
+  const isScouting = prep.tab === 'scout';
+  const enemy = rivalTeam(match.enemyTeam);
+  const rows = isScouting ? renderScout(enemy) : renderRows(state.team, view) + renderBench(reserves, view);
   const tabs = TABS.map(({ id, name }) =>
     `<button type="button" class="od-tab ${prep.tab === id ? 'is-active' : ''}" data-action="lineup-tab" data-tab="${id}">${name}</button>`).join('');
   const detail = state.team.find(({ id }) => id === prep.detailId);
@@ -146,7 +150,7 @@ export function renderLineupScreen(state) {
       <div class="od-head"><span>${state.week}週 ${match.title}</span><span>対 ${match.enemyTeam}（戦力${match.enemyPower}）</span></div>
       <div class="od-tabs">${tabs}</div>
       <div class="od-list">${rows}</div>
-      <div class="msg-bar"><div class="msg-inner">${guideText(prep, state.team)}</div></div>
+      <div class="msg-bar"><div class="msg-inner">${isScouting ? scoutGuide(enemy) : guideText(prep, state.team)}</div></div>
       <div class="cmd-dock cmd-dock-6 od-dock">
         <button class="tile-btn" data-action="lineup-auto"><span class="tile-char">おまかせ</span></button>
         <button class="tile-btn" data-action="lineup-reset"><span class="tile-char">元に戻す</span></button>

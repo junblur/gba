@@ -5,7 +5,7 @@ import { describeEffect } from '../js/match_effects.js';
 import { playPose, TIMING } from '../js/duel_motion.js';
 import { composeDuel } from '../js/duel_view.js';
 import { applyMatchTactic, createRoyalMatchState } from '../js/royal_match.js';
-import { aimBonus, battedBallOdds, bestSide, getEnemyBatter, pickEnemyPlan, pickEnemyShift, rateAim, resolveOut, SHIFTS, SIDES, suggestShifts } from '../js/shift.js';
+import { aimBonus, battedBallOdds, bestSide, BATTER_TYPES, pickEnemyPlan, pickEnemyShift, rateAim, resolveOut, SHIFTS, SIDES, suggestShifts } from '../js/shift.js';
 import { playSmallBall } from '../js/small_ball.js';
 import { TEAM_NAMES } from '../js/team_colors.js';
 import { renderRoyalMatchScreen } from '../js/ui.js';
@@ -21,7 +21,7 @@ function start(scene = {}) {
   const match = createRoyalMatchState(state);
   state.royalMatch = match;
   Object.assign(match, {
-    half: 'top', inning: '8回表', inningNum: 8, outs: 0, runners: '1塁', runnerNames: ['佐伯 誠一', null, null], done: false,
+    half: 'top', inning: '8回表', inningNum: 8, outs: 0, runners: '1塁', runnerNames: ['佐伯', null, null], done: false,
     isSameBatter: false, needsIntervention: true, enemyShift: 'normal', enemyPlan: null, tactics: [{ id: 'bunt', name: '送りバント', lv: 4 }], ...scene,
   });
   return { state, match };
@@ -46,6 +46,28 @@ test('シフトごとに、得意なことと弱いことがある', () => {
   assert.ok(odds('shallow', 'contact').hit < 0 && odds('shallow', 'slugger').hit > 0);
 });
 
+test('弾道: 高いほど本塁打・二塁打・犠牲フライが増え、低いほど併殺が増える', () => {
+  const [low, middle, high, top] = [1, 2, 3, 4].map((level) => battedBallOdds('normal', 'normal', level));
+  for (const [a, b] of [[low, middle], [middle, high], [high, top]]) {
+    assert.ok(a.homer < b.homer && a.double < b.double && a.sac < b.sac && a.dp > b.dp);
+  }
+  assert.ok(top.hit < middle.hit); // 高く上がるぶん、安打は少し減る
+  assert.deepEqual(battedBallOdds('normal', 'normal'), middle);
+});
+
+test('弾道で、同じ当たりが本塁打になるかどうかが変わる', (t) => {
+  const kindAt = (trajectory) => {
+    const { state, match } = start({ inningNum: 7, runners: 'なし', runnerNames: [null, null, null], batterIndex: 0, activeBuffs: [], tactics: [{ id: 'center', name: 'センター返し', lv: 4 }] });
+    state.team[0] = { ...state.team[0], trajectory, meet: 50, power: 60 };
+    const rolls = [0.25, 0.09]; // 安打になる目と、本塁打かどうかの目
+    t.mock.method(Math, 'random', () => rolls.shift() ?? 0.5);
+    applyMatchTactic(state, match, 'center');
+    t.mock.restoreAll();
+    return match.instructedPlay.kind;
+  };
+  assert.deepEqual([1, 4].map(kindAt), ['single', 'homerun']);
+});
+
 test('併殺と犠牲フライ: 起きる場面と、そのあとの走者・得点', () => {
   const sure = { dp: 1, sac: 1 };
   assert.deepEqual(resolveOut([true, false, false], 0, sure), { bases: [false, false, false], outs: 2, runs: 0, label: '併殺打' });
@@ -57,10 +79,9 @@ test('併殺と犠牲フライ: 起きる場面と、そのあとの走者・得
 });
 
 test('★の印: 場面と打者に合うシフトをすすめる', () => {
-  const scene = { bases: [null, null, null], outs: 0, isClose: false, inningNum: 7, batter: getEnemyBatter(6) };
-  const find = (type) => [0, 1, 2, 3, 4, 5, 6].map(getEnemyBatter).find(({ tendency }) => tendency === type);
+  const scene = { bases: [null, null, null], outs: 0, isClose: false, inningNum: 7, batter: BATTER_TYPES.normal };
   assert.deepEqual(suggestShifts(scene), ['normal']);
-  assert.deepEqual(suggestShifts({ ...scene, batter: find('pull') }), ['pull']);
+  assert.deepEqual(suggestShifts({ ...scene, batter: BATTER_TYPES.pull }), ['pull']);
   assert.ok(suggestShifts({ ...scene, bases: FIRST }).includes('dp'));
   assert.ok(suggestShifts({ ...scene, bases: FIRST, hasSign: true }).includes('bunt'));
   const pinch = suggestShifts({ ...scene, bases: [null, null, '丙'], isClose: true, inningNum: 9 });

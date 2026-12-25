@@ -114,7 +114,7 @@ export function createHeroAndTeam(name, pos) {
         abilities: [],
       };
 
-  return [hero, ...createUniqueMembers()];
+  return [hero, ...createUniqueMembers(hero.name)];
 }
 
 const FIELD_POSITIONS = ['投', '捕', '一', '二', '三', '遊', '外', '外', '外'];

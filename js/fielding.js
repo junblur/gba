@@ -1,6 +1,7 @@
 // 打ったあとの、守備と走者の動き。「打席の結果 → だれが、いつ、どこにいるか」だけを決める（描くのは fielding_view.js）。
 // 結果は試合の計算（royal_match.js）で決まっているので、それに合う動きを作る。位置は field_positions.js と同じ座標、時間はミリ秒。
 import { spotsOf } from './field_positions.js';
+import { trajectoryOf } from './shift.js';
 
 const HOME = [56, 87];
 // 0 は本塁。4 は、1周して本塁
@@ -19,6 +20,7 @@ const AFTER_RESULT_MS = 1150; // 結果の札が消えるまで
 // 打球の傾向ごとの、左・中・右への行きやすさ（打者は右打ち）
 const SIDE_WEIGHTS = { normal: [4, 3, 3], pull: [7, 2, 1], slugger: [5, 3, 2], contact: [3, 4, 3], opposite: [1, 3, 6], ground: [5, 2, 3] };
 const GROUND_SHARE = { normal: 0.5, pull: 0.5, slugger: 0.2, contact: 0.4, opposite: 0.4, ground: 0.85 };
+const MAX_GROUND_SHARE = 0.88; // 弾道が低くても、フライは残す
 // 落ちる所の候補。[x, y, 左0・中1・右2]
 const SINGLES = [[29, 40, 0], [18, 36, 0], [41, 27, 0], [49, 31, 1], [56, 30, 1], [63, 31, 1], [71, 27, 2], [83, 40, 2], [94, 36, 2]];
 const DOUBLES = [[13, 27, 0], [37, 9, 0], [56, 1, 1], [75, 9, 2], [99, 27, 2]];
@@ -59,7 +61,7 @@ function chooseType(play, r) {
   if (label) return 'liner'; // 走打（エンドラン）の失敗
   // 1塁に走者がいて動いていなければ、ゴロではない
   if (field.before[0] && field.outsBefore < 2) return r < 0.7 ? 'fly' : 'popup';
-  return r < GROUND_SHARE[field.tendency] ? 'grounder' : r < 0.9 ? 'fly' : 'popup';
+  return r < Math.min(MAX_GROUND_SHARE, GROUND_SHARE[field.tendency] + trajectoryOf(field.trajectory).ground) ? 'grounder' : r < 0.9 ? 'fly' : 'popup';
 }
 
 // 守る人の少ない所に落とす

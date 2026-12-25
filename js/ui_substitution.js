@@ -38,7 +38,7 @@ export function renderSubstitutionScreen(state) {
   const isField = tab === 'field';
   const tabs = isForced ? [{ id: 'field', name: '守備につく' }] : SUB_TABS[m.half];
   const detail = state.team.find(({ id }) => id === detailId);
-  const situation = m.half === 'top' ? `${m.outs}死 走者${m.runners}` : `投手の体力 ${m.stamina.team}%`;
+  const situation = m.half === 'top' ? `${m.outs}死 走者${m.runners}` : `投手の体力 ${Math.round(m.stamina.team)}%`;
   return `
     <section class="game-screen od-screen">
       <div class="od-head"><span>選手交代</span><span>${m.inning} ${situation}</span></div>

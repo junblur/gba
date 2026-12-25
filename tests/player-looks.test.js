@@ -21,8 +21,8 @@ const ARMY_CLOTH = [148, 127, 59]; // 夏帽と軍服の色。自軍だけが着
 // mark は、その人の絵にしかない色（帽子の帯、日焼けした肌、金縁の眼鏡）
 const LOOKS = [
   { id: 'gaspar', name: 'ガスパル', look: 'gaspar', art: GASPAR_ART, shared: SHARED_GEAR, mark: [158, 152, 58] },
-  { id: 'unique_shortstop', name: '堰口 俊弥', look: 'unique_shortstop', art: UNIQUE_SHORTSTOP_ART, shared: SHARED_UNIFORM, mark: [240, 161, 113] },
-  { id: 'unique_pitcher', name: '泉水 純夫', look: 'unique_pitcher', art: UNIQUE_PITCHER_ART, shared: SHARED_UNIFORM, mark: [176, 126, 42] },
+  { id: 'unique_shortstop', name: '堰口', look: 'unique_shortstop', art: UNIQUE_SHORTSTOP_ART, shared: SHARED_UNIFORM, mark: [240, 161, 113] },
+  { id: 'unique_pitcher', name: '泉水', look: 'unique_pitcher', art: UNIQUE_PITCHER_ART, shared: SHARED_UNIFORM, mark: [176, 126, 42] },
 ];
 
 const hasColor = ({ data }, color) => {
@@ -41,7 +41,7 @@ test('専用の絵になるのは決めた人だけで、名前が同じでも i
   const special = createUniqueMembers().filter(({ id }) => lookOf(id) !== OWN_LOOK).map(({ id, name }) => ({ id, name, look: lookOf(id) }));
   const byId = (a, b) => a.id.localeCompare(b.id);
   assert.deepEqual(special.sort(byId), LOOKS.map(({ id, name, look }) => ({ id, name, look })).sort(byId));
-  for (const id of ['hero', 'mob_1', 'ガスパル', '堰口 俊弥', 'toString', null, undefined]) assert.equal(lookOf(id), OWN_LOOK);
+  for (const id of ['hero', 'mob_1', 'ガスパル', '堰口', 'toString', null, undefined]) assert.equal(lookOf(id), OWN_LOOK);
 });
 
 test('どの対戦相手でも、相手の打者・投手・捕手と、ほかの自軍の隊員に専用の絵は出ない', () => {
@@ -103,12 +103,12 @@ test('投手のグラブは全員が同じ絵で、軍服の色は相手の投�
 
 test('捕手は黒田で、負傷中か登板中なら堰口が代わる', () => {
   const team = createUniqueMembers();
-  const catcherId = (members, activePitcherName = '泉水 純夫') =>
+  const catcherId = (members, activePitcherName = '泉水') =>
     getOwnCatcherOnField({ team: members }, { half: 'bottom', activePitcherName })?.id;
   const change = (id, over) => team.map((member) => (member.id === id ? { ...member, ...over } : member));
   assert.equal(catcherId(team), 'kuroda');
   assert.equal(catcherId(change('kuroda', { status: STATUS_INJURED })), 'unique_shortstop');
-  assert.equal(catcherId(team, '黒田 源一郎'), 'unique_shortstop');
+  assert.equal(catcherId(team, '黒田'), 'unique_shortstop');
   const bothHurt = change('kuroda', { status: STATUS_INJURED }).map((member) => (member.id === 'unique_shortstop' ? { ...member, status: STATUS_INJURED } : member));
   assert.equal(catcherId(bothHurt), 'kuroda');
   assert.equal(getOwnCatcherOnField({ team }, { half: 'top' }), null);

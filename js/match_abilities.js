@@ -14,7 +14,7 @@ const CONDITION_SWING = 10;
 const CONDITION_LABELS = { 1: '絶好調', '-1': '絶不調' };
 
 const toDef = (ability) => (typeof ability === 'string' ? ABILITY_DEFS[ability] : ability);
-const abilitiesOf = (member) => (member?.abilities ?? []).map(toDef).filter(Boolean);
+export const abilitiesOf = (member) => (member?.abilities ?? []).map(toDef).filter(Boolean);
 
 const addUp = (bonuses) => bonuses.reduce(
   (total, bonus) => Object.entries(bonus).reduce((sum, [key, value]) => ({ ...sum, [key]: (sum[key] ?? 0) + value }), total),
