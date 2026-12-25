@@ -10,7 +10,7 @@ import { getPositionFitRate } from './characters.js';
 import { hasItem } from './items.js';
 import { lineupTeam, misfitHitRate } from './lineup.js';
 import { battedBallOdds, ADVANCE_LABEL, BUNTS, DEFAULT_TRAJECTORY, pickEnemyPlan, pickEnemyShift, resolveOut, tendencyOf } from './shift.js';
-import { fatigueOf, tire } from './pitcher_stamina.js';
+import { fatigueOf, staminaSupport, tire } from './pitcher_stamina.js';
 import { enemyBatterOf, enemyBatting, enemyPitching } from './rivals.js';
 import { rivalFaceOnField, rollRivalFaces } from './rival_faces.js';
 import { createLine, recordPlay } from './scoreboard.js';
@@ -443,7 +443,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     const stuff = stuffBonus(activePitcher);
     kProb = clamp(kProb + stuff.strikeout, 0.04, 0.5);
     hitProb = clamp(hitProb + stuff.hit, 0.08, 0.62);
-    m.stamina.team = tire(m.stamina.team, pitchingStatsOf(activePitcher).stamina);
+    m.stamina.team = tire(m.stamina.team, pitchingStatsOf(activePitcher).stamina + staminaSupport(team));
   } else {
     m.batterIndex += 1;
     m.stamina.enemy = tire(m.stamina.enemy, enemyPit.pitcher.staminaStat);

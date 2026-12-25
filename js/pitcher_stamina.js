@@ -1,6 +1,6 @@
 // 投手の疲れ。持久力の値が高いほど、打者1人ごとの疲れが少ない。疲れるほど制球が落ちる
 import { calcAbilityBonus } from './abilities.js';
-import { abilitiesOf } from './match_abilities.js';
+import { abilitiesOf, LINEUP_SIZE } from './match_abilities.js';
 
 const FULL_STAMINA = 100;
 // 持久力の値がふつうの投手の、打者1人ごとの疲れ。値が1高いごとに、少しずつ減る
@@ -16,6 +16,12 @@ const drainOf = (stat) => Math.max(MIN_DRAIN, BASE_DRAIN - (stat - AVERAGE_STAT)
 
 // 打者1人と対戦したあとの、残りの体力（0〜100）
 export const tire = (stamina, stat) => Math.max(0, stamina - drainOf(stat));
+
+// 味方の励まし（慰問の華）で、登板中の投手の持久力に足す値。先頭9人にいるあいだだけ効く
+export function staminaSupport(team) {
+  const abilities = team.slice(0, LINEUP_SIZE).flatMap(abilitiesOf).filter(({ trigger }) => trigger === 'team_stamina');
+  return calcAbilityBonus({ abilities }, 'team_stamina').staminaStat ?? 0;
+}
 
 // 残りの体力で出せる力の割合と、その場面で働いた能力の名前
 export function fatigueOf(pitcher, stamina = FULL_STAMINA) {

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ABILITY_DEFS } from '../js/abilities.js';
 import { createHeroAndTeam, ensureNineMembers } from '../js/flow.js';
-import { fatigueOf, tire } from '../js/pitcher_stamina.js';
+import { fatigueOf, staminaSupport, tire } from '../js/pitcher_stamina.js';
 import { applyMatchTactic, createRoyalMatchState } from '../js/royal_match.js';
 
 const pitcherWith = (...ids) => ({ abilities: ids.map((id) => ABILITY_DEFS[id]) });
@@ -37,4 +37,23 @@ test('試合でも、持久力の差が残りの体力に出て、粘り腰が�
   };
   assert.ok(play(85, 100).stamina.team > play(30, 100).stamina.team);
   assert.ok(play(45, 30).logs[1].includes('【粘り腰】'));
+});
+
+test('慰問の華は、先頭9人の誰かが持っていれば、投げている投手の疲れを減らす', () => {
+  const others = Array.from({ length: 8 }, () => pitcherWith());
+  assert.equal(staminaSupport([...others, pitcherWith('imon')]), 20);
+  assert.equal(staminaSupport([...others, pitcherWith(), pitcherWith('imon')]), 0);
+
+  const left = (pos, abilities) => {
+    const state = ensureNineMembers({ week: 16, morale: 50, items: [], eventFlags: {}, team: createHeroAndTeam('前田', pos) });
+    const team = state.team.map((member, i) => (i === 0 ? { ...member, abilities } : member));
+    const match = createRoyalMatchState({ ...state, team });
+    const tactic = { id: 'auto_def', name: 'おまかせ', lv: 4 };
+    const pitcher = team.find((member) => member.pos === '投');
+    Object.assign(match, { half: 'bottom', inningNum: 7, outs: 0, runners: 'なし', runnerNames: [null, null, null], activePitcherName: pitcher.name, done: false, enemyPlan: null, logs: [], tactics: [tactic] });
+    match.stamina.team = 100;
+    applyMatchTactic({ ...state, team }, match, tactic.id);
+    return match.stamina.team;
+  };
+  ['投', '遊'].forEach((pos) => assert.equal(Math.round((left(pos, [ABILITY_DEFS.imon]) - left(pos, [])) * 100) / 100, 1));
 });

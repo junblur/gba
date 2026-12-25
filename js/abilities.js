@@ -227,6 +227,18 @@ export const ABILITY_DEFS = {
     bonus: { meet: 8, control: 8 },
     warEffect: {},
   },
+  // ガスパルに漫才で挑む出来事（events.js）でだけ、主人公が覚える
+  imon: {
+    id: 'imon',
+    name: '慰問の華',
+    type: 'blue',
+    role: 'both',
+    trigger: 'team_stamina',
+    desc: '芸で励まし、投手が疲れにくい',
+    warDesc: 'なし（試合特化）',
+    bonus: { staminaStat: 20 },
+    warEffect: {},
+  },
 
   // ===== 弱点・病癖（red：マイナス効果。一服バフ中は一時抑止）=====
   kouki_weak_e: {
