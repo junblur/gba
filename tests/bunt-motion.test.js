@@ -78,23 +78,23 @@ test('振るあいだも、足は打席の線を踏み越えない', () => {
   }
 });
 
-test('ころがす先: 走者1塁は1塁側、2塁にもいれば3塁側、接戦では投手と野手の間も使う', () => {
+test('ころがす先: ねらった方向へ転がる。選ばなければ、走者とシフトに合う方向になる', () => {
   const ballsOf = (id, extra) => {
-    const seen = {};
-    for (let i = 0; i < 4000; i += 1) {
+    const seen = new Set();
+    for (let i = 0; i < 1500; i += 1) {
       const play = playSmallBall(id, {
         bases: ['甲', null, null], outs: 0, batterName: '打', stats: { meet: 50, speed: 50, lv: 4 },
-        speedOf: () => 50, hitProb: 0.27, hrProb: 0.05, safetyCount: 0, isClose: false, ...extra,
+        speedOf: () => 50, hitProb: 0.27, hrProb: 0.05, ...extra,
       });
-      if (play.isGood) seen[play.bunt.ball] = (seen[play.bunt.ball] ?? 0) + 1;
-      else assert.ok(id === 'safety' || ['pitcher', 'pop'].includes(play.bunt.ball));
+      if (play.isGood) seen.add(play.bunt.ball);
     }
-    return seen;
+    return [...seen];
   };
-  assert.deepEqual(Object.keys(ballsOf('bunt', {})), ['first']);
-  assert.deepEqual(Object.keys(ballsOf('bunt', { bases: [null, '乙', null] })), ['third']);
-  assert.deepEqual(Object.keys(ballsOf('bunt', { bases: ['甲', '乙', null] })), ['third']);
-  assert.deepEqual(Object.keys(ballsOf('bunt', { isClose: true })).sort(), ['first', 'gap']);
-  const safety = ballsOf('safety', {});
-  assert.ok(safety.third > safety.first + safety.push && safety.first > 0 && safety.push > 0 && !safety.pitcher);
+  assert.deepEqual(ballsOf('bunt', {}), ['first']);
+  assert.deepEqual(ballsOf('bunt', { bases: [null, '乙', null] }), ['third']);
+  assert.deepEqual(ballsOf('bunt', { bases: ['甲', '乙', null] }), ['third']);
+  assert.deepEqual(ballsOf('bunt', { side: 'third' }), ['third']);
+  assert.deepEqual(ballsOf('bunt', { shift: 'bunt' }), ['gap']);
+  assert.deepEqual(ballsOf('safety', {}), ['third']);
+  assert.deepEqual(ballsOf('safety', { side: 'push' }), ['push']);
 });

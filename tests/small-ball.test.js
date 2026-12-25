@@ -65,13 +65,13 @@ test('どの作戦・走者・アウトでも、人数が合い、アウトは3�
   }
 });
 
-test('セーフティバント: 同じ試合で使うほど決まりにくい', () => {
-  const rate = (safetyCount) => {
+test('セーフティバント: 三塁手が前にいると、3塁側は決まりにくく、1塁側は決まりやすい', () => {
+  const rate = (side) => {
     let hits = 0;
-    for (let i = 0; i < 8000; i += 1) hits += playSmallBall('safety', sceneOf([null, null, null], 0, { safetyCount })).outs === 0;
+    for (let i = 0; i < 8000; i += 1) hits += playSmallBall('safety', sceneOf([null, null, null], 0, { shift: 'third', side })).outs === 0;
     return hits / 8000;
   };
-  assert.ok(rate(0) > rate(3) + 0.08);
+  assert.ok(rate('first') > rate('third') + 0.12);
 });
 
 test('placeRunners: 前の走者から得点し、残りが順番どおりに塁へ並ぶ', () => {
