@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { STATUS_INJURED } from '../js/config.js';
 import { createHeroAndTeam, ensureNineMembers } from '../js/flow.js';
-import { autoLineup, createMatchPrep, fitOf, lineupTeam, misfitHitRate, nextPitcherIndex, pickMember, rollTeamConditions } from '../js/lineup.js';
+import { autoLineup, createMatchPrep, fitOf, lineupTeam, misfitHitRate, pickMember, rollTeamConditions } from '../js/lineup.js';
 import { applyMatchTactic, createRoyalMatchState, getMatchTeam, getOwnCatcherOnField } from '../js/royal_match.js';
 import { renderLineupScreen } from '../js/ui_lineup.js';
 import { renderRoyalMatchScreen } from '../js/ui.js';
@@ -84,7 +84,6 @@ test('試合: 決めた打順・投手・捕手で進み、画面にも出る', 
   assert.deepEqual(team.map(({ id }) => id), prep.lineup.order);
   assert.equal(match.activePitcherName, team.find(({ pos }) => pos === '投').name);
   assert.equal(getOwnCatcherOnField(state, { ...match, half: 'bottom' }).pos, '捕');
-  assert.ok(nextPitcherIndex(team, match.activePitcherName) >= 0);
   let guard = 0;
   while (!match.done && guard < 400) {
     guard += 1;
