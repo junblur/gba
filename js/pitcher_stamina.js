@@ -9,7 +9,7 @@ const BASE_DRAIN = 4;
 const DRAIN_PER_STAT = 0.05;
 const MIN_DRAIN = 1;
 // 疲れ切っても残る力の割合。粘り腰・死兵の意地があると、能力の数字1につき2%ずつ上がる
-const TIRED_FLOOR = 0.5;
+export const TIRED_FLOOR = 0.5;
 const FLOOR_PER_BONUS = 0.02;
 
 const drainOf = (stat) => Math.max(MIN_DRAIN, BASE_DRAIN - (stat - AVERAGE_STAT) * DRAIN_PER_STAT);

@@ -96,6 +96,19 @@ test('投手の名札に、持久力と制球のアルファベットが出る',
   assert.ok(TEAM_NAMES.every((enemyTeam) => enemyPitcherOf({ enemyTeam }).staminaStat > 0));
 });
 
+test('投手の名札に、投げている側の残りの持久力が棒で出て、疲れると色が変わる', () => {
+  const state = newState();
+  const match = createRoyalMatchState(state);
+  state.royalMatch = match;
+  const gauge = (half, stamina) => {
+    Object.assign(match, { half, stamina });
+    return renderRoyalMatchScreen(state).match(/rm-p-gauge ([\w-]*)" role="img" aria-label="残りの持久力(\d+)%"><i style="width:(\d+)%/).slice(1).join(' ');
+  };
+  assert.equal(gauge('bottom', { team: 100, enemy: 10 }), ' 100 100');
+  assert.equal(gauge('bottom', { team: 74.6, enemy: 10 }), 'is-warn 75 75');
+  assert.equal(gauge('top', { team: 100, enemy: 50 }), 'is-tired 50 50');
+});
+
 test('名簿にないチーム名の試合や、相手の戦力がない前のセーブも続けられる', () => {
   const state = newState();
   const match = createRoyalMatchState(state, { week: 16, title: '練習', enemyTeam: '名もなき隊' });

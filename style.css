@@ -1023,3 +1023,14 @@ body {
   .rm-p-stats { gap: 1px; }
   .rm-p-stat { width: 13px; }
 }
+/* 投手の名札: 球数の下に、残りの持久力の棒 */
+.rm-player-pill.is-pitcher { grid-template-columns: auto minmax(0, 1fr) auto auto; }
+.is-pitcher .rm-p-meta { grid-area: 1 / 2 / 2 / 4; }
+.is-pitcher .rm-p-stats { grid-column: 4; }
+.rm-p-gauge { grid-area: 2 / 3; width: 34px; height: 8px; overflow: hidden; border: 1px solid #111; border-radius: 2px; background: #4a4a4a; }
+.rm-p-gauge i { display: block; height: 100%; background: #43a047; }
+.rm-p-gauge.is-warn i { background: #fbc02d; }
+.rm-p-gauge.is-tired i { background: #e53935; }
+@media (max-width: 350px) {
+  .rm-p-gauge { width: 28px; }
+}
