@@ -1,5 +1,6 @@
 // 1球ごとの判定を、試合画面に出す（札・カウントの灯り・球数・メッセージ欄）。
 // ストライクは「よし」、ボールは「だめ」、ファウルは「圏外」と呼ぶ
+import { createCallPaper } from './call_paper.js';
 import { countBalls, countStrikes } from './words.js';
 
 const CALL_LABELS = {
@@ -21,20 +22,11 @@ function lightLamps(stage, rowIndex, className, count) {
   row?.querySelectorAll('.rm-lamp').forEach((lamp, i) => lamp.classList.toggle(className, i < count));
 }
 
-function createBanner(doc, { tone, title, detail }) {
+function createBanner(doc, label) {
   const layer = doc.createElement('span');
-  layer.className = `fx-layer fx-call fx-call-${tone}`;
+  layer.className = `fx-layer fx-call fx-call-${label.tone}`;
   layer.setAttribute('aria-hidden', 'true'); // 同じ判定がメッセージ欄にも出る
-  const banner = doc.createElement('span');
-  banner.className = 'fx-banner';
-  for (const [className, text] of [['fx-title', title], ['fx-detail', detail]]) {
-    if (!text) continue;
-    const line = doc.createElement('span');
-    line.className = className;
-    line.textContent = text;
-    banner.append(line);
-  }
-  layer.append(banner);
+  layer.append(createCallPaper(doc, label));
   return layer;
 }
 

@@ -1,5 +1,7 @@
 // 御前試合の演出。1打席の結果を3段階の強さに分け、試合画面に重ねる。
 // 動きと時間は style.css の .fx-* が持つ。試合の計算には影響しない。
+import { createCallPaper } from './call_paper.js';
+
 const LATE_INNING = 7;
 // 打った瞬間に止める時間
 export const HOLD_MS = { small: 0, medium: 50, large: 130 };
@@ -62,15 +64,10 @@ export function showMatchEffect(stage, play) {
   const layer = createElement(doc, `fx-layer fx-${effect.tone}${play.field ? ' fx-field' : ''}`);
   layer.setAttribute('aria-hidden', 'true'); // 同じ結果がメッセージ欄にも出る
 
-  const banner = createElement(doc, 'fx-banner');
-  banner.append(
-    createElement(doc, 'fx-title', effect.title),
-    createElement(doc, 'fx-detail', effect.detail),
-  );
   const particles = Array.from({ length: effect.particleCount }, (_, i) =>
     createParticle(doc, i, effect.particleCount, PARTICLE_DISTANCE_PX[effect.tier]));
 
-  layer.append(createElement(doc, 'fx-flash'), ...particles, banner);
+  layer.append(createElement(doc, 'fx-flash'), ...particles, createCallPaper(doc, effect));
   stage.classList.add(`fx-tier-${effect.tier}`);
   stage.style.setProperty('--fx-hold', `${HOLD_MS[effect.tier]}ms`);
   (stage.querySelector('.rm-scene') ?? stage).append(layer);

@@ -12,7 +12,7 @@ const COLORS = {
   grass: [[88, 178, 68], [76, 164, 60]], woods: [[40, 98, 52], [52, 116, 58]],
   dirt: [214, 168, 104], dirtEdge: [196, 148, 88], mound: [222, 180, 118],
   fence: [150, 108, 62], fenceTop: [226, 190, 120], chalk: [250, 248, 236], ball: [255, 255, 250],
-  skin: [255, 204, 156], glove: [150, 84, 40], out: [214, 48, 38], safe: [30, 112, 214],
+  skin: [255, 204, 156], glove: [150, 84, 40], paper: [239, 227, 194], out: [51, 65, 92], safe: [179, 38, 30],
 };
 const hex = (color) => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
 const OWN_COLORS = { c: [190, 169, 114], s: [148, 128, 66], r: [117, 99, 43], b: [168, 143, 65], d: [117, 99, 43], h: [61, 50, 22] };
@@ -25,7 +25,7 @@ const SPRITES = {
   runB: [...HEAD, '..kbbbbbbbk.', '..kbffbggbk.', '..kbbbbbbbk.', '...kddddk...', '...khhhhk...', '....kkkk....'],
   throw: ['....kkkkk.kk', '..kkccccckff', '.kccccccccff', '.kcccccccssk', '.krrrrrrrrrk', '.kfffffffffk', '.kfkffffkffk', '.kfkffffkffk', '..kfffffffk.', '.kkbbbbbbbk.', 'kggbbbbbbbk.', '.kkbbbbbbbk.', '..kddddddhk.', '.khhk..khhk.', '..kk....kk..'],
 };
-// 塁の判定の札。アウトは「ひけ」、セーフは「よし」
+// 塁の判定の札（命令書の紙）。アウトは「ひけ」、セーフは「よし」
 const GLYPHS = {
   よ: ['..............', '......##......', '......##......', '......######..', '......######..', '......##......', '......##......', '......##......', '...#####......', '..########....', '.###..######..', '..##..##.###..', '..######...#..', '...####.......'],
   し: ['..............', '..##..........', '..##..........', '..##..........', '..##..........', '..##..........', '..##..........', '..##..........', '..##..........', '..##......#...', '..##.....###..', '..###...###...', '...#######....', '....####......'],
@@ -33,6 +33,7 @@ const GLYPHS = {
   け: ['..............', '..##.....##...', '..##.....##...', '..#......##...', '.##..########.', '.##...#######.', '.##......##...', '.##......##...', '.####....##...', '.###.....##...', '.###....##....', '..##...###....', '..##..###.....', '.......#......'],
 };
 const GLYPH_SIZE = 14;
+const MARK_PAD = 3;
 
 function put(img, x, y, color) {
   if (x < 0 || y < 0 || x >= img.w || y >= img.h) return;
@@ -138,15 +139,15 @@ function drawPerson(img, { at, dx, isMoving, isThrowing, isFielder }, colors, ms
 function drawMark(img, { isOut, at, sinceMs }) {
   const [x, y] = project(img.w, at);
   const letters = isOut ? ['ひ', 'け'] : ['よ', 'し'];
-  const [width, height] = [letters.length * GLYPH_SIZE + 4, GLYPH_SIZE + 4];
+  const [width, height] = [letters.length * GLYPH_SIZE + MARK_PAD * 2, GLYPH_SIZE + MARK_PAD * 2];
   const left = Math.min(img.w - width - 1, Math.max(1, Math.round(x - width / 2)));
   const top = Math.min(FIELD_H - height - 1, Math.max(48, Math.round(y - 34 - Math.min(5, sinceMs / 30))));
   for (let j = 0; j < height; j++) for (let i = 0; i < width; i++) {
     const isEdge = j === 0 || i === 0 || j === height - 1 || i === width - 1;
-    put(img, left + i, top + j, isEdge ? INK : COLORS.chalk);
+    put(img, left + i, top + j, isEdge ? INK : COLORS.paper);
   }
   letters.forEach((letter, n) => GLYPHS[letter].forEach((row, j) => [...row].forEach((dot, i) => {
-    if (dot === '#') put(img, left + 2 + n * GLYPH_SIZE + i, top + 2 + j, isOut ? COLORS.out : COLORS.safe);
+    if (dot === '#') put(img, left + MARK_PAD + n * GLYPH_SIZE + i, top + MARK_PAD + j, isOut ? COLORS.out : COLORS.safe);
   })));
 }
 
