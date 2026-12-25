@@ -109,7 +109,7 @@ export const ABILITY_DEFS = {
     role: 'pitcher',
     trigger: 'fatigue',
     desc: '持久力切れでも能力維持',
-    warDesc: '体力15未満での爆撃・手榴弾即死を1回だけ体力1で耐える',
+    warDesc: '体力15未満での爆撃の即死を1回だけ体力1で耐える',
     bonus: { staminaStat: 15 },
     warEffect: { surviveInstantDeathOnce: true },
   },
