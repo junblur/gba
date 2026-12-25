@@ -1081,3 +1081,10 @@ body {
 /* 作戦カードの絵（js/ui_card_art.js） */
 .rm-card-strip .rm-card-art { width: 100%; margin: 9px 0 3px; font-size: 16px; text-align: center; }
 .rm-card-art svg { display: block; width: 52px; max-width: 100%; height: auto; margin: 0 auto; }
+
+/* 球種と速さの札（js/pitch_call.js の showPitchTag）。投げた球の横、捕手の手前に出す */
+.pt-tag { position: absolute; bottom: 7px; left: 43%; z-index: 4; display: flex; align-items: baseline; gap: 4px; padding: 2px 7px; border: 2px solid #111; border-radius: 3px; background: #fffbe6; color: #111; font-size: 13px; font-weight: 900; line-height: 1.3; white-space: nowrap; pointer-events: none; transform: translateX(-28%); opacity: 0; animation: ptTag 1.1s ease-out; }
+.pt-tag.is-breaking { background: #d9ecff; border-color: #1e3a8a; }
+.pt-gloss { color: #4a5568; font-size: 9px; }
+.pt-kmh { color: #b71c1c; }
+@keyframes ptTag { 0%, 85% { opacity: 1; } 100% { opacity: 0; } }
