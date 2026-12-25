@@ -56,6 +56,15 @@ function createParticle(doc, index, count, distance) {
   return particle;
 }
 
+// 回や攻守が変わったことを、中央の紙で知らせる。change は scoreboard.js の describeChange
+export function showChange(scene, change) {
+  if (!scene || !change) return;
+  const layer = createElement(scene.ownerDocument, 'fx-layer fx-change');
+  layer.setAttribute('aria-hidden', 'true'); // 回は得点板にも出る
+  layer.append(createCallPaper(scene.ownerDocument, change));
+  scene.append(layer);
+}
+
 // 画面は操作のたびに描き直されるので、前の演出を消す処理は要らない。
 export function showMatchEffect(stage, play) {
   if (!stage || !play) return;

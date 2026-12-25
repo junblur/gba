@@ -14,6 +14,8 @@ import {
 import { OWN_TEAM_COLOR, teamStyle } from './team_colors.js';
 import { TACTIC_GLOSS } from './words.js';
 import { enemyBatterOf, enemyBattingStats, enemyPitcherOf, enemyPitchingStats } from './rivals.js';
+import { CONFIRM_DOCK, CONFIRM_PROMPT, renderConfirmPanel } from './ui_confirm.js';
+import { renderScoreboard } from './ui_scoreboard.js';
 import { renderBatterPlate, renderPitcherPlate } from './ui_nameplate.js';
 
 function renderHearts(stamina) {
@@ -720,7 +722,10 @@ export function renderRoyalMatchScreen(state) {
 
   const isAiming = Boolean(m.aim) && cards.length > 0;
   const isChoosingShift = Boolean(m.isChoosingShift) && m.half === 'bottom' && cards.length > 0;
-  const cardsHtml = isAiming
+  const isConfirming = Boolean(m.confirm) && !m.done && !isWaitingDefense;
+  const cardsHtml = isConfirming
+    ? renderConfirmPanel(m, { heroName: hero.name || m.focusPlayer, messengerName: state.team?.[1]?.name ?? '伝令兵' })
+    : isAiming
     ? renderAimCards(m, getRunnerNames(m))
     : isChoosingShift
     ? renderShiftCards(m, getRunnerNames(m))
@@ -754,7 +759,7 @@ export function renderRoyalMatchScreen(state) {
 
   return `
     <section class="game-screen">
-      ${renderStatusHeader(state)}
+      ${renderScoreboard(m)}
       <div class="rm-field-stage">
         <div class="rm-hud-top">
           <div class="rm-score-board">
@@ -790,11 +795,13 @@ export function renderRoyalMatchScreen(state) {
           ${cardsHtml}
         </div>
       </div>
-      ${renderMessageBox(isAiming ? aimPrompt(m) : isChoosingShift ? SHIFT_PROMPT : m.done ? m.resultText : (lastLog || state.message || '戦術カードを選べ！'))}
+      ${renderMessageBox(isConfirming ? CONFIRM_PROMPT[m.confirm] : isAiming ? aimPrompt(m) : isChoosingShift ? SHIFT_PROMPT : m.done ? m.resultText : (lastLog || state.message || '戦術カードを選べ！'))}
       <div class="cmd-dock">
         ${
           m.done
             ? `<button class="tile-btn tile-wide is-cursor" data-action="finish-royal-match"><span class="tile-char">試合終了・次へ</span></button>`
+            : isConfirming
+            ? CONFIRM_DOCK
             : isWaitingDefense
             ? `<button class="tile-btn tile-wide is-cursor" data-action="match-sub"><span class="tile-char">守備位置を決める</span></button>`
             : isAiming

@@ -11,6 +11,7 @@ import { lineupTeam, misfitHitRate } from './lineup.js';
 import { battedBallOdds, BUNTS, DEFAULT_TRAJECTORY, pickEnemyPlan, pickEnemyShift, resolveOut, tendencyOf } from './shift.js';
 import { fatigueOf, tire } from './pitcher_stamina.js';
 import { enemyBatterOf, enemyBatting, enemyPitching } from './rivals.js';
+import { createLine, recordPlay } from './scoreboard.js';
 import { needsDefense } from './substitution.js';
 import { isTacticUsable, placeRunners, playSmallBall } from './small_ball.js';
 
@@ -197,6 +198,7 @@ export function createRoyalMatchState(state, preset = null, prep = null) {
     outs: 0,
     runners: 'なし',
     score: { team: 0, enemy: 0 },
+    line: createLine(), // 回ごとの得点と安打（scoreboard.js）
     pitchCount: { team: 0, enemy: 0 },
     stamina: { team: 100, enemy: 100 },
     denreiAtk: 3,
@@ -309,6 +311,10 @@ function hasSuppressRed(m) {
   return (m.activeBuffs || []).some((b) => b.effect?.suppressRed);
 }
 
+// 伝令と固有戦術の効き目。巧打・長打力は攻撃、制球は守備で効く。duration は続く打席の数
+export const DENREI = { effect: { meet: 10, power: 10, control: 10 }, duration: 2 };
+export const UNIQUE_TACTIC = { effect: { meet: 14, power: 14, control: 12 }, duration: 2 };
+
 function getBuffBonus(m, targetSide, statKey) {
   let sum = 0;
   for (const b of m.activeBuffs || []) {
@@ -420,7 +426,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   let walkProb = walkChance(enemyPit.control * enemyFatigue.rate);
 
   if (m.half === 'bottom') {
-    const pitCtrl = pitchingStatsOf(activePitcher).control + (pitAbBonus.control || 0) + (chosenTactic?.controlMod || 0);
+    const pitCtrl = pitchingStatsOf(activePitcher).control + (pitAbBonus.control || 0) + getBuffBonus(m, 'team', 'control') + (chosenTactic?.controlMod || 0);
     const stamFactor = ownFatigue.rate;
     const enemyMeet = enemyBat.meet + (pitAbBonus.enemyMeet || 0);
     const enemyPower = enemyBat.power + (pitAbBonus.enemyPower || 0);
@@ -533,6 +539,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     if (m.half === 'top') m.score.team += runsScored;
     else m.score.enemy += runsScored;
   }
+  recordPlay(m, runsScored, kind);
 
   const pitches = special?.keepsBatter ? [] : dropThreeBuntFouls(rollPitchCalls(kind), special?.bunt);
   const pitchingSide = isOwnBatting ? 'enemy' : 'team';
@@ -653,8 +660,7 @@ export function useUniqueTactic(state, m, memberName) {
     ...(m.activeBuffs || []),
     {
       target: 'team',
-      effect: { meet: 14, power: 14, control: 12 },
-      duration: 2,
+      ...UNIQUE_TACTIC,
       label: `${memberName}の固有戦術`,
     },
   ];
@@ -672,7 +678,7 @@ export function useDenrei(state, m, messengerName = '伝令兵') {
     m.denreiAtk -= 1;
     m.activeBuffs = [
       ...(m.activeBuffs || []),
-      { target: 'team', effect: { meet: 10, power: 10 }, duration: 2, label: `伝令(${messengerName})` },
+      { target: 'team', ...DENREI, label: `伝令(${messengerName})` },
     ];
     m.logs.push(`【攻撃伝令】${messengerName}が駆けつけた！（残り${m.denreiAtk}回）`);
   } else {
@@ -680,7 +686,7 @@ export function useDenrei(state, m, messengerName = '伝令兵') {
     m.denreiDef -= 1;
     m.activeBuffs = [
       ...(m.activeBuffs || []),
-      { target: 'team', effect: { control: 10 }, duration: 2, label: `伝令(${messengerName})` },
+      { target: 'team', ...DENREI, label: `伝令(${messengerName})` },
     ];
     m.logs.push(`【守備伝令】${messengerName}が指示を伝えた！（残り${m.denreiDef}回）`);
   }
