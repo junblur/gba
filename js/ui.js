@@ -15,6 +15,7 @@ import { OWN_TEAM_COLOR, teamStyle } from './team_colors.js';
 import { TACTIC_GLOSS } from './words.js';
 import { enemyBatterOf, enemyBattingStats, enemyPitcherOf, enemyPitchingStats } from './rivals.js';
 import { CONFIRM_DOCK, CONFIRM_PROMPT, renderConfirmPanel } from './ui_confirm.js';
+import { renderCardArt } from './ui_card_art.js';
 import { renderScoreboard } from './ui_scoreboard.js';
 import { renderBatterPlate, renderPitcherPlate } from './ui_nameplate.js';
 
@@ -735,7 +736,7 @@ export function renderRoyalMatchScreen(state) {
         ${cards.map((t) => `
           <button type="button" class="rm-tactic-card ${isAtk ? 'is-atk' : 'is-def'}" data-action="match-tactic" data-tactic-id="${t.id}">
             <span class="rm-card-cost">${t.lv ?? 1}</span>
-            <span class="rm-card-art">${isAtk ? '⚔' : '🛡'}</span>
+            <span class="rm-card-art">${renderCardArt(t.id)}</span>
             <span class="rm-card-name">${t.name}${TACTIC_GLOSS[t.id] ? `<i class="gloss">${TACTIC_GLOSS[t.id]}</i>` : ''}</span>
           </button>
         `).join('')}
