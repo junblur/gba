@@ -1,4 +1,5 @@
 import {
+  FULL_LUCK,
   INITIAL_STATE,
   SAVE_VERSION,
   STATE_VERSION,
@@ -28,7 +29,7 @@ export function migrateState(raw) {
   s.food    = clampNum(s.food,    0, 100, INITIAL_STATE.food);
   s.rating  = clampNum(s.rating,  0, 100, INITIAL_STATE.rating);
   s.stamina = clampNum(s.stamina, 0, 100, INITIAL_STATE.stamina);
-  s.luck    = clampNum(s.luck,    0, 5,   INITIAL_STATE.luck);
+  s.luck    = clampNum(s.luck,    0, FULL_LUCK, INITIAL_STATE.luck);
   s.morale  = clampNum(s.morale,  0, 100, INITIAL_STATE.morale);
 
   // 古い画面状態（training 等）はすべて拠点へ戻す

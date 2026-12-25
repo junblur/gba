@@ -1,6 +1,7 @@
-// 決まった週に起きる出来事。いまは「撃墜された鷲尾を助ける」だけ。3回助けると、鷲尾が部隊に入る。
-// 任務や休養の結果を閉じたとき（flow.js の closeMissionResult）に、その週になっていれば始める。
-// 途中の出来事は state.event = { id, step, page }。助けた回数は state.eventCounts.washio に残す。
+// 会話の出来事。決まった週に起きる「撃墜された鷲尾を助ける」と、たまに起きる「鷲尾と死兵の意地」。
+// 任務や休養の結果を閉じたとき（flow.js の closeMissionResult）に、dueEvent が起きるものを選ぶ。
+// 途中の出来事は state.event = { id, step, page }。起きた回数は state.eventCounts に、出来事ごとに残す。
+import { ABILITY_DEFS } from './abilities.js';
 import { FULL_LUCK } from './config.js';
 import { createWashio } from './characters.js';
 
@@ -9,6 +10,8 @@ const WASHIO = 'washio';
 export const WASHIO_WEEKS = [4, 8, 12];
 const GAP_WEEKS = 4; // 途中のセーブで週を過ぎていても、続けては起こさない
 const MAX_FOOD = 100;
+const RESOLVE = 'resolve'; // 鷲尾と死兵の意地
+export const RESOLVE_CHANCE = 0.05; // 任務や休養が1回終わるごとの確率
 
 // 会話の場面。pages は上から順に見せ、最後に reward（もらえるもの）を見せる。
 // who: 話す人（なければ地の文）／put: 立つ場所／face: 表情／move: 'jump' は大きく跳ねる
@@ -48,6 +51,28 @@ export const WASHIO_SCENES = [
   },
 ];
 
+// 鷲尾が部隊に入ったあとの話。主人公が「死兵の意地」を覚える
+export const RESOLVE_SCENES = [
+  {
+    pages: [
+      { put: { hero: 'stand', washio: 'far' }, text: '任務の帰り道。<em>鷲尾</em>が立ち止まって、空を見上げている。' },
+      { who: 'hero', put: { hero: 'near' }, text: 'どうした。空が恋しいか。' },
+      { who: 'washio', put: { washio: 'stand' }, text: 'いや。三度落ちて、なぜ<em>俺だけ</em>生きてるのか、考えてた。' },
+      { who: 'hero', text: '……答えは出たか？' },
+      { who: 'washio', face: { washio: 'smirk' }, text: 'さあな。ただ、落ちるたびに『<em>まだだ</em>』と思った。それだけだ。' },
+      { who: 'washio', put: { washio: 'near', hero: 'stand' }, face: { washio: 'kiai', hero: 'shock' }, move: 'jump', text: '野球も同じだろ。<em>もう動けない</em>と思ってからの、一球だ！' },
+      { who: 'hero', put: { hero: 'near', washio: 'stand' }, face: { hero: 'kiai', washio: 'smirk' }, text: '……ああ。まだ、<em>降りる</em>わけにはいかないな。' },
+    ],
+    reward: { ability: 'shihei', put: { hero: 'stand' }, face: { hero: 'smirk' }, text: '「<em>死兵の意地</em>」を覚えた！ 力尽きる爆撃を、1度だけ耐える' },
+  },
+];
+
+const SCENES = { [WASHIO]: WASHIO_SCENES, [RESOLVE]: RESOLVE_SCENES };
+const sceneOf = ({ id, step }) => (SCENES[id] ?? WASHIO_SCENES)[step];
+
+// 墜落した飛行機と煙が見えるのは、鷲尾を助ける出来事だけ
+export const hasWreck = ({ event }) => event?.id !== RESOLVE;
+
 const metCount = ({ eventCounts }) => eventCounts?.[WASHIO] ?? 0;
 
 export function isEventDue(state) {
@@ -59,25 +84,46 @@ export function isEventDue(state) {
     && !team.some(({ id }) => id === WASHIO);
 }
 
-export function openEvent(state) {
-  state.event = { id: WASHIO, step: Math.min(metCount(state), WASHIO_SCENES.length - 1), page: 0 };
+// 主人公の守備位置に関係なく起きる。鷲尾が入ってすぐには起きない
+function canLearnResolve({ week, team = [], eventCounts, eventFlags }) {
+  return !eventCounts?.[RESOLVE]
+    && team.some(({ id }) => id === WASHIO)
+    && week >= (eventFlags?.washioNextWeek ?? 0);
+}
+
+// いま起きる出来事の名前。なければ null
+export function dueEvent(state, rng = Math.random) {
+  if (isEventDue(state)) return WASHIO;
+  return canLearnResolve(state) && rng() < RESOLVE_CHANCE ? RESOLVE : null;
+}
+
+export function openEvent(state, id = WASHIO) {
+  const step = id === WASHIO ? Math.min(metCount(state), WASHIO_SCENES.length - 1) : 0;
+  state.event = { id, step, page: 0 };
   state.screen = 'event';
   return state;
 }
 
 // いま見せるページ。put と face は、そのページまでに決まった全員分。最後のページは、もらえるもの
 export function eventPage({ event }) {
-  const { pages, reward } = WASHIO_SCENES[event.step];
+  const { pages, reward } = sceneOf(event);
   const shown = [...pages, reward].slice(0, event.page + 1);
   const { who = null, move = 'hop', text } = shown[shown.length - 1];
   const gather = (key) => Object.assign({}, ...shown.map((page) => page[key]));
   return { who, move, text, put: gather('put'), face: gather('face'), isLast: event.page >= pages.length };
 }
 
-function giveReward(state, { food = 0, luck = 0, joins = false }) {
+// 同じ能力は、二重に覚えない
+const learn = (member, ability) => {
+  const abilities = member.abilities ?? [];
+  return abilities.some(({ id }) => id === ability) ? member : { ...member, abilities: [...abilities, ABILITY_DEFS[ability]] };
+};
+
+function giveReward(state, { food = 0, luck = 0, joins = false, ability = null }) {
   state.food = Math.min(MAX_FOOD, (state.food ?? 0) + food);
   if (luck) state.luck = Math.max(state.luck ?? 0, Math.min(FULL_LUCK, (state.luck ?? 0) + luck));
   if (joins) state.team = [...state.team, createWashio(state.team[0]?.name)];
+  if (ability) state.team = state.team.map((member) => (member.id === 'hero' ? learn(member, ability) : member));
 }
 
 // 次のページへ進む。最後まで見たら、もらえるものを渡して true を返す
@@ -87,9 +133,10 @@ export function advanceEvent(state) {
     state.event = { ...event, page: event.page + 1 };
     return false;
   }
-  giveReward(state, WASHIO_SCENES[event.step].reward);
-  state.eventCounts = { ...state.eventCounts, [WASHIO]: event.step + 1 };
-  state.eventFlags = { ...state.eventFlags, washioNextWeek: state.week + GAP_WEEKS };
+  const id = event.id ?? WASHIO;
+  giveReward(state, sceneOf(event).reward);
+  state.eventCounts = { ...state.eventCounts, [id]: event.step + 1 };
+  if (id === WASHIO) state.eventFlags = { ...state.eventFlags, washioNextWeek: state.week + GAP_WEEKS };
   state.event = null;
   return true;
 }

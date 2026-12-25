@@ -1,3 +1,4 @@
+import { calcWarEffect } from './abilities.js';
 import { getScheduledMatchForWeek, ROYAL_MATCH_SCHEDULE } from './royal_match.js';
 import {
   BOMB,
@@ -13,7 +14,7 @@ import {
 } from './config.js';
 import { pitchName } from './pitch_types.js';
 import { createUniqueMembers } from './characters.js';
-import { advanceEvent, isEventDue, openEvent } from './events.js';
+import { advanceEvent, dueEvent, openEvent } from './events.js';
 
 export const TOUR_WEEKS = 4;
 export const RETURN_ALLOW_WEEK = 41;
@@ -406,15 +407,26 @@ function passWeek(state, rng) {
   return state;
 }
 
-// 爆弾が当たる確率。ツキの星が多いほど下がる
-export function bombHitRate(luck) {
+// 爆弾が当たる確率。ツキの星が多いほど下がる。avoid は能力でよけやすくなる分（神速は+、失投癖は-）
+export function bombHitRate(luck, avoid = 0) {
   const share = clamp(luck ?? 0, 0, FULL_LUCK) / FULL_LUCK;
-  return BOMB.hitAtNoLuck + (BOMB.hitAtFullLuck - BOMB.hitAtNoLuck) * share;
+  const rate = BOMB.hitAtNoLuck + (BOMB.hitAtFullLuck - BOMB.hitAtNoLuck) * share;
+  return clamp(rate - avoid, BOMB.hitAtFullLuck, 1);
 }
+
+// 爆撃を受けるのは主人公なので、主人公の能力だけを見る
+const heroWarEffect = ({ team }) => calcWarEffect((team ?? []).find(({ id }) => id === 'hero'));
+
+// 直撃のあとの体力。15未満なら即死、15以上なら少なくとも1は残る
+const staminaAfterBomb = (stamina) => (stamina < BOMB.deadlyBelow ? 0 : Math.max(1, stamina - BOMB.damage));
+
+// 死兵の意地。即死する直撃を、1プレイに1回だけ耐える
+const canEndureBomb = (state) =>
+  state.stamina < BOMB.deadlyBelow && heroWarEffect(state).surviveInstantDeathOnce && !state.eventFlags?.hasEnduredBomb;
 
 // 爆弾が落ちる壕。当たらないときは、隠れていない3つのどれかに落ちる
 function pickBombTarget(state, choice, rng) {
-  if (rng() < bombHitRate(state.luck)) return choice;
+  if (rng() < bombHitRate(state.luck, heroWarEffect(state).bombAvoidAdd)) return choice;
   return (choice + randInt(rng, 1, 3)) % 4;
 }
 
@@ -430,15 +442,18 @@ export function resolveBomb(state, choiceIndex, rng = Math.random) {
   const hitIndex = state.bomb?.hit ?? pickBombTarget(state, choiceIndex, rng);
   state.bomb = null;
   if (choiceIndex === hitIndex) {
-    state.stamina = clamp(state.stamina - BOMB.damage, 0, 100);
+    const isEndured = canEndureBomb(state);
+    const staminaBefore = state.stamina;
+    state.stamina = isEndured ? 1 : staminaAfterBomb(staminaBefore);
+    if (isEndured) state.eventFlags = { ...state.eventFlags, hasEnduredBomb: true };
     state.luck = clamp((state.luck ?? 0) - BOMB.luckLoss, 0, FULL_LUCK);
     state.lastMission = {
       riskId: 'bomb',
       label: '爆撃',
-      logs: [`爆撃が直撃した！体力 -${BOMB.damage}／ツキ -${BOMB.luckLoss}`, ...(state.lastMission?.logs || [])],
+      logs: [isEndured ? `爆撃が直撃した！「死兵の意地」で、体力1で耐えた／ツキ -${BOMB.luckLoss}` : `爆撃が直撃した！体力 -${staminaBefore - state.stamina}／ツキ -${BOMB.luckLoss}`, ...(state.lastMission?.logs || [])],
       gainedAbility: state.lastMission?.gainedAbility || null,
     };
-    state.message = '直撃を受けた…大ダメージだ！';
+    state.message = isEndured ? '「死兵の意地」で踏みとどまった！' : '直撃を受けた…大ダメージだ！';
   } else {
     state.luck = clamp((state.luck ?? 0) + (rng() < 0.35 ? 1 : 0), 0, FULL_LUCK);
     state.lastMission = {
@@ -467,7 +482,8 @@ export function closeMissionResult(state, rng = Math.random) {
     return state;
   }
 
-  if (isEventDue(state)) return openEvent(state);
+  const eventId = dueEvent(state, rng);
+  if (eventId) return openEvent(state, eventId);
 
   if (getScheduledMatchForWeek(state.week)) {
     ensureNineMembers(state);

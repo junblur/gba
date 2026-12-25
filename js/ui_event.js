@@ -1,5 +1,5 @@
 // 会話の画面。戦線の景色の前で、立ち絵が近づいたり離れたりしながら話す。中身は events.js
-import { eventPage } from './events.js';
+import { eventPage, hasWreck } from './events.js';
 
 const STAGE_FRONTS = ['north', 'west', 'south', 'curse'];
 const FACES = ['base', 'smirk', 'kiai', 'shock', 'cry']; // img/talk/ の絵の、左からの並び（tools/art/talk_parts.py の FACES と同じ）
@@ -42,10 +42,11 @@ export const renderStageHero = (face = 'base') => `<div class="stage-hero" style
 export function renderEventStage(state) {
   const actors = Object.entries(PEOPLE).map(([id, { name }]) => `
       <div class="tk-actor" data-who="${id}" style="${actorStyle(id)}" role="img" aria-label="${name}">${renderFigure(id)}</div>`).join('');
-  return `
-    <div class="tk-stage ${frontClass(state)}" data-action="event-next">
+  const wreck = hasWreck(state) ? `
       <i class="tk-smoke"></i><i class="tk-smoke tk-smoke--2"></i><i class="tk-smoke tk-smoke--3"></i>
-      <img class="tk-wreck" src="img/talk/wreck.png" alt="墜落した戦闘機">${actors}
+      <img class="tk-wreck" src="img/talk/wreck.png" alt="墜落した戦闘機">` : '';
+  return `
+    <div class="tk-stage ${frontClass(state)}" data-action="event-next">${wreck}${actors}
       <div class="tk-bubble is-plain"><div class="tk-name"></div><div class="tk-text" role="status"></div><i class="tk-more" hidden></i></div>
     </div>`;
 }
@@ -129,7 +130,7 @@ export function finishTalk() {
 // いまのページを見せる。同じページで呼ばれても、やり直さない
 export function showTalk(root, state) {
   const stage = root.querySelector('.tk-stage');
-  const pageKey = `${state.event.step}-${state.event.page}`;
+  const pageKey = `${state.event.id}-${state.event.step}-${state.event.page}`;
   if (!stage || stage.dataset.page === pageKey) return;
   stage.dataset.page = pageKey;
   finishTalk();

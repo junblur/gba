@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
+import { ABILITY_DEFS } from '../js/abilities.js';
 import { bombHitRate, chooseShelter, resolveBomb } from '../js/flow.js';
 import { renderBombFallScreen, renderBombScreen } from '../js/ui.js';
 import { renderBombFallStage, renderBombStage } from '../js/ui_bomb.js';
@@ -74,4 +75,44 @@ test('直撃するとツキの星が1つ減り、0より下にも上にも動か
   const luckAfter = (luck) => resolveBomb(chooseShelter(state({ luck }), 0, HIT, NOW), 0, HIT).luck;
   assert.equal(luckAfter(5), 4);
   assert.equal(luckAfter(0), 0);
+});
+
+const heroWith = (...ids) => [{ id: 'hero', abilities: ids.map((id) => ABILITY_DEFS[id]) }];
+const isHitAt = (roll, extra) => chooseShelter(state({ luck: 5, ...extra }), 0, () => roll, NOW).bomb.hit === 0;
+
+test('主人公が神速ならよけやすく、失投癖なら当たりやすい', () => {
+  // ツキ5では 20.5%。神速で 5.5%、失投癖で 25.5%
+  assert.deepEqual([isHitAt(0.2), isHitAt(0.21)], [true, false]);
+  assert.deepEqual([isHitAt(0.05, { team: heroWith('shinsoku') }), isHitAt(0.06, { team: heroWith('shinsoku') })], [true, false]);
+  assert.deepEqual([isHitAt(0.25, { team: heroWith('shittou') }), isHitAt(0.26, { team: heroWith('shittou') })], [true, false]);
+  assert.equal(bombHitRate(10, 0.15), 0.02);
+});
+
+test('仲間の能力は、爆撃に効かない', () => {
+  const team = [{ id: 'hero', abilities: [] }, { ...heroWith('shinsoku', 'shihei')[0], id: 'mate' }];
+  assert.equal(isHitAt(0.2, { team }), true);
+  assert.equal(resolveBomb(chooseShelter(state({ team, stamina: 10 }), 0, HIT, NOW), 0, HIT).screen, 'gameover');
+});
+
+test('死兵の意地は、体力が尽きる直撃を1回だけ体力1で耐える', () => {
+  const bombed = (now) => resolveBomb(chooseShelter(now, 0, HIT, NOW), 0, HIT);
+  const team = heroWith('shihei');
+  const healthy = bombed(state({ team }));
+  assert.equal(healthy.stamina, 40);
+  assert.equal(healthy.eventFlags?.hasEnduredBomb, undefined);
+
+  const first = bombed(state({ team, stamina: 10, eventFlags: { washioNextWeek: 8 } }));
+  assert.equal(first.stamina, 1);
+  assert.equal(first.screen, 'mission_result');
+  assert.match(first.lastMission.logs[0], /死兵の意地/);
+  assert.deepEqual(first.eventFlags, { washioNextWeek: 8, hasEnduredBomb: true });
+
+  assert.equal(bombed(first).screen, 'gameover');
+});
+
+test('直撃は、体力15未満なら即死、15以上なら少なくとも1残り、減った分だけ記録に出る', () => {
+  const bombed = (stamina) => resolveBomb(chooseShelter(state({ stamina }), 0, HIT, NOW), 0, HIT);
+  assert.deepEqual([14, 15, 20, 21, 60].map((stamina) => bombed(stamina).stamina), [0, 1, 1, 1, 40]);
+  assert.deepEqual([bombed(14).screen, bombed(15).screen], ['gameover', 'mission_result']);
+  assert.match(bombed(15).lastMission.logs[0], /体力 -14／/);
 });

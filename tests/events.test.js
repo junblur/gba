@@ -1,10 +1,11 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
-import { matchRankOf } from '../js/characters.js';
+import { createWashio, matchRankOf } from '../js/characters.js';
 import { STATUS_DEFAULT, STATUS_INJURED } from '../js/config.js';
-import { eventPage, isEventDue, WASHIO_SCENES, WASHIO_WEEKS } from '../js/events.js';
+import { dueEvent, eventPage, isEventDue, RESOLVE_CHANCE, RESOLVE_SCENES, WASHIO_SCENES, WASHIO_WEEKS } from '../js/events.js';
 import { closeMissionResult, createHeroAndTeam, doMission, doRest, nextEventPage, resolveBomb, selectFront } from '../js/flow.js';
+import { migrateState } from '../js/migrate.js';
 import { ROYAL_MATCH_SCHEDULE } from '../js/royal_match.js';
 import { syncRoster } from '../js/roster.js';
 import { renderBaseScreen, renderEventScreen } from '../js/ui.js';
@@ -21,7 +22,7 @@ const finish = (state) => {
 };
 const washioIn = ({ team }) => team.filter(({ id }) => id === 'washio');
 
-// 試合の画面が出るまで1週ずつ進め、出来事が起きた週を返す
+// 試合の画面が出るまで1週ずつ進め、鷲尾を助けた週を返す
 function playToFirstMatch(state, act, rng) {
   const weeks = [];
   const fronts = ['north', 'west', 'south', 'curse'];
@@ -31,7 +32,7 @@ function playToFirstMatch(state, act, rng) {
     act(state, rng);
     if (state.screen === 'bomb') resolveBomb(state, 0, rng);
     closeMissionResult(state, rng);
-    if (state.screen === 'event') weeks.push(state.week);
+    if (state.screen === 'event' && state.event.id === 'washio') weeks.push(state.week);
     finish(state);
   }
   return weeks;
@@ -79,12 +80,14 @@ test('出来事のあとは、元の続き（試合や帰還）へ戻る', () =>
 });
 
 test('どのページにも文があり、話す人は画面の中にいる', () => {
-  WASHIO_SCENES.forEach((scene, step) => {
+  const scenes = Object.entries({ washio: WASHIO_SCENES, resolve: RESOLVE_SCENES })
+    .flatMap(([id, list]) => list.map((scene, step) => ({ id, scene, step })));
+  scenes.forEach(({ id, scene, step }) => {
     for (let page = 0; page <= scene.pages.length; page++) {
-      const { who, text, put, face, isLast } = eventPage({ event: { step, page } });
+      const { who, text, put, face, isLast } = eventPage({ event: { id, step, page } });
       assert.ok(text);
       assert.equal(isLast, page === scene.pages.length);
-      assert.ok(!who || (put[who] && put[who] !== 'off'), `${step + 1}回目の${page + 1}ページ`);
+      assert.ok(!who || (put[who] && put[who] !== 'off'), `${id}の${step + 1}回目の${page + 1}ページ`);
       Object.values(face).forEach((name) => assert.ok(['base', 'smirk', 'kiai', 'shock', 'cry'].includes(name)));
     }
   });
@@ -131,4 +134,32 @@ test('拠点には、主人公の立ち絵が出る', () => {
   const html = renderBaseScreen(start());
   assert.match(html, /stage-hero[^>]*>.*img\/talk\/hero\.png/);
   assert.doesNotMatch(html, /stage-chara/);
+});
+
+const withWashio = (pos, extra = {}) => start({
+  week: 20, team: [...createHeroAndTeam('前田', pos), createWashio('前田')], eventCounts: { washio: 3 }, eventFlags: { washioNextWeek: 16 }, ...extra,
+});
+const LUCKY = () => 0;
+const heroAbilities = ({ team }) => team.find(({ id }) => id === 'hero').abilities.map(({ id }) => id);
+
+['投', '遊'].forEach((pos) => test(`鷲尾がいると、たまに起きる話で「死兵の意地」を1回だけ覚える（${pos}）`, () => {
+  const state = closeMissionResult(withWashio(pos), LUCKY);
+  assert.deepEqual([state.screen, state.event.id], ['event', 'resolve']);
+  assert.doesNotMatch(renderEventScreen(state), /tk-wreck|tk-smoke/);
+  finish(state);
+  assert.equal(state.screen, 'base');
+  assert.deepEqual(heroAbilities(state), ['shihei']);
+  assert.equal(washioIn(state)[0].abilities.some(({ id }) => id === 'shihei'), false);
+  assert.equal(dueEvent({ ...state, week: 60 }, LUCKY), null);
+}));
+
+test('「死兵の意地」の話は、確率どおりに、条件がそろったときだけ起きる', () => {
+  assert.equal(dueEvent(withWashio('投'), () => RESOLVE_CHANCE - 0.001), 'resolve');
+  assert.equal(dueEvent(withWashio('投'), () => RESOLVE_CHANCE), null);
+  assert.equal(dueEvent(withWashio('投', { week: 15 }), LUCKY), null);
+  assert.equal(dueEvent(withWashio('投', { team: createHeroAndTeam('前田', '投') }), LUCKY), null);
+});
+
+test('読み込んでも、ツキの星は10個まで残る', () => {
+  assert.deepEqual([0, 5, 8, 10, 40].map((luck) => migrateState(start({ luck })).luck), [0, 5, 8, 10, 10]);
 });

@@ -12,7 +12,7 @@ export const INITIAL_STATE = {
   food: 60,       // 0〜100
   rating: 50,     // 将軍評価 0〜100
   stamina: 100,   // 体力 0〜100（ハート1個 = 20）
-  luck: 2,        // ツキ 0〜5（星）
+  luck: 2,        // ツキ 0〜10（星）
   morale: 50,     // 士気 0〜100
 };
 
@@ -121,5 +121,5 @@ export const STATUS_SICK = '戦病';
 export const STATUS_TIRED = '疲労';
 
 // 爆撃。当たる確率は、ツキの星が0なら39%、10なら2%。その間は星の数に合わせて変わる
-export const BOMB = { hitAtNoLuck: 0.39, hitAtFullLuck: 0.02, damage: 20, luckLoss: 1 };
+export const BOMB = { hitAtNoLuck: 0.39, hitAtFullLuck: 0.02, damage: 20, deadlyBelow: 15, luckLoss: 1 };
 export const FULL_LUCK = 10; // ツキの星の数
