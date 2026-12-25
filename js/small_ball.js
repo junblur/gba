@@ -98,7 +98,7 @@ const PLAYS = {
     }
     if (random() < RATES.bunt.leadOut) {
       const lead = bases[1] ? 1 : 0;
-      return { label: '走者アウト…', outs: 1, ...advance(without(bases, lead), 1, batterName, 1) };
+      return { label: '走者アウト…', outs: 1, outAt: lead, ...advance(without(bases, lead), 1, batterName, 1) };
     }
     return { label: 'バント失敗…', outs: 1, bases, runs: 0, isPop: true };
   },
@@ -108,7 +108,7 @@ const PLAYS = {
       return { label: 'スクイズ成功！', isGood: true, outs: 1, ...advance(bases, 1) };
     }
     const [first, second] = bases;
-    return { label: 'スクイズ失敗…', outs: 1, bases: [batterName, first || second, first && second ? second : null], runs: 0 };
+    return { label: 'スクイズ失敗…', outs: 1, outAt: 2, bases: [batterName, first || second, first && second ? second : null], runs: 0 };
   },
 
   steal({ bases, stats, speedOf }, random) {
@@ -133,7 +133,7 @@ const PLAYS = {
     }
     if (roll < missProb + r.doublePlay) {
       const { from } = runnerToGo(bases);
-      return { label: outs < 2 ? 'エンドラン失敗、併殺…' : 'エンドラン失敗…', outs: outs < 2 ? 2 : 1, bases: without(bases, from), runs: 0 };
+      return { label: outs < 2 ? 'エンドラン失敗、併殺…' : 'エンドラン失敗…', outs: outs < 2 ? 2 : 1, outAt: outs < 2 ? from : null, bases: without(bases, from), runs: 0 };
     }
     if (roll < missProb + r.doublePlay + hitProb + r.hitBonus) {
       if (random() < hrProb) return { kind: 'homerun', label: 'エンドランが本塁打！', isGood: true, outs: 0, ...advance(bases, 4, batterName, 4) };
@@ -160,7 +160,7 @@ const PLAYS = {
 
 // scene.shift は相手の守備シフト、scene.side はバントを転がす方向（どちらも shift.js）。
 // 作戦の結果。使えない場面や、ほかの作戦なら null（ふつうの打席にする）。
-// { kind, label, isGood, keepsBatter, actor, outs, bases, runs } を返す。keepsBatter なら同じ打者で続ける。bunt は、バントの絵の選び方
+// { kind, label, isGood, keepsBatter, actor, outs, outAt, bases, runs } を返す。outAt は、打者のほかにアウトになった走者のいた塁（0〜2）。keepsBatter なら同じ打者で続ける。bunt は、バントの絵の選び方
 export function playSmallBall(id, scene, random = Math.random) {
   if (!PLAYS[id] || !isTacticUsable(id, scene)) return null;
   const style = BUNT_STYLES[id];

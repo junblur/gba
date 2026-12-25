@@ -1,0 +1,171 @@
+// 打ったあとの、上から見たグラウンドの絵。動きは fielding.js が決める
+import { fieldPose } from './fielding.js';
+import { teamStyle } from './team_colors.js';
+
+export const FIELD_H = 200; // 打席の絵（duel_view.js の VIEW_H）と同じ高さ
+const CENTER = 56;
+const SCALE_Y = 1.36;
+const TOP_Y = 67;
+const FENCE_H = 8;
+const INK = [58, 24, 18];
+const COLORS = {
+  grass: [[88, 178, 68], [76, 164, 60]], woods: [[40, 98, 52], [52, 116, 58]],
+  dirt: [214, 168, 104], dirtEdge: [196, 148, 88], mound: [222, 180, 118],
+  fence: [150, 108, 62], fenceTop: [226, 190, 120], chalk: [250, 248, 236], ball: [255, 255, 250],
+  skin: [255, 204, 156], glove: [150, 84, 40], out: [214, 48, 38], safe: [30, 112, 214],
+};
+const hex = (color) => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+const OWN_COLORS = { c: [190, 169, 114], s: [148, 128, 66], r: [117, 99, 43], b: [168, 143, 65], d: [117, 99, 43], h: [61, 50, 22] };
+
+// k 線, c 帽子, s 帽子の影, r つば, f 肌, b 服, d 服の影, h 靴, g グラブ（走者では肌）
+const HEAD = ['....kkkkk...', '..kkccccckk.', '.kccccccccsk', '.kcccccccssk', '.krrrrrrrrrk', '.kfffffffffk', '.kfkffffkffk', '.kfkffffkffk', '..kfffffffk.'];
+const SPRITES = {
+  stand: [...HEAD, '..kbbbbbbbk.', '.kfbbbbbbbgk', '.kkbbbbbbbgk', '..kddddddk..', '..khhkkhhk..', '...kk..kk...'],
+  runA: [...HEAD, '.kkbbbbbbbk.', 'kffbbbbbbggk', '.kkbbbbbbkk.', '.khddddddhk.', '.khhk..khhk.', '..kk....kk..'],
+  runB: [...HEAD, '..kbbbbbbbk.', '..kbffbggbk.', '..kbbbbbbbk.', '...kddddk...', '...khhhhk...', '....kkkk....'],
+  throw: ['....kkkkk.kk', '..kkccccckff', '.kccccccccff', '.kcccccccssk', '.krrrrrrrrrk', '.kfffffffffk', '.kfkffffkffk', '.kfkffffkffk', '..kfffffffk.', '.kkbbbbbbbk.', 'kggbbbbbbbk.', '.kkbbbbbbbk.', '..kddddddhk.', '.khhk..khhk.', '..kk....kk..'],
+};
+// 塁の判定の札。アウトは「ひけ」、セーフは「よし」
+const GLYPHS = {
+  よ: ['..............', '......##......', '......##......', '......######..', '......######..', '......##......', '......##......', '......##......', '...#####......', '..########....', '.###..######..', '..##..##.###..', '..######...#..', '...####.......'],
+  し: ['..............', '..##..........', '..##..........', '..##..........', '..##..........', '..##..........', '..##..........', '..##..........', '..##..........', '..##......#...', '..##.....###..', '..###...###...', '...#######....', '....####......'],
+  ひ: ['....##..#.....', '######..##....', '#####...##....', '..##....##....', '..##....###...', '.##.....####..', '.##.....####..', '.##.....##.#..', '.##.....##....', '.##....##.....', '.###..###.....', '..######......', '...####.......', '..............'],
+  け: ['..............', '..##.....##...', '..##.....##...', '..#......##...', '.##..########.', '.##...#######.', '.##......##...', '.##......##...', '.####....##...', '.###.....##...', '.###....##....', '..##...###....', '..##..###.....', '.......#......'],
+};
+const GLYPH_SIZE = 14;
+
+function put(img, x, y, color) {
+  if (x < 0 || y < 0 || x >= img.w || y >= img.h) return;
+  const at = (y * img.w + x) * 4;
+  [img.data[at], img.data[at + 1], img.data[at + 2]] = color;
+  img.data[at + 3] = 255;
+}
+
+function ellipse(img, cx, cy, rx, ry, color) {
+  for (let y = Math.ceil(cy - ry); y <= cy + ry; y++) {
+    const half = rx * Math.sqrt(Math.max(0, 1 - ((y - cy) / ry) ** 2));
+    for (let x = Math.round(cx - half); x <= Math.round(cx + half); x++) put(img, x, y, color);
+  }
+}
+
+function darken(img, cx, cy, rx, ry) {
+  for (let y = Math.ceil(cy - ry); y <= cy + ry; y++) {
+    const half = rx * Math.sqrt(Math.max(0, 1 - ((y - cy) / ry) ** 2));
+    for (let x = Math.round(cx - half); x <= Math.round(cx + half); x++) {
+      if (x < 0 || y < 0 || x >= img.w || y >= img.h) continue;
+      const at = (y * img.w + x) * 4;
+      for (let i = 0; i < 3; i++) img.data[at + i] *= 0.72;
+    }
+  }
+}
+
+function line(img, [x0, y0], [x1, y1], color, thick = 1) {
+  const steps = Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0), 1));
+  for (let i = 0; i <= steps; i++) {
+    const [x, y] = [x0 + ((x1 - x0) * i) / steps, y0 + ((y1 - y0) * i) / steps];
+    for (let j = 0; j < thick; j++) put(img, Math.round(x), Math.round(y) - (thick >> 1) + j, color);
+  }
+}
+
+// グラウンドの座標から、画面のドットへ
+const project = (width, [x, y]) => [width / 2 + (x - CENTER) * (width / 118), TOP_Y + (y + 5) * SCALE_Y];
+
+function drawDiamond(img, [cx, cy], reach, color) {
+  const left = project(img.w, [cx - reach, cy]);
+  const halfW = img.w / 118 * reach;
+  const halfH = SCALE_Y * reach;
+  const y0 = left[1];
+  for (let y = Math.ceil(y0 - halfH); y <= y0 + halfH; y++) {
+    const half = halfW * (1 - Math.abs(y - y0) / halfH);
+    for (let x = Math.round(left[0] + halfW - half); x <= left[0] + halfW + half; x++) put(img, x, y, color);
+  }
+}
+
+function drawBase(img, base) {
+  const [x, y] = project(img.w, base).map(Math.round);
+  ellipse(img, x, y, 4, 3, INK);
+  ellipse(img, x, y, 3, 2, COLORS.chalk);
+}
+
+let cached = null;
+function background(width) {
+  if (cached?.w === width) return cached;
+  const img = { w: width, h: FIELD_H, data: new Uint8ClampedArray(width * FIELD_H * 4) };
+  const home = project(width, [56, 87]);
+  for (let y = 0; y < FIELD_H; y++) for (let x = 0; x < width; x++) {
+    put(img, x, y, COLORS.woods[((x * 7 + y * 13) % 11 < 4) ^ ((x >> 2) + (y >> 2)) % 3 === 0 ? 1 : 0]);
+  }
+  // 外野の柵。両翼から中堅へ、弓なりに広がる
+  const edges = Array.from({ length: width }, (_, x) => {
+    const t = (x / width) * 1.04 - 0.02;
+    return Math.round(TOP_Y - 7 + (2 * t - 1) ** 2 * 58);
+  });
+  edges.forEach((edge, x) => {
+    for (let y = edge; y < FIELD_H; y++) {
+      const radius = Math.hypot((x - home[0]) * 0.8, (y - home[1]) * 1.25);
+      put(img, x, y, COLORS.grass[Math.floor(radius / 15) % 2]);
+    }
+    for (let y = edge - FENCE_H; y <= edge; y++) put(img, x, y, y === edge - FENCE_H || y === edge ? INK : y === edge - FENCE_H + 1 ? COLORS.fenceTop : x % 18 < 2 ? INK : COLORS.fence);
+  });
+  const [cx, cy] = project(width, [56, 60]);
+  const wide = width / 118;
+  ellipse(img, cx, cy, 39 * wide, 34 * SCALE_Y, COLORS.dirtEdge);
+  ellipse(img, cx, cy, 38 * wide, 33 * SCALE_Y, COLORS.dirt);
+  drawDiamond(img, [56, 62], 20, COLORS.grass[0]);
+  ellipse(img, home[0], home[1], 13 * wide, 9, COLORS.dirt);
+  const mound = project(width, [56, 63]);
+  ellipse(img, mound[0], mound[1], 6 * wide, 5, COLORS.dirtEdge);
+  ellipse(img, mound[0], mound[1], 5 * wide, 4, COLORS.mound);
+  // ファウルゾーンの線
+  for (const side of [-1, 1]) line(img, home, project(width, [56 + side * 52, 87 - 52]), COLORS.chalk);
+  for (const base of [[82, 61], [56, 37], [30, 61], [56, 87]]) drawBase(img, base);
+  cached = img;
+  return img;
+}
+
+function drawPerson(img, { at, dx, isMoving, isThrowing, isFielder }, colors, ms, seed) {
+  const [x, y] = project(img.w, at).map(Math.round);
+  darken(img, x, y, 6, 2);
+  const step = Math.floor((ms + seed * 37) / 95) % 2 === 0;
+  const sprite = SPRITES[isThrowing ? 'throw' : isMoving ? (step ? 'runA' : 'runB') : 'stand'];
+  const isFlipped = isMoving && dx < 0;
+  const palette = { ...colors, k: INK, f: COLORS.skin, g: isFielder ? COLORS.glove : COLORS.skin };
+  sprite.forEach((row, j) => [...row].forEach((code, i) => {
+    if (code !== '.') put(img, x - 6 + (isFlipped ? row.length - 1 - i : i), y - sprite.length + 1 + j, palette[code]);
+  }));
+}
+
+function drawMark(img, { isOut, at, sinceMs }) {
+  const [x, y] = project(img.w, at);
+  const letters = isOut ? ['ひ', 'け'] : ['よ', 'し'];
+  const [width, height] = [letters.length * GLYPH_SIZE + 4, GLYPH_SIZE + 4];
+  const left = Math.min(img.w - width - 1, Math.max(1, Math.round(x - width / 2)));
+  const top = Math.min(FIELD_H - height - 1, Math.max(48, Math.round(y - 34 - Math.min(5, sinceMs / 30))));
+  for (let j = 0; j < height; j++) for (let i = 0; i < width; i++) {
+    const isEdge = j === 0 || i === 0 || j === height - 1 || i === width - 1;
+    put(img, left + i, top + j, isEdge ? INK : COLORS.chalk);
+  }
+  letters.forEach((letter, n) => GLYPHS[letter].forEach((row, j) => [...row].forEach((dot, i) => {
+    if (dot === '#') put(img, left + 2 + n * GLYPH_SIZE + i, top + 2 + j, isOut ? COLORS.out : COLORS.safe);
+  })));
+}
+
+export function composeField({ plan, ms, isOwnBatting }, width, enemyTeam) {
+  const base = background(width);
+  const img = { w: base.w, h: base.h, data: base.data.slice() };
+  const { cap, capShade, brim, cloth, clothShade, shoe } = teamStyle(enemyTeam).colors;
+  const enemy = { c: hex(cap), s: hex(capShade), r: hex(brim), b: hex(cloth), d: hex(clothShade), h: hex(shoe) };
+  const [batting, fielding] = isOwnBatting ? [OWN_COLORS, enemy] : [enemy, OWN_COLORS];
+  const { people, runners, ball, marks } = fieldPose(plan, ms);
+  [...people.map((one, i) => ({ ...one, colors: fielding, seed: i })), ...runners.map((one, i) => ({ ...one, colors: batting, seed: i + 20 }))]
+    .sort((a, b) => a.at[1] - b.at[1])
+    .forEach((one) => drawPerson(img, one, one.colors, ms, one.seed));
+  const [x, y] = project(img.w, ball.at).map(Math.round);
+  const lift = Math.round(ball.height * SCALE_Y);
+  const size = 2 + (ball.height > 18 ? 1 : 0);
+  darken(img, x, y, 3, 1);
+  ellipse(img, x, y - lift - 2, size + 1, size + 1, INK);
+  ellipse(img, x, y - lift - 2, size, size, COLORS.ball);
+  marks.forEach((mark) => drawMark(img, mark));
+  return img;
+}

@@ -59,7 +59,7 @@ export function showMatchEffect(stage, play) {
   if (!stage || !play) return;
   const doc = stage.ownerDocument;
   const effect = describeEffect(play);
-  const layer = createElement(doc, `fx-layer fx-${effect.tone}`);
+  const layer = createElement(doc, `fx-layer fx-${effect.tone}${play.field ? ' fx-field' : ''}`);
   layer.setAttribute('aria-hidden', 'true'); // 同じ結果がメッセージ欄にも出る
 
   const banner = createElement(doc, 'fx-banner');

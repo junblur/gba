@@ -202,7 +202,7 @@ function showIdleDuel() {
   });
 }
 
-// 1球ごとに判定を出し、最後の球を打った瞬間に得点・走者・結果の札を出す
+// 1球ごとに判定を出し、結果が決まった瞬間に得点・走者・結果の札を出す
 function presentPlay(play) {
   const showResult = () => {
     render();
@@ -215,7 +215,7 @@ function presentPlay(play) {
     play,
     holdMs: HOLD_MS[classifyPlay(play)],
     onCall: (pitch, number) => showPitchCall(document, pitch, number, play.pitchesBefore),
-    onContact: showResult,
+    onResult: showResult,
     onDone: () => {
       activeDuel = null;
       showIdleDuel();
@@ -238,8 +238,8 @@ function setDetail(detailId) {
 }
 
 function handleAction(action, target) {
-  if (activeDuel && !activeDuel.hasContacted()) {
-    activeDuel.skipToContact(); // 投球中の操作は、結果まで進めるだけにする
+  if (activeDuel && !activeDuel.hasResult()) {
+    activeDuel.skipToResult(); // 結果が出る前の操作は、結果まで進めるだけにする
     return;
   }
   activeDuel?.stop();

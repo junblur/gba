@@ -453,6 +453,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   let outcomeText = '';
   let runsScored = 0;
   let label = '';
+  const outsBefore = m.outs;
 
   if (special) {
     kind = special.kind;
@@ -526,6 +527,14 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   tickBuffsOnTurn(m);
 
   const outsAfterPlay = m.outs;
+  // 打ったあとの映像（fielding.js）の材料。before・after は、塁に走者がいるか
+  const field = ['strikeout', 'walk'].includes(kind) ? null : {
+    shift: (isOwnBatting ? m.enemyShift : m.ownShift) ?? 'normal',
+    tendency: isOwnBatting ? tendencyOf(chosenTactic?.id) : enemyBatter.tendency,
+    before: bases, after: getRunnerList(m.runners), outsBefore, outs: outsAfterPlay - outsBefore,
+    outAt: special?.outAt ?? (label === '併殺打' ? 0 : null),
+    roll: [Math.random(), Math.random(), Math.random()],
+  };
   const enemyLeadsAtEnd = m.inningNum >= 9 && m.score.enemy > m.score.team;
   if (enemyLeadsAtEnd && (m.half === 'bottom' || m.outs >= 3)) {
     const ending = m.half === 'bottom' ? 'サヨナラ負け…' : '敗戦…';
@@ -552,6 +561,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     ownCatcherId,
     pitches,
     pitchesBefore,
+    field,
     ...(special ? { label: special.label, isGood: special.isGood, bunt: special.bunt } : label ? { label, isGood: runsScored > 0 } : {}),
   };
 }
