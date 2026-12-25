@@ -1,0 +1,9 @@
+// 自動生成（tools/stamp_images.py）。手で直さない。会話の絵（img/talk/）の番号
+export const TALK_VERSIONS = {
+  hero: 'd2377eb5',
+  hirata: 'bfaeb5e0',
+  unique_pitcher: '59e3a0d5',
+  unique_shortstop: 'f898a6d5',
+  washio: 'd9503536',
+  wreck: '86d843a9',
+};

@@ -1,5 +1,6 @@
 // 会話の画面。戦線の景色の前で、立ち絵が近づいたり離れたりしながら話す。中身は events.js
 import { canSkipEvent, castOf, eventPage, hasWreck, placeOf } from './events.js';
+import { TALK_VERSIONS } from './talk_versions.js';
 
 const STAGE_FRONTS = ['north', 'west', 'south', 'curse'];
 const FACES = ['base', 'smirk', 'kiai', 'shock', 'cry']; // img/talk/ の絵の、左からの並び（tools/art/talk_parts.py の FACES と同じ）
@@ -37,8 +38,11 @@ function actorStyle(id, spot = 'off', face = 'base') {
 // 戦線の景色を出すクラス名
 export const frontClass = ({ front }) => `stage-${STAGE_FRONTS.includes(front) ? front : 'south'}`;
 
+// 番号は、描き直したときに、ブラウザに残った古い絵を使わせないため
+const talkImage = (name) => `img/talk/${name}.png?v=${TALK_VERSIONS[name]}`;
+
 // 立ち絵1人分。表情は、外側の要素の --face で決める
-const renderFigure = (id) => `<i class="tk-figure" style="background-image:url('img/talk/${id}.png')"></i>`;
+const renderFigure = (id) => `<i class="tk-figure" style="background-image:url('${talkImage(id)}')"></i>`;
 
 // 拠点や爆撃の画面で、手前に立つ主人公
 export const renderStageHero = (face = 'base') => `<div class="stage-hero" style="--face:${FACES.indexOf(face)}" role="img" aria-label="${PEOPLE.hero.name}">${renderFigure('hero')}</div>`;
@@ -48,7 +52,7 @@ export function renderEventStage(state) {
       <div class="tk-actor" data-who="${id}" style="${actorStyle(id)}" role="img" aria-label="${PEOPLE[id].name}">${renderFigure(id)}<i class="tk-cig${id === 'hero' ? ' is-right' : ''}"></i></div>`).join('');
   const wreck = hasWreck(state) ? `
       <i class="tk-smoke"></i><i class="tk-smoke tk-smoke--2"></i><i class="tk-smoke tk-smoke--3"></i>
-      <img class="tk-wreck" src="img/talk/wreck.png" alt="墜落した戦闘機">` : '';
+      <img class="tk-wreck" src="${talkImage('wreck')}" alt="墜落した戦闘機">` : '';
   const place = placeOf(state);
   return `
     <div class="tk-stage ${place ? `stage-${place}` : frontClass(state)}" data-action="event-next">${wreck}${actors}
