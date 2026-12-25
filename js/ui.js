@@ -17,6 +17,7 @@ import { enemyBatterOf, enemyBattingStats, enemyPitcherOf, enemyPitchingStats } 
 import { CONFIRM_DOCK, CONFIRM_PROMPT, renderConfirmPanel } from './ui_confirm.js';
 import { pitchName } from './pitch_types.js';
 import { renderCardArt } from './ui_card_art.js';
+import { previewFront, renderWarMap } from './ui_map.js';
 import { SHELTERS, renderBombFallStage, renderBombStage } from './ui_bomb.js';
 import { eventButton, renderEventStage, renderStageHero } from './ui_event.js';
 import { renderScoreboard } from './ui_scoreboard.js';
@@ -160,35 +161,6 @@ export function renderCreateHeroScreen(draftName = '前田', draftPos = '投') {
 export function renderCommandScreen(state, cursorIndex = 0) {
   const canReturn = state.week >= RETURN_ALLOW_WEEK;
   const curseUnlocked = isCurseIslandUnlocked(state);
-  const activeFrontId = state.front || 'south';
-  const activeFront =
-    activeFrontId === 'curse'
-      ? { id: 'curse', name: '呪い島', desc: '爆撃なし・経験点UP' }
-      : FRONTS[activeFrontId] || FRONTS.south;
-
-  const pins = [
-    { id: 'north', name: '北方戦線', top: '28%', left: '58%' },
-    { id: 'west', name: '西方戦線', top: '44%', left: '25%' },
-    { id: 'south', name: '南方戦線', top: '74%', left: '43%' },
-  ];
-  if (curseUnlocked) pins.push({ id: 'curse', name: '呪い島', top: '78%', left: '78%' });
-
-  const pinHtml = pins
-    .map((p) => {
-      const isSelected = p.id === activeFrontId;
-      return `
-        <button class="map-pin ${isSelected ? 'is-selected' : ''} ${p.id === 'curse' ? 'pin-curse' : ''}" style="top:${p.top}; left:${p.left};" data-action="select-front" data-front="${p.id}">
-          <span class="pin-dot"></span>
-          <span class="pin-label">${p.name}</span>
-          ${isSelected ? '<span class="pin-bubble">兵</span>' : ''}
-        </button>
-      `;
-    })
-    .join('');
-
-  const photoClass =
-    activeFrontId === 'north' ? 'photo-north' : activeFrontId === 'west' ? 'photo-west' : activeFrontId === 'curse' ? 'photo-curse' : 'photo-south';
-
   const dockItems = [
     { label: '北', action: 'select-front', front: 'north' },
     { label: '西', action: 'select-front', front: 'west' },
@@ -213,15 +185,7 @@ export function renderCommandScreen(state, cursorIndex = 0) {
   return `
     <section class="game-screen">
       ${renderStatusHeader(state)}
-      <div class="war-map-frame">
-        <div class="war-map-paper">
-          <div class="war-map-plate">${activeFrontId === 'curse' ? '呪い島' : `${activeFront.name}戦線`}</div>
-          ${pinHtml}
-          <div class="war-map-photo ${photoClass}">
-            <span class="photo-caption">${activeFront.desc}</span>
-          </div>
-        </div>
-      </div>
+      ${renderWarMap(previewFront(state, cursorIndex, curseUnlocked), curseUnlocked)}
       ${renderMessageBox(state.message || '派遣する戦線（4週間）を選べ！')}
       <div class="cmd-dock cmd-dock-6">${dockHtml}</div>
     </section>

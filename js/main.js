@@ -53,6 +53,7 @@ import {
 import { bestSide, BUNTS, SHIFTS } from './shift.js';
 import { autoField, commitSubstitution, needsDefense, openSubstitution, pickSubstitute } from './substitution.js';
 import { finishTalk, fitTalk, showTalk } from './ui_event.js';
+import { DEPART_HINT, frontIndex } from './ui_map.js';
 import { isLineupTab, renderLineupScreen } from './ui_lineup.js';
 import { renderSubstitutionScreen } from './ui_substitution.js';
 
@@ -342,6 +343,12 @@ function handleAction(action, target) {
     }
     case 'select-front': {
       const frontId = target.dataset.front || 'south';
+      const index = frontIndex(frontId);
+      if (index !== cursorIndex) { // 1回目は選ぶだけ。選んである戦線をもう一度押すと出発する
+        cursorIndex = index;
+        state.message = DEPART_HINT;
+        break;
+      }
       selectFront(state, frontId);
       cursorIndex = 0;
       break;

@@ -197,28 +197,40 @@ body {
 
 .war-map-frame { background: linear-gradient(180deg, #5d7a32 0%, #3d521e 100%); padding: 10px; border-bottom: 3px solid var(--border-dark); }
 .war-map-paper {
-  position: relative; height: 185px;
-  background:
-    radial-gradient(circle at 60% 42%, #e8d58a 0%, #e8d58a 18%, transparent 19%),
-    radial-gradient(circle at 46% 74%, #e8d58a 0%, #e8d58a 16%, transparent 17%),
-    radial-gradient(circle at 26% 36%, #e5cd73 0%, #e5cd73 20%, transparent 21%),
-    linear-gradient(135deg, #d8b24c 0%, #c69a32 55%, #b58926 100%);
-  border: 3px solid #2b2310; border-radius: 3px; overflow: hidden;
+  position: relative; height: 185px; overflow: hidden; border: 3px solid #2b2310; border-radius: 3px;
+  background: #be9854 url('img/map/war_map.png') 50% 0 / 400px 185px no-repeat; image-rendering: pixelated;
 }
 .war-map-paper::after { content: ""; position: absolute; top: 0; right: 0; width: 34px; height: 34px; background: linear-gradient(225deg, #3d521e 48%, #f6e7a8 50%, #c99e3a 100%); }
 .war-map-plate { position: absolute; top: 10px; left: -4px; background: linear-gradient(180deg, #628034 0%, #3a4f1b 100%); color: #fff; font-size: 15px; font-weight: 900; padding: 4px 14px 4px 12px; border: 2px solid #1e290c; border-radius: 0 4px 4px 0; text-shadow: 1px 1px 0 #000; z-index: 2; }
-.map-pin { position: absolute; transform: translate(-50%, -50%); background: transparent; border: none; padding: 0; cursor: pointer; display: flex; align-items: center; gap: 4px; z-index: 3; }
-.pin-dot { width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #b8f28a 0%, #4e8c24 65%, #1d380a 100%); border: 2px solid #111; }
+.map-pin { position: absolute; width: 14px; height: 14px; margin: -7px 0 0 -7px; background: transparent; border: none; padding: 0; cursor: pointer; z-index: 3; }
+.map-pin::before { content: ""; position: absolute; inset: -12px -22px -20px; } /* 指で押しやすいように、押せる範囲を広げる */
+.map-pin.is-selected { z-index: 4; }
+.pin-dot { position: absolute; inset: 0; box-sizing: border-box; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #b8f28a 0%, #4e8c24 65%, #1d380a 100%); border: 2px solid #111; }
 .map-pin.is-selected .pin-dot { background: radial-gradient(circle at 35% 35%, #ffb3a1 0%, #d9381e 65%, #611206 100%); }
 .pin-curse .pin-dot { background: radial-gradient(circle at 35% 35%, #e1bee7 0%, #7b1fa2 65%, #311b92 100%); }
-.pin-label { background: rgba(255,250,224,0.9); border: 1px solid #4a3a14; border-radius: 2px; padding: 0 4px; font-size: 10px; font-weight: 900; color: #2b2108; white-space: nowrap; }
-.pin-bubble { position: absolute; left: 50%; top: -34px; transform: translateX(-50%); width: 30px; height: 30px; background: #fff; border: 2px solid #111; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 900; color: #c62828; }
+.pin-label { position: absolute; left: 50%; top: 16px; transform: translateX(-50%); background: rgba(255,250,224,0.9); border: 1px solid #4a3a14; border-radius: 2px; padding: 0 4px; font-size: 10px; font-weight: 900; color: #2b2108; white-space: nowrap; }
+/* 吹き出しの主人公は小さな全身。1ドットは半分の大きさで、端末の画素で割り切れるようにする。
+   --y は印の高さ。--top は、地図からはみ出さないようにした枠の上の端 */
+.pin-bubble {
+  --dot: 0.5px; --h: calc(var(--dot) * 82 + 8px);
+  --top: max(3px, min(calc(var(--y) - var(--h) / 2), calc(176px - var(--h))));
+  position: absolute; top: calc(var(--top) - var(--y) + 7px); box-sizing: border-box; width: calc(var(--dot) * 64 + 12px); height: var(--h);
+  background: #fffbea; border: 2px solid #2b2310; border-radius: 7px; animation: pinPop 0.18s steps(3);
+}
+@media (max-resolution: 1.4dppx) { .pin-bubble { --dot: 1px; } }
+@media (min-resolution: 2.5dppx) { .pin-bubble { --dot: calc(2px / 3); } }
+.pin-bubble.is-right { left: 24px; }
+.pin-bubble.is-left { right: 24px; }
+.pin-bubble::before { content: ""; position: absolute; top: calc(var(--y) - var(--top) - 8px); width: 10px; height: 10px; background: #fffbea; border: solid #2b2310; border-width: 0 0 2px 2px; transform: rotate(45deg); left: -7px; }
+.pin-bubble.is-left::before { left: auto; right: -7px; transform: rotate(225deg); }
+.pin-bubble .stage-hero { --dot: inherit; left: 4px; top: 2px; bottom: auto; }
+@keyframes pinPop { from { transform: translateY(6px); } to { transform: none; } }
 .war-map-photo { position: absolute; left: 8px; bottom: 8px; width: 96px; height: 60px; border: 3px solid #fff; border-radius: 2px; display: flex; align-items: flex-end; padding: 2px; z-index: 2; }
 .photo-south { background-image: url('img/fronts/south.png'); }
 .photo-north { background-image: url('img/fronts/north.png'); }
 .photo-west { background-image: url('img/fronts/west.png'); }
 .photo-curse { background-image: url('img/fronts/curse.png'); }
-.photo-caption { background: rgba(0,0,0,0.6); color: #fff; font-size: 8px; font-weight: 800; padding: 1px 3px; border-radius: 2px; width: 100%; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.photo-caption { background: rgba(0,0,0,0.6); color: #fff; font-size: 8px; font-weight: 800; line-height: 1.25; padding: 1px 3px; border-radius: 2px; width: 100%; text-align: center; }
 
 .face-slot { width: 38px; height: 38px; flex-shrink: 0; border: 2px solid #111; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 900; }
 .face-unique { background: #ffe082; color: #5d4037; }
@@ -1111,7 +1123,7 @@ body {
 .tk-more[hidden] { display: none; }
 @keyframes tkBlink { 50% { opacity: 0; } }
 @media (max-width: 350px) { .stage-south, .stage-north, .stage-west, .stage-curse { min-height: 158px; } .tk-bubble { min-height: 74px; font-size: 13px; } }
-@media (prefers-reduced-motion: reduce) { .tk-actor, .tk-figure, .tk-smoke, .tk-more { transition: none; animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .tk-actor, .tk-figure, .tk-smoke, .tk-more, .pin-bubble { transition: none; animation: none !important; } }
 
 /* 拠点の主人公。1ドットを 1.5px で見せ、腰から下は枠で切る。--dot は、端末の画素で割り切れる大きさにする */
 .stage-hero { --dot: 1.5px; position: absolute; left: 16px; bottom: calc(var(--dot) * -13); width: calc(var(--dot) * 64); height: calc(var(--dot) * 82); }
