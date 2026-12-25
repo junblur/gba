@@ -1,5 +1,5 @@
 // 会話の出来事。始まりの「平田との出会い」と、決まった週に起きる「黒田軍曹との初対面」・「ガスパルとの初対面」・「佐伯の写真」・「撃墜された鷲尾を助ける」・「泉水・堰口と一服」・「平田と握り飯」・「早瀬の申し込み」・「早瀬の着任」と、
-// たまに起きる「鷲尾と死兵の意地」・「早瀬と神速」。
+// たまに起きる「鷲尾と死兵の意地」・「早瀬と神速」・「平田と漫才」。
 // 任務や休養の結果を閉じたとき（flow.js の closeMissionResult）に、dueEvent が起きるものを選ぶ。
 // 途中の出来事は state.event = { id, step, page }。起きた回数は state.eventCounts に、出来事ごとに残す。
 import { ABILITY_DEFS } from './abilities.js';
@@ -39,12 +39,19 @@ export const DASH_ABILITY_CHANCE = 0.05; // 3回目。任務や休養が1回終�
 const DASH_ABILITY = 'shinsoku';
 // 終わったあと、次の話まで4週以上あける出来事。値は、あける相手
 const GAP_BEFORE = { [WASHIO]: WASHIO, [SMOKE]: SMOKE, [TRADE]: DASH, [DASH]: DASH };
+const MANZAI = 'manzai'; // 平田と漫才。大ウケするか、だだすべりするかは運しだい
+const MANZAI_FROM_WEEK = 7;
+export const MANZAI_CHANCE = 0.2; // 任務や休養が1回終わるごとの確率
+export const MANZAI_HIT_CHANCE = 0.5; // 大ウケする確率
+const MAX_STAMINA = 100;
+const MIN_STAMINA = 1; // 会話で体力が減っても、力尽きることはない
 
 // 会話の場面。pages は上から順に見せ、最後に reward（もらえるもの）を見せる。
 // who: 話す人（なければ地の文）／put: 立つ場所／face: 表情／move: 'jump' は大きく跳ねる
 // lit: 煙草をくわえている人（変わるページにだけ、全員分を書く）
 // sign: 出したままにする部隊の看板の文字／place: 戦線とは別の景色の名前（場面ごと）
 // photo: 佐伯の写真がある所（変わるページにだけ書く。null でしまう）
+// outcomes: 結果が2つに分かれる話（hit と miss）。pages のあとに続けて見せる。どちらになるかは hitChance で始めに決める
 // put と face は、変わる人だけを書く。場所と表情の名前は ui_event.js の SPOTS と FACES
 export const WASHIO_SCENES = [
   {
@@ -331,8 +338,52 @@ export const BOND_SCENES = [
   },
 ];
 
-const SCENES = { [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES };
-const sceneOf = ({ id, step }) => (SCENES[id] ?? WASHIO_SCENES)[step];
+// 隊の演芸会で、平田と漫才をする。観客の黒田軍曹が笑えば、大ウケ
+export const MANZAI_SCENES = [
+  {
+    place: 'depot',
+    hitChance: MANZAI_HIT_CHANCE,
+    pages: [
+      { put: { hero: 'stand', hirata: 'near' }, face: { hirata: 'smirk' }, text: '今夜は、隊の<em>演芸会</em>。平田が、やけに張りきっている。' },
+      { who: 'hirata', face: { hirata: 'kiai' }, move: 'jump', text: '相棒！ 二人で<em>漫才</em>をやるッス！ 軍曹を笑わせるッスよ！' },
+      { who: 'hero', face: { hero: 'shock' }, move: 'jump', text: 'あの軍曹を！？ <em>無茶</em>言うな！' },
+      { who: 'kuroda', put: { kuroda: 'stand' }, text: '……始めろ。<em>三分</em>だけ見てやる。' },
+      { who: 'hirata', face: { hirata: 'smirk', hero: 'base' }, text: 'どーもー！ 自分、昨日<em>米俵</em>を十も運んだッス！' },
+      { who: 'hero', text: 'すごいじゃないか。<em>どこまで</em>運んだんだ？' },
+      { who: 'hirata', text: '<em>夢の中</em>まで！' },
+      { who: 'hero', face: { hero: 'kiai' }, move: 'jump', text: '<em>寝てただけ</em>じゃないか！' },
+    ],
+    outcomes: {
+      hit: {
+        pages: [
+          { who: 'kuroda', face: { kuroda: 'shock' }, text: '…………' },
+          { who: 'kuroda', face: { kuroda: 'smirk' }, move: 'jump', text: '……<em>ぶふっ</em>！' },
+          { who: 'hirata', face: { hirata: 'shock', hero: 'shock' }, move: 'jump', text: 'わ、<em>笑った</em>ッス！ 軍曹が笑ったッスよ！' },
+          { who: 'kuroda', face: { kuroda: 'kiai' }, text: '笑っておらん！ ……<em>もう一本</em>やれ。' },
+        ],
+        reward: { stamina: 10, luck: 1, face: { hero: 'smirk', hirata: 'smirk', kuroda: 'smirk' }, text: '漫才は<em>大ウケ</em>！ 体力 +10 ツキ +1' },
+      },
+      miss: {
+        pages: [
+          { who: 'kuroda', text: '…………' },
+          { face: { hero: 'shock', hirata: 'shock' }, text: '<em>風の音</em>だけが、よく聞こえる。' },
+          { who: 'kuroda', text: '……今のは、<em>どこで</em>笑えばいい。' },
+          { who: 'hirata', face: { hirata: 'cry' }, text: 'せ、<em>説明</em>するのが、いちばんつらいッス……！' },
+        ],
+        reward: { stamina: -5, luck: -1, face: { hero: 'cry' }, text: '漫才は<em>だだすべり</em>……。体力 -5 ツキ -1' },
+      },
+    },
+  },
+];
+
+const SCENES = { [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES };
+
+// いまの出来事の場面。結果が分かれる話は、決まったほうの続きをつなげる
+function sceneOf({ id, step, outcome = 'hit' }) {
+  const scene = (SCENES[id] ?? WASHIO_SCENES)[step];
+  const ending = scene.outcomes?.[outcome];
+  return ending ? { ...scene, ...ending, pages: [...scene.pages, ...ending.pages] } : scene;
+}
 
 // 墜落した飛行機と煙が見えるのは、鷲尾を助ける出来事だけ
 export const hasWreck = ({ event }) => (event?.id ?? WASHIO) === WASHIO;
@@ -390,6 +441,9 @@ function canLearnResolve({ week, team = [], eventCounts, eventFlags }) {
     && week >= (eventFlags?.washioNextWeek ?? 0);
 }
 
+const canPlayManzai = (state) => countOf(state, MANZAI) === 0 && state.week >= MANZAI_FROM_WEEK
+  && ['hirata', KURODA].every((id) => state.team?.some((member) => member.id === id));
+
 // 1回目は決まった週に必ず、2回目は1回目から4週以上あけて、たまに起きる
 function isSmokeDue({ week, team = [], eventCounts, eventFlags }, rng) {
   const met = eventCounts?.[SMOKE] ?? 0;
@@ -422,15 +476,18 @@ export function dueEvent(state, rng = Math.random) {
   if (isTradeDue(state)) return TRADE;
   if (isDashDue(state, rng)) return DASH;
   if (isSmokeDue(state, rng)) return SMOKE;
-  return canLearnResolve(state) && rng() < RESOLVE_CHANCE ? RESOLVE : null;
+  if (canLearnResolve(state) && rng() < RESOLVE_CHANCE) return RESOLVE;
+  return canPlayManzai(state) && rng() < MANZAI_CHANCE ? MANZAI : null;
 }
 
-// 能力も覚えるかは始めに決めて残し、途中で読み込み直しても変わらないようにする
+// 能力も覚えるか、結果がどちらになるかは始めに決めて残し、途中で読み込み直しても変わらないようにする
 export function openEvent(state, id = WASHIO, rng = Math.random) {
   const step = Math.min(countOf(state, id), SCENES[id].length - 1);
   const isLearnt = state.team?.some(({ abilities }) => abilities?.some((ability) => ability.id === SMOKE_BONUS.ability));
   const isBonus = id === SMOKE && !isLearnt && rng() < SMOKE_ABILITY_CHANCE;
-  state.event = { id, step, page: 0, ...(isBonus && { isBonus }) };
+  const { hitChance } = SCENES[id][step];
+  const outcome = hitChance && (rng() < hitChance ? 'hit' : 'miss');
+  state.event = { id, step, page: 0, ...(isBonus && { isBonus }), ...(outcome && { outcome }) };
   state.screen = 'event';
   return state;
 }
@@ -458,9 +515,11 @@ const learn = (member, ability) => {
   return abilities.some(({ id }) => id === ability) ? member : { ...member, abilities: [...abilities, ABILITY_DEFS[ability]] };
 };
 
-function giveReward(state, { food = 0, luck = 0, morale = 0, joins = false, trades = false, item = null, ability = null }) {
+function giveReward(state, { food = 0, stamina = 0, luck = 0, morale = 0, joins = false, trades = false, item = null, ability = null }) {
   state.food = Math.min(MAX_FOOD, (state.food ?? 0) + food);
-  if (luck) state.luck = Math.max(state.luck ?? 0, Math.min(FULL_LUCK, (state.luck ?? 0) + luck));
+  if (stamina) state.stamina = Math.max(MIN_STAMINA, Math.min(MAX_STAMINA, state.stamina + stamina));
+  if (luck > 0) state.luck = Math.max(state.luck ?? 0, Math.min(FULL_LUCK, (state.luck ?? 0) + luck));
+  if (luck < 0) state.luck = Math.max(0, (state.luck ?? 0) + luck);
   if (morale) state.morale = Math.min(MAX_MORALE, (state.morale ?? 0) + morale);
   if (joins) state.team = [...state.team, createWashio(state.team[0]?.name)];
   if (trades) tradeForHayase(state);
