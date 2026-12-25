@@ -193,12 +193,6 @@ body {
 .stage-result { background: #f5efd6; }
 
 .stage-info { background: rgba(0,0,0,0.62); color: #fff; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 800; width: fit-content; }
-.stage-chara {
-  align-self: flex-start; margin-left: 14px; width: 56px; height: 62px;
-  background: #fff; border: 3px solid #111; border-radius: 10px;
-  display: flex; align-items: center; justify-content: center;
-  font-size: 24px; font-weight: 900; color: #c62828; box-shadow: 0 4px 0 rgba(0,0,0,0.4);
-}
 .result-log { font-size: 13px; font-weight: 800; line-height: 1.5; color: #111; }
 
 .war-map-frame { background: linear-gradient(180deg, #5d7a32 0%, #3d521e 100%); padding: 10px; border-bottom: 3px solid var(--border-dark); }
@@ -1123,3 +1117,38 @@ body {
 .stage-hero { --dot: 1.5px; position: absolute; left: 16px; bottom: calc(var(--dot) * -13); width: calc(var(--dot) * 64); height: calc(var(--dot) * 82); }
 @media (max-resolution: 1.4dppx) { .stage-hero { --dot: 2px; } }
 @media (min-resolution: 2.5dppx) { .stage-hero { --dot: calc(5px / 3); } }
+
+/* 爆撃の画面（js/ui_bomb.js）。--clock で、画面を作り直しても動きの続きから始める。--at は始まる時刻 */
+.bm-stage::before { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(110, 18, 12, 0.56) 0%, rgba(190, 62, 24, 0.28) 48%, rgba(60, 14, 8, 0.08) 100%); }
+.bm-stage > i { position: absolute; background-size: 100% 100%; background-repeat: no-repeat; image-rendering: pixelated; animation-delay: calc(var(--clock) + var(--at, 0s)); animation-fill-mode: both; }
+.bm-stage .bm-plane { animation: bmFly var(--time) linear calc(var(--clock) + var(--at)) infinite; }
+.bm-stage .bm-plane.is-far { z-index: 0; width: 17px; height: 8px; margin-left: -8px; opacity: 0.65; background-image: url('img/bomb/bomber_far.png'); }
+.bm-stage .bm-plane.is-mid { z-index: 1; width: 32px; height: 15px; margin-left: -16px; opacity: 0.72; background-image: url('img/bomb/bomber_mid.png'); }
+.bm-stage .bm-plane.is-raid { top: 6px; z-index: 2; width: 62px; height: 30px; margin-left: -31px; background-image: url('img/bomb/bomber.png'); animation: bmFly 2.6s linear calc(var(--clock) + var(--at)) both; }
+.bm-stage .bm-shelter { bottom: 50px; width: 65px; height: 42.5px; margin-left: -32.5px; background-image: url('img/bomb/shelter.png'); background-size: 300% 100%; }
+.bm-stage .bm-shelter.is-hit { animation-name: bmWreck; animation-duration: 0.02s; animation-timing-function: steps(1); }
+.bm-stage .bm-eyes { background-position-x: 50%; opacity: 0; animation-name: bmShow; animation-fill-mode: forwards; animation-duration: var(--time); animation-timing-function: steps(1); }
+.bm-stage .bm-bomb { bottom: 56px; z-index: 1; width: 11.25px; height: 21.25px; margin-left: -5.6px; background-image: url('img/bomb/bomb.png'); animation-name: bmFall; animation-fill-mode: forwards; opacity: 0; animation-duration: 1.1s; animation-timing-function: ease-in; }
+.bm-stage .bm-blast { bottom: 46px; z-index: 2; width: 75px; height: 75px; margin-left: -37.5px; background-image: url('img/bomb/blast.png'); background-size: 400% 100%; animation-name: bmBlast; animation-fill-mode: forwards; opacity: 0; animation-duration: 0.9s; animation-timing-function: steps(1); }
+.bm-hero { position: absolute; bottom: -28px; z-index: 3; width: 64px; height: 82px; margin-left: -32px; }
+.bm-hero .stage-hero { --dot: 1px; left: 0; bottom: 0; }
+.bm-hero .tk-figure { animation: bmTremble 0.5s steps(1) infinite; }
+.bm-hero.is-hiding { animation: bmHide 0.35s ease-in var(--clock) both; }
+.bm-hero.is-back { animation: bmBack 0.25s ease-out calc(var(--clock) + var(--at)) both; }
+.bm-hero.is-back .tk-figure { animation: none; }
+.bm-fall { animation: bmShake 0.4s steps(1) calc(var(--clock) + var(--blast)) both; }
+@keyframes bmFly { from { left: 116%; } to { left: -18%; } }
+@keyframes bmFall { 0% { bottom: calc(100% - 50px); opacity: 1; } 99% { bottom: 56px; opacity: 1; } 100% { bottom: 56px; opacity: 0; } }
+@keyframes bmBlast { 0% { opacity: 1; background-position-x: 0; } 12% { opacity: 1; background-position-x: 33.333%; } 40% { opacity: 1; background-position-x: 66.667%; } 70% { opacity: 1; background-position-x: 100%; } 100% { opacity: 0; background-position-x: 100%; } }
+@keyframes bmWreck { from { background-position-x: 0; } to { background-position-x: 100%; } }
+@keyframes bmShow { 0% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes bmHide { from { bottom: -28px; } to { bottom: -84px; } }
+@keyframes bmBack { from { bottom: -84px; } to { bottom: -28px; } }
+@keyframes bmShake { 0% { transform: translate(2px, 2px); } 25% { transform: translate(-2px, -1px); } 50% { transform: translate(2px, -1px); } 75% { transform: translate(-1px, 1px); } 100% { transform: none; } }
+@keyframes bmTremble { 0% { transform: none; } 25% { transform: translateX(calc(var(--dot) * -1)); } 50% { transform: none; } 75% { transform: translateX(var(--dot)); } }
+/* 動きを減らす設定では、結果が出たあとの絵だけを見せる */
+@media (prefers-reduced-motion: reduce) {
+  .bm-stage .tk-figure { animation: none; }
+  .bm-stage .bm-plane:not(.is-raid) { animation-play-state: paused; }
+  .bm-fall { --clock: -60s !important; }
+}

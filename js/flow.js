@@ -394,7 +394,7 @@ function passWeek(state, rng) {
     if (rng() < bombChance) {
       state.bombSafeIndex = randInt(rng, 0, 3);
       state.screen = 'bomb';
-      state.message = '敵の爆撃機だ！逃げる方向を選べ！';
+      state.message = '敵の爆撃機だ！どの防空壕に隠れる？';
       return state;
     }
   }
@@ -404,8 +404,17 @@ function passWeek(state, rng) {
   return state;
 }
 
+// 隠れる防空壕を選ぶ。どこに落ちるかをここで決めて残し、開き直しても変わらないようにする
+export function chooseShelter(state, choice, rng = Math.random, now = Date.now()) {
+  state.bomb = { choice, hit: randInt(rng, 0, 3), at: now };
+  state.screen = 'bomb_fall';
+  state.message = '当たるなよ…！';
+  return state;
+}
+
 export function resolveBomb(state, choiceIndex, rng = Math.random) {
-  const hitIndex = randInt(rng, 0, 3);
+  const hitIndex = state.bomb?.hit ?? randInt(rng, 0, 3);
+  state.bomb = null;
   if (choiceIndex === hitIndex) {
     const dmg = 20;
     state.stamina = clamp(state.stamina - dmg, 0, 100);

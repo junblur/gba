@@ -30,18 +30,20 @@ function actorStyle(id, spot = 'off', face = 'base') {
   return `--x:${x}%;--y:${y}px;--face:${FACES.indexOf(face)};z-index:${FRONT_LAYER - y}`;
 }
 
+// 戦線の景色を出すクラス名
+export const frontClass = ({ front }) => `stage-${STAGE_FRONTS.includes(front) ? front : 'south'}`;
+
 // 立ち絵1人分。表情は、外側の要素の --face で決める
 const renderFigure = (id) => `<i class="tk-figure" style="background-image:url('img/talk/${id}.png')"></i>`;
 
-// 拠点に立つ主人公
-export const renderStageHero = () => `<div class="stage-hero" style="--face:${FACES.indexOf('base')}" role="img" aria-label="${PEOPLE.hero.name}">${renderFigure('hero')}</div>`;
+// 拠点や爆撃の画面で、手前に立つ主人公
+export const renderStageHero = (face = 'base') => `<div class="stage-hero" style="--face:${FACES.indexOf(face)}" role="img" aria-label="${PEOPLE.hero.name}">${renderFigure('hero')}</div>`;
 
 export function renderEventStage(state) {
-  const front = STAGE_FRONTS.includes(state.front) ? state.front : 'south';
   const actors = Object.entries(PEOPLE).map(([id, { name }]) => `
       <div class="tk-actor" data-who="${id}" style="${actorStyle(id)}" role="img" aria-label="${name}">${renderFigure(id)}</div>`).join('');
   return `
-    <div class="tk-stage stage-${front}" data-action="event-next">
+    <div class="tk-stage ${frontClass(state)}" data-action="event-next">
       <i class="tk-smoke"></i><i class="tk-smoke tk-smoke--2"></i><i class="tk-smoke tk-smoke--3"></i>
       <img class="tk-wreck" src="img/talk/wreck.png" alt="墜落した戦闘機">${actors}
       <div class="tk-bubble is-plain"><div class="tk-name"></div><div class="tk-text" role="status"></div><i class="tk-more" hidden></i></div>

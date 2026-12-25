@@ -17,6 +17,7 @@ import { enemyBatterOf, enemyBattingStats, enemyPitcherOf, enemyPitchingStats } 
 import { CONFIRM_DOCK, CONFIRM_PROMPT, renderConfirmPanel } from './ui_confirm.js';
 import { pitchName } from './pitch_types.js';
 import { renderCardArt } from './ui_card_art.js';
+import { SHELTERS, renderBombFallStage, renderBombStage } from './ui_bomb.js';
 import { eventButton, renderEventStage, renderStageHero } from './ui_event.js';
 import { renderScoreboard } from './ui_scoreboard.js';
 import { renderBatterPlate, renderPitcherPlate } from './ui_nameplate.js';
@@ -359,32 +360,33 @@ export function renderUpgradeScreen(state) {
 }
 
 export function renderBombScreen(state, cursorIndex = 0) {
-  const dirs = [
-    { char: '前', label: 'A' },
-    { char: '後', label: 'B' },
-    { char: '左', label: 'C' },
-    { char: '右', label: 'D' },
-  ];
-  const btns = dirs
-    .map(
-      (d, i) => `
-      <button class="tile-btn tile-danger ${i === cursorIndex ? 'is-cursor' : ''}" data-action="resolve-bomb" data-choice="${i}">
-        <span class="tile-char">${d.char}</span>
-        <span class="tile-sub">${d.label}</span>
-      </button>
-    `
-    )
-    .join('');
+  const buttons = SHELTERS.map(
+    (name, i) => `
+        <button class="tile-btn tile-danger ${i === cursorIndex ? 'is-cursor' : ''}" data-action="choose-shelter" data-choice="${i}">
+          <span class="tile-char">${name}</span>
+          <span class="tile-sub">隠れる</span>
+        </button>`
+  ).join('');
 
   return `
     <section class="game-screen">
       ${renderStatusHeader(state)}
-      <div class="game-stage stage-bomb">
-        <div class="stage-info">！敵機来襲！爆弾が落ちてくる！</div>
-        <div class="stage-chara">！</div>
+      ${renderBombStage(state, cursorIndex)}
+      ${renderMessageBox(state.message || 'どの防空壕に隠れる？')}
+      <div class="cmd-dock cmd-dock-6">${buttons}</div>
+    </section>
+  `;
+}
+
+export function renderBombFallScreen(state) {
+  return `
+    <section class="game-screen">
+      ${renderStatusHeader(state)}
+      ${renderBombFallStage(state)}
+      ${renderMessageBox(`${SHELTERS[state.bomb.choice]}番の壕に隠れた！ ${state.message}`)}
+      <div class="cmd-dock">
+        <button class="tile-btn tile-wide is-cursor" data-action="resolve-bomb" data-choice="${state.bomb.choice}"><span class="tile-char">次へ</span></button>
       </div>
-      ${renderMessageBox(state.message || 'どこへ逃げる！？')}
-      <div class="cmd-dock">${btns}</div>
     </section>
   `;
 }

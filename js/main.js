@@ -28,12 +28,14 @@ import {
   doRest,
   ensureNineMembers,
   nextEventPage,
+  chooseShelter,
   resolveBomb,
   selectFront,
   upgradeHero,
 } from './flow.js';
 import {
   renderBaseScreen,
+  renderBombFallScreen,
   renderBombScreen,
   renderCommandScreen,
   renderCreateHeroScreen,
@@ -156,6 +158,9 @@ function render() {
       break;
     case 'bomb':
       body = renderBombScreen(state, cursorIndex);
+      break;
+    case 'bomb_fall':
+      body = renderBombFallScreen(state);
       break;
     case 'mission_result':
       body = renderMissionResultScreen(state);
@@ -390,6 +395,10 @@ function handleAction(action, target) {
     }
     case 'do-rest':
       doRest(state);
+      cursorIndex = 0;
+      break;
+    case 'choose-shelter':
+      chooseShelter(state, Number(target.dataset.choice ?? 0));
       cursorIndex = 0;
       break;
     case 'resolve-bomb': {
