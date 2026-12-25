@@ -110,3 +110,18 @@ test('画面: 9人が並び、選んだ人が分かる', () => {
   assert.equal(html.match(/is-selected/g).length, 1);
   assert.match(html, /前田を選択中/);
 });
+
+test('長押しの画面: 守れる位置と能力が出る。守備のタブでも守れる位置が並ぶ', () => {
+  const state = makeState();
+  state.matchPrep = { ...createMatchPrep(state), detailId: 'unique_shortstop' };
+  const html = renderLineupScreen(state);
+  assert.equal(html.match(/od-fit-cell is-good/g).length, 1);
+  assert.equal(html.match(/od-fit-cell is-sub/g).length, 2);
+  assert.equal(html.match(/is-now/g).length, 1);
+  assert.match(html, /走力/);
+  const pitcher = renderLineupScreen({ ...state, matchPrep: { ...state.matchPrep, detailId: 'unique_pitcher' } });
+  assert.match(pitcher, /球速/);
+  const field = renderLineupScreen({ ...state, matchPrep: { ...state.matchPrep, detailId: null, tab: 'field' } });
+  assert.equal(field.match(/is-fits/g).length, 9);
+  assert.doesNotMatch(field, /od-detail/);
+});

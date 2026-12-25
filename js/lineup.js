@@ -27,6 +27,8 @@ const homeOf = ({ pos }) => (OUTFIELD.includes(pos) ? '外' : pos);
 const isPitcher = (member) => homeOf(member) === '投';
 const isHurt = ({ status }) => status === STATUS_INJURED || status === STATUS_SICK;
 
+export const POSITIONS = [...new Set(SLOTS)];
+
 // 守備の適性。good（得意）・sub（サブ守備）・bad（苦手）
 export function fitOf(member, position) {
   if (homeOf(member) === position) return 'good';
@@ -125,7 +127,7 @@ function isUsable(lineup, team) {
 export function createMatchPrep(state, random = Math.random) {
   const conditions = rollTeamConditions(state.team, state.morale ?? AVERAGE_MORALE, random);
   const lineup = isUsable(state.savedLineup, state.team) ? state.savedLineup : autoLineup(state.team, conditions);
-  return { week: state.week, conditions, lineup, initial: lineup, tab: 'order', selectedId: null };
+  return { week: state.week, conditions, lineup, initial: lineup, tab: 'order', selectedId: null, detailId: null };
 }
 
 function swap(lineup, tab, a, b) {
