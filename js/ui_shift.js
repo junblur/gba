@@ -1,21 +1,23 @@
 // 試合画面の、守備シフトの図と、シフト選び・バントの方向選び
 import { MOVES, SPOTS } from './field_positions.js';
 import { aimBonus, BUNTS, getEnemyBatter, rateAim, SHIFTS, SIDES, suggestShifts } from './shift.js';
+import { SHIFT_GLOSS, SIDE_GLOSS } from './words.js';
 
+const gloss = (word) => (word ? `<i class="gloss">${word}</i>` : '');
 const HOME = [56, 87];
 const AIM_ENDS = { third: [32, 70], push: [45, 62], first: [80, 70] };
 const AIM_LABELS = { good: 'ねらい目！', even: 'ふつう', bad: '危ない' };
 // attack は相手が敷いたとき、defend は自分で選ぶときの説明
 const NOTES = {
   normal: { attack: 'かたよりなし。', defend: 'かたよりのない守り。' },
-  bunt: { attack: '一・三塁手が前。打てばヒットが出やすい！', defend: 'バントに強い。打たれるとヒットになりやすい。' },
-  third: { attack: '三塁手が前。1塁側があいた。', defend: '3塁側のバントに強い。' },
-  first: { attack: '一塁手が前。3塁側があいた。', defend: '1塁側のバントに強い。' },
+  bunt: { attack: '一・三塁手が前。打てば安打が出やすい！', defend: '軽打に強い。打たれると安打になりやすい。' },
+  third: { attack: '三塁手が前。1塁側があいた。', defend: '3塁側の軽打に強い。' },
+  first: { attack: '一塁手が前。3塁側があいた。', defend: '1塁側の軽打に強い。' },
   dp: { attack: '併殺ねらい。転がすと危ない！', defend: '走者1塁で併殺を取りやすい。' },
   pull: { attack: '引っ張りを警戒。流し打ちがねらい目！', defend: '引っ張りや強打に強い。ほかの打者には弱い。' },
-  shallow: { attack: '外野が浅い。強振で頭を越せ！', defend: '巧打のポテンヒットを防ぐ。長打には弱い。' },
-  deep: { attack: '外野が深い。ミート重視で前に落とせ！', defend: '二塁打を防ぐ。前に落ちるヒットは増える。' },
-  in: { attack: '1点もやらない守り。ヒットが出やすい！', defend: '3塁からの1点を防ぐ。ヒットと長打は増える。' },
+  shallow: { attack: '外野が浅い。強振で頭を越せ！', defend: '巧打の、手前に落ちる安打を防ぐ。長打には弱い。' },
+  deep: { attack: '外野が深い。巧打で前に落とせ！', defend: '二塁打を防ぐ。前に落ちる安打は増える。' },
+  in: { attack: '1点もやらない守り。安打が出やすい！', defend: '3塁からの1点を防ぐ。安打と長打は増える。' },
   five: { attack: '外野が2人だけ。強振で外野へ！', defend: 'ゴロに強く1点を防ぐ。外野へ飛ぶと長打。' },
 };
 
@@ -38,7 +40,7 @@ export function renderShiftPanel(m) {
     return `
       <div class="sh-panel">
         ${renderField(shiftId, m.aim?.side, false)}
-        <div class="sh-text"><span>相手の守備</span><b>${SHIFTS[shiftId].name}</b><small>${NOTES[shiftId].attack}</small></div>
+        <div class="sh-text"><span>相手の守備</span><b>${SHIFTS[shiftId].name}${gloss(SHIFT_GLOSS[shiftId])}</b><small>${NOTES[shiftId].attack}</small></div>
       </div>
     `;
   }
@@ -49,10 +51,10 @@ export function renderShiftPanel(m) {
       ${renderField(shiftId, null, true)}
       <div class="sh-text">
         <span>${batter.spot}番 <strong>${batter.name}</strong>の打者</span>
-        ${m.enemyPlan?.hasSign ? '<span class="is-alert">バットを短く持った…！</span>' : ''}
-        <b>${SHIFTS[shiftId].name}</b><small>${NOTES[shiftId].defend}</small>
+        ${m.enemyPlan?.hasSign ? '<span class="is-alert">打棒を短く持った…！</span>' : ''}
+        <b>${SHIFTS[shiftId].name}${gloss(SHIFT_GLOSS[shiftId])}</b><small>${NOTES[shiftId].defend}</small>
       </div>
-      <button type="button" class="sh-change" data-action="match-shift-open" aria-expanded="${Boolean(m.isChoosingShift)}">${m.isChoosingShift ? '決定' : 'シフト<br>変更'}</button>
+      <button type="button" class="sh-change" data-action="match-shift-open" aria-expanded="${Boolean(m.isChoosingShift)}">${m.isChoosingShift ? '決定' : '布陣<br>変更'}</button>
     </div>
   `;
 }
@@ -71,11 +73,11 @@ export function renderAimCards(m, bases) {
   const { tacticId, side } = m.aim;
   const cards = SIDES.map(({ id, name }) => {
     const rating = rateAim(aimBonus(m.enemyShift ?? 'normal', id, tacticId, bases));
-    return `<button type="button" class="sh-side ${id === side ? 'is-active' : ''}" data-action="match-aim" data-side="${id}" aria-pressed="${id === side}">${name}<em class="is-${rating}">${AIM_LABELS[rating]}</em></button>`;
+    return `<button type="button" class="sh-side ${id === side ? 'is-active' : ''}" data-action="match-aim" data-side="${id}" aria-pressed="${id === side}">${name}${gloss(SIDE_GLOSS[id])}<em class="is-${rating}">${AIM_LABELS[rating]}</em></button>`;
   }).join('');
   return `<div class="sh-sides">${cards}<button type="button" class="sh-back" data-action="match-aim-cancel">戻る</button></div>`;
 }
 
-export const SHIFT_PROMPT = 'シフトを選べ。★は場面に合いそうな守り。';
+export const SHIFT_PROMPT = '布陣を選べ。★は場面に合いそうな守り。';
 export const aimPrompt = ({ aim }) => `${BUNTS[aim.tacticId]}：どこへ転がす？`;
-export const aimConfirm = ({ aim }) => (aim.side === 'push' ? 'プッシュで転がす' : `${SIDES.find(({ id }) => id === aim.side).name}へ転がす`);
+export const aimConfirm = ({ aim }) => (aim.side === 'push' ? '押し出して転がす' : `${SIDES.find(({ id }) => id === aim.side).name}へ転がす`);

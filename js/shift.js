@@ -7,18 +7,18 @@ const BASE = { hit: 0, double: 0.22, dp: 1, sac: 1, score: 1 };
 
 export const SHIFTS = {
   normal: { ...BASE, name: '通常の守備', short: '通常' },
-  bunt: { ...BASE, name: 'バントシフト', short: 'バント', hit: 0.08, aims: { first: -0.25, third: -0.25, push: 0.1 } },
+  bunt: { ...BASE, name: '軽打封じの陣', short: '軽打', hit: 0.08, aims: { first: -0.25, third: -0.25, push: 0.1 } },
   third: { ...BASE, name: '三塁手が前', short: '三塁前', hit: 0.04, aims: { first: 0.1, third: -0.25, push: 0 } },
   first: { ...BASE, name: '一塁手が前', short: '一塁前', hit: 0.04, aims: { first: -0.25, third: 0.1, push: 0 } },
-  dp: { ...BASE, name: 'ゲッツーシフト', short: '併殺', hit: 0.02, dp: 2 },
-  pull: { ...BASE, name: 'プルシフト', short: '引っ張り', hit: 0.04, vs: { pull: -0.11, slugger: -0.08, opposite: 0.06 } },
-  shallow: { ...BASE, name: 'テキサス警戒', short: '浅め', hit: 0.01, vs: { contact: -0.04, slugger: 0.05, pull: 0.03 }, double: 0.34, score: 0.85 },
+  dp: { ...BASE, name: '併殺の陣', short: '併殺', hit: 0.02, dp: 2 },
+  pull: { ...BASE, name: '左翼集中の陣', short: '引っ張り', hit: 0.04, vs: { pull: -0.11, slugger: -0.08, opposite: 0.06 } },
+  shallow: { ...BASE, name: '浅守の陣', short: '浅め', hit: 0.01, vs: { contact: -0.04, slugger: 0.05, pull: 0.03 }, double: 0.34, score: 0.85 },
   deep: { ...BASE, name: '長打警戒', short: '長打', hit: 0.03, vs: { contact: 0.02 }, double: 0.07, sac: 1.1, score: 1.1 },
   in: { ...BASE, name: '前進守備', short: '前進', hit: 0.06, double: 0.3, dp: 0.7, sac: 0.25, score: 0.4, aims: { first: -0.1, third: -0.1, push: -0.1 } },
   five: { ...BASE, name: '5人内野', short: '5人内野', hit: 0.03, vs: { ground: -0.05, slugger: 0.07, pull: 0.03 }, double: 0.42, dp: 1.4, sac: 0.5, score: 0.7, aims: { first: -0.2, third: -0.2, push: -0.2 } },
 };
-export const SIDES = [{ id: 'third', name: '3塁側' }, { id: 'push', name: 'プッシュ' }, { id: 'first', name: '1塁側' }];
-export const BUNTS = { bunt: '送りバント', squeeze: 'スクイズ', safety: 'セーフティバント' };
+export const SIDES = [{ id: 'third', name: '3塁側' }, { id: 'push', name: '押し出し' }, { id: 'first', name: '1塁側' }];
+export const BUNTS = { bunt: '送り軽打', squeeze: '決死軽打', safety: '奇襲軽打' };
 
 // 打球の傾向。dp・sac・double は、その傾向での倍率
 const TENDENCIES = {
@@ -73,7 +73,7 @@ export function resolveOut(occupied, outs, odds, random = Math.random) {
     const scores = third && outs === 0;
     return { bases: [false, false, second || (third && !scores)], outs: 2, runs: scores ? 1 : 0, label: '併殺打' };
   }
-  if (outs < 2 && third && random() < odds.sac) return { bases: [first, second, false], outs: 1, runs: 1, label: '犠牲フライ' };
+  if (outs < 2 && third && random() < odds.sac) return { bases: [first, second, false], outs: 1, runs: 1, label: '犠牲飛球' };
   return { bases: occupied, outs: 1, runs: 0, label: '' };
 }
 

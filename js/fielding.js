@@ -54,9 +54,9 @@ function chooseType(play, r) {
   if (kind === 'homerun') return 'homer';
   if (bunt) return 'bunt';
   if (kind !== 'out') return 'hit';
-  if (label === '犠牲フライ') return 'fly';
+  if (label === '犠牲飛球') return 'fly';
   if (GROUND_LABELS.includes(label)) return 'grounder';
-  if (label) return 'liner'; // エンドランの失敗
+  if (label) return 'liner'; // 走打（エンドラン）の失敗
   // 1塁に走者がいて動いていなければ、ゴロではない
   if (field.before[0] && field.outsBefore < 2) return r < 0.7 ? 'fly' : 'popup';
   return r < GROUND_SHARE[field.tendency] ? 'grounder' : r < 0.9 ? 'fly' : 'popup';
@@ -167,7 +167,7 @@ export function planField(play) {
     batter.outMs = caughtMs;
     marks.push({ atMs: caughtMs, isOut: true, at: to });
     resultMs = caughtMs;
-    if (label === '犠牲フライ') {
+    if (label === '犠牲飛球') {
       const scorer = runners.find(({ from }) => from === 3); // 捕ってから走り出す
       setRun(scorer, caughtMs, caughtMs + BASE_MS);
       resultMs = caughtMs + BASE_MS;

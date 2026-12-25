@@ -64,7 +64,7 @@ export function renderRosterScreen(state, headerHtml, msgHtml) {
     const abBadges = (p.abilities || []).map((a) => `<span class="badge ${a.kind === 'pos' ? 'badge-pos' : 'badge-neg'}">${a.name}</span>`).join('');
     const statsHtml = p.pos === '投'
       ? `<div class="stat-line"><span>球速<b>${p.speedKmh ?? 132}km</b></span><span>制${renderRankBadge(p.control ?? 40)}</span><span>ス${renderRankBadge(p.staminaStat ?? 40)}</span></div>`
-      : `<div class="stat-line"><span>弾<b>${p.trajectory ?? 2}</b></span><span>ミ${renderRankBadge(p.meet ?? 40)}</span><span>パ${renderRankBadge(p.power ?? 40)}</span><span>走${renderRankBadge(p.speed ?? 40)}</span></div>`;
+      : `<div class="stat-line"><span>弾<b>${p.trajectory ?? 2}</b></span><span>巧${renderRankBadge(p.meet ?? 40)}</span><span>長${renderRankBadge(p.power ?? 40)}</span><span>走${renderRankBadge(p.speed ?? 40)}</span></div>`;
     return `
       <button class="roster-row roster-btn" data-action="open-member" data-index="${idx}">
         ${renderFaceSlot(p)}
@@ -97,8 +97,8 @@ export function renderMemberDetailScreen(state, headerHtml, msgHtml) {
     ? p.abilities.map((a) => `<div class="detail-ab-row"><span class="badge ${a.kind === 'pos' ? 'badge-pos' : 'badge-neg'}">${a.name}</span><span class="detail-ab-desc">${a.desc || ''}</span></div>`).join('')
     : '<div style="font-size:11px;color:#555;">特殊能力なし</div>';
   const statsDetail = p.pos === '投'
-    ? `<div class="detail-grid"><div>球速：<b>${p.speedKmh ?? 132} km/h</b></div><div>制球：${renderRankBadge(p.control ?? 40)}</div><div>スタミナ：${renderRankBadge(p.staminaStat ?? 40)}</div></div><div class="detail-sub">変化球：${(p.breakingBalls || []).length ? p.breakingBalls.map((b) => `${b.name} Lv${b.lv}`).join(' ／ ') : 'なし'}</div>`
-    : `<div class="detail-grid"><div>弾道：<b>${p.trajectory ?? 2}</b></div><div>ミート：${renderRankBadge(p.meet ?? 40)}</div><div>パワー：${renderRankBadge(p.power ?? 42)}</div><div>走力：${renderRankBadge(p.speed ?? 44)}</div><div>肩力：${renderRankBadge(p.arm ?? 42)}</div><div>守備力：${renderRankBadge(p.defense ?? 42)}</div><div>エラー回避：${renderRankBadge(p.errorAvoid ?? 40)}</div></div>`;
+    ? `<div class="detail-grid"><div>球速：<b>${p.speedKmh ?? 132} km/h</b></div><div>制球：${renderRankBadge(p.control ?? 40)}</div><div>持久力：${renderRankBadge(p.staminaStat ?? 40)}</div></div><div class="detail-sub">変化球：${(p.breakingBalls || []).length ? p.breakingBalls.map((b) => `${b.name} Lv${b.lv}`).join(' ／ ') : 'なし'}</div>`
+    : `<div class="detail-grid"><div>弾道：<b>${p.trajectory ?? 2}</b></div><div>巧打：${renderRankBadge(p.meet ?? 40)}</div><div>長打力：${renderRankBadge(p.power ?? 42)}</div><div>走力：${renderRankBadge(p.speed ?? 44)}</div><div>肩力：${renderRankBadge(p.arm ?? 42)}</div><div>守備力：${renderRankBadge(p.defense ?? 42)}</div><div>エラー回避：${renderRankBadge(p.errorAvoid ?? 40)}</div></div>`;
 
   return `
     <section class="game-screen">
