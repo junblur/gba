@@ -4,6 +4,7 @@ import { createUniqueMembers } from '../js/characters.js';
 import { idlePose, playPose } from '../js/duel_motion.js';
 import { composeDuel } from '../js/duel_view.js';
 import { GASPAR_ART } from '../js/gaspar_art.js';
+import { HIRATA_ART } from '../js/hirata_art.js';
 import { UNIQUE_PITCHER_ART } from '../js/unique_pitcher_art.js';
 import { decodeAsset } from '../js/pixels.js';
 import { lookOf, OWN_LOOK } from '../js/player_looks.js';
@@ -23,6 +24,7 @@ const LOOKS = [
   { id: 'gaspar', name: 'ガスパル', look: 'gaspar', art: GASPAR_ART, shared: SHARED_GEAR, mark: [158, 152, 58] },
   { id: 'unique_shortstop', name: '堰口', look: 'unique_shortstop', art: UNIQUE_SHORTSTOP_ART, shared: SHARED_UNIFORM, mark: [240, 161, 113] },
   { id: 'unique_pitcher', name: '泉水', look: 'unique_pitcher', art: UNIQUE_PITCHER_ART, shared: SHARED_UNIFORM, mark: [176, 126, 42] },
+  { id: 'hirata', name: '平田', look: 'hirata', art: HIRATA_ART, shared: SHARED_UNIFORM, mark: [236, 150, 100] },
 ];
 
 const hasColor = ({ data }, color) => {
