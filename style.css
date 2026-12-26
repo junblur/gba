@@ -1221,6 +1221,27 @@ body {
 .od-form { color: #1e3a8a; }
 .fm-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; }
 
+/* 勝負どころの演出（js/turning_point.js）。打つ少し前に暗くし、結果で大きな筆文字を出す */
+.rm-scene::before { content: ""; position: absolute; inset: 0; z-index: 4; opacity: 0; pointer-events: none; background: linear-gradient(#000 0 9%, transparent 9% 91%, #000 91%), radial-gradient(ellipse 58% 62% at 50% 56%, transparent 45%, rgba(8, 6, 20, 0.86) 100%); }
+.tp-dark .rm-scene::before { animation: tp-dark 0.45s ease-out both; }
+.tp-layer { position: absolute; inset: 0; z-index: 6; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; overflow: hidden; pointer-events: none; background: rgba(12, 8, 6, 0.34); animation: tp-fade 0.15s ease-out; }
+.tp-layer.is-bad { background: rgba(10, 14, 34, 0.55); }
+.tp-rays { position: absolute; inset: -60%; background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255, 226, 122, 0.42) 0 5deg, transparent 5deg 15deg); animation: tp-spin 9s linear infinite; }
+.is-bad .tp-rays { display: none; }
+.tp-word { position: relative; max-width: 96%; height: auto; image-rendering: pixelated; animation: tp-slam 0.32s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
+.is-bad .tp-word { animation: tp-sink 0.7s ease-out both; }
+.tp-detail { position: relative; margin: 0; padding: 3px 14px; border: 2px solid #111; background: #fdf6df; color: #111; font-size: 15px; font-weight: 900; animation: tp-fade 0.2s ease-out 0.38s both; }
+.tp-shake { animation: tp-shake 0.42s linear 0.12s; }
+@keyframes tp-dark { to { opacity: 1; } }
+@keyframes tp-fade { from { opacity: 0; } }
+@keyframes tp-spin { to { transform: rotate(360deg); } }
+@keyframes tp-slam { 0% { transform: scale(3.2); opacity: 0; } 55% { transform: scale(0.9); opacity: 1; } 78% { transform: scale(1.06); } 100% { transform: none; } }
+@keyframes tp-sink { from { transform: translateY(-26px); opacity: 0; } }
+@keyframes tp-shake { 0%, 100% { transform: none; } 15% { transform: translate(6px, -4px); } 35% { transform: translate(-5px, 4px); } 55% { transform: translate(4px, 2px); } 78% { transform: translate(-2px, -1px); } }
+@media (prefers-reduced-motion: reduce) {
+  .tp-layer, .tp-layer *, .tp-shake { animation: none !important; }
+}
+
 /* 得点ボードの画面（js/board_view.js）。指示のない打席を、球場の得点板で見せる */
 .game-screen { position: relative; }
 .bd-screen { position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; overflow: hidden; background: linear-gradient(180deg, #7fb2d6 0%, #cfe3e6 46%, #e9dcb0 70%); animation: bd-in 0.22s ease-out; cursor: pointer; }
