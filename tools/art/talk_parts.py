@@ -19,6 +19,7 @@ import saeki_parts
 import soldier_parts as base
 import summer_cap
 import tanker_parts
+import teim_parts
 import unique_pitcher_parts
 import unique_shortstop_parts
 import washio_parts
@@ -83,6 +84,7 @@ def main():
     write('kitou', tanker_parts.figures('kitou'), has_cap=False, faces_right=False)     # 鉄甲連隊（首に手ぬぐい）
     write_sheet('todoroki', tanker_parts.figures('todoroki'))     # 鉄甲連隊（青い襟章）。向きを変えるとゴーグルがゆがむので、正面のまま
     write_sheet('gaspar', gaspar_parts.figures())     # 帽子のつばが広いので、向きは変えず、幅も広い
+    write_sheet('teim', teim_parts.figures())         # ガスパルと同じく、つばが広い
 
 
 if __name__ == '__main__':

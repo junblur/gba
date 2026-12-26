@@ -2,6 +2,8 @@ import { parkOf } from './ballparks.js';
 import { FRONTS, MISSIONS, STATUS_DEFAULT } from './config.js';
 import { canRest, restGain, successRate } from './hardship.js';
 import { ITEM_DEFS } from './items.js';
+import { canPitch } from './lineup.js';
+import { statsOf } from './member_stats.js';
 import { battingStatsOf, getMatchTeam, isLeftOnField, getRunnerNames, pitchingStatsOf, ROYAL_MATCH_SCHEDULE } from './royal_match.js';
 import { canSubstitute, needsDefense } from './substitution.js';
 import { aimConfirm, aimPrompt, renderAimCards, renderShiftCards, renderShiftPanel, SHIFT_PROMPT } from './ui_shift.js';
@@ -463,10 +465,10 @@ export function renderRosterScreen(state) {
         .map((a) => `<span class="badge ${isGoodAbility(a) ? 'badge-pos' : 'badge-neg'}">${a.name}</span>`)
         .join('');
 
-      const statsHtml =
-        p.pos === '投'
-          ? `<div class="stat-line"><span>球速<b>${p.speedKmh ?? 132}km</b></span><span>制${renderRankBadge(p.control ?? 40)}</span><span>持${renderRankBadge(p.staminaStat ?? 40)}</span></div>`
-          : `<div class="stat-line"><span>弾<b>${p.trajectory ?? 2}</b></span><span>巧${renderRankBadge(p.meet ?? 40)}</span><span>長${renderRankBadge(p.power ?? 40)}</span><span>走${renderRankBadge(p.speed ?? 40)}</span></div>`;
+      const stats = statsOf(p);
+      const statsHtml = `
+            <div class="stat-line"><span>弾<b>${stats.trajectory}</b></span><span>巧${renderRankBadge(stats.meet)}</span><span>長${renderRankBadge(stats.power)}</span><span>走${renderRankBadge(stats.speed)}</span></div>
+            <div class="stat-line ${canPitch(p) ? '' : 'is-unfit'}"><span>球速<b>${stats.speedKmh}km</b></span><span>制${renderRankBadge(stats.control)}</span><span>持${renderRankBadge(stats.staminaStat)}</span></div>`;
 
       return `
         <button class="roster-row roster-btn" data-action="open-member" data-index="${idx}">
@@ -522,25 +524,24 @@ export function renderMemberDetailScreen(state) {
         .join('')
     : '<div style="font-size:11px;color:#555;">特殊能力なし</div>';
 
-  const statsDetail =
-    p.pos === '投'
-      ? `
+  const stats = statsOf(p);
+  const statsDetail = `
+        <div class="detail-sub">打撃と守備</div>
         <div class="detail-grid">
-          <div>球速：<b>${p.speedKmh ?? 132} km/h</b></div>
-          <div>制球：${renderRankBadge(p.control ?? 40)}</div>
-          <div>持久力：${renderRankBadge(p.staminaStat ?? 40)}</div>
+          <div>弾道：<b>${stats.trajectory}</b></div>
+          <div>巧打：${renderRankBadge(stats.meet)}</div>
+          <div>長打力：${renderRankBadge(stats.power)}</div>
+          <div>走力：${renderRankBadge(stats.speed)}</div>
+          <div>肩力：${renderRankBadge(stats.arm)}</div>
+          <div>守備力：${renderRankBadge(stats.defense)}</div>
+          <div>エラー回避：${renderRankBadge(stats.errorAvoid)}</div>
         </div>
-        <div class="detail-sub">変化球：${(p.breakingBalls || []).length ? p.breakingBalls.map((b) => `${pitchName(b.name)} Lv${b.lv}`).join(' ／ ') : 'なし'}</div>
-      `
-      : `
-        <div class="detail-grid">
-          <div>弾道：<b>${p.trajectory ?? 2}</b></div>
-          <div>巧打：${renderRankBadge(p.meet ?? 40)}</div>
-          <div>長打力：${renderRankBadge(p.power ?? 42)}</div>
-          <div>走力：${renderRankBadge(p.speed ?? 44)}</div>
-          <div>肩力：${renderRankBadge(p.arm ?? 42)}</div>
-          <div>守備力：${renderRankBadge(p.defense ?? 42)}</div>
-          <div>エラー回避：${renderRankBadge(p.errorAvoid ?? 40)}</div>
+        <div class="detail-sub">投球${canPitch(p) ? '' : '（適性なし。登板できない）'}</div>
+        <div class="detail-grid ${canPitch(p) ? '' : 'is-unfit'}">
+          <div>球速：<b>${stats.speedKmh} km/h</b></div>
+          <div>制球：${renderRankBadge(stats.control)}</div>
+          <div>持久力：${renderRankBadge(stats.staminaStat)}</div>
+          <div>変化球：${(p.breakingBalls || []).length ? p.breakingBalls.map((b) => `${pitchName(b.name)} Lv${b.lv}`).join(' ／ ') : 'なし'}</div>
         </div>
       `;
 
@@ -558,7 +559,7 @@ export function renderMemberDetailScreen(state) {
         </div>
         ${p.personality ? `<div class="detail-bio">${p.personality}</div>` : ''}
         ${statsDetail}
-        <div class="detail-sub fm-row">利き手：${handLabel(p)}　構え：${p.pos === '投' ? `${pitchingLabel(p)}投げ` : battingLabel(p)}${idx === 0 ? '<button type="button" class="fm-open" data-action="open-forms">フォームを変える</button>' : ''}</div>
+        <div class="detail-sub fm-row">利き手：${handLabel(p)}　構え：${[battingLabel(p), canPitch(p) && `${pitchingLabel(p)}投げ`].filter(Boolean).join('・')}${idx === 0 ? '<button type="button" class="fm-open" data-action="open-forms">フォームを変える</button>' : ''}</div>
         ${p.subPos?.length ? `<div class="detail-sub">サブ守備：${p.subPos.join('・')}</div>` : ''}
         <div class="detail-ab-box">
           <div class="detail-sub" style="margin-bottom:4px;">特殊能力</div>

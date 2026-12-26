@@ -4,7 +4,7 @@
 // 途中の出来事は state.event = { id, step, page }。起きた回数は state.eventCounts に、出来事ごとに残す。
 import { ABILITY_DEFS } from './abilities.js';
 import { FULL_LUCK } from './config.js';
-import { createHayase, createWashio } from './characters.js';
+import { createHayase, createTeim, createWashio } from './characters.js';
 import { MUD_SCENES, RIDE_SCENES, SHIELD_SCENES } from './convoy_scenes.js';
 import { FEAST_SCENES } from './feast_scenes.js';
 import { FIND_SCENES } from './find_scenes.js';
@@ -22,6 +22,8 @@ import { MARCH_SCENES, SNOW_SCENES, THAW_SCENES } from './snow_scenes.js';
 import { TANK_SCENES } from './tank_scenes.js';
 import { ROAST_SCENES, TRUTH_SCENES } from './tanker_scenes.js';
 import { WINGS_SCENES } from './washio_scenes.js';
+import { TALK_VERSIONS } from './talk_versions.js';
+import { TEIM_SCENES } from './teim_scenes.js';
 import { ROYAL_MATCH_SCHEDULE } from './royal_match.js';
 
 export const INTRO = 'intro'; // 平田との出会い。入隊届を出した直後に、1回だけ
@@ -89,6 +91,11 @@ export const TRAININGS = {
 };
 const TRAINING_SURE_TIMES = 2;
 export const TRAINING_ABILITY_CHANCE = 0.05; // 3回目。任務や休養が1回終わるごとの確率
+const TEIM = 'teim'; // テイムとの出会い。西方だけで起き、3回目で部隊に入る
+const TEIM_FROM_WEEK = 7;
+export const TEIM_CHANCE = 0.1; // 任務や休養が1回終わるごとの確率
+const IS_TEIM_DRAWN = Object.hasOwn(TALK_VERSIONS, TEIM); // 会話の立ち絵（img/talk/teim.png）ができるまでは、起こさない
+const JOINERS = { [WASHIO]: createWashio, [TEIM]: createTeim }; // reward の joins に書く名前と、入る隊員
 const FOOD = 'food'; // 食べ物だ！ 何度でも起き、見つかるものは毎回変わる
 export const FOOD_CHANCE = 0.1; // 任務や休養が1回終わるごとの確率
 const FIND = 'find'; // 拾い物はなんですか？ これも何度でも起きる
@@ -106,7 +113,7 @@ const REPEATABLES = {
 };
 const REPEAT_FROM_WEEK = 7;
 // 終わったあと、次の話まで4週以上あける出来事。値は、あける相手
-const GAP_BEFORE = { [WASHIO]: WASHIO, [TANK]: TANK, [SMOKE]: SMOKE, [TRADE]: DASH, [DASH]: DASH, [MANZAI]: MANZAI, [PAIR]: PAIR, [BUDDY]: BUDDY, [POWER]: POWER, [WINGS]: WINGS, [FAMILY]: FAMILY, [CAPTAIN]: CAPTAIN, [FOOD]: FOOD, [FIND]: FIND, [LEECH]: LEECH, [NICOTINE]: NICOTINE };
+const GAP_BEFORE = { [WASHIO]: WASHIO, [TANK]: TANK, [SMOKE]: SMOKE, [TRADE]: DASH, [DASH]: DASH, [MANZAI]: MANZAI, [PAIR]: PAIR, [BUDDY]: BUDDY, [POWER]: POWER, [WINGS]: WINGS, [FAMILY]: FAMILY, [CAPTAIN]: CAPTAIN, [TEIM]: TEIM, [FOOD]: FOOD, [FIND]: FIND, [LEECH]: LEECH, [NICOTINE]: NICOTINE };
 const MAX_STAMINA = 100;
 const MAX_STAT = 100; // 隊員の能力値の上限
 const MIN_STAMINA = 1; // 会話で体力が減っても、力尽きることはない
@@ -151,7 +158,7 @@ export const WASHIO_SCENES = [
       { who: 'hirata', put: { hirata: 'near' }, face: { hirata: 'smirk', hero: 'base' }, text: '人手が増えるのは大歓迎でありますよ！' },
       { who: 'washio', put: { washio: 'near', hirata: 'back', hero: 'back' }, face: { washio: 'kiai', hirata: 'shock', hero: 'shock' }, move: 'jump', text: '<em>海軍航空兵、鷲尾</em>！ 今日から世話になる！' },
     ],
-    reward: { joins: true, put: { washio: 'stand', hero: 'stand' }, face: { washio: 'smirk', hirata: 'smirk', hero: 'smirk' }, text: '<em>鷲尾</em>（外野手）が部隊に加わった！' },
+    reward: { joins: WASHIO, put: { washio: 'stand', hero: 'stand' }, face: { washio: 'smirk', hirata: 'smirk', hero: 'smirk' }, text: '<em>鷲尾</em>（外野手）が部隊に加わった！' },
   },
 ];
 
@@ -514,7 +521,7 @@ export const MANZAI_SCENES = [
   },
 ];
 
-const SCENES = { [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [FEAST]: FEAST_SCENES, [MARCH]: MARCH_SCENES, [SNOW]: SNOW_SCENES, [THAW]: THAW_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [TANK]: TANK_SCENES, [MUD]: MUD_SCENES, [SHIELD]: SHIELD_SCENES, [RIDE]: RIDE_SCENES, [ROAST]: ROAST_SCENES, [TRUTH]: TRUTH_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [PAIR]: PAIR_SCENES, [BUDDY]: BUDDY_SCENES, [POWER]: GASPAR_POWER_SCENES, [WINGS]: WINGS_SCENES, [FAMILY]: FAMILY_SCENES, [CAPTAIN]: CAPTAIN_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES, [NICOTINE]: NICOTINE_SCENES };
+const SCENES = { [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [FEAST]: FEAST_SCENES, [MARCH]: MARCH_SCENES, [SNOW]: SNOW_SCENES, [THAW]: THAW_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [TANK]: TANK_SCENES, [MUD]: MUD_SCENES, [SHIELD]: SHIELD_SCENES, [RIDE]: RIDE_SCENES, [ROAST]: ROAST_SCENES, [TRUTH]: TRUTH_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [PAIR]: PAIR_SCENES, [BUDDY]: BUDDY_SCENES, [POWER]: GASPAR_POWER_SCENES, [WINGS]: WINGS_SCENES, [FAMILY]: FAMILY_SCENES, [CAPTAIN]: CAPTAIN_SCENES, [TEIM]: TEIM_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES, [NICOTINE]: NICOTINE_SCENES };
 
 // いまの出来事の場面。結果が分かれる話は、決まったほうの続きをつなげる
 function sceneOf({ id, step, outcome = 'hit' }) {
@@ -679,6 +686,16 @@ function isTrainingDue(state, id, rng) {
   return isCastHere && (met < TRAINING_SURE_TIMES || rng() < TRAINING_ABILITY_CHANCE);
 }
 
+// 西方にいるときだけ、4週以上ずつあけて、たまに起きる
+export function isTeimDue(state, rng = Math.random) {
+  const { week, front, team = [], eventFlags } = state;
+  const met = countOf(state, TEIM);
+  if (front !== 'west' || met >= TEIM_SCENES.length || week < Math.max(TEIM_FROM_WEEK, eventFlags?.teimNextWeek ?? 0)) return false;
+  if (team.some(({ id }) => id === TEIM)) return false;
+  const mates = castOf({ event: { id: TEIM, step: met } }).filter((id) => id !== TEIM);
+  return areHere(state, mates) && rng() < TEIM_CHANCE;
+}
+
 // いま起きる出来事の名前。なければ null
 export function dueEvent(state, rng = Math.random) {
   if (isFeastDue(state)) return FEAST; // 試合の直後の話なので、いちばん先に起こす
@@ -703,6 +720,7 @@ export function dueEvent(state, rng = Math.random) {
   const training = Object.keys(TRAININGS).find((id) => isTrainingDue(state, id, rng));
   if (training) return training;
   if (isSmokeDue(state, rng)) return SMOKE;
+  if (IS_TEIM_DRAWN && isTeimDue(state, rng)) return TEIM;
   if (canLearnResolve(state) && rng() < RESOLVE_CHANCE) return RESOLVE;
   if (canPlayManzai(state) && rng() < MANZAI_CHANCE) return MANZAI;
   return Object.keys(REPEATABLES).find((id) => canRepeat(state, id) && rng() < REPEATABLES[id].chance) ?? null;
@@ -766,14 +784,14 @@ function marchTo(state, front) {
 }
 
 // ability は主人公が覚える能力、grows は強くなるほかの隊員（{ id, stats, ability, loses }。2人以上なら配列）
-function giveReward(state, { food = 0, stamina = 0, luck = 0, points = 0, morale = 0, joins = false, trades = false, marchesTo = null, item = null, ability = null, grows = [] }) {
+function giveReward(state, { food = 0, stamina = 0, luck = 0, points = 0, morale = 0, joins = null, trades = false, marchesTo = null, item = null, ability = null, grows = [] }) {
   state.food = Math.min(MAX_FOOD, (state.food ?? 0) + food);
   if (stamina) state.stamina = Math.max(MIN_STAMINA, Math.min(MAX_STAMINA, state.stamina + stamina));
   if (luck > 0) state.luck = Math.max(state.luck ?? 0, Math.min(FULL_LUCK, (state.luck ?? 0) + luck));
   if (luck < 0) state.luck = Math.max(0, (state.luck ?? 0) + luck);
   if (points) state.points = Math.max(0, (state.points ?? 0) + points);
   if (morale) state.morale = Math.min(MAX_MORALE, (state.morale ?? 0) + morale);
-  if (joins) state.team = [...state.team, createWashio(state.team[0]?.name)];
+  if (joins) state.team = [...state.team, JOINERS[joins](state.team[0]?.name)];
   if (trades) tradeForHayase(state);
   if (marchesTo) marchTo(state, marchesTo);
   if (item) addItem(state, item.id, item.count);

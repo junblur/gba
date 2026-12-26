@@ -10,6 +10,7 @@ import { battingBonus, LINEUP_SIZE, pitchingBonus, rollConditions } from './matc
 import { getPositionFitRate } from './characters.js';
 import { hasItem } from './items.js';
 import { lineupTeam, misfitHitRate } from './lineup.js';
+import { UNTRAINED } from './member_stats.js';
 import { battedBallOdds, ADVANCE_LABEL, BUNTS, DEFAULT_TRAJECTORY, pickEnemyPlan, pickEnemyShift, resolveOut, tendencyOf } from './shift.js';
 import { fatigueOf, staminaSupport, tire } from './pitcher_stamina.js';
 import { enemyPitcherOf, enemyBatterOf, enemyBatting, enemyPitching } from './rivals.js';
@@ -216,6 +217,7 @@ export function createRoyalMatchState(state, preset = null, prep = null) {
     bench: prep ? roster.map(({ id }) => id).filter((id) => !prep.lineup.order.includes(id)) : [],
     retired: [],
     pinch: {},
+    faced: { pitcher: pitcher.name, count: 0 }, // いまの投手が、この登板で相手にした打者の人数
     sub: null,
     enemyBatterIndex: 0,
     enemyFaces: rollRivalFaces(), // 相手の9人の顔（打順の順）
@@ -292,7 +294,7 @@ export const battingStatsOf = (member) => ({
 });
 
 // 投手の力。野手が投げるときは、低い値にする
-export const pitchingStatsOf = (member) => ({ stamina: member?.staminaStat ?? 20, control: member?.control ?? 50 });
+export const pitchingStatsOf = (member) => ({ stamina: member?.staminaStat ?? UNTRAINED.staminaStat, control: member?.control ?? 50 });
 
 function getCurrentBatterName(state, m) {
   const team = getMatchTeam(state, m);
@@ -399,6 +401,12 @@ function playEnemyBunt(m, runnerNames, { batter, meet, speed }) {
   });
 }
 
+// 投手が代わっていたら、0人から数え直す。途中のセーブで記録がなければ、登板直後とはみなさない
+function facedCountOf(m) {
+  if (!m.faced) return Infinity;
+  return m.faced.pitcher === m.activePitcherName ? m.faced.count : 0;
+}
+
 function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 0, extraMeet = 0, side = null) {
   const team = getMatchTeam(state, m);
   const suppressRed = hasSuppressRed(m);
@@ -419,6 +427,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     tacticId: chosenTactic?.id,
     conditions: m.conditions,
     suppressRed,
+    facedCount: facedCountOf(m),
   };
   const batting = battingBonus({ team, batter: activeBatter, pitcher: activePitcher, scene });
   const pitching = pitchingBonus({ team, pitcher: activePitcher, scene });
@@ -455,6 +464,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     const enemyMeet = enemyBat.meet + (pitAbBonus.enemyMeet || 0) + (chosenTactic?.contactMod || 0);
     const enemyPower = enemyBat.power + (pitAbBonus.enemyPower || 0) + (chosenTactic?.powerMod || 0);
     m.enemyBatterIndex = (m.enemyBatterIndex ?? 0) + 1;
+    if (m.faced) m.faced = { pitcher: m.activePitcherName, count: scene.facedCount + 1 };
     const fielding = (pitAbBonus.defense || 0) * DEFENSE_HIT_RATE - misfitHitRate(team);
     hitProb = clamp(0.28 + (enemyMeet - pitCtrl * stamFactor) * 0.003 - moraleFactor - lvFactor - fielding, 0.08, 0.62);
     hrProb = clamp(0.04 + (enemyPower - 50 * stamFactor) * 0.002 + (chosenTactic?.hrMod || 0) - lvFactor * 0.4, 0.01, 0.25);

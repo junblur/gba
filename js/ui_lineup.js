@@ -3,7 +3,8 @@ import { battingLabel, handLabel, pitchingLabel } from './player_forms.js';
 import { pitchName } from './pitch_types.js';
 import { STATUS_DEFAULT } from './config.js';
 import { toRank } from './flow.js';
-import { fitOf, POSITIONS } from './lineup.js';
+import { canPitch, fitOf, POSITIONS } from './lineup.js';
+import { statsOf } from './member_stats.js';
 import { ROYAL_MATCH_SCHEDULE } from './royal_match.js';
 import { rivalTeam } from './rivals.js';
 import { POSITION_CLASSES, renderScout, scoutGuide } from './ui_scout.js';
@@ -24,9 +25,12 @@ const badge = (label, value) => {
   return `${label}<span class="rank-badge rank-${rank}">${rank}</span>`;
 };
 
+// 上の段が打つ力、下の段が投げる力。登板できない人の下の段は薄くする
 function renderStats(member) {
-  if (member.speedKmh) return `${member.speedKmh}km ${badge('制', member.control ?? 0)}`;
-  return badge('巧', member.meet ?? 0) + badge('長', member.power ?? 0) + badge('走', member.speed ?? 0);
+  const { meet, power, speed, speedKmh, control } = statsOf(member);
+  return `
+        <span>${badge('巧', meet)}${badge('長', power)}${badge('走', speed)}</span>
+        <span class="${canPitch(member) ? '' : 'is-unfit'}">${speedKmh}km ${badge('制', control)}</span>`;
 }
 
 // 守備のタブでは、能力の代わりに守れる位置を出す
@@ -39,14 +43,13 @@ function renderFits(member) {
 const BATTER_STATS = [['巧打', 'meet'], ['長打力', 'power'], ['走力', 'speed'], ['肩力', 'arm'], ['守備', 'defense'], ['捕球', 'errorAvoid']];
 const PITCHER_STATS = [['制球', 'control'], ['持久力', 'staminaStat']];
 
-function renderDetailStats(member) {
-  const stats = member.speedKmh ? PITCHER_STATS : BATTER_STATS;
-  const cells = stats
-    .filter(([, key]) => typeof member[key] === 'number')
-    .map(([label, key]) => `<span class="od-cell">${badge(label, member[key])}<b>${member[key]}</b></span>`);
-  if (!member.speedKmh) return cells.join('');
+const renderCells = (stats, list) =>
+  list.map(([label, key]) => `<span class="od-cell">${badge(label, stats[key])}<b>${stats[key]}</b></span>`).join('');
+
+function renderPitching(member) {
+  const stats = statsOf(member);
   const balls = (member.breakingBalls ?? []).map(({ name, lv, level }) => `${pitchName(name)}${lv ?? level ?? 1}`).join('・') || 'なし';
-  return `<span class="od-cell">球速<b>${member.speedKmh}km</b></span>${cells.join('')}<span class="od-cell is-wide">変化球 ${balls}</span>`;
+  return `<span class="od-cell">球速<b>${stats.speedKmh}km</b></span>${renderCells(stats, PITCHER_STATS)}<span class="od-cell is-wide">変化球 ${balls}</span>`;
 }
 
 // 長押しで出す、隊員の能力と守れる位置
@@ -69,9 +72,11 @@ export function renderDetail(member, { lineup, conditions }) {
         </div>
         <div class="od-card-title">守れる位置（青い枠＝今の位置）</div>
         <div class="od-fits">${fits}</div>
-        <div class="od-card-title">利き手とフォーム　<b class="od-form">${handLabel(member)}・${member.speedKmh ? `${pitchingLabel(member)}投げ` : battingLabel(member)}</b></div>
-        <div class="od-card-title">能力</div>
-        <div class="od-cells">${renderDetailStats(member)}</div>
+        <div class="od-card-title">利き手とフォーム　<b class="od-form">${handLabel(member)}・${[battingLabel(member), canPitch(member) && `${pitchingLabel(member)}投げ`].filter(Boolean).join('・')}</b></div>
+        <div class="od-card-title">打撃と守備</div>
+        <div class="od-cells">${renderCells(statsOf(member), BATTER_STATS)}</div>
+        <div class="od-card-title">投球${canPitch(member) ? '' : '（適性なし。登板できない）'}</div>
+        <div class="od-cells ${canPitch(member) ? '' : 'is-unfit'}">${renderPitching(member)}</div>
         <div class="od-card-title">特殊能力</div>
         ${abilities || '<div class="od-ability">なし</div>'}
         <button type="button" class="od-close" data-action="lineup-detail-close">閉じる</button>
@@ -91,7 +96,7 @@ export function renderMember(member, { tag, position, conditions, isSelected, sh
       <span class="od-pos ${POSITION_CLASSES[position] ?? ''}">${position}</span>
       <span class="od-fit is-${fit}">${FIT_MARKS[fit]}</span>
       <span class="od-name">${member.name}${status === STATUS_DEFAULT ? '' : `<span class="od-status">${status}</span>`}</span>
-      <span class="od-stats ${showsFits ? 'is-fits' : ''}">${showsFits ? renderFits(member) : renderStats(member)}</span>
+      <span class="od-stats ${showsFits ? 'is-fits' : 'is-both'}">${showsFits ? renderFits(member) : renderStats(member)}</span>
       <span class="od-condition is-${condition.cls}">${condition.arrow} ${condition.name}</span>
     </button>
   `;
@@ -124,7 +129,16 @@ export function renderBench(members, { conditions, selectedId, action }) {
 const hasWeakSpot = ({ order, positions }, team) =>
   order.some((id) => fitOf(team.find((member) => member.id === id), positions[id]) === 'bad');
 
-export function guideField({ lineup, selectedId }, team, idleText) {
+// 登板できない人をマウンドに置こうとして、断られたとき
+function refusal({ refusedId }, team) {
+  const refused = team.find(({ id }) => id === refusedId);
+  return refused ? `${refused.name}は投手の適性がない。登板できないぞ。` : '';
+}
+
+export function guideField(prep, team, idleText) {
+  const { lineup, selectedId } = prep;
+  const refused = refusal(prep, team);
+  if (refused) return refused;
   const selected = team.find(({ id }) => id === selectedId);
   if (selected) return `${selected.name}を選択中。守備位置を入れ替える相手を押せ。`;
   return hasWeakSpot(lineup, team) ? `×は苦手な守備。相手の安打が増えるぞ！` : idleText;
@@ -132,6 +146,8 @@ export function guideField({ lineup, selectedId }, team, idleText) {
 
 function guideText(prep, team) {
   if (prep.tab === 'field') return guideField(prep, team, '守備位置を入れ替える隊員を2人、順に押せ。長押しで能力が見える。');
+  const refused = refusal(prep, team);
+  if (refused) return refused;
   const selected = team.find(({ id }) => id === prep.selectedId);
   if (selected) return `${selected.name}を選択中。打順を入れ替える相手を押せ。控えとも代えられる。`;
   return hasWeakSpot(prep.lineup, team) ? '×は苦手な守備。相手の安打が増えるぞ！' : '打順を入れ替える隊員を2人、順に押せ。長押しで能力が見える。';

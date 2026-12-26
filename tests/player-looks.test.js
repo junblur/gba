@@ -10,6 +10,7 @@ import { KURODA_ART } from '../js/kuroda_art.js';
 import { RECRUIT_ART } from '../js/recruit_art.js';
 import { SAEKI_ART } from '../js/saeki_art.js';
 import { WASHIO_ART } from '../js/washio_art.js';
+import { TEIM_ART } from '../js/teim_art.js';
 import { UNIQUE_PITCHER_ART } from '../js/unique_pitcher_art.js';
 import { decodeAsset } from '../js/pixels.js';
 import { lookOf, OWN_LOOK, RECRUIT_LOOK } from '../js/player_looks.js';
@@ -23,6 +24,7 @@ import { TEAM_NAMES } from '../js/team_colors.js';
 
 const WIDTH = 290;
 const SHARED_GEAR = ['near_foot_sole_own', 'near_glove_own', 'core_catch_own', 'mitt']; // 投手か捕手のとき、自軍の全員が共通の絵を使う部品
+const SHARED_WITH_TEIM = SHARED_GEAR.filter((part) => part !== 'near_foot_sole_own'); // テイムは靴の裏も専用
 const SHARED_UNIFORM = [...SHARED_GEAR, 'core_side_own', 'core_front_own', 'core_open_own', 'near_core_back_side_own', 'near_core_back_square_own', 'near_core_back_open_own', 'near_foot_right_own']; // 夏帽の人は、胴と、投手の靴も共通
 const GLOVE_LEATHER = [168, 88, 40];
 const ARMY_CLOTH = [148, 127, 59]; // 夏帽と軍服の色。自軍だけが着る
@@ -36,6 +38,7 @@ const LOOKS = [
   { id: 'saeki', name: '佐伯', look: 'saeki', art: SAEKI_ART, shared: SHARED_UNIFORM, mark: [236, 157, 106] },
   { id: 'washio', name: '鷲尾', look: 'washio', art: WASHIO_ART, shared: SHARED_UNIFORM, mark: [254, 197, 147] },
   { id: 'hayase', name: '早瀬', look: 'hayase', art: HAYASE_OWN_ART, shared: SHARED_UNIFORM, mark: [86, 76, 68] }, // 帽子なしの髪。どの場面でも出る
+  { id: 'teim', name: 'テイム', look: 'teim', art: TEIM_ART, shared: SHARED_WITH_TEIM, mark: [252, 198, 98] }, // 金髪。どの場面でも出る
 ];
 const RECRUIT = { name: '補充兵', look: RECRUIT_LOOK, art: RECRUIT_ART, shared: SHARED_UNIFORM, mark: [254, 199, 149] };
 const ALL_LOOKS = [...LOOKS, RECRUIT]; // 自軍だけに出る絵の全部

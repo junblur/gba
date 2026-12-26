@@ -12,6 +12,7 @@ export const TALK_VERSIONS = {
   saeki: '7933174f',
   tank: '9a73c558',
   tank_wreck: '7ee41938',
+  teim: '8726254e',
   todoroki: '02fcc9ba',
   unique_pitcher: '59e3a0d5',
   unique_shortstop: 'f898a6d5',

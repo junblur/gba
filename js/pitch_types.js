@@ -1,6 +1,8 @@
 // 球種と球速。球の曲がり方、1球ごとの球種と速さの決め方、三振・安打への効き目を持つ。
 // bend は、いちばん大きいところでの曲がりの量（ドット。x は右が正、y は下が正）。late が大きいほど、打者の近くで急に曲がる。
 // 向きは、投手の後ろから見た右投げ
+import { UNTRAINED } from './member_stats.js';
+
 const STRAIGHT = { name: '直球', gloss: '', speed: 1, bend: null };
 export const PITCH_TYPES = {
   カーブ: { name: '曲球', gloss: 'カーブ', speed: 0.8, bend: { x: -9, y: 30, late: 2 } },
@@ -13,7 +15,6 @@ export const PITCH_TYPES = {
 export const pitchTypeOf = (id) => PITCH_TYPES[id] ?? STRAIGHT;
 export const pitchName = (id) => pitchTypeOf(id).name;
 
-const DEFAULT_KMH = 118; // 投手でない人が投げるとき
 const levelOf = ({ lv, level }) => lv ?? level ?? 1;
 
 // 相手の投手の球。rivals.js の部隊の名前ごと
@@ -39,7 +40,7 @@ export function throwPitch(pitcher, { tacticId, freshness = 1 } = {}, random = M
   const choices = [[null, STRAIGHT_WEIGHT], ...balls.map((ball) => [ball, (2 + levelOf(ball) * 0.4) * share])];
   let rest = random() * choices.reduce((sum, [, weight]) => sum + weight, 0);
   const [ball] = choices.find(([, weight]) => (rest -= weight) < 0) ?? choices[0];
-  const top = (pitcher?.speedKmh ?? DEFAULT_KMH) * (1 - TIRED_LOSS * (1 - freshness));
+  const top = (pitcher?.speedKmh ?? UNTRAINED.speedKmh) * (1 - TIRED_LOSS * (1 - freshness));
   const kmh = Math.round(top * pitchTypeOf(ball?.name).speed - random() * KMH_SPREAD);
   return { type: ball?.name ?? null, lv: ball ? levelOf(ball) : 0, kmh };
 }

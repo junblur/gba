@@ -43,8 +43,8 @@ test('代打: 打順に入り、退いた選手は戻れず、次の守りの前
   const outId = match.lineup.order[match.batterIndex % 9];
   const inId = fielderOnBench(state, match);
   openSubstitution(state, match);
-  assert.equal(isReady(match), false);
-  pickSubstitute(match, inId);
+  assert.equal(isReady(state.team, match), false);
+  pickSubstitute(match, inId, state.team);
   assert.equal(commitSubstitution(state, match), true);
   assert.equal(getMatchTeam(state, match)[match.batterIndex % 9].id, inId);
   assert.deepEqual(match.retired, [outId]);
@@ -69,7 +69,7 @@ test('投手に代打を出したら、控えの投手を次の守りに置く',
   match.stamina.team = 20;
   const inId = fielderOnBench(state, match);
   openSubstitution(state, match);
-  pickSubstitute(match, inId);
+  pickSubstitute(match, inId, state.team);
   commitSubstitution(state, match);
   match.half = 'bottom';
   openSubstitution(state, match);
@@ -87,8 +87,8 @@ test('代走: 選んだ走者だけが代わり、打順はそのまま', () => 
   Object.assign(match, { batterIndex: 6, runners: '1・2塁', runnerNames: [nameOf(state, first), nameOf(state, second), null] });
   assert.deepEqual(getOutgoing(state.team, match, 'run'), [second, first]);
   openSubstitution(state, match, 'run');
-  pickSubstitute(match, first);
-  pickSubstitute(match, inId);
+  pickSubstitute(match, first, state.team);
+  pickSubstitute(match, inId, state.team);
   commitSubstitution(state, match);
   assert.deepEqual(match.runnerNames, [nameOf(state, inId), nameOf(state, second), null]);
   assert.equal(match.lineup.order[4], inId);
@@ -98,7 +98,7 @@ test('代走: 選んだ走者だけが代わり、打順はそのまま', () => 
 test('走者がいなければ、代走は決められない', () => {
   const { state, match } = start();
   openSubstitution(state, match, 'run');
-  pickSubstitute(match, 'bench_runner');
+  pickSubstitute(match, 'bench_runner', state.team);
   assert.equal(commitSubstitution(state, match), false);
 });
 
@@ -108,7 +108,7 @@ test('投手交代: 打順を引き継ぎ、体力が戻る', () => {
   const spot = match.lineup.order.indexOf(outId);
   match.stamina.team = 10;
   openSubstitution(state, match);
-  pickSubstitute(match, 'bench_pitcher');
+  pickSubstitute(match, 'bench_pitcher', state.team);
   commitSubstitution(state, match);
   assert.equal(match.lineup.order[spot], 'bench_pitcher');
   assert.deepEqual([match.activePitcherName, match.stamina.team], [nameOf(state, 'bench_pitcher'), 100]);
@@ -122,17 +122,17 @@ test('守備交代: 決めるまでは試合に反映せず、控えに戻せる
   const shortstop = original.order.find((id) => original.positions[id] === '遊');
   const second = original.order.find((id) => original.positions[id] === '二');
   openSubstitution(state, match, 'field');
-  assert.equal(isReady(match), false);
-  pickSubstitute(match, shortstop);
-  pickSubstitute(match, inId);
+  assert.equal(isReady(state.team, match), false);
+  pickSubstitute(match, shortstop, state.team);
+  pickSubstitute(match, inId, state.team);
   assert.equal(match.lineup, original);
   assert.ok(getReserves(match).includes(shortstop));
   commitSubstitution(state, match);
   assert.equal(match.lineup.positions[inId], '遊');
   assert.deepEqual(match.retired, [shortstop]);
   openSubstitution(state, match, 'field');
-  pickSubstitute(match, inId);
-  pickSubstitute(match, second);
+  pickSubstitute(match, inId, state.team);
+  pickSubstitute(match, second, state.team);
   commitSubstitution(state, match);
   assert.deepEqual([match.lineup.positions[inId], match.lineup.positions[second], match.retired.length], ['二', '遊', 1]);
   assertSound(state, match);
@@ -152,11 +152,11 @@ test('どの主人公でも、好きなだけ交代しながら最後まで試�
         openSubstitution(state, match, tabs[Math.floor(Math.random() * 2)].id);
         if (match.sub.tab === 'field' && Math.random() < 0.5) {
           const everyone = [...match.sub.lineup.order, ...getReserves(match)];
-          for (let i = 0; i < 2; i += 1) pickSubstitute(match, everyone[Math.floor(Math.random() * everyone.length)]);
-          if (match.sub.selectedId) pickSubstitute(match, match.sub.selectedId);
+          for (let i = 0; i < 2; i += 1) pickSubstitute(match, everyone[Math.floor(Math.random() * everyone.length)], state.team);
+          if (match.sub.selectedId) pickSubstitute(match, match.sub.selectedId, state.team);
           if (Math.random() < 0.5) autoField(state, match);
         } else if (match.sub.tab !== 'field') {
-          pickSubstitute(match, match.bench[Math.floor(Math.random() * match.bench.length)]);
+          pickSubstitute(match, match.bench[Math.floor(Math.random() * match.bench.length)], state.team);
         }
         assert.ok(renderSubstitutionScreen(state));
         const isDone = commitSubstitution(state, match);
@@ -188,4 +188,30 @@ test('オーダー画面に控えが並び、主人公は先発のまま', () =>
   assert.ok(state.matchPrep.lineup.order.includes('hero'));
   assert.equal(fitOf(state.team[0], state.matchPrep.lineup.positions.hero), 'good');
   assert.equal(renderLineupScreen(state).match(/od-chip/g).length, 4);
+});
+
+test('登板: 投手の適性がない控えは出てこず、選んでも登板できない。サブ守備に投手があれば登板できる', () => {
+  const { state, match } = start('遊', { half: 'bottom' });
+  const fielder = fielderOnBench(state, match);
+  openSubstitution(state, match, 'pitch');
+  assert.doesNotMatch(renderSubstitutionScreen(state), new RegExp(`data-member-id="${fielder}"`));
+  pickSubstitute(match, fielder, state.team);
+  assert.equal(isReady(state.team, match), false);
+  assert.match(renderSubstitutionScreen(state), /投手の適性がない/);
+  state.team = state.team.map((member) => (member.id === fielder ? { ...member, subPos: ['投'] } : member));
+  assert.match(renderSubstitutionScreen(state), new RegExp(`data-member-id="${fielder}"`));
+  assert.equal(commitSubstitution(state, match), true);
+  assert.equal(match.lineup.positions[fielder], '投');
+});
+
+test('登板できる最後の1人は、代打で退かせられない', () => {
+  const { state, match } = start();
+  const pitcherId = match.lineup.order.find((id) => match.lineup.positions[id] === '投');
+  match.batterIndex = match.lineup.order.indexOf(pitcherId);
+  const isOther = (id) => !state.team.find((member) => member.id === id).speedKmh;
+  match.bench = match.bench.filter(isOther);
+  openSubstitution(state, match, 'bat');
+  pickSubstitute(match, match.bench[0], state.team);
+  assert.equal(commitSubstitution(state, match) || match.lineup.order.includes(match.bench[0]), false);
+  assert.ok(match.lineup.order.includes(pitcherId));
 });

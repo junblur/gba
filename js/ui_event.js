@@ -20,6 +20,7 @@ const PEOPLE = {
   todoroki: { name: '轟', ruby: 'とどろき', lean: 14, isRight: true },
   kitou: { name: '鬼頭', ruby: 'きとう', lean: 14, isRight: true },
   washio: { name: '鷲尾', ruby: 'わしお', lean: 14, isRight: true },
+  teim: { name: 'テイム', lean: 14, isRight: true },
   unique_pitcher: { name: '泉水', lean: 0 },
   unique_shortstop: { name: '堰口', lean: 14, isRight: true },
   hero: { name: '主人公', lean: -14 },
@@ -40,6 +41,7 @@ const SPOTS = {
   todoroki: { off: [114, 18], far: [85, 38], stand: [78, 18], near: [67, 12], edge: [87, 24] },
   kitou: { off: [114, 18], mid: [62, 14] },
   washio: { off: [114, 18], far: [87, 40], stand: [78, 18], near: [67, 12], mid: [62, 14], edge: [87, 24] },
+  teim: { off: [116, 18], stand: [78, 18], edge: [87, 24] },
   unique_pitcher: { off: [114, 30], stand: [53, 32], side: [37, 30] },
   unique_shortstop: { off: [114, 18], stand: [82, 18], edge: [87, 24] },
 };

@@ -16,6 +16,7 @@ const OWN_FORMS = {
   unique_pitcher: { pitchArm: 'side', stance: 'open' },
   washio: { bats: 'L', method: 'pendulum' },
   hayase: { bats: 'L', method: 'pendulum' },
+  teim: { pitchArm: 'three', stance: 'open' },
   unique_shortstop: { bats: 'S', stance: 'open', method: 'pendulum' },
 };
 

@@ -1355,3 +1355,13 @@ body {
 /* 任務の札。名前の下に、成功率と減る体力の2行が入る */
 .cmd-dock-missions .tile-btn { height: 58px; }
 .cmd-dock-missions .tile-sub { line-height: 1.3; white-space: nowrap; }
+
+/* 名簿とオーダーで、打つ力と投げる力を2段で見せる。登板できない人の投げる力は薄くする */
+.is-unfit { opacity: 0.5; }
+@media (min-width: 351px) {
+  .od-stats.is-both { display: grid; gap: 1px; line-height: 1.2; }
+}
+@media (max-width: 350px) {
+  .od-cell { padding: 4px 3px; font-size: 10px; }
+}
+.tk-actor[data-who="teim"] { width: 76px; height: 83px; margin-left: -38px; } /* カウボーイハットのつばが広い */

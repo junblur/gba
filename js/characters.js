@@ -220,8 +220,39 @@ const HAYASE_MEMBER = {
   },
 };
 
+// 西方で3回会うと入る（teim_scenes.js）。本職は投手で、二塁手もできる。野手なみに打てるので、打撃の力も持つ
+const TEIM_MEMBER = {
+  id: 'teim',
+  name: 'テイム',
+  nameMark: '西',
+  rank: '義勇兵',
+  role: '西部の早撃ち',
+  pos: '投',
+  subPos: ['二', '外'],
+  isUnique: true,
+  status: STATUS_DEFAULT,
+  trajectory: 3,
+  meet: 54,
+  power: 54,
+  speed: 56,
+  arm: 62,
+  defense: 52,
+  errorAvoid: 50,
+  speedKmh: 144,
+  control: 42,
+  staminaStat: 30,
+  breakingBalls: [{ name: 'シュート', lv: 4 }],
+  abilities: [ABILITY_DEFS.hayauchi],
+  personality: '戦争そっちのけで、西部の宿敵「黒サソリ」を追ってきた男。敵も味方も気にせず、誰にでも気さく。',
+  lines: {
+    base: '「やあ、いい朝だね。ところで、この人相書きの男を見なかったかい？」',
+    happy: '「いい風だ。馬で荒野を駆けた朝を思い出すよ。」',
+    pinch: '「平気さ。黒サソリを捕まえるまで、僕は倒れない。」',
+  },
+};
+
 // 専用の設定を持つ隊員の全員
-export const UNIQUE_MEMBERS = [...INITIAL_UNIQUE_MEMBERS, WASHIO_MEMBER, HAYASE_MEMBER];
+export const UNIQUE_MEMBERS = [...INITIAL_UNIQUE_MEMBERS, WASHIO_MEMBER, HAYASE_MEMBER, TEIM_MEMBER];
 
 // 階級の決まっていない隊員（主人公・補充兵）は二等兵
 const DEFAULT_RANK = '二等兵';
@@ -248,6 +279,7 @@ export function createUniqueMembers(heroName) {
 const createMember = (member, heroName) => ({ ...structuredClone(member), name: memberName(member, heroName) });
 export const createWashio = (heroName) => createMember(WASHIO_MEMBER, heroName);
 export const createHayase = (heroName) => createMember(HAYASE_MEMBER, heroName);
+export const createTeim = (heroName) => createMember(TEIM_MEMBER, heroName);
 
 /**
  * イベント・他部隊・特殊枠の主要NPC定義

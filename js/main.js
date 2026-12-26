@@ -530,10 +530,10 @@ function handleAction(action, target) {
       break;
     }
     case 'lineup-tab':
-      state.matchPrep = { ...state.matchPrep, tab: isLineupTab(target.dataset.tab) ? target.dataset.tab : 'order', selectedId: null };
+      state.matchPrep = { ...state.matchPrep, tab: isLineupTab(target.dataset.tab) ? target.dataset.tab : 'order', selectedId: null, refusedId: null };
       break;
     case 'lineup-pick':
-      state.matchPrep = pickMember(state.matchPrep, target.dataset.memberId);
+      state.matchPrep = pickMember(state.matchPrep, target.dataset.memberId, state.team);
       break;
     case 'lineup-detail':
       setDetail(target.dataset.memberId);
@@ -542,10 +542,10 @@ function handleAction(action, target) {
       setDetail(null);
       break;
     case 'lineup-auto':
-      state.matchPrep = { ...state.matchPrep, lineup: autoLineup(state.team, state.matchPrep.conditions), selectedId: null };
+      state.matchPrep = { ...state.matchPrep, lineup: autoLineup(state.team, state.matchPrep.conditions), selectedId: null, refusedId: null };
       break;
     case 'lineup-reset':
-      state.matchPrep = { ...state.matchPrep, lineup: state.matchPrep.initial, selectedId: null };
+      state.matchPrep = { ...state.matchPrep, lineup: state.matchPrep.initial, selectedId: null, refusedId: null };
       break;
     case 'start-royal-match': {
       state.royalMatch = createRoyalMatchState(state, null, state.matchPrep);
@@ -612,7 +612,7 @@ function handleAction(action, target) {
       openSubstitution(state, state.royalMatch, target.dataset.tab);
       break;
     case 'sub-pick':
-      pickSubstitute(state.royalMatch, target.dataset.memberId);
+      pickSubstitute(state.royalMatch, target.dataset.memberId, state.team);
       break;
     case 'sub-auto':
       autoField(state, state.royalMatch);

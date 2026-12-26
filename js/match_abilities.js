@@ -3,6 +3,7 @@ import { ABILITY_DEFS, calcAbilityBonus } from './abilities.js';
 
 const EARLY_INNINGS = 2;
 const LATE_INNING = 7;
+const QUICK_BATTERS = 3; // 登板直後とみなす、打者の人数
 const LAST_OUT = 2; // あと1つで攻撃が終わるアウトの数
 export const LINEUP_SIZE = 9;
 const POWER_SWINGS = ['swing', 'pull'];
@@ -49,8 +50,9 @@ function conditionOf(member, { conditions = {}, suppressRed }) {
 const isLateTrailing = ({ inning, lead }) => inning >= LATE_INNING && lead < 0;
 
 function batterTriggers(scene) {
-  const { isScoring, hasRunner, isOnThird, outs, tacticId } = scene;
+  const { inning, isScoring, hasRunner, isOnThird, outs, tacticId } = scene;
   return [
+    inning <= EARLY_INNINGS && 'quick_draw',
     isScoring && 'risp',
     isScoring && 'clutch',
     hasRunner && 'runners_on',
@@ -62,8 +64,9 @@ function batterTriggers(scene) {
   ].filter(Boolean);
 }
 
-function pitcherTriggers({ inning, isScoring }) {
-  return [isScoring && 'risp', inning <= EARLY_INNINGS ? 'early_inning' : 'awake'].filter(Boolean);
+// facedCount は、いまの投手がこの登板で相手にした打者の人数
+function pitcherTriggers({ inning, isScoring, facedCount }) {
+  return [facedCount < QUICK_BATTERS && 'quick_draw', isScoring && 'risp', inning <= EARLY_INNINGS ? 'early_inning' : 'awake'].filter(Boolean);
 }
 
 // 結果の文章に付ける札。いつも効いている能力は出さず、その場面で働いたものだけを出す

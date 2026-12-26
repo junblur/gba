@@ -252,6 +252,17 @@ export const ABILITY_DEFS = {
     bonus: { meet: 10, power: 10 },
     warEffect: {},
   },
+  hayauchi: {
+    id: 'hayauchi',
+    name: '早撃チ',
+    type: 'gold',
+    role: 'both',
+    trigger: 'quick_draw',
+    desc: '1〜2回の打席と登板直後に強い',
+    warDesc: 'なし（試合特化）',
+    bonus: { meet: 10, power: 10, enemyMeet: -10, enemyPower: -10 },
+    warEffect: {},
+  },
   juuhou: {
     id: 'juuhou',
     name: '暁ノ重砲',

@@ -2,6 +2,7 @@
 // オーダーは { order: [隊員の id を1番から順に9つ], positions: { id: 守備位置 } } で持つ。
 import { STATUS_INJURED, STATUS_SICK } from './config.js';
 import { rollConditions } from './match_abilities.js';
+import { UNTRAINED } from './member_stats.js';
 
 const SLOTS = ['投', '捕', '一', '二', '三', '遊', '外', '外', '外'];
 const OUTFIELD = ['左', '中', '右']; // 古いセーブの外野手
@@ -20,10 +21,11 @@ const AVERAGE_MORALE = 50;
 const MORALE_SHIFT = 0.1; // 士気が最高・最低のとき、好調・不調の側へ寄せる割合
 const EXTREME_ABILITY = 'choushi_kyokutan';
 
-// 投手は打撃の能力を、野手は投球の能力を持たない。慣れないことをするときの値
-const UNTRAINED = { meet: 35, power: 35, speed: 35, control: 22 };
-
 const STAY_BONUS = 30;
+const CANNOT_PITCH = -10000; // 投手の適性がない人を、おまかせで登板させないための値
+const PITCHER_IN_FIELD = -60; // 打てる投手でも、おまかせではなるべく野手に回さない
+const KMH_VALUE = 1; // 投手の良さ。球速が1キロ速いと、制球1つ分
+const BREAK_VALUE = 3; // 変化球のレベル1つで、制球3つ分
 
 const homeOf = ({ pos }) => (OUTFIELD.includes(pos) ? '外' : pos);
 const isPitcher = (member) => homeOf(member) === '投';
@@ -36,6 +38,10 @@ export function fitOf(member, position) {
   if (homeOf(member) === position) return 'good';
   return member.subPos?.includes(position) ? 'sub' : 'bad';
 }
+
+// 登板できるのは、本職の投手と、サブ守備に投手がある隊員だけ
+export const canPitch = (member) => Boolean(member) && fitOf(member, '投') !== 'bad';
+export const pitcherIdOf = ({ order, positions }) => order.find((id) => positions[id] === '投');
 
 function rollCondition(morale, random) {
   const shift = ((morale - AVERAGE_MORALE) / AVERAGE_MORALE) * MORALE_SHIFT;
@@ -56,13 +62,20 @@ export function rollTeamConditions(team, morale = AVERAGE_MORALE, random = Math.
 
 const batting = ({ meet = UNTRAINED.meet, power = UNTRAINED.power, speed = UNTRAINED.speed }) => ({ meet, power, speed });
 
+function pitchingValue({ control = UNTRAINED.control, speedKmh = UNTRAINED.speedKmh, breakingBalls = [] }) {
+  const levels = breakingBalls.reduce((sum, { lv, level }) => sum + (lv ?? level ?? 1), 0);
+  return control + (speedKmh - UNTRAINED.speedKmh) * KMH_VALUE + levels * BREAK_VALUE;
+}
+
 // その守備位置に置いたときの良さ。適性をいちばん重く見る
 function slotValue(member, position, condition) {
+  if (position === '投' && !canPitch(member)) return CANNOT_PITCH;
   const { meet, power } = batting(member);
-  const skill = position === '投' ? (member.control ?? UNTRAINED.control - 200) : (meet + power) / 2 + (member.defense ?? UNTRAINED.meet) * 0.3;
+  const skill = position === '投' ? pitchingValue(member) : (meet + power) / 2 + (member.defense ?? UNTRAINED.meet) * 0.3;
   // 主人公は必ず先発させ、できれば得意な位置に置く
   const heroBonus = member.id === 'hero' ? 1000 + (homeOf(member) === position ? 40 : 0) : 0;
-  return FIT_RATES[fitOf(member, position)] * 150 + skill + condition * 10 + heroBonus;
+  const strayed = isPitcher(member) && position !== '投' ? PITCHER_IN_FIELD : 0;
+  return FIT_RATES[fitOf(member, position)] * 150 + strayed + skill + condition * 10 + heroBonus;
 }
 
 // 9つの守備位置に、合計がいちばん良くなるように隊員を割り当てる。{ id: 守備位置 }。
@@ -122,21 +135,22 @@ export function autoLineup(team, conditions = {}) {
 }
 
 // 試合中の守備のおまかせ。打順は変えず、いまの9人で守備位置を決め直す。
-// 本職の投手がいなくなっていて控えにいれば、守る場所のない人と代える
+// 本職の投手がいなくなっていて控えにいれば、守る場所のない人と代える。
+// 本職が控えにもいなければ、サブ守備に投手がある人を探す
 export function arrangeField(team, lineup, reserveIds, conditions = {}) {
   const find = (id) => team.find((member) => member.id === id);
-  let next = lineup;
-  if (!lineup.order.some((id) => isPitcher(find(id)))) {
-    const relief = reserveIds.map(find).filter(isPitcher).sort((a, b) => b.control - a.control)[0];
-    const outId = lineup.order.find((id) => lineup.positions[id] === '投');
-    if (relief) next = bringIn(lineup, outId, relief.id);
-  }
+  const starters = lineup.order.map(find);
+  const reserves = reserveIds.map(find);
+  const pickRelief = (isFit) => (starters.some(isFit) ? null : reserves.filter(isFit).sort((a, b) => b.control - a.control)[0]);
+  const relief = pickRelief(isPitcher) ?? pickRelief(canPitch);
+  const next = relief ? bringIn(lineup, pitcherIdOf(lineup), relief.id) : lineup;
   return { ...next, positions: assignPositions(next.order.map(find), conditions, next.positions) };
 }
 
 function isUsable(lineup, team) {
   if (!Array.isArray(lineup?.order) || lineup.order.length !== SLOTS.length || new Set(lineup.order).size !== SLOTS.length) return false;
   if (!lineup.order.every((id) => team.some((member) => member.id === id))) return false;
+  if (team.some(canPitch) && !canPitch(team.find(({ id }) => id === pitcherIdOf(lineup)))) return false;
   return [...SLOTS].sort().join() === lineup.order.map((id) => lineup.positions?.[id]).sort().join();
 }
 
@@ -164,11 +178,16 @@ function swap(lineup, tab, a, b) {
   return { ...lineup, positions: { ...lineup.positions, [a]: lineup.positions[b], [b]: lineup.positions[a] } };
 }
 
-// 隊員を押したとき。1人目なら選び、2人目なら入れ替える。同じ人なら選び直し
-export function pickMember(prep, id) {
+// 隊員を押したとき。1人目なら選び、2人目なら入れ替える。同じ人なら選び直し。
+// 投手の適性がない人をマウンドに置く入れ替えは断り、その人の id を refusedId に残す
+export function pickMember({ refusedId: _past, ...prep }, id, team = []) {
   const { selectedId, tab, lineup } = prep;
   if (selectedId === null) return { ...prep, selectedId: id };
-  return { ...prep, selectedId: null, lineup: selectedId === id ? lineup : swap(lineup, tab, selectedId, id) };
+  const next = selectedId === id ? lineup : swap(lineup, tab, selectedId, id);
+  const [before, after] = [lineup, next].map(pitcherIdOf);
+  const newPitcher = after === before ? null : team.find((member) => member.id === after);
+  if (newPitcher && !canPitch(newPitcher)) return { ...prep, selectedId: null, refusedId: after };
+  return { ...prep, selectedId: null, lineup: next };
 }
 
 // オーダーどおりに並べた9人。pos はこの試合で守る位置、fit はその適性。オーダーがない試合は、名簿の順

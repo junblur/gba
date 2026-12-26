@@ -2,7 +2,7 @@
 // m.lineup がいまの9人、m.bench が控えの id、m.retired が退いてもう出られない選手の id。
 // m.pinch は { id: '代打' か '代走' }。残っているあいだは、次の守りの前に守備位置を決める。
 // m.sub は交代の画面の下書きで、決めるまで試合には反映しない。
-import { arrangeField, bringIn, pickMember } from './lineup.js';
+import { arrangeField, bringIn, canPitch, pickMember, pitcherIdOf } from './lineup.js';
 
 export const SUB_TABS = {
   top: [{ id: 'bat', name: '代打' }, { id: 'run', name: '代走' }],
@@ -29,7 +29,7 @@ export function getOutgoing(team, m, tab) {
     if (m.runners === 'なし') return [];
     return [...(m.runnerNames ?? [])].reverse().map((name) => idOf(team, name)).filter((id) => m.lineup.order.includes(id));
   }
-  if (tab === 'pitch') return m.lineup.order.filter((id) => m.lineup.positions[id] === '投');
+  if (tab === 'pitch') return [pitcherIdOf(m.lineup)];
   return [];
 }
 
@@ -52,9 +52,9 @@ export function getReserves(m) {
   return everyone.filter((id) => (m.sub.tab === 'field' ? !m.sub.lineup.order.includes(id) : m.bench.includes(id)));
 }
 
-export function pickSubstitute(m, id) {
+export function pickSubstitute(m, id, team) {
   if (m.sub.tab === 'field') {
-    m.sub = pickMember(m.sub, id);
+    m.sub = pickMember(m.sub, id, team);
   } else if (m.bench.includes(id)) {
     m.sub = { ...m.sub, inId: m.sub.inId === id ? null : id };
   } else {
@@ -63,30 +63,44 @@ export function pickSubstitute(m, id) {
 }
 
 export function autoField(state, m) {
-  m.sub = { ...m.sub, lineup: arrangeField(state.team, m.sub.lineup, getReserves(m), m.conditions), selectedId: null };
+  m.sub = { ...m.sub, lineup: arrangeField(state.team, m.sub.lineup, getReserves(m), m.conditions), selectedId: null, refusedId: null };
 }
 
 const isSameLineup = (a, b) => a.order.every((id, i) => id === b.order[i] && a.positions[id] === b.positions[id]);
 
-export function isReady(m) {
+// 交代できないわけ。なければ空の文字。登板できる人が1人もいない途中のセーブでは、止めずに進ませる
+export function blockReason(team, m) {
+  const { tab, outId, inId, lineup } = m.sub;
+  const isAble = (id) => canPitch(team.find((member) => member.id === id));
+  const everyone = [...m.lineup.order, ...m.bench];
+  if (!everyone.some(isAble)) return '';
+  if (tab === 'bat' || tab === 'run') {
+    const isLastPitcher = inId && !everyone.filter((id) => id !== outId).some(isAble);
+    return isLastPitcher ? `${nameOf(team, outId)}は最後の投手だ。退くと、登板できる者がいなくなる。` : '';
+  }
+  const pitcherId = tab === 'pitch' ? inId : pitcherIdOf(lineup);
+  return pitcherId && !isAble(pitcherId) ? `${nameOf(team, pitcherId)}は投手の適性がない。登板できないぞ。` : '';
+}
+
+export function isReady(team, m) {
+  if (blockReason(team, m)) return false;
   const { tab, isForced, outId, inId, lineup } = m.sub;
   return tab === 'field' ? isForced || !isSameLineup(lineup, m.lineup) : Boolean(outId && inId);
 }
 
 function applyLineup(team, m, lineup) {
   const before = m.lineup.order;
-  const pitcherOf = ({ order, positions }) => order.find((id) => positions[id] === '投');
-  const hasNewPitcher = pitcherOf(lineup) !== pitcherOf(m.lineup);
+  const hasNewPitcher = pitcherIdOf(lineup) !== pitcherIdOf(m.lineup);
   m.retired.push(...before.filter((id) => !lineup.order.includes(id)));
   m.bench = m.bench.filter((id) => !lineup.order.includes(id));
   m.lineup = lineup;
-  m.activePitcherName = nameOf(team, pitcherOf(lineup));
+  m.activePitcherName = nameOf(team, pitcherIdOf(lineup));
   if (hasNewPitcher) m.stamina.team = FRESH_STAMINA;
   return lineup.order.filter((id) => !before.includes(id));
 }
 
 export function commitSubstitution(state, m) {
-  if (!m.sub || !isReady(m)) return false;
+  if (!m.sub || !isReady(state.team, m)) return false;
   const { team } = state;
   const { tab, outId, inId, lineup, isForced } = m.sub;
   m.sub = null;

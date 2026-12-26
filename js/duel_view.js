@@ -1,5 +1,5 @@
 // 投手の後ろから打者を見る画面を、1枚の画像（RGBA）に組み立てる。
-// 人物は自作キャラの部品（soldier_art.js、専用の絵がある人は gaspar_art.js・unique_shortstop_art.js・unique_pitcher_art.js・hirata_art.js・kuroda_art.js・saeki_art.js、補充兵は recruit_art.js、対戦相手は rival_art.js、早瀬は相手でも自軍でも hayase_art.js、相手の雪村は yukimura_art.js、相手の轟と鬼頭は tanker_art.js）、木は art.js の球場を使い、ほかは下の関数で描く。
+// 人物は自作キャラの部品（soldier_art.js、専用の絵がある人は gaspar_art.js・unique_shortstop_art.js・unique_pitcher_art.js・hirata_art.js・kuroda_art.js・saeki_art.js・washio_art.js・teim_art.js、補充兵は recruit_art.js、対戦相手は rival_art.js、早瀬は相手でも自軍でも hayase_art.js、相手の雪村は yukimura_art.js、相手の轟と鬼頭は tanker_art.js）、木は art.js の球場を使い、ほかは下の関数で描く。
 import { ART } from './art.js';
 import { barePatch, parkOf } from './ballparks.js';
 import { batLine } from './batting_form.js';
@@ -15,6 +15,7 @@ import { RECRUIT_ART } from './recruit_art.js';
 import { RIVAL_ART } from './rival_art.js';
 import { SAEKI_ART } from './saeki_art.js';
 import { KITOU_ART, TODOROKI_ART } from './tanker_art.js';
+import { TEIM_ART } from './teim_art.js';
 import { UNIQUE_PITCHER_ART } from './unique_pitcher_art.js';
 import { OWN_LOOK } from './player_looks.js';
 import { UNIQUE_SHORTSTOP_ART } from './unique_shortstop_art.js';
@@ -57,7 +58,7 @@ const UNCAPPED_ART = { ...HAYASE_ART, ...YUKIMURA_ART, ...TODOROKI_ART, ...KITOU
 const hasNoMark = (name) => Object.hasOwn(UNCAPPED_ART, name);
 const capMarkOf = (name) => (hasNoMark(name) ? null : name.startsWith('head_side_') ? SIDE_CAP_MARK : name.startsWith('head_') ? CAP_MARK : null);
 
-const PARTS = { ...SOLDIER_ART, ...GASPAR_ART, ...UNIQUE_SHORTSTOP_ART, ...UNIQUE_PITCHER_ART, ...HIRATA_ART, ...KURODA_ART, ...SAEKI_ART, ...WASHIO_ART, ...RECRUIT_ART, ...RIVAL_ART, ...HAYASE_OWN_ART, ...UNCAPPED_ART };
+const PARTS = { ...SOLDIER_ART, ...GASPAR_ART, ...UNIQUE_SHORTSTOP_ART, ...UNIQUE_PITCHER_ART, ...HIRATA_ART, ...KURODA_ART, ...SAEKI_ART, ...WASHIO_ART, ...TEIM_ART, ...RECRUIT_ART, ...RIVAL_ART, ...HAYASE_OWN_ART, ...UNCAPPED_ART };
 
 const RIVAL_LOOK = 'rival';
 

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { STATUS_INJURED } from '../js/config.js';
 import { createHeroAndTeam, ensureNineMembers } from '../js/flow.js';
-import { autoLineup, createMatchPrep, fitOf, lineupTeam, misfitHitRate, pickMember, rollTeamConditions } from '../js/lineup.js';
+import { autoLineup, canPitch, createMatchPrep, fitOf, lineupTeam, misfitHitRate, pickMember, rollTeamConditions } from '../js/lineup.js';
 import { applyMatchTactic, createRoyalMatchState, getMatchTeam, getOwnCatcherOnField } from '../js/royal_match.js';
 import { renderLineupScreen } from '../js/ui_lineup.js';
 import { renderRoyalMatchScreen } from '../js/ui.js';
@@ -123,4 +123,29 @@ test('長押しの画面: 守れる位置と能力が出る。守備のタブで
   const field = renderLineupScreen({ ...state, matchPrep: { ...state.matchPrep, detailId: null, tab: 'field' } });
   assert.equal(field.match(/is-fits/g).length, 9);
   assert.doesNotMatch(field, /od-detail/);
+});
+
+test('投手の適性がない隊員は、マウンドに置けない。前のオーダーに残っていれば組み直す', () => {
+  const state = makeState();
+  const lineup = autoLineup(state.team);
+  const pitcherId = lineup.order.find((id) => lineup.positions[id] === '投');
+  const prep = { ...createMatchPrep(state), lineup, tab: 'field' };
+  const refused = pickMember(pickMember(prep, 'hero', state.team), pitcherId, state.team);
+  assert.deepEqual([refused.lineup, refused.refusedId], [lineup, 'hero']);
+  state.matchPrep = refused;
+  assert.match(renderLineupScreen(state), /投手の適性がない/);
+  assert.equal(pickMember(refused, 'hero', state.team).refusedId, undefined);
+  const positions = { ...lineup.positions, hero: '投', [pitcherId]: lineup.positions.hero };
+  state.savedLineup = { ...lineup, positions };
+  const fixed = createMatchPrep(state).lineup;
+  assert.ok(canPitch(state.team.find(({ id }) => fixed.positions[id] === '投')));
+});
+
+test('長押しの画面には、野手にも投球の力、投手にも打撃の力が出る', () => {
+  const state = makeState();
+  const show = (detailId) => renderLineupScreen({ ...state, matchPrep: { ...createMatchPrep(state), detailId } });
+  assert.match(show('hirata'), /投球（適性なし。登板できない）/);
+  assert.match(show('hirata'), /118km/);
+  assert.match(show('unique_pitcher'), /巧打/);
+  assert.doesNotMatch(show('unique_pitcher'), /適性なし/);
 });
