@@ -81,7 +81,7 @@ const SPOTS = {
   himuro: { off: [114, 18], edge: [87, 20] },
   shishidou: { off: [114, 18], mid: [62, 14] },
   amagi: { off: [114, 18], edge: [87, 20] },
-  washio: { off: [114, 18], far: [87, 40], stand: [78, 18], near: [67, 12], mid: [62, 14], edge: [87, 24] },
+  washio: { off: [114, 18], far: [87, 40], stand: [78, 18], near: [67, 12], mid: [62, 14], facing: [61, 14, -1], edge: [87, 24] },
   teim: { off: [116, 18], stand: [78, 18], edge: [87, 24], duel: [54, 12, -1], fallen: [57, -8] }, // duel は、右の奥の黒サソリと向き合う
   scorpion: { off: [124, 46], far: [86, 44], duel: [83, 30], stand: [80, 18] },
   // テイムが手に持つときの場所は、ここではなく heldSpot で決める
@@ -113,7 +113,7 @@ const SPOTS = {
 };
 // 佐伯の写真がある所。[左からの位置%, そこからのずれpx, 下からの高さpx]。持っているときは、その人の手の上
 const PHOTO_SPOTS = { ground: [62, 0, 8], hero: [SPOTS.hero.near[0], 25, 26], saeki: [SPOTS.saeki.near[0], -26, 28] };
-const TANKS = { whole: { image: 'tank', label: '轟の戦車' }, mud: { image: 'tank', label: '泥に沈んだ戦車' }, wreck: { image: 'tank_wreck', label: '壊れた戦車' }, boat: { image: 'boat', label: '一人乗りの舟' } }; // events.js の tank に書く名前と、その絵
+const TANKS = { whole: { image: 'tank', label: '轟の戦車' }, mud: { image: 'tank', label: '泥に沈んだ戦車' }, wreck: { image: 'tank_wreck', label: '壊れた戦車' }, wing: { image: 'tank_wing', label: '翼を付けた戦車' }, fly: { image: 'tank_wing', label: '宙に浮いた戦車' }, pond: { image: 'tank_wing', label: '池に落ちた戦車' }, boat: { image: 'boat', label: '一人乗りの舟' } }; // events.js の tank に書く名前と、その絵
 const FRONT_LAYER = 50; // 手前の人ほど上に重ねる
 
 let typing = null; // 文字を1つずつ出している途中の { timer, finish }
@@ -163,7 +163,7 @@ export function renderEventStage(state) {
       <i class="tk-smoke"></i><i class="tk-smoke tk-smoke--2"></i><i class="tk-smoke tk-smoke--3"></i>
       <img class="tk-wreck" src="${talkImage('wreck')}" alt="墜落した戦闘機">` : '';
   const tank = hasTank(state) ? Object.entries(TANKS).map(([look, { image, label }]) => `
-      <img class="tk-tank is-${look}" data-tank="${look}" src="${talkImage(image)}" alt="${label}" hidden>${look === 'mud' ? '<i class="tk-mud"></i>' : ''}`).join('') : '';
+      <img class="tk-tank is-${look}" data-tank="${look}" src="${talkImage(image)}" alt="${label}" hidden>${['mud', 'pond'].includes(look) ? '<i class="tk-mud"></i>' : ''}`).join('') : '';
   const photo = hasPhoto(state) ? `
       <img class="tk-photo" src="${talkImage('photo')}" alt="母と子の写真" hidden>` : '';
   const spares = looksIn(state).map((name) => `<img src="${talkImage(name)}" alt="" hidden>`).join(''); // 途中で替わる絵。先に読み込んで、替わる瞬間に消えないようにする

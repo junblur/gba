@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""会話画面の奥に置く、轟の戦車を描き、img/talk/ に書く（無事な tank.png と、壊れた tank_wreck.png）。
+"""会話画面の奥に置く、轟の戦車を描き、img/talk/ に書く（無事な tank.png・壊れた tank_wreck.png・板の翼を付けた tank_wing.png）。
 
 使い方: python3 tools/art/talk_tank.py
 この絵で確定（作者の指定）。左を向いた、架空の小さな戦車。国や部隊の印は付けない。
@@ -73,6 +73,27 @@ def intact():
     return im
 
 
+def winged():
+    """「空飛ぶ戦車」の、板をしばり付けて翼にした姿。"""
+    wood, wood_dark, wood_light = '#b98a52', '#8a6138', '#dcb47c'
+    im = Image.new('RGBA', SIZE)
+    d = ImageDraw.Draw(im)
+    d.polygon([(66, 24), (92, 2), (110, 2), (86, 26)], fill=wood_dark, outline=LINE)      # 奥の翼
+    d.line([(76, 24), (101, 3)], fill=LINE)
+    d.polygon([(104, 36), (110, 16), (120, 16), (118, 38)], fill=wood, outline=LINE)      # 尾の板
+    d.line([(108, 34), (113, 17)], fill=wood_light)
+    im.alpha_composite(intact())
+    d.polygon([(48, 38), (78, 38), (56, 66), (18, 66)], fill=wood, outline=LINE)          # 手前の翼
+    d.line([(49, 39), (20, 65)], fill=wood_light)
+    for top, foot in ((58, 31), (68, 44)):
+        d.line([(top, 39), (foot, 65)], fill=wood_dark)
+    for x, y in ((56, 41), (66, 41), (74, 41), (26, 63), (39, 63), (51, 63)):
+        d.point((x, y), fill=LINE)
+    d.line([(50, 45), (72, 45)], fill='#efe2bd')                                          # しばった縄
+    d.line([(33, 58), (62, 58)], fill='#efe2bd')
+    return im
+
+
 def smoke(d):
     for x, y, r in ((98, 32, 6), (104, 24, 7), (100, 14, 8), (108, 6, 7)):
         d.ellipse([x - r, y - r, x + r, y + r], fill=SMOKE)
@@ -99,7 +120,7 @@ def wrecked():
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    for name, im in (('tank', intact()), ('tank_wreck', wrecked())):
+    for name, im in (('tank', intact()), ('tank_wreck', wrecked()), ('tank_wing', winged())):
         im.save(os.path.join(OUT, f'{name}.png'), optimize=True)
 
 

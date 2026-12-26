@@ -1687,3 +1687,11 @@ body {
 :is(.tk-actor[data-who="bonfire"], .tk-actor[data-who="cat"]) .tk-breath { display: none; }
 @keyframes tkFlame { 50% { background-position-x: calc((var(--face) + 1) * 25%); } }
 @media (prefers-reduced-motion: reduce) { .tk-actor[data-who="bonfire"] .tk-figure { animation: none; } }
+
+/* 空飛ぶ戦車（鷲尾と轟の話）。浮いた姿と、池に落ちた姿 */
+.tk-tank.is-wing { animation: none; }
+.tk-tank.is-fly { transform: translateY(-34%); animation: tk-tank-fly 1.2s steps(12) both; }
+@keyframes tk-tank-fly { from { transform: none; } 60% { transform: translateY(-42%) rotate(4deg); } to { transform: translateY(-34%); } }
+.tk-tank.is-pond { clip-path: inset(0 0 40% 0); transform: translateY(40%); animation: tk-tank-sink 0.7s steps(8) both; }
+.tk-tank.is-pond:not([hidden]) + .tk-mud { display: block; filter: hue-rotate(165deg) saturate(1.3) brightness(1.15); }
+@media (prefers-reduced-motion: reduce) { .tk-tank.is-fly, .tk-tank.is-pond { animation: none; } }

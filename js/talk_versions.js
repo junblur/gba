@@ -48,6 +48,7 @@ export const TALK_VERSIONS = {
   snowman: 'c91764a3',
   snowman_yuki: '80c55dc3',
   tank: '9a73c558',
+  tank_wing: '596f16bc',
   tank_wreck: '7ee41938',
   target: '664a37d9',
   teim: '8726254e',
