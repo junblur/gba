@@ -1,6 +1,7 @@
-// 試合の音と環境音を鳴らす。入にしたときに、はじめて音のデータを読む。
+// 試合の音と、環境音と、爆撃の音を鳴らす。入にしたときに、はじめて音のデータを読む。
 // どこかが失敗しても、音が鳴らないだけで、試合は止めない
 import { createAmbience } from './ambience.js';
+import { createBombSound } from './bomb_sound.js';
 
 const MASTER_VOLUME = 0.9;
 const MURMUR_VOLUME = 0.13;
@@ -9,7 +10,7 @@ const FADE_SEC = 0.6;
 const toBytes = (base64) => Uint8Array.from(atob(base64), (char) => char.charCodeAt(0)).buffer;
 const loadData = async () => (await import('./match_sound_data.js')).MATCH_SOUNDS;
 
-export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ?? globalThis.webkitAudioContext, load = loadData, loadAmbience } = {}) {
+export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ?? globalThis.webkitAudioContext, load = loadData, loadAmbience, loadBomb } = {}) {
   let isOn = false;
   let context = null;
   let master = null;
@@ -17,6 +18,8 @@ export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ??
   let wantsMurmur = false;
   let ambience = null;
   let wantedAmbience = null; // 流したい環境音の名前
+  let bombSound = null;
+  let wantedBomb = null; // いまの爆撃の場面（js/bomb_sound.js の update）
   let loading = null;
   const buffers = new Map();
 
@@ -58,6 +61,7 @@ export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ??
       try {
         if (!isOn) {
           updateMurmur();
+          bombSound?.update(null);
           await context?.suspend(); // 鳴っている途中の音も止める
           return;
         }
@@ -67,9 +71,11 @@ export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ??
           master.gain.value = MASTER_VOLUME;
           master.connect(context.destination);
           ambience = createAmbience({ context, output: master, load: loadAmbience });
+          bombSound = createBombSound({ context, output: master, load: loadBomb });
         }
         const resumed = context.resume();
         ambience.play(wantedAmbience);
+        bombSound.update(wantedBomb);
         loading ??= loadAll();
         await Promise.all([resumed, loading]);
         updateMurmur();
@@ -93,6 +99,11 @@ export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ??
     setAmbience(name) {
       wantedAmbience = name;
       if (isOn) ambience?.play(name);
+    },
+
+    setBomb(scene) {
+      wantedBomb = scene;
+      if (isOn) bombSound?.update(scene);
     },
 
     // 画面を閉じたり、ほかのアプリに移ったりしたときは止め、戻ったら続ける

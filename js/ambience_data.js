@@ -11,6 +11,7 @@ export const AMBIENCE_SOUNDS = {
   north_night: { src: 'sound/north_night.m4a?v=06ca731f', volume: 0.245 },
   depot_night: { src: 'sound/depot_night.m4a?v=98bb91c2', volume: 0.164 },
   tent: { src: 'sound/tent.m4a?v=4d023c96', volume: 0.198 },
-  bomb: { src: 'sound/bomb.m4a?v=8b36ad1c', volume: 0.235 },
+  siren: { src: 'sound/siren.m4a?v=04f7d158', volume: 0.125 },
+  bomb: { src: 'sound/bomb.m4a?v=ecf3fd3e', volume: 0.245 },
   homeward: { src: 'sound/homeward.m4a?v=6338eeba', volume: 0.109 },
 };

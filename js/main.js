@@ -252,6 +252,7 @@ function render() {
   matchSound.setMurmur(state.screen === 'royal_match');
   ambienceName = ambienceFor(state, ambienceName);
   matchSound.setAmbience(ambienceName);
+  matchSound.setBomb({ bomb: {}, bomb_fall: state.bomb }[state.screen] ?? null);
   stopPreview();
   stopPreview = state.screen === 'forms' ? startFormPreview(document, state.team[0]) : () => {};
 }

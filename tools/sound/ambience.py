@@ -217,9 +217,33 @@ def tent(rng):
     return outside + cloth + ropes
 
 
+def horn(rng, top, seconds):
+    """手回しと電動のサイレンの声。うなりながら上がり、止めると、ゆっくり下がって消える。"""
+    t = np.arange(int(seconds * SR)) / SR
+    pitch = np.interp(t, (0, .7, 1.6, 4, 5.6, seconds), (.28, .72, 1, 1, .62, .3)) * top
+    phase = 2 * np.pi * np.cumsum(pitch * (1 + .004 * np.sin(2 * np.pi * 5.2 * t))) / SR
+    tone = sum(np.sin(k * phase + rng.random() * 6) * level for k, level in ((1, 1), (2, .62), (3, .42), (4, .2), (5, .16), (6, .08)))
+    return tone * np.interp(t, (0, .5, 1.6, 4, 5.8, seconds), (0, .35, 1, 1, .3, 0))
+
+
+def alarm(rng, tops):
+    """空襲警報。4秒鳴らして8秒休む決まりを、くり返す。遠くの2台目は、少し遅れて、少し低い。"""
+    track = np.zeros(N)
+    for start in (.2, 12.2):
+        for (top, late, loud) in tops:
+            put(track, start + late, horn(rng, top, 7.4) * loud)
+    return echo(rng, track, .9, .45)
+
+
+def siren(rng):
+    """大空襲の直前の会話。近くの警報と、夜の風。"""
+    wind = band(rng, 90, 420, -1.2) * sway(rng, .3, .4) * .10
+    return alarm(rng, ((432, 0, .5), (384, .9, .2))) + wind
+
+
 def bomb(rng):
-    """爆撃。大編隊のうなりが、遠くから近づく。"""
-    closing = np.interp(T, (0, 9, 18, SEC), (.3, 1, 1, .3))
+    """爆撃。遠くの警報の下で、大編隊のうなりが近づき、遠くで高射砲と爆発が響く。"""
+    closing = np.interp(T, (0, 9, 18, SEC), (.4, 1, 1, .4))
     drone = np.zeros(N)
     for _ in range(7):  # 少しずつ高さの違う発動機が重なって、うねる
         base, start = rng.uniform(76, 92), rng.random(9)
@@ -227,7 +251,14 @@ def bomb(rng):
             drone += np.sin(2 * np.pi * (looped(base * k) * T + start[k - 1])) / k ** 1.1 * (.6 if k == 1 else 1)
     drone *= sway(rng, 1.4, .7) / drone.std()
     air = band(rng, 120, 900, -1.2) * .35
-    return (drone + air) * closing
+    booms = np.zeros(N)
+    rumble, crack = band(rng, 55, 420, -1.4), band(rng, 300, 1600, -1)
+    for start, loud in ((5.6, .7), (6.1, .45), (9.3, 1), (10.4, .5), (17.4, .8), (17.8, .5), (18.3, .4), (21.7, .9)):
+        t = np.arange(int(2.4 * SR)) / SR
+        at = int(start * SR)
+        body = np.roll(rumble, -at)[:len(t)] * np.exp(-t / .5) + np.roll(crack, -at)[:len(t)] * np.exp(-t / .06) * .35
+        put(booms, start, body * np.clip(t / .012, 0, 1) * loud * 2.4)
+    return (drone + air) * closing * .8 + alarm(rng, ((432, 0, .85), (384, .9, .4))) + echo(rng, booms, .8, .4)
 
 
 def homeward(rng):
@@ -276,12 +307,16 @@ def clear_times(data):
 
 def save(folder, name, sound):
     margin = SR * MARGIN_SEC
-    padded = np.concatenate([sound[-margin:], sound, sound[:margin]])
+    return encode(folder, name, np.concatenate([sound[-margin:], sound, sound[:margin]]))
+
+
+def encode(folder, name, sound):
+    """sound/ に書き出し、番号を返す。"""
     with wave.open(str(folder / f'{name}.wav'), 'wb') as f:
         f.setnchannels(1)
         f.setsampwidth(2)
         f.setframerate(SR)
-        f.writeframes((padded * 32767).astype('<i2').tobytes())
+        f.writeframes((sound * 32767).astype('<i2').tobytes())
     target = ROOT / f'sound/{name}.m4a'
     convert(folder / f'{name}.wav', target, '-f', 'm4af', '-d', 'aac', '-b', str(BIT_RATE))
     target.write_bytes(clear_times(target.read_bytes()))
@@ -300,6 +335,7 @@ SOUNDS = {
     'north_night': (83, north_night, .8),
     'depot_night': (97, depot_night, .8),
     'tent': (101, tent, .8),
+    'siren': (109, siren, 1),
     'bomb': (113, bomb, 1),
     'homeward': (127, homeward, .8),
 }

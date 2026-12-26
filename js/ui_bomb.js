@@ -16,10 +16,12 @@ const LOOP_MS = 90000; // 30秒と18秒の、どちらでも割り切れる長�
 // 落ちる画面：1機が横切り、当たる壕の真上で爆弾を落とす（秒）
 const FLY = { start: 0.5, time: 2.6, from: 116, to: -18 }; // from・to は機体の中心。左からの%
 const HIDE_AT = 0.35;
-const FALL_TIME = 1.1; // style.css の .bm-bomb と同じ長さ
+export const FALL_TIME = 1.1; // style.css の .bm-bomb と同じ長さ。落ちる音（tools/sound/bomb_effects.py）も同じ
 const REVEAL_AFTER = 1.1; // 爆発から、主人公が顔を出すまで
 
 const dropAt = (hit) => FLY.start + (FLY.time * (FLY.from - SHELTER_X[hit])) / (FLY.from - FLY.to);
+// 敵機が動き出す時刻と、爆弾を落とす時刻（秒）。音も、これに合わせる
+export const bombTimes = (hit) => ({ fly: FLY.start, drop: dropAt(hit) });
 const sec = (value) => `${value.toFixed(2)}s`;
 const hero = (index, face, className = '', at = 0) =>
   `<div class="bm-hero ${className}" style="left:${SHELTER_X[index]}%;--at:${sec(at)}">${renderStageHero(face)}</div>`;

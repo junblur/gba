@@ -12,19 +12,22 @@ const FRONT_SCREENS = ['base', 'mission_select'];
 // 戦線に関係なく、決まった音を流す画面。戦線を選ぶ地図は司令本部で見ていて、帰還の画面は天幕の中
 const SCREEN_PLACES = { command: 'hq', clinic: 'karakuri', mission_result: 'tent', bomb: 'bomb', bomb_fall: 'bomb' };
 
+// 景色と違う音を流す会話。大空襲の直前は、空襲警報
+const EVENT_SOUNDS = { siren: 'siren' };
+
 const soundOf = (place) => (Object.hasOwn(AMBIENCE_SOUNDS, place) ? place : null);
 
 // 流す音の名前。試合やゲームオーバーなどでは null（無音）。previous は、いま流している音
 export function ambienceFor(state, previous = null) {
   if (KEEPING_SCREENS.includes(state.screen)) return previous;
   if (isHomeward(state)) return 'homeward'; // 結末の、夕焼けの道
-  if (state.screen === 'event') return soundOf(placeOf(state) ?? state.front);
+  if (state.screen === 'event') return EVENT_SOUNDS[state.event.id] ?? soundOf(placeOf(state) ?? state.front);
   return soundOf(FRONT_SCREENS.includes(state.screen) ? state.front : SCREEN_PLACES[state.screen]);
 }
 
-const fetchSound = async (src) => {
+export const fetchSound = async (src) => {
   const response = await fetch(src);
-  if (!response.ok) throw new Error(`環境音を読めませんでした: ${src}（${response.status}）`);
+  if (!response.ok) throw new Error(`音を読めませんでした: ${src}（${response.status}）`);
   return response.arrayBuffer();
 };
 
