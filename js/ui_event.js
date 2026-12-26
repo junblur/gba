@@ -18,6 +18,7 @@ const PEOPLE = {
   hayase: { name: '早瀬', ruby: 'はやせ', lean: 14, isRight: true },
   yukimura: { name: '雪村', ruby: 'ゆきむら', lean: 14, isRight: true },
   todoroki: { name: '轟', ruby: 'とどろき', lean: 14, isRight: true },
+  kitou: { name: '鬼頭', ruby: 'きとう', lean: 14, isRight: true },
   washio: { name: '鷲尾', ruby: 'わしお', lean: 14, isRight: true },
   unique_pitcher: { name: '泉水', lean: 0 },
   unique_shortstop: { name: '堰口', lean: 14, isRight: true },
@@ -29,7 +30,7 @@ const PEOPLE = {
 const SPOTS = {
   hero: { off: [-14, 16], back: [13, 24], stand: [21, 16], near: [31, 10] },
   hirata: { off: [-14, 20], back: [46, 34], side: [37, 30], near: [45, 16], away: [114, 18], meet: [58, 16], close: [52, 12], mid: [62, 14] },
-  kuroda: { off: [114, 18], far: [86, 38], stand: [79, 18], near: [70, 12], mid: [62, 14], facing: [61, 14, -1] }, // facing は、右の相手と向き合う
+  kuroda: { off: [114, 18], side: [37, 30, -1], far: [86, 38], stand: [79, 18], near: [70, 12], mid: [62, 14], facing: [61, 14, -1] }, // facing は、右の相手と向き合う
   saeki: { off: [114, 18], side: [37, 30], stand: [79, 18], near: [72, 12], edge: [87, 24] },
   gaspar: { off: [116, 18], side: [38, 26], far: [84, 36], stand: [79, 18], near: [70, 12], mid: [62, 14], edge: [85, 24] },
   recruit: { off: [114, 18], stand: [79, 18], edge: [88, 24] },
@@ -37,6 +38,7 @@ const SPOTS = {
   hayase: { off: [114, 18], stand: [69, 18], near: [67, 10] }, // 右の端は看板の場所
   yukimura: { off: [114, 18], edge: [87, 20] },
   todoroki: { off: [114, 18], far: [85, 38], stand: [78, 18], near: [67, 12], edge: [87, 24] },
+  kitou: { off: [114, 18], mid: [62, 14] },
   washio: { off: [114, 18], far: [87, 40], stand: [78, 18], near: [67, 12], mid: [62, 14], edge: [87, 24] },
   unique_pitcher: { off: [114, 30], stand: [53, 32], side: [37, 30] },
   unique_shortstop: { off: [114, 18], stand: [82, 18], edge: [87, 24] },

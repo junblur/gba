@@ -63,7 +63,7 @@ test('命令は、同じ週にほかの話があっても届き、遅れたセ�
   const late = begin({ week: 75, eventCounts: seenAll });
   readAll(late);
   assert.equal(late.tourWeeksLeft, 1);
-  assert.equal(closeMissionResult({ ...late, week: MATCH_WEEK, tourWeeksLeft: 0 }, NEVER).screen, 'match_intro');
+  assert.equal(closeMissionResult({ ...late, week: MATCH_WEEK, tourWeeksLeft: 0, eventCounts: { ...late.eventCounts, roast: 1 } }, NEVER).screen, 'match_intro');
   [71, 76].forEach((week) => assert.notEqual(dueEvent(start({ week, eventCounts: seenAll }), NEVER), 'ride'));
 });
 
