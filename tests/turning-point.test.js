@@ -55,7 +55,7 @@ test('ゆっくりになるのは、打つ瞬間の前後だけ', () => {
   assert.equal(speedAt(2000 + SLOW.toMs, 2000), 1);
 });
 
-test('本当の試合の記録からも見つかる', () => {
+test('本当の試合の記録からも見つかる。ピンチかどうかも、記録に必ず残る', () => {
   let count = 0;
   for (let i = 0; i < 80; i++) {
     const state = ensureNineMembers({ week: 16, morale: 50, items: [], eventFlags: {}, team: createHeroAndTeam('前田', '遊') });
@@ -63,6 +63,7 @@ test('本当の試合の記録からも見つかる', () => {
     state.royalMatch = match;
     for (let turn = 0; turn < 300 && !match.done; turn++) {
       applyMatchTactic(state, match, match.tactics[0]?.id ?? 'auto_atk');
+      if (match.instructedPlay) assert.equal(typeof match.instructedPlay.isPinch, 'boolean'); // ないと「奪三振」が出ない
       if (turningPointOf(match.instructedPlay)) count += 1;
     }
   }

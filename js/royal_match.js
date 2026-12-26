@@ -622,6 +622,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     isOwnBatting,
     inningNum,
     leadBefore: isOwnBatting ? scoreGap : -scoreGap,
+    isPinch: scene.isScoring, // 「奪三振」の筆文字（turning_point.js）が使う
     batterName,
     ownMemberId: (isOwnBatting ? activeBatter : activePitcher)?.id ?? null,
     ownCatcherId,

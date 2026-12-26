@@ -1481,3 +1481,16 @@ body {
 .map-base { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; z-index: 1; pointer-events: none; }
 .map-base-mark { position: absolute; inset: 0; box-sizing: border-box; background: #d9a62e; border: 2px solid #2b2310; box-shadow: inset 2px 2px 0 #f6dc8a; }
 .map-base .pin-label { top: 14px; }
+
+/* 小さい画面の賞状。ごほうびが多くても「受け取る」が画面に収まるように詰める */
+@media (max-width: 340px) {
+  .rw-stage { padding: 6px 8px 50px; }
+  .rw-paper { padding: 8px 11px 7px; }
+  .rw-paper h2 { font-size: 22px; }
+  .rw-score { margin: 2px 0 5px; font-size: 11px; gap: 0 8px; }
+  .rw-score b { font-size: 16px; }
+  .rw-paper li { min-height: 25px; padding: 2px; }
+  .rw-paper li small { font-size: 10px; line-height: 1.2; }
+  .rw-total { margin-top: 5px; }
+  .rw-seal { top: 7px; width: 34px; height: 34px; font-size: 20px; }
+}
