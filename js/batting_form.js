@@ -1,70 +1,157 @@
-// 打者の構えと打ち方（右打ち・1種類）と、バント。投手から見た姿なので、本塁は画面の左、投手側は手前になる。
+// 打者の構えと打ち方（足の構え3種類・打法5種類・振り方3種類）と、バント。右打ちで作り、左打ちは duel_view.js が左右を返して描く。投手から見た姿なので、本塁は画面の左、投手側は手前になる。
 // x・y は足元の中心からのドット数（右と下が正）。時間はミリ秒で、CONTACT_MS が球を打つ瞬間。
 //
 // バットは向きで持つ。turn は真上から見た向きで、0=捕手側（奥）、90=本塁側（左）、180=投手側（手前）、270=背中側（右）。
 // lift は水平からの上向きの角度。奥や手前を向くと短く見えるのは、batLine が計算する。
 
+import { createCurve } from './form_curve.js';
+
 export const CONTACT_MS = 1450;
 const LAUNCH_MS = CONTACT_MS - 75; // 振り始め
+const LIFT_MS = CONTACT_MS - 330; // 足を上げきったところ
+const THROUGH_MS = CONTACT_MS - 215; // 振り子打法の足が、体の下を通るところ
 const STEP_MS = CONTACT_MS - 140; // 踏み込んだところ
 const TAKE_HOLD_MS = 180;
 const TAKE_BACK_MS = 320;
-export const FINISH_MS = CONTACT_MS + 270;
+export const FINISH_MS = CONTACT_MS + 300;
 export const BAT_LENGTH = 48;
 const SWAY_MS = 1500; // 構えているあいだ、体重を移す1往復の時間
 const DEPTH_TO_Y = 0.36; // 手前へ出たものを、画面の下へずらす割合
 
 // 足はスクエアスタンス。front は投手側（手前）の左足、back は捕手側（奥）の右足で、2つとも本塁から同じ距離に置く。
 // 画面では奥行きになるので、x はほぼ同じで y が違う。つま先は本塁（左）を向く。踏み込みは投手のほう（y が増える向き）へ。
+// handZ は手の奥行き。負なら捕手側（うしろの肩の近く）にあり、頭のうしろに隠れる。正なら体の前に出ている。
+// frontTilt は投手側の足の傾き。正ならかかとを上げてつま先を下げ、負ならつま先を上げる。
+// frontZ が負なら、投手側の足を捕手のほうへ引いていて、体の奥に隠れる。
 // hipY が大きいほど腰を落とす。headX を負にすると、本塁側へ顔を出す
 const STANCE = {
-  handX: -25, handY: -27, turn: 25, lift: 78,
-  hipX: 2, hipY: 2, headX: -2, headY: 3,
-  frontX: 1, frontY: 5, backX: -1, backY: -4,
+  handX: -28, handY: -29, handZ: -1, turn: 25, lift: 78,
+  hipX: 2, hipY: 2, headX: -2, headY: 3, lean: 0,
+  frontX: 1, frontY: 5, frontTilt: 0, frontZ: 1, backX: -1, backY: -4,
 };
 
-// ease: ゆっくり動き出して、ゆっくり止まる区間。ないところは一定の速さで振り抜く
-const FORM = [
+// 足の構え。set=構え、lift=足を上げたとき、step=踏み込んだとき、の、ふつう（並行）からの足し引き。
+// 開いた構えは、踏み込みで並行に戻す。閉じた構えは、閉じたまま踏み込み、体の開きを遅らせる
+export const STANCES = {
+  square: { name: '並行', gloss: 'スクエア' },
+  open: { name: '開き', gloss: 'オープン', set: { frontX: 13, backX: -4, headX: -3, hipX: 2 }, lift: { frontX: 8 } },
+  closed: { name: '閉じ', gloss: 'クローズド', set: { frontX: -14, backX: 6, headX: 3, hipX: -2, handX: 2 }, lift: { frontX: -10, handX: 1 }, step: { frontX: -9, handX: 1 }, lateMs: 25 },
+};
+
+// 打法（間の取り方）。値は、その場面での姿そのもの。lean は、足を上げる前に入る動き
+export const METHODS = {
+  normal: { name: '普通', gloss: '' },
+  // 体の正面に立て、肩の力を抜く。いちど手を下げる反動で、うしろへ引く
+  kannushi: {
+    name: '神主打法', gloss: '体の前に立てる', isStill: true,
+    set: { handX: -36, handY: -22, handZ: 1, turn: 90, lift: 86, headY: 1, hipY: 0 },
+    lean: { before: 230, handX: -32, handY: -15, handZ: 1, turn: 60, lift: 80, headY: 2, lean: -0.03 }, lift: { handX: -26, handY: -37, turn: -30, lift: 52, frontY: 1 },
+  },
+  // 頭の高さを変えず、うしろの足1本に長く乗る
+  flamingo: {
+    name: '一本足打法', gloss: '足を高く上げる', holdLift: 270,
+    set: { handX: -28, handY: -32 }, lift: { frontX: -6, frontY: -18, frontTilt: 0.35, hipX: 5, hipY: 2, headX: 1, headY: 3, lean: 0.05, handX: -27, handY: -38, turn: 5, lift: 74 }, step: { headY: 3 },
+  },
+  // 投手側の足を振り子のように使う。地面すれすれに、うしろの足の横まで引き、同じ道を戻して、ふつうの幅で踏み込む。
+  // 目線がぶれないよう、頭と上体は構えた所から動かさない
+  pendulum: {
+    name: '振り子打法', gloss: '前の足を後ろへ引く', sway: 0.8, tap: { y: -3, x: 0, tilt: 0.3 },
+    set: { handX: -29, handY: -31, turn: 60, lift: 80, headY: 1, hipY: 0 },
+    lean: { before: 300, hipX: 1, hipY: 1, headX: -2, headY: 2, handX: -30, handY: -29, frontY: 7 },
+    holdLift: 70,
+    lift: { frontX: -10, frontY: -10, frontTilt: 0.3, frontZ: -1, hipX: 3, hipY: 1, headX: -1, headY: 2, lean: 0, handX: -27, handY: -35 },
+    swingThrough: { frontX: -5, frontY: 1, frontTilt: 0.15, frontZ: 1 }, step: { frontY: 9, hipX: 1, hipY: 2, headX: -1, headY: 3, lean: 0.01 },
+  },
+  // 足を上げない。つま先を地面につけたまま、かかとを上げ、ひざを内へ入れて間を取る。かかとを下ろすのが、振り始めの合図
+  slide: {
+    name: 'すり足打法', gloss: 'かかとだけ上げる', sway: 0.6, tap: { y: 0, x: 0, tilt: 0.35 },
+    set: { handX: -27, handY: -32, hipY: 3 },
+    lift: { frontX: 0, frontY: 3, frontTilt: 0.6, hipX: 4, hipY: 3, headX: 0, headY: 4, lean: 0.05, handY: -36 }, step: { frontY: 8, headX: 0 },
+  },
+};
+
+// 振り方の強弱。back=ためるとき、finish=振り抜いたとき、の違い。length はバットの長さ（巧打は短く持つ）
+export const SWINGS = {
+  normal: {},
+  power: { back: { handX: 2, handY: -5, turn: -34, hipX: 3, lean: 0.04 }, contact: { hipX: -3, headY: 1, lean: 0.06 }, finish: { handX: 4, handY: -6, turn: 32, lift: 14, hipX: -3, lean: 0.07 }, finishMs: 60 },
+  compact: { back: { handX: -2, handY: 5, turn: 22, lift: 8 }, finish: { handX: -13, handY: 8, turn: -62, lift: -10 }, finishMs: -20, length: 39 },
+};
+
+const BASE_FORM = [
   { at: 0, ...STANCE },
   { at: CONTACT_MS - 650, ...STANCE },
-  // 足を上げ、体重を後ろ（右）へ移して、手を引く
-  { at: CONTACT_MS - 330, ease: true, handX: -21, handY: -32, turn: -20, lift: 60, hipX: 6, hipY: 1, headX: 3, headY: 2, frontX: 0, frontY: -3, backX: -1, backY: -4 },
-  // 踏み込んで腰を沈める。手はまだ後ろに残す
-  { at: CONTACT_MS - 140, ease: true, handX: -23, handY: -31, turn: -28, lift: 55, hipX: 1, hipY: 3, headX: 0, headY: 4, frontX: 1, frontY: 9, backX: -1, backY: -4 },
-  // 腰が先に回り、バットの先が遅れて寝る
-  { at: LAUNCH_MS, handX: -24, handY: -26, turn: 18, lift: 22, hipX: -1, hipY: 3, headX: 0, headY: 4, frontX: 1, frontY: 9, backX: -1, backY: -4 },
-  { at: CONTACT_MS - 35, handX: -22, handY: -23, turn: 58, lift: 2, hipX: -2, hipY: 3, headX: 0, headY: 4, frontX: 1, frontY: 9, backX: 0, backY: -4 },
-  { at: CONTACT_MS, handX: -19, handY: -21, turn: 96, lift: -4, hipX: -3, hipY: 3, headX: 1, headY: 4, frontX: 1, frontY: 9, backX: 0, backY: -4 },
-  // 前へ大きく払い、肩の上まで振り抜く
-  { at: CONTACT_MS + 45, handX: -11, handY: -17, turn: 145, lift: -6, hipX: -3, hipY: 3, headX: 1, headY: 4, frontX: 1, frontY: 9, backX: 0, backY: -4 },
-  { at: CONTACT_MS + 90, handX: 2, handY: -16, turn: 200, lift: 0, hipX: -3, hipY: 2, headX: 0, headY: 3, frontX: 1, frontY: 9, backX: 0, backY: -4 },
-  { at: CONTACT_MS + 140, handX: 17, handY: -21, turn: 258, lift: 14, hipX: -3, hipY: 1, headX: -1, headY: 2, frontX: 1, frontY: 9, backX: 0, backY: -4 },
-  { at: FINISH_MS, ease: true, handX: 25, handY: -31, turn: 318, lift: 34, hipX: -3, hipY: 1, headX: -2, headY: 1, frontX: 1, frontY: 9, backX: 0, backY: -4 },
+  // 足を上げ、体重をうしろの足へ。手は、つられて少しうしろ・上へ上がるだけ
+  { at: LIFT_MS, handX: -27, handY: -35, handZ: -1, turn: -20, lift: 60, hipX: 6, hipY: 1, headX: 3, headY: 2, lean: 0.04, frontX: 0, frontY: -3, frontTilt: 0, frontZ: 1, backX: -1, backY: -4 },
+  // 踏み込んで腰を沈める。手はうしろに残し、体との間に「割れ」を作る
+  { at: STEP_MS, handX: -27, handY: -35, handZ: -1, turn: -30, lift: 56, hipX: 0, hipY: 3, headX: 1, headY: 4, lean: 0.03, frontX: 1, frontY: 9, frontTilt: 0, frontZ: 1, backX: -1, backY: -4 },
+  // 握りの端（グリップエンド）から出す。バットの先はまだ寝かせず、うしろに残す
+  { at: LAUNCH_MS, handX: -29, handY: -27, handZ: -0.6, turn: -8, lift: 40, hipX: -2, hipY: 4, headX: 1, headY: 4, lean: 0.05, frontX: 1, frontY: 9, frontTilt: 0, frontZ: 1, backX: 0, backY: -4 },
+  { at: CONTACT_MS - 48, handX: -27, handY: -22, handZ: 0.6, turn: 20, lift: 17, hipX: -3, hipY: 4, headX: 1, headY: 4, lean: 0.07, frontX: 1, frontY: 9, frontTilt: 0, frontZ: 1, backX: 1, backY: -5 },
+  { at: CONTACT_MS - 24, handX: -22, handY: -20, handZ: 1, turn: 56, lift: 3, hipX: -4, hipY: 4, headX: 1, headY: 4, lean: 0.09, frontX: 1, frontY: 9, frontTilt: 0, frontZ: 1, backX: 2, backY: -5 },
+  // 顔を残して、上の手で押し込む
+  { at: CONTACT_MS, handX: -20, handY: -19, handZ: 1, turn: 94, lift: -5, hipX: -4, hipY: 4, headX: 1, headY: 4, lean: 0.1, frontX: 1, frontY: 9, frontTilt: 0, frontZ: 1, backX: 2, backY: -6 },
+  // 手首を返さず、両手を投手のほうへ大きく伸ばす
+  { at: CONTACT_MS + 38, handX: -16, handY: -13, handZ: 1, turn: 126, lift: -7, hipX: -4, hipY: 4, headX: 1, headY: 4, lean: 0.11, frontX: 1, frontY: 9, frontTilt: 0, frontZ: 1, backX: 2, backY: -7 },
+  { at: CONTACT_MS + 80, handX: -6, handY: -9, handZ: 1, turn: 164, lift: -5, hipX: -4, hipY: 3, headX: 0, headY: 4, lean: 0.11, frontX: 1, frontY: 9, frontTilt: 0, frontZ: 1, backX: 2, backY: -7 },
+  // 伸ばしきってから手首が返り、肩口へ振り抜く
+  { at: CONTACT_MS + 122, handX: 9, handY: -14, handZ: 1, turn: 218, lift: 5, hipX: -4, hipY: 2, headX: 0, headY: 3, lean: 0.1, frontX: 1, frontY: 9, frontTilt: 0, frontZ: 1, backX: 2, backY: -7 },
+  { at: CONTACT_MS + 172, handX: 20, handY: -25, handZ: 1, turn: 272, lift: 20, hipX: -4, hipY: 1, headX: -1, headY: 2, lean: 0.09, frontX: 1, frontY: 9, frontTilt: 0, frontZ: 1, backX: 2, backY: -6 },
+  { at: FINISH_MS, handX: 25, handY: -34, handZ: 1, turn: 324, lift: 38, hipX: -3, hipY: 1, headX: -2, headY: 1, lean: 0.08, frontX: 1, frontY: 9, frontTilt: 0, frontZ: 1, backX: 1, backY: -6 },
 ];
 
 const smooth = (q) => q * q * (3 - 2 * q);
+const add = (key, change = {}) => ({ ...key, ...Object.fromEntries(Object.entries(change).map(([name, value]) => [name, key[name] + value])) });
 
-function sampleForm(ms) {
-  const next = FORM.findIndex((key) => key.at > ms);
-  if (next === -1) return FORM[FORM.length - 1];
-  if (next === 0) return FORM[0];
-  const from = FORM[next - 1];
-  const to = FORM[next];
-  const linear = (ms - from.at) / (to.at - from.at);
-  const q = to.ease ? smooth(linear) : linear;
-  return Object.fromEntries(Object.keys(STANCE).map((name) => [name, from[name] + (to[name] - from[name]) * q]));
+function buildForm(stanceId, methodId, swingId) {
+  const stance = STANCES[stanceId] ?? STANCES.square;
+  const method = METHODS[methodId] ?? METHODS.normal;
+  const swing = SWINGS[swingId] ?? SWINGS.normal;
+  const set = add({ ...STANCE, ...method.set }, stance.set);
+  const [first, ready, lifted, stepped, ...sweep] = BASE_FORM;
+  // 振り子打法で引いた足は、どの構えでも、うしろの足の横に来る
+  const liftChange = method.swingThrough ? { ...stance.lift, frontX: 0 } : stance.lift;
+  const lift = add(add({ ...lifted, ...method.lift }, liftChange), swing.back);
+  const step = add(add({ ...stepped, ...method.step }, stance.step), swing.back);
+  const feet = { frontX: step.frontX, frontY: step.frontY };
+  const liftStart = LIFT_MS - (method.holdLift ?? 0);
+  const { before, ...leanChange } = method.lean ?? {};
+  const through = method.swingThrough && { ...lift, ...add(method.swingThrough, { frontX: (stance.lift?.frontX ?? 0) / 2 }), hipX: (lift.hipX + step.hipX) / 2, headX: (lift.headX + step.headX) / 2, at: THROUGH_MS };
+  const keys = [
+    { ...first, ...set },
+    { ...ready, ...set, at: Math.min(ready.at, LIFT_MS - 320 - (before ? 90 : method.holdLift ?? 0)) },
+    ...(before ? [{ ...add({ ...STANCE, ...method.set, ...leanChange }, stance.set), at: LIFT_MS - before }] : []),
+    ...(method.holdLift ? [{ ...lift, at: liftStart }] : []),
+    lift, ...(through ? [through] : []), step,
+    ...sweep.map((key) => {
+      const isFinish = key.at > CONTACT_MS + 100;
+      const turned = add({ ...key, ...feet }, isFinish ? swing.finish : swing.contact);
+      return key.at === FINISH_MS ? { ...turned, at: FINISH_MS + (swing.finishMs ?? 0) } : turned;
+    }),
+  ];
+  return { set, keys, tap: method.tap, curve: createCurve(keys, Object.keys(STANCE)), length: swing.length ?? BAT_LENGTH, isStill: method.isStill, sway: method.sway ?? 1, lateMs: stance.lateMs ?? 0 };
 }
 
-function chestView(ms) {
-  if (ms < LAUNCH_MS) return 'side';
+// style は { stance, method, swing }
+const forms = new Map();
+function formOf({ stance = 'square', method = 'normal', swing = 'normal' } = {}) {
+  const id = `${stance}/${method}/${swing}`;
+  if (!forms.has(id)) forms.set(id, buildForm(stance, method, swing));
+  return forms.get(id);
+}
+
+const sampleForm = (ms, { curve, length }) => ({ ...curve(ms), length });
+
+function chestView(ms, lateMs) {
+  if (ms < LAUNCH_MS + lateMs) return 'side';
   return ms < CONTACT_MS + 90 ? 'front' : 'open';
 }
 
 // 振るフォーム。trail は、直前にバットが通った場所（残像）
-export function swingForm(ms) {
+export function swingForm(ms, style) {
+  const form = formOf(style);
   const isSweeping = ms > LAUNCH_MS + 10 && ms < FINISH_MS - 60;
-  const trail = isSweeping ? [64, 56, 48, 40, 32, 24, 16, 8, 0].map((before) => sampleForm(Math.max(LAUNCH_MS, ms - before))) : [];
-  return { ...sampleForm(ms), chest: chestView(ms), isHeadSide: ms < CONTACT_MS + 60, trail };
+  const trail = isSweeping ? [64, 56, 48, 40, 32, 24, 16, 8, 0].map((before) => sampleForm(Math.max(LAUNCH_MS, ms - before), form)) : [];
+  return { ...sampleForm(ms, form), chest: chestView(ms, form.lateMs), isHeadSide: ms < CONTACT_MS + 60, trail };
 }
 
 const mixForm = (from, to, q) => Object.fromEntries(
@@ -73,17 +160,18 @@ const mixForm = (from, to, q) => Object.fromEntries(
 const STILL = { chest: 'side', isHeadSide: true, trail: [] };
 
 // 見送るフォーム。踏み込んだところで手を止め、構えに戻る
-export function takeForm(ms) {
-  if (ms <= STEP_MS) return swingForm(ms);
+export function takeForm(ms, style) {
+  if (ms <= STEP_MS) return swingForm(ms, style);
+  const form = formOf(style);
   const q = smooth(Math.min(1, (ms - STEP_MS - TAKE_HOLD_MS) / TAKE_BACK_MS));
-  return { ...mixForm(sampleForm(STEP_MS), STANCE, ms < STEP_MS + TAKE_HOLD_MS ? 0 : q), ...STILL };
+  return { ...mixForm(sampleForm(STEP_MS, form), form.set, ms < STEP_MS + TAKE_HOLD_MS ? 0 : q), length: form.length, ...STILL };
 }
 
 // バントの構え。投手へ体を正対させて両足を左右に開き、バットを本塁の上に寝かせる。slide は、先のほうを持つ手の位置（バットの長さに対する割合）
 const BUNT = {
-  handX: -3, handY: -18, turn: 94, lift: 8,
-  hipX: -3, hipY: 5, headX: -5, headY: 6,
-  frontX: 11, frontY: 3, backX: -10, backY: 0,
+  handX: -3, handY: -18, handZ: 1, turn: 94, lift: 8,
+  hipX: -3, hipY: 5, headX: -5, headY: 6, lean: 0,
+  frontX: 11, frontY: 3, frontTilt: 0, frontZ: 1, backX: -10, backY: 0,
 };
 const BUNT_SLIDE = 0.46;
 // 寝かせ始める時刻と、寝かせ終わる時刻。セーフティは、投げたあとまでふつうの構えで隠す
@@ -99,44 +187,52 @@ function giveAt(ms) {
   return since < BUNT_GIVE.ms ? since / BUNT_GIVE.ms : Math.max(0, 1 - (since - BUNT_GIVE.ms) / BUNT_GIVE.backMs);
 }
 
-function blendBunt(q) {
-  return { ...mixForm(STANCE, BUNT, q), slide: BUNT_SLIDE * q, chest: q < 0.5 ? 'side' : 'front', isHeadSide: q < 0.5, isFacing: q >= 0.5, trail: [] };
+function blendBunt(q, style) {
+  return { ...mixForm(formOf(style).set, BUNT, q), slide: BUNT_SLIDE * q, chest: q < 0.5 ? 'side' : 'front', isHeadSide: q < 0.5, isFacing: q >= 0.5, trail: [] };
 }
 
-// バントのフォーム。style は bunt（早めに構える）か safety（直前まで隠す）
-export function buntForm(ms, style = 'bunt') {
-  const { from, to } = BUNT_TURN[style];
-  const form = blendBunt(smooth(Math.min(1, Math.max(0, (ms - from) / (to - from)))));
+// バントのフォーム。buntStyle は bunt（早めに構える）か safety（直前まで隠す）
+export function buntForm(ms, buntStyle = 'bunt', style = undefined) {
+  const { from, to } = BUNT_TURN[buntStyle];
+  const form = blendBunt(smooth(Math.min(1, Math.max(0, (ms - from) / (to - from)))), style);
   const give = giveAt(ms);
   return { ...form, handX: form.handX + BUNT_GIVE.x * give, handY: form.handY + BUNT_GIVE.y * give };
 }
 
 // バントの構えから、次の球の構えへ戻る。q は 0〜1
-export function resetBunt(q) {
-  return blendBunt(1 - smooth(q));
+export function resetBunt(q, style) {
+  return blendBunt(1 - smooth(q), style);
 }
 
 // 振り終えた姿から、次の球の構えへ戻る。q は 0〜1
-export function resetStance(q) {
-  const finish = FORM[FORM.length - 1];
+export function resetStance(q, style) {
+  const { keys, set, length } = formOf(style);
+  const finish = keys[keys.length - 1];
   // バットは背中側を回って、短いほうの向きで戻す
-  const form = mixForm(finish, { ...STANCE, turn: STANCE.turn + 360 }, smooth(q));
-  return { ...form, ...STILL, chest: q < 0.4 ? 'open' : q < 0.7 ? 'front' : 'side' };
+  const form = mixForm(finish, { ...set, turn: set.turn + 360 }, smooth(q));
+  return { ...form, length, ...STILL, chest: q < 0.4 ? 'open' : q < 0.7 ? 'front' : 'side' };
 }
 
 // 構え。体重を小さく左右へ移しながら、バットの先で円を描く
-export function stanceForm(ms = 0) {
+export function stanceForm(ms = 0, style = undefined) {
+  const { set, length, isStill, sway: rhythm, tap = { x: 0, y: 0, tilt: 0 } } = formOf(style);
+  const circle = isStill ? 0.25 : 1; // 神主打法は、バットをほとんど動かさない
   const phase = (ms / SWAY_MS) * Math.PI * 2;
-  const sway = Math.sin(phase);
+  const sway = Math.sin(phase) * rhythm;
+  const beat = Math.max(0, Math.sin(phase * 2)); // 前の足で、軽く拍子を取る
   return {
-    ...STANCE,
-    hipX: STANCE.hipX + sway * 1.5,
-    hipY: STANCE.hipY + Math.cos(phase * 2) * 0.7,
-    headX: STANCE.headX + sway * 0.8,
-    handX: STANCE.handX + sway * 0.8,
-    handY: STANCE.handY + Math.cos(phase * 2) * 0.8,
-    turn: STANCE.turn + Math.sin(phase) * 50,
-    lift: STANCE.lift - 3 + Math.cos(phase) * 3,
+    ...set,
+    length,
+    frontX: set.frontX + tap.x * beat,
+    frontY: set.frontY + tap.y * beat,
+    frontTilt: tap.tilt * beat,
+    hipX: set.hipX + sway * 1.5,
+    hipY: set.hipY + Math.cos(phase * 2) * 0.7,
+    headX: set.headX + sway * 0.8,
+    handX: set.handX + sway * 0.8,
+    handY: set.handY + Math.cos(phase * 2) * 0.8,
+    turn: set.turn + Math.sin(phase) * 50 * circle,
+    lift: set.lift - (3 - Math.cos(phase) * 3) * circle,
     chest: 'side',
     isHeadSide: true,
     trail: [],
@@ -144,13 +240,13 @@ export function stanceForm(ms = 0) {
 }
 
 // 握りの位置から見た、バットの先の位置と、手前（正）か奥（負）か
-export function batLine({ turn, lift }) {
+export function batLine({ turn, lift, length = BAT_LENGTH }) {
   const around = (turn * Math.PI) / 180;
   const up = (lift * Math.PI) / 180;
   const depth = -Math.cos(around) * Math.cos(up);
   return {
-    x: -Math.sin(around) * Math.cos(up) * BAT_LENGTH,
-    y: (-Math.sin(up) + depth * DEPTH_TO_Y) * BAT_LENGTH,
+    x: -Math.sin(around) * Math.cos(up) * length,
+    y: (-Math.sin(up) + depth * DEPTH_TO_Y) * length,
     depth,
   };
 }

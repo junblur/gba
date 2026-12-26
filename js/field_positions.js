@@ -18,4 +18,13 @@ export const MOVES = {
   five: { 左: [38, 20], 中: [56, 42], 右: [74, 20], 三: [33, 62], 一: [79, 62] },
 };
 
-export const spotsOf = (shiftId) => ({ ...SPOTS, ...MOVES[shiftId] });
+// 左右の入れかえ。打者が左打ちのとき、引っ張りに備える布陣は右へ寄せる
+const PAIRS = { 左: '右', 右: '左', 三: '一', 一: '三', 遊: '二', 二: '遊' };
+const FIELD_WIDTH = 112;
+const mirror = (moves) => Object.fromEntries(Object.entries({ ...SPOTS, ...moves })
+  .filter(([name]) => moves[name])
+  .map(([name, [x, y]]) => [PAIRS[name] ?? name, [FIELD_WIDTH - x, y]]));
+const MIRRORED = ['pull'];
+
+export const movesOf = (shiftId, isLeft = false) => (isLeft && MIRRORED.includes(shiftId) ? mirror(MOVES[shiftId]) : MOVES[shiftId]) ?? {};
+export const spotsOf = (shiftId, isLeft) => ({ ...SPOTS, ...movesOf(shiftId, isLeft) });

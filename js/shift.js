@@ -17,6 +17,8 @@ export const SHIFTS = {
   in: { ...BASE, name: '前進守備', short: '前進', hit: 0.06, double: 0.3, dp: 0.7, sac: 0.25, score: 0.4, aims: { first: -0.1, third: -0.1, push: -0.1 } },
   five: { ...BASE, name: '5人内野', short: '5人内野', hit: 0.03, vs: { ground: -0.05, slugger: 0.07, pull: 0.03 }, double: 0.42, dp: 1.4, sac: 0.5, score: 0.7, aims: { first: -0.2, third: -0.2, push: -0.2 } },
 };
+// 左打ちのときは、引っ張りの布陣を右へ寄せるので、名前も変える
+export const shiftName = (shiftId, isLeft) => (shiftId === 'pull' && isLeft ? '右翼集中の陣' : SHIFTS[shiftId].name);
 export const SIDES = [{ id: 'third', name: '3塁側' }, { id: 'push', name: '押し出し' }, { id: 'first', name: '1塁側' }];
 export const BUNTS = { bunt: '送り軽打', squeeze: '決死軽打', safety: '奇襲軽打' };
 

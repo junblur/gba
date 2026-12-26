@@ -32,9 +32,11 @@ function warp(ms, extraMs) {
 // 飛んでいる途中の球に、球種の曲がりを付ける。変化球が捕手に届いたら、通ったあとをしばらく残す
 const TRAIL_MS = 420;
 function addBend(pose, pitch, sinceCatchMs = -1) {
-  if (pose.ball?.from === 'pitcher') return { ...pose, ball: { ...pose.ball, bend: bendOf(pitch) } };
+  const bend = bendOf(pitch);
+  if (bend && pose.pitcher.isLeft) bend.x *= -1; // 左投げは、逆に曲がる
+  if (pose.ball?.from === 'pitcher') return { ...pose, ball: { ...pose.ball, bend } };
   if (pose.ball || !pitch?.type || sinceCatchMs < 0 || sinceCatchMs >= TRAIL_MS) return pose;
-  return { ...pose, ball: { from: 'pitcher', to: 'mitt', q: 1, bend: bendOf(pitch), fade: 1 - sinceCatchMs / TRAIL_MS } };
+  return { ...pose, ball: { from: 'pitcher', to: 'mitt', q: 1, bend, fade: 1 - sinceCatchMs / TRAIL_MS } };
 }
 
 // 決着しなかった球を、時間の順に並べる。2球目からは、構えに戻る時間が頭に付く
@@ -65,8 +67,8 @@ export function createPlayTimeline(play, holdMs = 0) {
     const current = laid.find(({ endMs }) => ms < endMs);
     const before = current ? current.before : last?.pitch;
     const sinceStart = ms - (current ? current.startMs : lastStartMs);
-    if (before && sinceStart < PITCH_TIMING.reset) return resetPose(before, play.isOwnBatting, sinceStart / PITCH_TIMING.reset, play.bunt);
-    if (current) return addBend(pitchPose(current.pitch, play.isOwnBatting, warp(ms - current.offsetMs, current.extraMs), play.bunt), current.pitch, current.pitch.call === 'foul' ? -1 : ms - current.callMs);
+    if (before && sinceStart < PITCH_TIMING.reset) return resetPose(before, play.isOwnBatting, sinceStart / PITCH_TIMING.reset, play.bunt, play.forms);
+    if (current) return addBend(pitchPose(current.pitch, play.isOwnBatting, warp(ms - current.offsetMs, current.extraMs), play.bunt, play.forms), current.pitch, current.pitch.call === 'foul' ? -1 : ms - current.callMs);
     const passedMs = warp(ms - lastOffsetMs, lastExtraMs);
     return addBend(playPose(play, ms <= contactMs ? passedMs : Math.max(TIMING.contact, passedMs - holdMs)), play.lastPitch);
   };
@@ -112,7 +114,7 @@ function looksOf({ ownMemberId, ownCatcherId, rivalFace }) {
 export function startIdle(root, isOwnBatting, ids = {}) {
   const looks = looksOf(ids);
   const startMs = performance.now();
-  const paint = () => paintDuel(root, { ...idlePose(isOwnBatting, performance.now() - startMs), ...looks });
+  const paint = () => paintDuel(root, { ...idlePose(isOwnBatting, performance.now() - startMs, ids.forms), ...looks });
   paint();
   const timerId = setInterval(paint, IDLE_INTERVAL_MS);
   return () => clearInterval(timerId);
