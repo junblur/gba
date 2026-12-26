@@ -51,6 +51,7 @@ export const SNOWMAN_SCENES = [
     reward: { stamina: -5, points: 10, face: { hero: 'smirk', hirata: 'smirk' }, text: '<em>一球の重み</em>を、体で学んだ！ 体力 -5 経験点 +10' },
   },
   {
+    place: 'north_night',
     pages: [
       { put: { hero: 'back', kuroda: 'side' }, text: '吹雪の夜。<em>冬服</em>の荷を背負い、北嶺守備隊の陣地へ急ぐ。' },
       { who: KURODA, move: 'shiver', text: '止まるな。……<em>今年は</em>、待たせん。' },
