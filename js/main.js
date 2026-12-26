@@ -24,6 +24,7 @@ import { startBoard } from './board_view.js';
 import { boardCues } from './match_cues.js';
 import { createMatchSound } from './match_sound.js';
 import { ambienceFor } from './ambience.js';
+import { loadSoundSwitch, saveSoundSwitch, startOnFirstTap } from './sound_switch.js';
 import { giveMatchReward, rewardOf } from './match_reward.js';
 import { beforeRecap, hasBoard } from './recap.js';
 import { renderRewardScreen } from './ui_reward.js';
@@ -126,7 +127,7 @@ function saveState(state) {
 }
 
 let state = loadState();
-let soundEnabled = false;
+let soundEnabled = loadSoundSwitch();
 const matchSound = createMatchSound();
 let ambienceName = null; // いまの場面の環境音
 let draftName = '前田';
@@ -353,6 +354,7 @@ function finishRoyalMatch() {
 // 音の入／切。打席や得点ボードの途中でも、画面を描き直さずに切り替える
 function toggleSound() {
   soundEnabled = !soundEnabled;
+  saveSoundSwitch(soundEnabled);
   matchSound.setOn(soundEnabled);
   const bezel = document.createElement('div');
   bezel.innerHTML = renderTopBar(soundEnabled);
@@ -730,6 +732,8 @@ document.addEventListener('click', (e) => {
   if (!btn || btn.disabled) return;
   handleAction(btn.dataset.action, btn);
 });
+
+if (soundEnabled) startOnFirstTap(document, () => matchSound.setOn(true));
 
 document.addEventListener('visibilitychange', () => matchSound.setVisible(!document.hidden));
 
