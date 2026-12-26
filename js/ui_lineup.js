@@ -11,12 +11,15 @@ import { POSITION_CLASSES, renderScout, scoutGuide } from './ui_scout.js';
 
 const FIT_MARKS = { good: '○', sub: '△', bad: '×' };
 const CONDITION_VIEWS = {
-  1: { name: '絶好調', arrow: '↑', cls: 'best' },
-  0.5: { name: '好調', arrow: '↗', cls: 'good' },
-  0: { name: '普通', arrow: '→', cls: 'normal' },
-  '-0.5': { name: '不調', arrow: '↘', cls: 'poor' },
-  '-1': { name: '絶不調', arrow: '↓', cls: 'worst' },
+  1: { name: '絶好調', cls: 'best' },
+  0.5: { name: '好調', cls: 'good' },
+  0: { name: '普通', cls: 'normal' },
+  '-0.5': { name: '不調', cls: 'poor' },
+  '-1': { name: '絶不調', cls: 'worst' },
 };
+const conditionOf = (member, conditions) => CONDITION_VIEWS[conditions[member.name] ?? 0];
+// 調子の印。夏帽の兵の顔（img/condition.png）で、名前は絵の説明として付ける
+const conditionIcon = ({ name, cls }) => `<span class="od-condition is-${cls}" role="img" aria-label="${name}"></span>`;
 const TABS = [{ id: 'order', name: '打順' }, { id: 'field', name: '守備・投手' }, { id: 'scout', name: '敵情' }];
 export const isLineupTab = (tab) => TABS.some(({ id }) => id === tab);
 
@@ -66,7 +69,7 @@ function renderPitching(member) {
 
 // 長押しで出す、隊員の能力と守れる位置
 export function renderDetail(member, { lineup, conditions }) {
-  const condition = CONDITION_VIEWS[conditions[member.name] ?? 0];
+  const condition = conditionOf(member, conditions);
   const status = member.status || STATUS_DEFAULT;
   const fits = POSITIONS.map((position) => {
     const fit = fitOf(member, position);
@@ -80,7 +83,7 @@ export function renderDetail(member, { lineup, conditions }) {
       <div class="od-card" role="dialog" aria-label="${member.name}の能力">
         <div class="od-card-head">
           <span>${member.name}${status === STATUS_DEFAULT ? '' : `<span class="od-status">${status}</span>`}</span>
-          <span class="od-condition is-${condition.cls}">${condition.arrow} ${condition.name}</span>
+          <span class="od-mood"><span class="od-condition is-${condition.cls}" aria-hidden="true"></span>${condition.name}</span>
         </div>
         <div class="od-card-title">守れる位置（青い枠＝今の位置）</div>
         <div class="od-fits">${fits}</div>
@@ -100,7 +103,6 @@ export function renderDetail(member, { lineup, conditions }) {
 // 隊員1人の行。tag は左端の印（打順・控など）。showsFielding なら、守れる位置の下に守る力も出す
 export function renderMember(member, { tag, position, conditions, isSelected, showsFits = false, showsFielding = false, action }) {
   const fit = fitOf(member, position);
-  const condition = CONDITION_VIEWS[conditions[member.name] ?? 0];
   const status = member.status || STATUS_DEFAULT;
   return `
     <button type="button" class="od-row ${isSelected ? 'is-selected' : ''}" data-action="${action}" data-member-id="${member.id}" aria-pressed="${isSelected}">
@@ -109,7 +111,7 @@ export function renderMember(member, { tag, position, conditions, isSelected, sh
       <span class="od-fit is-${fit}">${FIT_MARKS[fit]}</span>
       <span class="od-name">${member.name}${status === STATUS_DEFAULT ? '' : `<span class="od-status">${status}</span>`}</span>
       <span class="od-stats ${showsFits ? 'is-fits' : ''} ${showsFielding ? 'is-fielding' : ''}">${renderRowStats(member, { position, showsFits, showsFielding })}</span>
-      <span class="od-condition is-${condition.cls}">${condition.arrow} ${condition.name}</span>
+      ${conditionIcon(conditionOf(member, conditions))}
     </button>
   `;
 }
@@ -125,13 +127,12 @@ export function renderRows(team, { lineup, conditions, selectedId, tab, action, 
 export function renderBench(members, { conditions, selectedId, action, showsFielding }) {
   if (members.length === 0) return '';
   const chips = members.map((member) => {
-    const condition = CONDITION_VIEWS[conditions[member.name] ?? 0];
     const isSelected = member.id === selectedId;
     return `
       <button type="button" class="od-row od-chip ${isSelected ? 'is-selected' : ''}" data-action="${action}" data-member-id="${member.id}" aria-pressed="${isSelected}">
         <span class="od-pos ${POSITION_CLASSES[member.pos] ?? ''}">${member.pos}</span>
         <span class="od-name">${member.name}${showsFielding ? `<span class="od-fielding">${renderFieldingStats(member, member.pos)}</span>` : ''}</span>
-        <span class="od-condition is-${condition.cls}" aria-label="${condition.name}">${condition.arrow}</span>
+        ${conditionIcon(conditionOf(member, conditions))}
       </button>
     `;
   }).join('');
