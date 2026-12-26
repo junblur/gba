@@ -1617,3 +1617,15 @@ body {
 .so-preload { position: fixed; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; visibility: hidden; pointer-events: none; } /* 絵を先に読むための、見えない場所 */
 .so-preload * { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .so-insert, .so-insert * { animation: none !important; } }
+
+/* マルコの話の小物。鍋の湯気・干した麺・抜け穴（中の人の足元を隠す） */
+.tk-actor[data-who="pot"] { z-index: 56 !important; width: 44px; height: 42px; margin-left: -22px; }
+.tk-actor[data-who="noodles"] { z-index: 0 !important; width: 150px; height: 62px; margin-left: -75px; transition: none; }
+.tk-actor[data-who="hole"] { z-index: 57 !important; width: 96px; height: 36px; margin-left: -48px; transition: none; }
+:is(.tk-actor[data-who="pot"], .tk-actor[data-who="noodles"], .tk-actor[data-who="hole"]) .tk-figure { background-size: 100% 100%; }
+:is(.tk-actor[data-who="pot"], .tk-actor[data-who="noodles"], .tk-actor[data-who="hole"]) .tk-breath { display: none; }
+.tk-actor[data-who="pot"]::before, .tk-actor[data-who="pot"]::after { position: absolute; left: 14px; bottom: 34px; width: 8px; height: 8px; border-radius: 3px; background: #fffaf0; box-shadow: 4px -4px 0 #fffaf0, 8px 1px 0 #fffaf0; opacity: 0; content: ""; animation: tkSteam 2.4s steps(12) infinite; }
+.tk-actor[data-who="pot"]::after { left: 20px; animation-delay: -1.2s; }
+.tk-keep { white-space: nowrap; } /* 途中で折り返さない言葉 */
+@keyframes tkSteam { 0% { opacity: 0; transform: none; } 25% { opacity: 0.75; } 100% { opacity: 0; transform: translate(6px, -34px) scale(1.5); } }
+@media (prefers-reduced-motion: reduce) { .tk-actor[data-who="pot"]::before, .tk-actor[data-who="pot"]::after { opacity: 0.6; animation: none; } }

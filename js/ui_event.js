@@ -33,6 +33,10 @@ const PEOPLE = {
   akai_1: { name: '赤井男', lean: 14, isRight: true },
   akai_2: { name: '赤井次', lean: 14, isRight: true },
   akai_3: { name: '赤井三', lean: 14, isRight: true },
+  marco: { name: 'マルコ', lean: 14, isRight: true },
+  pot: { name: '鍋', lean: 0 },
+  noodles: { name: '干した麺', lean: 0 },
+  hole: { name: '抜け穴', lean: 0 },
   unique_pitcher: { name: '泉水', lean: 0 },
   unique_shortstop: { name: '堰口', lean: 14, isRight: true },
   karakuri: { name: 'カラクリ', lean: 14, isRight: true },
@@ -84,6 +88,10 @@ const SPOTS = {
   doll: { off: [114, 26], stand: [62, 24], serve: [57, 8], left: [52, 36] },
   doll_2: { off: [114, 26], middle: [62, 30] },
   doll_3: { off: [114, 26], right: [72, 36] },
+  marco: { off: [114, 18], middle: [62, 14], stand: [79, 18], edge: [87, 24], hole: [84, 22] }, // hole は、抜け穴の中
+  pot: { off: [114, 8], stove: [59, 8], fire: [71, 6] },
+  noodles: { off: [50, -90], rope: [50, 74] },
+  hole: { off: [84, -50], ground: [84, 8] },
   unique_pitcher: { off: [114, 30], stand: [53, 32], side: [37, 30] },
   unique_shortstop: { off: [114, 18], stand: [82, 18], edge: [87, 24] },
 };

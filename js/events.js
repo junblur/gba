@@ -1,5 +1,5 @@
 // 会話の出来事。始まりの「平田との出会い」と、決まった週に起きる「黒田軍曹との初対面」・「ガスパルとの初対面」・「佐伯の写真」・「撃墜された鷲尾を助ける」・「泉水・堰口と一服」・「平田と握り飯」・「早瀬の申し込み」・「同じ釜の飯」・「早瀬の着任」・「北方への転戦命令」・「春に届いた冬服」・「泉水と堰口の稽古」・「平田の稽古」・「ガスパルの特訓」・「鷲尾、四度目の空」・「佐伯の約束」・「黒田軍曹の背中」と、
-// たまに起きる「鷲尾と九死一生」・「早瀬と神速」・「平田と漫才」・「食べ物だ！」・「拾い物はなんですか？」・「ヒルがついてるよ」・「煙草欠乏ス」・「雪の夜の見張り」。西方を選ぶと起きる「戦車隊参上！」と、その続きの49・65・72週の話、その結びになる第3戦の前後の話。第4戦の前後の「白手袋のわけ」。
+// たまに起きる「鷲尾と九死一生」・「早瀬と神速」・「平田と漫才」・「食べ物だ！」・「拾い物はなんですか？」・「ヒルがついてるよ」・「煙草欠乏ス」・「雪の夜の見張り」・「またお世話になります」（マルコ）。西方を選ぶと起きる「戦車隊参上！」と、その続きの49・65・72週の話、その結びになる第3戦の前後の話。第4戦の前後の「白手袋のわけ」。
 // 任務や休養の結果を閉じたとき（flow.js の closeMissionResult）に、dueEvent が起きるものを選ぶ。
 // 途中の出来事は state.event = { id, step, page }。起きた回数は state.eventCounts に、出来事ごとに残す。
 import { ABILITY_DEFS } from './abilities.js';
@@ -20,6 +20,7 @@ import { CLINIC_SCENES } from './clinic_scenes.js';
 import { LEECH_SCENES } from './leech_scenes.js';
 import { WATCH_SCENES } from './watch_scenes.js';
 import { bringIn } from './lineup.js';
+import { MARCO_GUESTS, MARCO_SCENES } from './marco_scenes.js';
 import { NICOTINE_SCENES } from './nicotine_scenes.js';
 import { BUDDY_SCENES } from './buddy_scenes.js';
 import { PAIR_SCENES } from './pair_scenes.js';
@@ -155,17 +156,22 @@ const NICOTINE = 'nicotine'; // 煙草欠乏ス。泉水と堰口が中心。こ
 export const NICOTINE_CHANCE = 0.1; // 任務や休養が1回終わるごとの確率
 const WATCH = 'watch'; // 雪の夜の見張り。北方にいるときだけ、何度でも起きる
 export const WATCH_CHANCE = 0.2; // 任務や休養が1回終わるごとの確率
-// 何度でも起き、中身が毎回変わる出来事。lastFlag: 前に出た話の番号を残す eventFlags の名前／front: この戦線にいるときだけ起きる
+export const MARCO = 'marco'; // またお世話になります。脱走常習の捕虜マルコ。5回目が最終回
+export const MARCO_CHANCE = 0.1; // 任務や休養が1回終わるごとの確率
+const IS_MARCO_DRAWN = Object.hasOwn(TALK_VERSIONS, MARCO); // 会話の立ち絵（img/talk/marco.png）ができるまでは、起こさない
+// 何度でも起き、中身が毎回変わる出来事。lastFlag: 前に出た話の番号を残す eventFlags の名前／front: この戦線にいるときだけ起きる／guests: 部隊の人ではない出演者
+// 場面に visits があれば、それまでに起きた回数がその間のときだけ選ぶ
 const REPEATABLES = {
   [WATCH]: { scenes: WATCH_SCENES, chance: WATCH_CHANCE, lastFlag: 'lastWatch', front: 'north' },
   [FOOD]: { scenes: FOOD_SCENES, chance: FOOD_CHANCE, lastFlag: 'lastFood' },
   [FIND]: { scenes: FIND_SCENES, chance: FIND_CHANCE, lastFlag: 'lastFind' },
   [LEECH]: { scenes: LEECH_SCENES, chance: LEECH_CHANCE, lastFlag: 'lastLeech' },
   [NICOTINE]: { scenes: NICOTINE_SCENES, chance: NICOTINE_CHANCE, lastFlag: 'lastNicotine' },
+  [MARCO]: { scenes: MARCO_SCENES, chance: MARCO_CHANCE, lastFlag: 'lastMarco', guests: MARCO_GUESTS },
 };
 const REPEAT_FROM_WEEK = 7;
 // 終わったあと、次の話まで4週以上あける出来事。値は、あける相手
-const GAP_BEFORE = { [WASHIO]: WASHIO, [TANK]: TANK, [SNOWMAN]: SNOWMAN, [SMOKE]: SMOKE, [TRADE]: DASH, [DASH]: DASH, [MANZAI]: MANZAI, [PAIR]: PAIR, [BUDDY]: BUDDY, [POWER]: POWER, [WINGS]: WINGS, [FAMILY]: FAMILY, [CAPTAIN]: CAPTAIN, [SCORPION]: SCORPION, [TEIM]: TEIM, [AKAI]: AKAI, [FOOD]: FOOD, [FIND]: FIND, [LEECH]: LEECH, [NICOTINE]: NICOTINE, [WATCH]: WATCH };
+const GAP_BEFORE = { [WASHIO]: WASHIO, [TANK]: TANK, [SNOWMAN]: SNOWMAN, [SMOKE]: SMOKE, [TRADE]: DASH, [DASH]: DASH, [MANZAI]: MANZAI, [PAIR]: PAIR, [BUDDY]: BUDDY, [POWER]: POWER, [WINGS]: WINGS, [FAMILY]: FAMILY, [CAPTAIN]: CAPTAIN, [SCORPION]: SCORPION, [TEIM]: TEIM, [AKAI]: AKAI, [FOOD]: FOOD, [FIND]: FIND, [LEECH]: LEECH, [NICOTINE]: NICOTINE, [WATCH]: WATCH, [MARCO]: MARCO };
 const MAX_STAMINA = 100;
 const MAX_STAT = 100; // 隊員の能力値の上限
 const MIN_STAMINA = 1; // 会話で体力が減っても、力尽きることはない
@@ -181,7 +187,7 @@ const MIN_STAMINA = 1; // 会話で体力が減っても、力尽きることは
 // outcomes: 結果が2つに分かれる話（hit と miss）。pages のあとに続けて見せる。どちらになるかは hitChance で始めに決める
 // outcomeOf: それまでの進み方（state）で結果を選ぶ話
 // put と face は、変わる人だけを書く。場所と表情の名前は ui_event.js の SPOTS と FACES
-const SCENES = { [SNOWMAN]: SNOWMAN_SCENES, [AKAI]: AKAI_SCENES, [RELEASE]: RELEASE_SCENES, [MUSTER]: MUSTER_SCENES, [ROLLCALL]: ROLLCALL_SCENES, [SUMMONS]: SUMMONS_SCENES, [BRIDGE]: BRIDGE_SCENES, [MINUTES]: MINUTES_SCENES, [ALARM]: ALARM_SCENES, [SIREN]: SIREN_SCENES, [CLOCK]: CLOCK_SCENES, [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [FEAST]: FEAST_SCENES, [MARCH]: MARCH_SCENES, [SNOW]: SNOW_SCENES, [INVITE]: INVITE_SCENES, [GLOVE]: GLOVE_SCENES, [BARE]: BARE_SCENES, [THAW]: THAW_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [TANK]: TANK_SCENES, [MUD]: MUD_SCENES, [SHIELD]: SHIELD_SCENES, [RIDE]: RIDE_SCENES, [ROAST]: ROAST_SCENES, [TRUTH]: TRUTH_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [PAIR]: PAIR_SCENES, [BUDDY]: BUDDY_SCENES, [POWER]: GASPAR_POWER_SCENES, [WINGS]: WINGS_SCENES, [FAMILY]: FAMILY_SCENES, [CAPTAIN]: CAPTAIN_SCENES, [SCORPION]: SCORPION_SCENES, [TEIM]: TEIM_SCENES, [ISLAND]: ISLAND_SCENES, [DOLLS]: CLINIC_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES, [NICOTINE]: NICOTINE_SCENES, [WATCH]: WATCH_SCENES };
+const SCENES = { [SNOWMAN]: SNOWMAN_SCENES, [AKAI]: AKAI_SCENES, [RELEASE]: RELEASE_SCENES, [MUSTER]: MUSTER_SCENES, [ROLLCALL]: ROLLCALL_SCENES, [SUMMONS]: SUMMONS_SCENES, [BRIDGE]: BRIDGE_SCENES, [MINUTES]: MINUTES_SCENES, [ALARM]: ALARM_SCENES, [SIREN]: SIREN_SCENES, [CLOCK]: CLOCK_SCENES, [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [FEAST]: FEAST_SCENES, [MARCH]: MARCH_SCENES, [SNOW]: SNOW_SCENES, [INVITE]: INVITE_SCENES, [GLOVE]: GLOVE_SCENES, [BARE]: BARE_SCENES, [THAW]: THAW_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [TANK]: TANK_SCENES, [MUD]: MUD_SCENES, [SHIELD]: SHIELD_SCENES, [RIDE]: RIDE_SCENES, [ROAST]: ROAST_SCENES, [TRUTH]: TRUTH_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [PAIR]: PAIR_SCENES, [BUDDY]: BUDDY_SCENES, [POWER]: GASPAR_POWER_SCENES, [WINGS]: WINGS_SCENES, [FAMILY]: FAMILY_SCENES, [CAPTAIN]: CAPTAIN_SCENES, [SCORPION]: SCORPION_SCENES, [TEIM]: TEIM_SCENES, [ISLAND]: ISLAND_SCENES, [DOLLS]: CLINIC_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES, [NICOTINE]: NICOTINE_SCENES, [WATCH]: WATCH_SCENES, [MARCO]: MARCO_SCENES };
 
 // いまの出来事の場面。結果が分かれる話は、決まったほうの続きをつなげる
 function sceneOf({ id, step, outcome = 'hit' }) {
@@ -346,17 +352,21 @@ export function isSnowmanDue(state) {
 }
 
 // 何度でも起きる出来事の、いま選べる話の番号。前と同じ話、済んだ1回きりの話、いない隊員が出る話は選ばない
-const stepsOf = ({ week, front, team = [], eventFlags = {} }, id) => REPEATABLES[id].scenes
+const stepsOf = ({ week, front, team = [], eventFlags = {}, eventCounts }, id) => REPEATABLES[id].scenes
   .map((scene, step) => ({ ...scene, step }))
   .filter(({ weeks, step }) => week >= weeks.from && week <= weeks.to && step !== eventFlags[REPEATABLES[id].lastFlag])
+  .filter(({ visits }) => !visits || (countOf({ eventCounts }, id) >= visits.from && countOf({ eventCounts }, id) <= visits.to))
   .filter(({ isWarmOnly, onceFlag }) => !(isWarmOnly && front === 'north') && !eventFlags[onceFlag])
-  .filter(({ step }) => castOf({ event: { id, step } }).every((person) => team.some((member) => member.id === person)))
+  .filter(({ step }) => castOf({ event: { id, step } }).every((person) => REPEATABLES[id].guests?.includes(person) || team.some((member) => member.id === person)))
   .map(({ step }) => step);
 
 const canRepeat = (state, id) => state.front !== 'curse' // 鬼哭島では起きない
   && (REPEATABLES[id].front ?? state.front) === state.front
   && state.week >= Math.max(REPEAT_FROM_WEEK, state.eventFlags?.[`${id}NextWeek`] ?? 0)
   && stepsOf(state, id).length > 0;
+
+// マルコの話が、いま起きてよいか（確率は含めない）
+export const canMeetMarco = (state) => canRepeat(state, MARCO);
 
 function pickStep(state, id, rng) {
   const steps = stepsOf(state, id);
@@ -461,7 +471,7 @@ export function dueEvent(state, rng = Math.random) {
   if (canLearnResolve(state) && rng() < RESOLVE_CHANCE) return RESOLVE;
   if (canPlayManzai(state) && rng() < MANZAI_CHANCE) return MANZAI;
   if (IS_AKAI_DRAWN && isAkaiDue(state, rng)) return AKAI;
-  return Object.keys(REPEATABLES).find((id) => canRepeat(state, id) && rng() < REPEATABLES[id].chance) ?? null;
+  return Object.keys(REPEATABLES).filter((id) => id !== MARCO || IS_MARCO_DRAWN).find((id) => canRepeat(state, id) && rng() < REPEATABLES[id].chance) ?? null;
 }
 
 // 能力も覚えるか、結果がどちらになるか、何をもらうかは始めに決めて残し、途中で読み込み直しても変わらないようにする
