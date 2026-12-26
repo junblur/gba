@@ -1276,6 +1276,35 @@ body {
   .bd-screen, .bd-screen * { animation: none !important; }
 }
 
+/* ごほうびを受け取る画面（js/ui_reward.js）。賞状と、手前に立つ主人公 */
+.rw-stage { position: relative; overflow: hidden; padding: 12px 10px 70px; border-bottom: 3px solid var(--border-dark); background: repeating-linear-gradient(90deg, #6f4c2b 0 38px, #64432a 38px 40px); }
+.rw-paper { position: relative; padding: 14px 16px 12px; border: 3px double #a5822f; outline: 2px solid #111; background: #fbf4dc; box-shadow: 0 5px 0 rgba(0, 0, 0, 0.35), inset 0 0 0 4px #fbf4dc, inset 0 0 0 5px #d9bd6b; animation: rw-in 0.3s ease-out; }
+.rw-paper h2 { margin: 0; font: 900 27px/1.2 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", serif; letter-spacing: 0.35em; text-indent: 0.35em; text-align: center; }
+.rw-paper.is-draw h2, .rw-paper.is-lose h2 { color: #4a4a42; }
+.rw-score { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: center; gap: 0 12px; margin: 4px 0 8px; font-size: 12px; font-weight: 800; }
+.rw-score b { font-size: 19px; }
+.rw-paper ul { margin: 0; padding: 0; border-top: 1px solid #a5822f; list-style: none; }
+.rw-paper li { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 32px; padding: 4px 2px; border-bottom: 1px dashed #c9b278; font-size: 14px; font-weight: 800; animation: rw-row 0.25s ease-out both; }
+.rw-paper li small { display: block; color: #6b6250; font-size: 11px; font-weight: 600; line-height: 1.3; }
+.rw-paper li b { flex: none; color: #a33a16; font-size: 16px; }
+.rw-paper li.is-item b { color: #2e6b2a; }
+.rw-paper li.is-down b { color: #35557a; }
+.rw-total { margin: 9px 2px 0 84px; text-align: right; font-size: 13px; font-weight: 800; animation: rw-row 0.25s ease-out both; }
+.rw-total b { font-size: 22px; }
+.rw-seal { position: absolute; top: 11px; right: 13px; display: grid; place-items: center; width: 42px; height: 42px; border: 3px solid #c0261c; border-radius: 5px; color: #c0261c; font: 900 25px/1 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", serif; transform: rotate(-8deg); animation: rw-seal 0.22s ease-in both; }
+.is-lose .rw-seal, .is-draw .rw-seal { border-color: #6a655a; color: #6a655a; }
+@media (max-width: 360px) {
+  .rw-paper { padding: 12px 11px 10px; }
+  .rw-paper li { font-size: 13px; }
+  .rw-paper li b { font-size: 14px; }
+}
+@keyframes rw-in { from { transform: translateY(-16px); opacity: 0; } }
+@keyframes rw-row { from { transform: translateX(-10px); opacity: 0; } }
+@keyframes rw-seal { from { transform: rotate(-8deg) scale(2.4); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .rw-stage * { animation: none !important; }
+}
+
 /* 会話の立ち絵の向き（js/ui_event.js の SPOTS）。--turn が -1 なら左右を返す */
 .tk-figure { scale: var(--turn, 1) 1; }
 

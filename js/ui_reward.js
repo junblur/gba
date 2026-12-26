@@ -1,0 +1,46 @@
+// 御前試合のあとの、ごほうびを受け取る画面。賞状の形で、もらえるものを上から順に出す
+import { ITEM_DEFS } from './items.js';
+import { moraleOf, rewardOf } from './match_reward.js';
+import { renderStageHero } from './ui_event.js';
+
+const LOOKS = {
+  win: { title: '戦功賞', seal: '勝', face: 'smirk', text: 'よくやった！ この調子で頼むぞ！' },
+  draw: { title: '敢闘賞', seal: '分', face: 'base', text: '互角の戦いだった。次こそ勝とう！' },
+  lose: { title: '敢闘賞', seal: '敢', face: 'cry', text: '負けはしたが、得るものはあった……。' },
+};
+const ROW_GAP_MS = 180;
+
+export function renderRewardScreen(state) {
+  const match = state.royalMatch;
+  const reward = rewardOf(match);
+  const look = LOOKS[reward.result];
+  const before = state.points ?? 0;
+  const morale = moraleOf(match);
+  const rows = [
+    ...reward.lines.map(({ label, points }) => ({ label, value: `経験点 +${points}` })),
+    ...reward.items.map(({ id, count }) => ({ label: ITEM_DEFS[id].name, note: ITEM_DEFS[id].desc, value: `×${count}`, className: 'is-item' })),
+    { label: '士気', value: morale > 0 ? `+${morale}` : `${morale}`, className: morale > 0 ? '' : 'is-down' },
+  ];
+  return `
+    <section class="game-screen">
+      <div class="rw-stage">
+        <div class="rw-paper is-${reward.result}">
+          <h2>${look.title}</h2>
+          <p class="rw-score">${match.title}　対 ${match.enemyTeam}<b>${match.score.team} - ${match.score.enemy}</b></p>
+          <ul>
+            ${rows.map(({ label, note = '', value, className = '' }, i) => `
+              <li class="${className}" style="animation-delay:${(i + 1) * ROW_GAP_MS}ms"><span>${label}${note ? `<small>${note}</small>` : ''}</span><b>${value}</b></li>
+            `).join('')}
+          </ul>
+          <p class="rw-total" style="animation-delay:${(rows.length + 1) * ROW_GAP_MS}ms">経験点　${before} → <b>${before + reward.points}</b></p>
+          <i class="rw-seal" style="animation-delay:${(rows.length + 2) * ROW_GAP_MS}ms">${look.seal}</i>
+        </div>
+        ${renderStageHero(look.face)}
+      </div>
+      <div class="msg-bar"><div class="msg-inner">${look.text}</div></div>
+      <div class="cmd-dock">
+        <button class="tile-btn tile-wide is-cursor" data-action="match-reward-take"><span class="tile-char">受け取る</span></button>
+      </div>
+    </section>
+  `;
+}

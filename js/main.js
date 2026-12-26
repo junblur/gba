@@ -21,7 +21,9 @@ import { rememberMatch } from './events.js';
 import { replacePlaceholders, syncRoster } from './roster.js';
 import { classifyPlay, HOLD_MS, showMatchEffect, showChange } from './match_effects.js';
 import { startBoard } from './board_view.js';
+import { giveMatchReward, rewardOf } from './match_reward.js';
 import { beforeRecap, hasBoard } from './recap.js';
+import { renderRewardScreen } from './ui_reward.js';
 import { describeChange } from './scoreboard.js';
 import { startFormPreview } from './form_preview.js';
 import { startDuel, startIdle } from './match_scene.js';
@@ -202,6 +204,9 @@ function render() {
     case 'royal_match':
       body = state.royalMatch?.sub ? renderSubstitutionScreen(state) : renderRoyalMatchScreen(isBoardWaiting ? { ...state, royalMatch: beforeRecap(state.royalMatch) } : state);
       break;
+    case 'match_reward':
+      body = renderRewardScreen(state);
+      break;
     case 'gameover':
       body = renderEndScreen(state, true);
       break;
@@ -302,6 +307,17 @@ function prepareMatch() {
 function setDetail(detailId) {
   if (state.royalMatch?.sub) state.royalMatch.sub = { ...state.royalMatch.sub, detailId };
   else if (state.matchPrep) state.matchPrep = { ...state.matchPrep, detailId };
+}
+
+// ごほうびを渡して、試合を片づける。帰還の回復や、200週を終えたときのエンディングは、任務のあとと同じにする
+function finishRoyalMatch() {
+  const match = state.royalMatch;
+  const won = (match?.score?.team ?? 0) > (match?.score?.enemy ?? 0);
+  if (match) giveMatchReward(state, match);
+  state = replacePlaceholders({ ...rememberMatch(state, match?.score), royalMatch: null });
+  state.week += 1;
+  closeMissionResult(state);
+  state.message = `${won ? '御前試合に勝利！士気が上がった！' : '御前試合を終えた。'}${state.message}`;
 }
 
 function handleAction(action, target) {
@@ -629,16 +645,17 @@ function handleAction(action, target) {
       }
       break;
     }
-    case 'finish-royal-match': {
-      const won = (state.royalMatch?.score?.team ?? 0) > (state.royalMatch?.score?.enemy ?? 0);
-      state = replacePlaceholders({ ...rememberMatch(state, state.royalMatch?.score), royalMatch: null });
-      state.week += 1;
-      state.morale = Math.max(0, Math.min(100, (state.morale ?? 50) + (won ? 10 : -4)));
-      closeMissionResult(state); // 帰還の回復や、200週を終えたときのエンディングは、任務のあとと同じにする
-      state.message = `${won ? '御前試合に勝利！士気が上がった！' : '御前試合を終えた。'}${state.message}`;
+    case 'finish-royal-match':
+      if (!state.royalMatch?.done) return;
       cursorIndex = 0;
+      if (rewardOf(state.royalMatch)) state.screen = 'match_reward';
+      else finishRoyalMatch();
       break;
-    }
+    case 'match-reward-take':
+      if (state.screen !== 'match_reward') return;
+      cursorIndex = 0;
+      finishRoyalMatch();
+      break;
     case 'restart':
       state = createBlankState();
       cursorIndex = 0;

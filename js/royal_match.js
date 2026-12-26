@@ -590,6 +590,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     else m.score.enemy += runsScored;
   }
   recordPlay(m, runsScored, kind);
+  if (isOwnBatting && kind === 'homerun' && activeBatter?.id === 'hero') m.heroHomers = (m.heroHomers ?? 0) + 1; // ごほうび（match_reward.js）で使う
 
   const pitches = (special?.keepsBatter ? [] : dropThreeBuntFouls(rollPitchCalls(kind), special?.bunt)).map((pitch) => ({ ...pitch, ...throwPitch(thrower, throwing) }));
   const pitchingSide = isOwnBatting ? 'enemy' : 'team';
