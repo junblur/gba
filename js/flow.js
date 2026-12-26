@@ -420,7 +420,7 @@ const heroWarEffect = ({ team }) => calcWarEffect((team ?? []).find(({ id }) => 
 // 直撃のあとの体力。15未満なら即死、15以上なら少なくとも1は残る
 const staminaAfterBomb = (stamina) => (stamina < BOMB.deadlyBelow ? 0 : Math.max(1, stamina - BOMB.damage));
 
-// 死兵の意地。即死する直撃を、1プレイに1回だけ耐える
+// 九死一生。即死する直撃を、1プレイに1回だけ耐える
 const canEndureBomb = (state) =>
   state.stamina < BOMB.deadlyBelow && heroWarEffect(state).surviveInstantDeathOnce && !state.eventFlags?.hasEnduredBomb;
 
@@ -450,10 +450,10 @@ export function resolveBomb(state, choiceIndex, rng = Math.random) {
     state.lastMission = {
       riskId: 'bomb',
       label: '爆撃',
-      logs: [isEndured ? `爆撃が直撃した！「死兵の意地」で、体力1で耐えた／ツキ -${BOMB.luckLoss}` : `爆撃が直撃した！体力 -${staminaBefore - state.stamina}／ツキ -${BOMB.luckLoss}`, ...(state.lastMission?.logs || [])],
+      logs: [isEndured ? `爆撃が直撃した！「九死一生」で、体力1で耐えた／ツキ -${BOMB.luckLoss}` : `爆撃が直撃した！体力 -${staminaBefore - state.stamina}／ツキ -${BOMB.luckLoss}`, ...(state.lastMission?.logs || [])],
       gainedAbility: state.lastMission?.gainedAbility || null,
     };
-    state.message = isEndured ? '「死兵の意地」で踏みとどまった！' : '直撃を受けた…大ダメージだ！';
+    state.message = isEndured ? '「九死一生」で踏みとどまった！' : '直撃を受けた…大ダメージだ！';
   } else {
     state.luck = clamp((state.luck ?? 0) + (rng() < 0.35 ? 1 : 0), 0, FULL_LUCK);
     state.lastMission = {

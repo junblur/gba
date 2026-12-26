@@ -95,22 +95,22 @@ export const MISSIONS = {
   },
 };
 
-// 特殊能力（プラス・マイナス特能）の仮リスト
+// 任務でたまに付く、特殊能力（プラス・マイナス特能）の仮リスト。名前は旧日本軍風で、4文字まで（作者の指定）
 export const SPECIAL_ABILITIES = {
   positive: [
     { id: 'intimidate', name: '威圧感', kind: 'pos' },
-    { id: 'walkoff',    name: 'サヨナラ男', kind: 'pos' },
-    { id: 'clutch',     name: '逆境〇', kind: 'pos' },
-    { id: 'power_hit',  name: 'パワーヒッター', kind: 'pos' },
+    { id: 'walkoff',    name: '乾坤一擲', kind: 'pos' },
+    { id: 'clutch',     name: '逆境不屈', kind: 'pos' },
+    { id: 'power_hit',  name: '豪打', kind: 'pos' },
     { id: 'iron_arm',   name: '鉄腕', kind: 'pos' },
-    { id: 'steal_pro',  name: '盗塁〇', kind: 'pos' },
+    { id: 'steal_pro',  name: '電光石火', kind: 'pos' },
   ],
   negative: [
-    { id: 'moody',      name: 'ムラッ気', kind: 'neg' },
-    { id: 'fragile',    name: 'ケガしにくさ×', kind: 'neg' },
-    { id: 'gopher',     name: '一発病', kind: 'neg' },
-    { id: 'slow_start', name: 'スロースターター', kind: 'neg' },
-    { id: 'error_prone',name: 'エラー', kind: 'neg' },
+    { id: 'moody',      name: '気紛レ', kind: 'neg' },
+    { id: 'fragile',    name: '蒲柳ノ質', kind: 'neg' },
+    { id: 'gopher',     name: '被弾癖', kind: 'neg' },
+    { id: 'slow_start', name: '出足鈍シ', kind: 'neg' },
+    { id: 'error_prone',name: '落球癖', kind: 'neg' },
   ],
 };
 

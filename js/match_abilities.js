@@ -48,11 +48,12 @@ function conditionOf(member, { conditions = {}, suppressRed }) {
 const isLateTrailing = ({ inning, lead }) => inning >= LATE_INNING && lead < 0;
 
 function batterTriggers(scene) {
-  const { isScoring, hasRunner, tacticId } = scene;
+  const { isScoring, hasRunner, isOnThird, tacticId } = scene;
   return [
     isScoring && 'risp',
     isScoring && 'clutch',
     hasRunner && 'runners_on',
+    isOnThird && 'runner_on_third',
     isLateTrailing(scene) && 'late_trailing',
     POWER_SWINGS.includes(tacticId) && 'power_swing',
     CONTACT_SWINGS.includes(tacticId) && 'contact',

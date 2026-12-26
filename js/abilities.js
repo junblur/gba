@@ -1,6 +1,7 @@
 // js/abilities.js
 // 特殊能力（異名・特技・弱点/病癖）定義と判定ヘルパー（MVP版）
 
+// 名前は旧日本軍風で、4文字まで（作者の指定）
 export const ABILITY_DEFS = {
   // ===== 異名（gold：最高位）=====
   kessenya: {
@@ -104,7 +105,7 @@ export const ABILITY_DEFS = {
   },
   shihei: {
     id: 'shihei',
-    name: '死兵の意地',
+    name: '九死一生',
     type: 'gold',
     role: 'pitcher',
     trigger: 'fatigue',
@@ -218,7 +219,7 @@ export const ABILITY_DEFS = {
   // 泉水・堰口と一服する出来事（events.js）でだけ、主人公が覚える
   shien: {
     id: 'shien',
-    name: '紫煙の間合い',
+    name: '紫煙一服',
     type: 'blue',
     role: 'both',
     trigger: 'risp',
@@ -295,11 +296,22 @@ export const ABILITY_DEFS = {
     bonus: { meet: 6, defense: 12 },
     warEffect: {},
   },
+  seikan: { // 娘への返事『かならず かえる』を、軍の文書風に書いたもの
+    id: 'seikan',
+    name: '必ズ還ル',
+    type: 'gold',
+    role: 'batter',
+    trigger: 'runner_on_third',
+    desc: '3塁に走者で打力大幅UP',
+    warDesc: 'なし（試合特化）',
+    bonus: { meet: 16, power: 10 },
+    warEffect: {},
+  },
 
   // ===== 弱点・病癖（red：マイナス効果。一服バフ中は一時抑止）=====
   kouki_weak_e: {
     id: 'kouki_weak_e',
-    name: '好機弱し（弱）',
+    name: '好機弱し',
     type: 'red',
     role: 'batter',
     trigger: 'risp',
@@ -310,7 +322,7 @@ export const ABILITY_DEFS = {
   },
   kaifuku_slow_e: {
     id: 'kaifuku_slow_e',
-    name: '恢復遅し（弱）',
+    name: '恢復遅し',
     type: 'red',
     role: 'both',
     trigger: 'always',
@@ -365,7 +377,7 @@ export const ABILITY_DEFS = {
   },
   neoki: {
     id: 'neoki',
-    name: '寝起き悪し',
+    name: '起床難',
     type: 'red',
     role: 'pitcher',
     trigger: 'early_inning',

@@ -1,5 +1,5 @@
-// 会話の出来事。始まりの「平田との出会い」と、決まった週に起きる「黒田軍曹との初対面」・「ガスパルとの初対面」・「佐伯の写真」・「撃墜された鷲尾を助ける」・「泉水・堰口と一服」・「平田と握り飯」・「早瀬の申し込み」・「早瀬の着任」・「泉水と堰口の稽古」・「平田の稽古」・「ガスパルの特訓」と、
-// たまに起きる「鷲尾と死兵の意地」・「早瀬と神速」・「平田と漫才」・「食べ物だ！」・「拾い物はなんですか？」・「ヒルがついてるよ」・「煙草欠乏ス」。
+// 会話の出来事。始まりの「平田との出会い」と、決まった週に起きる「黒田軍曹との初対面」・「ガスパルとの初対面」・「佐伯の写真」・「撃墜された鷲尾を助ける」・「泉水・堰口と一服」・「平田と握り飯」・「早瀬の申し込み」・「早瀬の着任」・「泉水と堰口の稽古」・「平田の稽古」・「ガスパルの特訓」・「佐伯の約束」と、
+// たまに起きる「鷲尾と九死一生」・「早瀬と神速」・「平田と漫才」・「食べ物だ！」・「拾い物はなんですか？」・「ヒルがついてるよ」・「煙草欠乏ス」。
 // 任務や休養の結果を閉じたとき（flow.js の closeMissionResult）に、dueEvent が起きるものを選ぶ。
 // 途中の出来事は state.event = { id, step, page }。起きた回数は state.eventCounts に、出来事ごとに残す。
 import { ABILITY_DEFS } from './abilities.js';
@@ -14,6 +14,7 @@ import { bringIn } from './lineup.js';
 import { NICOTINE_SCENES } from './nicotine_scenes.js';
 import { BUDDY_SCENES } from './buddy_scenes.js';
 import { PAIR_SCENES } from './pair_scenes.js';
+import { FAMILY_SCENES } from './saeki_scenes.js';
 import { ROYAL_MATCH_SCHEDULE } from './royal_match.js';
 
 export const INTRO = 'intro'; // 平田との出会い。入隊届を出した直後に、1回だけ
@@ -38,7 +39,7 @@ const SMOKE = 'smoke'; // 泉水・堰口と一服
 export const SMOKE_WEEKS = { from: 6, to: 15 }; // 1回目。最初の試合（16週）までに、必ず起きる
 export const SMOKE_AGAIN_CHANCE = 0.1; // 2回目。任務や休養が1回終わるごとの確率
 export const SMOKE_ABILITY_CHANCE = 0.1; // 一服で、能力も覚える確率
-const RESOLVE = 'resolve'; // 鷲尾と死兵の意地
+const RESOLVE = 'resolve'; // 鷲尾と九死一生
 export const RESOLVE_CHANCE = 0.05; // 任務や休養が1回終わるごとの確率
 const DASH = 'dash'; // 早瀬と神速。1・2回目は走る稽古で、必ず起きる。3回目に覚える
 const DASH_LAST_WEEKS = [TRADE_WEEKS.to - 1, TRADE_WEEKS.to]; // 早瀬の着任が遅れたとき、間をあけずに1・2回目を起こす週。第2戦に間に合わせる
@@ -52,11 +53,13 @@ export const MANZAI_HIT_CHANCE = 0.5; // 大ウケする確率
 const PAIR = 'pair'; // 泉水と堰口の稽古。2人そろって強くなる
 const BUDDY = 'buddy'; // 平田の稽古
 const POWER = 'power'; // ガスパルの特訓
+const FAMILY = 'family'; // 佐伯の約束
 // 隊員が強くなる、3回続きの話。1・2回目は必ず起きて能力値が上がり、3回目に能力を覚える
 export const TRAININGS = {
   [PAIR]: { scenes: PAIR_SCENES, fromWeek: 41 }, // 第2戦（40週）のあと
   [BUDDY]: { scenes: BUDDY_SCENES, fromWeek: 57 }, // 第2戦と第3戦（76週）の、まん中あたり
   [POWER]: { scenes: GASPAR_POWER_SCENES, fromWeek: 77 }, // 第3戦（76週）のあと
+  [FAMILY]: { scenes: FAMILY_SCENES, fromWeek: 105 }, // 第4戦（104週）のあと
 };
 const TRAINING_SURE_TIMES = 2;
 export const TRAINING_ABILITY_CHANCE = 0.05; // 3回目。任務や休養が1回終わるごとの確率
@@ -77,7 +80,7 @@ const REPEATABLES = {
 };
 const REPEAT_FROM_WEEK = 7;
 // 終わったあと、次の話まで4週以上あける出来事。値は、あける相手
-const GAP_BEFORE = { [WASHIO]: WASHIO, [SMOKE]: SMOKE, [TRADE]: DASH, [DASH]: DASH, [MANZAI]: MANZAI, [PAIR]: PAIR, [BUDDY]: BUDDY, [POWER]: POWER, [FOOD]: FOOD, [FIND]: FIND, [LEECH]: LEECH, [NICOTINE]: NICOTINE };
+const GAP_BEFORE = { [WASHIO]: WASHIO, [SMOKE]: SMOKE, [TRADE]: DASH, [DASH]: DASH, [MANZAI]: MANZAI, [PAIR]: PAIR, [BUDDY]: BUDDY, [POWER]: POWER, [FAMILY]: FAMILY, [FOOD]: FOOD, [FIND]: FIND, [LEECH]: LEECH, [NICOTINE]: NICOTINE };
 const MAX_STAMINA = 100;
 const MAX_STAT = 100; // 隊員の能力値の上限
 const MIN_STAMINA = 1; // 会話で体力が減っても、力尽きることはない
@@ -124,7 +127,7 @@ export const WASHIO_SCENES = [
   },
 ];
 
-// 鷲尾が部隊に入ったあとの話。主人公が「死兵の意地」を覚える
+// 鷲尾が部隊に入ったあとの話。主人公が「九死一生」を覚える
 export const RESOLVE_SCENES = [
   {
     pages: [
@@ -136,12 +139,12 @@ export const RESOLVE_SCENES = [
       { who: 'washio', put: { washio: 'near', hero: 'stand' }, face: { washio: 'kiai', hero: 'shock' }, move: 'jump', text: '野球も同じだろ。<em>もう動けない</em>と思ってからの、一球だ！' },
       { who: 'hero', put: { hero: 'near', washio: 'stand' }, face: { hero: 'kiai', washio: 'smirk' }, text: '……ああ。まだ、<em>降りる</em>わけにはいかないな。' },
     ],
-    reward: { ability: 'shihei', put: { hero: 'stand' }, face: { hero: 'smirk' }, text: '「<em>死兵の意地</em>」を覚えた！ 力尽きる爆撃を、1度だけ耐える' },
+    reward: { ability: 'shihei', put: { hero: 'stand' }, face: { hero: 'smirk' }, text: '「<em>九死一生</em>」を覚えた！ 力尽きる爆撃を、1度だけ耐える' },
   },
 ];
 
 const SMOKE_REWARD = { morale: 5, luck: 1, text: '三人で<em>一服</em>した。 士気 +5／ツキ +1' };
-const SMOKE_BONUS = { ability: 'shien', text: '煙の向こうで、呼吸が整った。「<em>紫煙の間合い</em>」を覚えた！' };
+const SMOKE_BONUS = { ability: 'shien', text: '煙の向こうで、呼吸が整った。「<em>紫煙一服</em>」を覚えた！' };
 
 // 泉水・堰口と一服する。1回目は2人の愚痴に居合わせ、2回目は向こうから誘われる。
 // bonus は、能力も覚えたときだけ、reward のあとに見せる
@@ -483,7 +486,7 @@ export const MANZAI_SCENES = [
   },
 ];
 
-const SCENES = { [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [PAIR]: PAIR_SCENES, [BUDDY]: BUDDY_SCENES, [POWER]: GASPAR_POWER_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES, [NICOTINE]: NICOTINE_SCENES };
+const SCENES = { [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [PAIR]: PAIR_SCENES, [BUDDY]: BUDDY_SCENES, [POWER]: GASPAR_POWER_SCENES, [FAMILY]: FAMILY_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES, [NICOTINE]: NICOTINE_SCENES };
 
 // いまの出来事の場面。結果が分かれる話は、決まったほうの続きをつなげる
 function sceneOf({ id, step, outcome = 'hit' }) {

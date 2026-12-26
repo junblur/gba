@@ -18,10 +18,10 @@ test('疲れるほど出せる力が減り、半分で止まる', () => {
   assert.equal(fatigueOf(null).rate, 1);
 });
 
-test('粘り腰と死兵の意地は、疲れ切ってから効き、そのときだけ名前が出る', () => {
+test('粘り腰と九死一生は、疲れ切ってから効き、そのときだけ名前が出る', () => {
   assert.deepEqual(fatigueOf(pitcherWith('nebarigoshi'), 90), { rate: 0.9, labels: [] });
   assert.deepEqual(fatigueOf(pitcherWith('nebarigoshi'), 20), { rate: 0.66, labels: ['粘り腰'] });
-  assert.deepEqual(fatigueOf(pitcherWith('shihei'), 20), { rate: 0.8, labels: ['死兵の意地'] });
+  assert.deepEqual(fatigueOf(pitcherWith('shihei'), 20), { rate: 0.8, labels: ['九死一生'] });
 });
 
 test('試合でも、持久力の差が残りの体力に出て、粘り腰が結果の文章に付く', () => {

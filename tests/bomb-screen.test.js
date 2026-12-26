@@ -94,7 +94,7 @@ test('仲間の能力は、爆撃に効かない', () => {
   assert.equal(resolveBomb(chooseShelter(state({ team, stamina: 10 }), 0, HIT, NOW), 0, HIT).screen, 'gameover');
 });
 
-test('死兵の意地は、体力が尽きる直撃を1回だけ体力1で耐える', () => {
+test('九死一生は、体力が尽きる直撃を1回だけ体力1で耐える', () => {
   const bombed = (now) => resolveBomb(chooseShelter(now, 0, HIT, NOW), 0, HIT);
   const team = heroWith('shihei');
   const healthy = bombed(state({ team }));
@@ -104,7 +104,7 @@ test('死兵の意地は、体力が尽きる直撃を1回だけ体力1で耐え
   const first = bombed(state({ team, stamina: 10, eventFlags: { washioNextWeek: 8 } }));
   assert.equal(first.stamina, 1);
   assert.equal(first.screen, 'mission_result');
-  assert.match(first.lastMission.logs[0], /死兵の意地/);
+  assert.match(first.lastMission.logs[0], /九死一生/);
   assert.deepEqual(first.eventFlags, { washioNextWeek: 8, hasEnduredBomb: true });
 
   assert.equal(bombed(first).screen, 'gameover');

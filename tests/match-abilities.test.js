@@ -42,13 +42,13 @@ test('名参謀は、捕手を務めているときだけ投手の制球を上�
   assert.equal(pitch(pitcher, {}, [player('先', '捕'), pitcher, player('参', '捕', 'meisanbo')]).bonus.control, 0);
 });
 
-test('寝起き悪しは2回まで、軽弾はいつでも、鉄壁守備は守っているあいだ効く', () => {
+test('起床難は2回まで、軽弾はいつでも、鉄壁守備は守っているあいだ効く', () => {
   const pitcher = player('泉', '投', 'neoki', 'keidan');
   assert.equal(pitch(pitcher, { inning: 2 }).bonus.control, -8);
   assert.equal(pitch(pitcher, { inning: 2 }).bonus.enemyMeet, 6);
   assert.equal(pitch(pitcher, { inning: 3 }).bonus.control, 0);
   assert.equal(pitch(pitcher, { inning: 3 }).bonus.enemyPower, 6);
-  assert.deepEqual(pitch(pitcher, { inning: 2 }).labels, ['寝起き悪し']);
+  assert.deepEqual(pitch(pitcher, { inning: 2 }).labels, ['起床難']);
   assert.equal(pitch(pitcher, {}, [pitcher, player('壁', '三', 'teppeki')]).bonus.defense, 10);
 });
 
@@ -124,4 +124,11 @@ test('渡洋弾は、走者がいるときだけ効く。韋駄天は、打席�
   const runner = player('足', '遊', 'idaten');
   assert.deepEqual([bat(runner).bonus.meet, bat(runner).labels], [6, []]);
   assert.equal(pitch(player('投', '投'), {}, [player('投', '投'), runner]).bonus.defense, 12);
+});
+
+test('必ズ還ルは、3塁に走者がいるときだけ効く', () => {
+  const batter = player('三', '三', 'seikan');
+  const { bonus, labels } = bat(batter, { isOnThird: true });
+  assert.deepEqual([bonus.meet, bonus.power, labels], [16, 10, ['必ズ還ル']]);
+  assert.deepEqual([bat(batter, { isScoring: true }).bonus.meet, bat(batter).labels], [0, []]);
 });
