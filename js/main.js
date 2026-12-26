@@ -16,6 +16,7 @@ import { autoLineup, createMatchPrep, pickMember } from './lineup.js';
 import { listenLongPress } from './long_press.js';
 import { migrateState } from './migrate.js';
 import { rivalFaceOnField } from './rival_faces.js';
+import { rememberMatch } from './events.js';
 import { replacePlaceholders, syncRoster } from './roster.js';
 import { classifyPlay, HOLD_MS, showMatchEffect, showChange } from './match_effects.js';
 import { startBoard } from './board_view.js';
@@ -312,7 +313,7 @@ function finishRoyalMatch() {
   const match = state.royalMatch;
   const won = (match?.score?.team ?? 0) > (match?.score?.enemy ?? 0);
   if (match) giveMatchReward(state, match);
-  state = replacePlaceholders({ ...state, royalMatch: null });
+  state = replacePlaceholders({ ...rememberMatch(state, match?.score), royalMatch: null });
   state.week += 1;
   closeMissionResult(state);
   state.message = `${won ? '御前試合に勝利！士気が上がった！' : '御前試合を終えた。'}${state.message}`;

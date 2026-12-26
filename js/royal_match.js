@@ -414,6 +414,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     isScoring: isScoringPosition(m.runners),
     hasRunner: m.runners !== 'なし',
     isOnThird: m.runners === '満塁' || m.runners.includes('3塁'),
+    outs: m.outs,
     lead: m.score.team - m.score.enemy,
     tacticId: chosenTactic?.id,
     conditions: m.conditions,
