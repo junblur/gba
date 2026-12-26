@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createHeroAndTeam, ensureNineMembers } from '../js/flow.js';
 import { ITEM_DEFS } from '../js/items.js';
-import { giveMatchReward, MATCH_REWARDS, rewardOf } from '../js/match_reward.js';
+import { giveMatchReward, MATCH_REWARDS, MATE_GROWTH, rewardOf } from '../js/match_reward.js';
 import { applyMatchTactic, createRoyalMatchState, ROYAL_MATCH_SCHEDULE } from '../js/royal_match.js';
 import { renderRewardScreen } from '../js/ui_reward.js';
 
@@ -39,6 +39,27 @@ test('受け取ると、経験点・道具・士気が増える', () => {
   assert.deepEqual([state.points, state.morale], [25, 96]);
 });
 
+test('試合に出た仲間だけが育つ。主人公、ベンチの隊員、最後の試合は変わらない', () => {
+  const member = (id, stats) => ({ id, ...stats });
+  const newTeam = () => [member('hero', { meet: 50 }), member('a', { meet: 50, power: 98, trajectory: 2 }), member('p', { control: 60, staminaStat: 40, speedKmh: 140 }), member('b', { meet: 50 })];
+  const state = { items: [], team: newTeam() };
+  giveMatchReward(state, match(1, 2, { bench: ['b'] }));
+  assert.deepEqual(state.team, [
+    member('hero', { meet: 50 }),
+    member('a', { meet: 50 + MATE_GROWTH, power: 100, trajectory: 2 }),
+    member('p', { control: 60 + MATE_GROWTH, staminaStat: 40 + MATE_GROWTH, speedKmh: 140 }),
+    member('b', { meet: 50 }),
+  ]);
+  const last = { items: [], team: newTeam() };
+  giveMatchReward(last, match(3, 2, { enemyTeam: '帝国選抜隊' }));
+  assert.deepEqual(last.team, newTeam());
+});
+
+test('相手は、先へ進むほど強くなる', () => {
+  const powers = ROYAL_MATCH_SCHEDULE.map(({ enemyPower }) => enemyPower);
+  powers.slice(1).forEach((power, i) => assert.ok(power > powers[i]));
+});
+
 test('試合で数えた主人公の本塁打は、記録と同じ。ほかの隊員の分は数えない', () => {
   let total = 0;
   for (let i = 0; i < 25; i++) {
@@ -56,7 +77,7 @@ test('試合で数えた主人公の本塁打は、記録と同じ。ほかの�
 
 test('画面に、もらえるものと、受け取ったあとの経験点が出る', () => {
   const win = renderRewardScreen({ points: 12, royalMatch: match(4, 0, { heroHomers: 1 }) });
-  assert.match(win, /戦功賞[\s\S]*4 - 0[\s\S]*無失点で勝利[\s\S]*主人公の本塁打1本[\s\S]*くだもの[\s\S]*×2[\s\S]*12 → <b>47/);
+  assert.match(win, /戦功賞[\s\S]*4 - 0[\s\S]*無失点で勝利[\s\S]*主人公の本塁打1本[\s\S]*くだもの[\s\S]*×2[\s\S]*仲間たちも成長[\s\S]*12 → <b>47/);
   const lose = renderRewardScreen({ royalMatch: match(1, 4) });
   assert.match(lose, /敢闘賞[\s\S]*健闘[\s\S]*経験点 \+7/);
   assert.doesNotMatch(lose, /くだもの/);

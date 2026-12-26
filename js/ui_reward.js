@@ -1,6 +1,6 @@
 // 御前試合のあとの、ごほうびを受け取る画面。賞状の形で、もらえるものを上から順に出す
 import { ITEM_DEFS } from './items.js';
-import { moraleOf, rewardOf } from './match_reward.js';
+import { MATE_GROWTH, moraleOf, rewardOf } from './match_reward.js';
 import { renderStageHero } from './ui_event.js';
 
 const LOOKS = {
@@ -19,6 +19,7 @@ export function renderRewardScreen(state) {
   const rows = [
     ...reward.lines.map(({ label, points }) => ({ label, value: `経験点 +${points}` })),
     ...reward.items.map(({ id, count }) => ({ label: ITEM_DEFS[id].name, note: ITEM_DEFS[id].desc, value: `×${count}`, className: 'is-item' })),
+    { label: '試合に出た仲間たちも成長', value: `能力 +${MATE_GROWTH}`, className: 'is-item' },
     { label: '士気', value: morale > 0 ? `+${morale}` : `${morale}`, className: morale > 0 ? '' : 'is-down' },
   ];
   return `
