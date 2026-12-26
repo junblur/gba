@@ -33,7 +33,7 @@ const SPOTS = {
   recruit: { off: [114, 18], stand: [79, 18] },
   hayase_own: { off: [114, 18], stand: [79, 18], near: [70, 12] },
   hayase: { off: [114, 18], stand: [69, 18], near: [67, 10] }, // 右の端は看板の場所
-  washio: { off: [114, 18], far: [87, 40], stand: [78, 18], near: [67, 12] },
+  washio: { off: [114, 18], far: [87, 40], stand: [78, 18], near: [67, 12], mid: [62, 14], edge: [87, 24] },
   unique_pitcher: { off: [114, 30], stand: [53, 32], side: [37, 30] },
   unique_shortstop: { off: [114, 18], stand: [82, 18], edge: [87, 24] },
 };

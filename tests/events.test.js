@@ -147,7 +147,7 @@ test('拠点には、主人公の立ち絵が出る', () => {
 });
 
 const withWashio = (pos, extra = {}) => start({
-  week: 20, team: [...createHeroAndTeam('前田', pos), createWashio('前田')], eventCounts: { manzai: 3, pair: 3, buddy: 3, family: 3, captain: 3, kuroda: 1, gaspar: 1, saeki: 1, bond: 1, washio: 3, smoke: 2 }, eventFlags: { washioNextWeek: 16 }, ...extra,
+  week: 20, team: [...createHeroAndTeam('前田', pos), createWashio('前田')], eventCounts: { manzai: 3, pair: 3, buddy: 3, family: 3, captain: 3, wings: 3, kuroda: 1, gaspar: 1, saeki: 1, bond: 1, washio: 3, smoke: 2 }, eventFlags: { washioNextWeek: 16 }, ...extra,
 });
 const LUCKY = () => 0;
 const heroAbilities = ({ team }) => team.find(({ id }) => id === 'hero').abilities.map(({ id }) => id);
@@ -174,7 +174,7 @@ test('読み込んでも、ツキの星は10個まで残る', () => {
   assert.deepEqual([0, 5, 8, 10, 40].map((luck) => migrateState(start({ luck })).luck), [0, 5, 8, 10, 10]);
 });
 
-const smokeAt = (extra = {}) => start({ week: 6, ...extra, eventCounts: { manzai: 3, pair: 3, buddy: 3, family: 3, captain: 3, kuroda: 1, gaspar: 1, saeki: 1, bond: 1, washio: 1, ...extra.eventCounts }, eventFlags: extra.eventFlags ?? { washioNextWeek: 8 } });
+const smokeAt = (extra = {}) => start({ week: 6, ...extra, eventCounts: { manzai: 3, pair: 3, buddy: 3, family: 3, captain: 3, wings: 3, kuroda: 1, gaspar: 1, saeki: 1, bond: 1, washio: 1, ...extra.eventCounts }, eventFlags: extra.eventFlags ?? { washioNextWeek: 8 } });
 
 test('最初の試合までに、泉水・堰口の愚痴に必ず居合わせる', () => {
   assert.ok(SMOKE_WEEKS.to < ROYAL_MATCH_SCHEDULE[0].week);
@@ -333,7 +333,7 @@ test('黒田軍曹の次の週に、平田がガスパルを紹介する。1回�
 
 test('最初の試合の直前に、補給先の早瀬に申し込まれ、士気が5上がって試合になる', () => {
   const [{ week, enemyTeam }] = ROYAL_MATCH_SCHEDULE;
-  const at = (extra = {}) => start({ week, eventCounts: { manzai: 3, pair: 3, buddy: 3, family: 3, captain: 3, kuroda: 1, gaspar: 1, saeki: 1, bond: 1, smoke: 2, washio: 3 }, ...extra });
+  const at = (extra = {}) => start({ week, eventCounts: { manzai: 3, pair: 3, buddy: 3, family: 3, captain: 3, wings: 3, kuroda: 1, gaspar: 1, saeki: 1, bond: 1, smoke: 2, washio: 3 }, ...extra });
   const state = meet(at({ eventFlags: { lastEventWeek: week } })); // 同じ週にほかの出来事があっても起きる
   assert.deepEqual([state.screen, state.event.id], ['event', 'hayase']);
   assert.match(renderEventScreen(state), /img\/talk\/hayase\.png/);
@@ -347,7 +347,7 @@ test('最初の試合の直前に、補給先の早瀬に申し込まれ、士�
 });
 
 const afterFirstMatch = (extra = {}) => ensureBench(ensureNineMembers(start({
-  week: TRADE_WEEKS.from, eventCounts: { manzai: 3, pair: 3, buddy: 3, family: 3, captain: 3, kuroda: 1, gaspar: 1, saeki: 1, hayase: 1, washio: 3, smoke: 2 }, team: [...createHeroAndTeam('前田', '投'), createWashio('前田')], ...extra,
+  week: TRADE_WEEKS.from, eventCounts: { manzai: 3, pair: 3, buddy: 3, family: 3, captain: 3, wings: 3, kuroda: 1, gaspar: 1, saeki: 1, hayase: 1, washio: 3, smoke: 2 }, team: [...createHeroAndTeam('前田', '投'), createWashio('前田')], ...extra,
 })));
 
 test('第1戦と第2戦の間に、補充兵1人と入れ替わりで早瀬が入る。人数と、選手が決めた打順は変わらない', () => {
@@ -379,7 +379,7 @@ test('早瀬の着任は、決まった週のあいだに必ず起き、早す�
 });
 
 const withHayase = (pos, extra = {}) => start({
-  week: 50, eventCounts: { manzai: 3, pair: 3, buddy: 3, family: 3, captain: 3, kuroda: 1, gaspar: 1, saeki: 1, hayase: 1, trade: 1, washio: 3, smoke: 2, resolve: 1 },
+  week: 50, eventCounts: { manzai: 3, pair: 3, buddy: 3, family: 3, captain: 3, wings: 3, kuroda: 1, gaspar: 1, saeki: 1, hayase: 1, trade: 1, washio: 3, smoke: 2, resolve: 1 },
   team: [...createHeroAndTeam('前田', pos), createHayase('前田')], ...extra,
 });
 
@@ -417,7 +417,7 @@ test('早瀬と走るたびに、早瀬本人も強くなる。1回目は走力�
 
 test('早瀬と走る話の1・2回目は、着任が遅れても、第2戦までに必ず起きる', () => {
   const dashWeeks = (from, rng) => {
-    const state = afterFirstMatch({ week: from, eventCounts: { manzai: 3, pair: 3, buddy: 3, family: 3, captain: 3, kuroda: 1, gaspar: 1, saeki: 1, hayase: 1, washio: 3, smoke: 1 } });
+    const state = afterFirstMatch({ week: from, eventCounts: { manzai: 3, pair: 3, buddy: 3, family: 3, captain: 3, wings: 3, kuroda: 1, gaspar: 1, saeki: 1, hayase: 1, washio: 3, smoke: 1 } });
     const weeks = [];
     for (; state.week < ROYAL_MATCH_SCHEDULE[1].week; state.week += 1) {
       closeMissionResult(state, rng);
@@ -442,7 +442,7 @@ test('早瀬がいないときや、もう神速を覚えた人には、走る�
 
 test('最初の試合までに、平田から体力が回復する握り飯を2つもらい、道具袋から食べられる', () => {
   assert.ok(BOND_WEEKS.to < ROYAL_MATCH_SCHEDULE[0].week);
-  const at = (week) => start({ week, stamina: 50, items: [{ id: 'enemy_ration', qty: 1 }], eventCounts: { manzai: 3, pair: 3, buddy: 3, family: 3, captain: 3, kuroda: 1, gaspar: 1, saeki: 1, smoke: 2, washio: 3 } });
+  const at = (week) => start({ week, stamina: 50, items: [{ id: 'enemy_ration', qty: 1 }], eventCounts: { manzai: 3, pair: 3, buddy: 3, family: 3, captain: 3, wings: 3, kuroda: 1, gaspar: 1, saeki: 1, smoke: 2, washio: 3 } });
   assert.deepEqual([9, 10, 15, 16].map((week) => dueEvent(at(week), NEVER)), [null, 'bond', 'bond', 'hayase']);
   const state = finish(meet(at(10)));
   assert.deepEqual(state.items, [{ id: 'enemy_ration', qty: 1 }, { id: 'onigiri', qty: 2 }]);
@@ -468,7 +468,7 @@ test('最初の任務か休養のあとに、平田が黒田軍曹を紹介す�
 });
 
 test('最初の4週間の任務から戻ると、佐伯が落とした写真を拾い、食糧を10もらう。1回だけ起きる', () => {
-  const at = (week, extra) => start({ week, eventCounts: { manzai: 3, pair: 3, buddy: 3, family: 3, captain: 3, kuroda: 1, gaspar: 1, bond: 1, smoke: 2, washio: 3 }, ...extra });
+  const at = (week, extra) => start({ week, eventCounts: { manzai: 3, pair: 3, buddy: 3, family: 3, captain: 3, wings: 3, kuroda: 1, gaspar: 1, bond: 1, smoke: 2, washio: 3 }, ...extra });
   assert.deepEqual([4, 5, 15, 16].map((week) => dueEvent(at(week), NEVER)), [null, 'saeki', 'saeki', 'hayase']);
   assert.equal(SAEKI_WEEKS.from, 5);
   const state = meet(at(5));

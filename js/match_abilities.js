@@ -3,6 +3,7 @@ import { ABILITY_DEFS, calcAbilityBonus } from './abilities.js';
 
 const EARLY_INNINGS = 2;
 const LATE_INNING = 7;
+const LAST_OUT = 2; // あと1つで攻撃が終わるアウトの数
 export const LINEUP_SIZE = 9;
 const POWER_SWINGS = ['swing', 'pull'];
 const CONTACT_SWINGS = ['contact', 'opposite'];
@@ -48,12 +49,13 @@ function conditionOf(member, { conditions = {}, suppressRed }) {
 const isLateTrailing = ({ inning, lead }) => inning >= LATE_INNING && lead < 0;
 
 function batterTriggers(scene) {
-  const { isScoring, hasRunner, isOnThird, tacticId } = scene;
+  const { isScoring, hasRunner, isOnThird, outs, tacticId } = scene;
   return [
     isScoring && 'risp',
     isScoring && 'clutch',
     hasRunner && 'runners_on',
     isOnThird && 'runner_on_third',
+    outs === LAST_OUT && 'two_outs',
     isLateTrailing(scene) && 'late_trailing',
     POWER_SWINGS.includes(tacticId) && 'power_swing',
     CONTACT_SWINGS.includes(tacticId) && 'contact',

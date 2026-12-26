@@ -139,3 +139,10 @@ test('殿軍は、捕手のときの7回からだけ、相手の打撃を下げ�
   assert.deepEqual([bonus.enemyMeet, bonus.enemyPower, labels], [-10, -8, ['殿軍']]);
   [withKuroda('捕', 6), withKuroda('一', 7)].forEach((result) => assert.deepEqual([result.bonus.enemyMeet, result.labels], [undefined, []]));
 });
+
+test('起死回生は、2アウトの打席だけ効く', () => {
+  const batter = player('外', '外', 'kishi');
+  const { bonus, labels } = bat(batter, { outs: 2 });
+  assert.deepEqual([bonus.meet, bonus.power, labels], [12, 12, ['起死回生']]);
+  assert.deepEqual([0, 1].map((outs) => bat(batter, { outs }).labels), [[], []]);
+});

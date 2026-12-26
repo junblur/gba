@@ -318,6 +318,17 @@ export const ABILITY_DEFS = {
     bonus: { enemyMeet: -10, enemyPower: -8 },
     warEffect: {},
   },
+  kishi: {
+    id: 'kishi',
+    name: '起死回生',
+    type: 'gold',
+    role: 'batter',
+    trigger: 'two_outs',
+    desc: '2アウトから打力大幅UP',
+    warDesc: 'なし（試合特化）',
+    bonus: { meet: 12, power: 12 },
+    warEffect: {},
+  },
 
   // ===== 弱点・病癖（red：マイナス効果。一服バフ中は一時抑止）=====
   kouki_weak_e: {

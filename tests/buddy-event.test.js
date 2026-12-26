@@ -1,11 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BUDDY_SCENES } from '../js/buddy_scenes.js';
+import { createWashio } from '../js/characters.js';
 import { dueEvent, eventPage, TRAINING_ABILITY_CHANCE, TRAININGS } from '../js/events.js';
 import { closeMissionResult, createHeroAndTeam, ensureNineMembers, nextEventPage, skipTalk } from '../js/flow.js';
 
 const NEVER = () => 0.99;
-const DONE = { kuroda: 1, gaspar: 1, saeki: 1, bond: 1, hayase: 1, washio: 3, smoke: 2, trade: 1, dash: 3, resolve: 1, manzai: 3, pair: 3, family: 3, captain: 3 };
+const DONE = { kuroda: 1, gaspar: 1, saeki: 1, bond: 1, hayase: 1, washio: 3, smoke: 2, trade: 1, dash: 3, resolve: 1, manzai: 3, pair: 3, family: 3, captain: 3, wings: 3 };
 // 補充兵の番号には作った時刻が入るので、9人そろえた部隊を1回だけ作って写す
 const { team: TEAM } = ensureNineMembers({ team: createHeroAndTeam('前田', '遊') });
 const start = (scene = {}) => ({
@@ -37,10 +38,10 @@ test('3回目は低い確率で、1回だけ起きる', () => {
 });
 
 test('隊員が強くなる話の時期が全部重なっても、どの1・2回目も起きる', () => {
-  const { pair, family, captain, ...rest } = DONE;
-  const state = start({ week: 129, eventCounts: rest });
+  const { pair, family, captain, wings, ...rest } = DONE;
+  const state = start({ week: 129, team: [...structuredClone(TEAM), createWashio('前田')], eventCounts: rest });
   for (; state.week < 155; state.week += 1) finish(closeMissionResult(state, NEVER));
-  assert.deepEqual(Object.keys(TRAININGS).map((id) => state.eventCounts[id]), [2, 2, 2, 2, 2]);
+  assert.deepEqual(Object.keys(TRAININGS).map((id) => state.eventCounts[id]), [2, 2, 2, 2, 2, 2]);
 });
 
 test('平田だけが強くなる。1回目は巧打、2回目は長打力、3回目は「進軍喇叭」', () => {
