@@ -24,6 +24,7 @@ import { startBoard } from './board_view.js';
 import { boardCues } from './match_cues.js';
 import { createMatchSound } from './match_sound.js';
 import { ambienceFor } from './ambience.js';
+import { preloadSortie, startSortie } from './sortie.js';
 import { loadSoundSwitch, saveSoundSwitch, startOnFirstTap } from './sound_switch.js';
 import { giveMatchReward, rewardOf } from './match_reward.js';
 import { beforeRecap, hasBoard } from './recap.js';
@@ -137,6 +138,7 @@ let formView = 'bat'; // フォームの見本に出す動き
 let stopPreview = () => {};
 let cursorIndex = 0;
 let activeDuel = null;
+let activeSortie = null; // 出撃の差し込みを出している間だけ入る
 let activeBoard = null; // 得点ボードを出している間だけ入る
 let isBoardWaiting = false; // 打席の結果のあとに、得点ボードを出す
 let stopIdle = () => {};
@@ -253,6 +255,10 @@ function render() {
   ambienceName = ambienceFor(state, ambienceName);
   matchSound.setAmbience(ambienceName);
   matchSound.setBomb({ bomb: {}, bomb_fall: state.bomb }[state.screen] ?? null);
+  if (['base', 'mission_select'].includes(state.screen)) {
+    preloadSortie(document.body, state.front);
+    matchSound.prepareBugle();
+  }
   stopPreview();
   stopPreview = state.screen === 'forms' ? startFormPreview(document, state.team[0]) : () => {};
 }
@@ -268,6 +274,21 @@ function showIdleDuel() {
     ownCatcherId: getOwnCatcherOnField(state, match)?.id,
     rivalFace: rivalFaceOnField(match),
     forms: getFormsOnField(state, match),
+  });
+}
+
+// 任務を選んだあと、結果の画面へ進む前に、行軍の差し込みを見せる
+function presentSortie({ front, riskId }) {
+  matchSound.playBugle(riskId);
+  activeSortie = startSortie({
+    screen: document.querySelector('.game-screen'),
+    front,
+    riskId,
+    onDone: (isSkipped) => {
+      activeSortie = null;
+      if (isSkipped) matchSound.stopBugle();
+      render();
+    },
   });
 }
 
@@ -367,6 +388,10 @@ function handleAction(action, target) {
     toggleSound();
     return;
   }
+  if (activeSortie) {
+    activeSortie.tap();
+    return;
+  }
   if (activeBoard) {
     activeBoard.tap();
     return;
@@ -383,6 +408,7 @@ function handleAction(action, target) {
   }
 
   let playToShow = null;
+  let sortie = null; // これから見せる出撃（選んだときの戦線と任務）
   let hasSkipped = false; // 映像なしで試合が進んだ
   switch (action) {
     case 'pad-dir': {
@@ -536,6 +562,7 @@ function handleAction(action, target) {
       break;
     case 'do-mission': {
       const risk = target.dataset.risk || 'normal';
+      sortie = { front: state.front, riskId: risk }; // 任務のあとの命令で、戦線が移ることがある
       doMission(state, risk);
       cursorIndex = 0;
       break;
@@ -721,7 +748,8 @@ function handleAction(action, target) {
 
   prepareMatch();
   saveState(state);
-  if (playToShow) presentPlay(playToShow);
+  if (sortie) presentSortie(sortie);
+  else if (playToShow) presentPlay(playToShow);
   else if (hasSkipped && hasBoard(state.royalMatch)) presentBoard();
   else render();
 }

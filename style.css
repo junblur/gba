@@ -1579,3 +1579,41 @@ body {
 .od-row .od-condition.is-poor, .od-card .od-condition.is-poor { background-position-x: -66px; }
 .od-row .od-condition.is-worst, .od-card .od-condition.is-worst { background-position-x: -88px; }
 .od-mood { display: flex; flex: none; align-items: center; gap: 5px; font-size: 13px; }
+
+/* 任務へ出るときの差し込み（js/sortie.js）。絵は tools/art/march_parts.py。足の運びに合わせて、地面を流す */
+.so-insert { position: absolute; inset: 0; z-index: 30; display: flex; align-items: center; width: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; background: rgba(20, 14, 6, 0.62); -webkit-appearance: none; appearance: none; cursor: pointer; animation: soShade var(--total) linear both; }
+.so-band { position: relative; display: block; width: 100%; height: 100px; overflow: hidden; border: solid #2b2310; border-width: 4px 0; box-shadow: 0 -3px 0 #d9a62e, 0 3px 0 #d9a62e; background: 0 0 / 640px 100px repeat-x; image-rendering: pixelated; animation: soBand var(--total) ease-out both, soGround var(--ground) linear infinite; }
+.so-band.is-south { background-image: url('img/march/south.png?v=a490f806'); }
+.so-band.is-north { background-image: url('img/march/north.png?v=7076f96f'); }
+.so-band.is-west { background-image: url('img/march/west.png?v=1041d9bd'); }
+.so-band.is-curse { background-image: url('img/march/curse.png?v=062bc27f'); }
+.is-danger .so-band::before { content: ""; position: absolute; inset: 0; background: rgba(196, 44, 20, 0.26); }
+.so-march { position: absolute; left: 50%; bottom: 4px; width: 172px; height: 88px; margin-left: -112px; animation: soDrift var(--total) linear both; }
+.so-walker { position: absolute; bottom: 0; width: 80px; height: 88px; }
+.so-walker.is-hero { left: 92px; }
+.so-walker.is-hirata { left: 0; }
+.so-walker b { position: absolute; inset: 0; background: 0 0 / 320px 264px no-repeat; image-rendering: pixelated; animation: soWalk var(--walk) steps(4) infinite; }
+.so-walker.is-hero b { background-image: url('img/march/hero.png?v=a348af89'); }
+.so-walker.is-hirata b { background-image: url('img/march/hirata.png?v=ede1d364'); }
+.is-danger .so-walker b { background-position-y: -88px; }
+.is-safe .so-walker.is-hirata { animation: soTrip var(--total) step-end both; }
+.is-safe .so-walker.is-hirata b { animation: soWalk var(--walk) steps(4) calc(var(--walk) / -4) infinite, soShock var(--total) step-end both; }
+.so-title { position: absolute; top: 50%; right: 10px; padding: 7px 4px; border: 2px solid #2b2310; background: #f3e6c4; color: #1f1a14; font: 900 20px/1.05 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", "Noto Serif JP", serif; letter-spacing: 3px; white-space: nowrap; writing-mode: vertical-rl; transform: translateY(-50%); }
+.is-danger .so-title { color: #a5210f; }
+.so-dust { display: none; position: absolute; left: 14px; bottom: 2px; width: 8px; height: 8px; border-radius: 2px; background: #e6d3a2; opacity: 0; animation: soDust 0.48s steps(6) infinite; }
+.is-danger .so-dust { display: block; }
+.so-dust:nth-child(2) { bottom: 7px; width: 6px; height: 6px; animation-delay: -0.16s; }
+.so-dust:nth-child(3) { width: 5px; height: 5px; animation-delay: -0.32s; }
+.so-band.is-north .so-dust { background: #ffffff; }
+.so-band.is-curse .so-dust { background: #a99ad0; }
+@keyframes soShade { 0%, 100% { background-color: rgba(20, 14, 6, 0); } 6%, 94% { background-color: rgba(20, 14, 6, 0.62); } }
+@keyframes soBand { 0% { clip-path: inset(-3px 100% -3px 0); } 9%, 92% { clip-path: inset(-3px 0 -3px 0); } 100% { clip-path: inset(-3px 0 -3px 100%); } }
+@keyframes soGround { to { background-position-x: -640px; } }
+@keyframes soDrift { from { transform: translateX(calc(var(--drift) / -2)); } to { transform: translateX(calc(var(--drift) / 2)); } }
+@keyframes soWalk { to { background-position-x: -320px; } }
+@keyframes soTrip { 0%, 60%, 100% { transform: none; } 38% { transform: translate(3px, -2px); } 41% { transform: translate(8px, -7px); } 44% { transform: translate(11px, -4px); } 47% { transform: translate(10px, 0); } 53% { transform: translate(5px, 0); } }
+@keyframes soShock { 0%, 56%, 100% { background-position-y: 0; } 38% { background-position-y: -176px; } }
+@keyframes soDust { from { opacity: 0.9; transform: none; } to { opacity: 0; transform: translate(-26px, -9px) scale(1.5); } }
+.so-preload { position: fixed; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; visibility: hidden; pointer-events: none; } /* 絵を先に読むための、見えない場所 */
+.so-preload * { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .so-insert, .so-insert * { animation: none !important; } }

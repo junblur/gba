@@ -1,7 +1,8 @@
-// 試合の音と、環境音と、爆撃の音を鳴らす。入にしたときに、はじめて音のデータを読む。
+// 試合の音と、環境音と、爆撃の音と、出撃のラッパを鳴らす。入にしたときに、はじめて音のデータを読む。
 // どこかが失敗しても、音が鳴らないだけで、試合は止めない
 import { createAmbience } from './ambience.js';
 import { createBombSound } from './bomb_sound.js';
+import { createBugle } from './bugle.js';
 
 const MASTER_VOLUME = 0.9;
 const MURMUR_VOLUME = 0.13;
@@ -10,7 +11,7 @@ const FADE_SEC = 0.6;
 const toBytes = (base64) => Uint8Array.from(atob(base64), (char) => char.charCodeAt(0)).buffer;
 const loadData = async () => (await import('./match_sound_data.js')).MATCH_SOUNDS;
 
-export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ?? globalThis.webkitAudioContext, load = loadData, loadAmbience, loadBomb } = {}) {
+export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ?? globalThis.webkitAudioContext, load = loadData, loadAmbience, loadBomb, loadBugle } = {}) {
   let isOn = false;
   let context = null;
   let master = null;
@@ -19,6 +20,8 @@ export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ??
   let ambience = null;
   let wantedAmbience = null; // 流したい環境音の名前
   let bombSound = null;
+  let bugle = null;
+  let wantsBugle = false; // 出撃が近い（先に読んでおく）
   let wantedBomb = null; // いまの爆撃の場面（js/bomb_sound.js の update）
   let loading = null;
   const buffers = new Map();
@@ -62,6 +65,7 @@ export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ??
         if (!isOn) {
           updateMurmur();
           bombSound?.update(null);
+          bugle?.stop();
           await context?.suspend(); // 鳴っている途中の音も止める
           return;
         }
@@ -72,10 +76,12 @@ export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ??
           master.connect(context.destination);
           ambience = createAmbience({ context, output: master, load: loadAmbience });
           bombSound = createBombSound({ context, output: master, load: loadBomb });
+          bugle = createBugle({ context, output: master, load: loadBugle });
         }
         const resumed = context.resume();
         ambience.play(wantedAmbience);
         bombSound.update(wantedBomb);
+        if (wantsBugle) bugle.prepare();
         loading ??= loadAll();
         await Promise.all([resumed, loading]);
         updateMurmur();
@@ -104,6 +110,20 @@ export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ??
     setBomb(scene) {
       wantedBomb = scene;
       if (isOn) bombSound?.update(scene);
+    },
+
+    // 拠点の画面で先に読み、選んだときに鳴らす
+    prepareBugle() {
+      wantsBugle = true;
+      if (isOn) bugle?.prepare();
+    },
+
+    playBugle(riskId) {
+      if (isOn) bugle?.play(riskId);
+    },
+
+    stopBugle() {
+      bugle?.stop();
     },
 
     // 画面を閉じたり、ほかのアプリに移ったりしたときは止め、戻ったら続ける
