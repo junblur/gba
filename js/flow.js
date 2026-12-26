@@ -278,7 +278,7 @@ export function upgradeHero(state, statKey) {
     speed: '走力',
     arm: '肩力',
     defense: '守備力',
-    errorAvoid: 'エラー回避',
+    errorAvoid: '捕球',
   };
   state.message = `${hero.name} の${labels[statKey] || statKey}が +2 上がった！（${toRank(hero[statKey])}）`;
   return state;

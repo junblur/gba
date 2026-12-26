@@ -8,11 +8,12 @@ export const TIMING = { release: RELEASE_MS, contact: CONTACT_MS, flight: 600, r
 const SWING_START = TIMING.contact - 130;
 const LATE_SWING_MS = 75; // 三振のときの振り遅れ
 
-const BATTER_FACES = { strikeout: 'cry', out: 'shock', walk: 'smirk', single: 'smirk', double: 'smirk', homerun: 'smirk' };
+const BATTER_FACES = { strikeout: 'cry', out: 'shock', error: 'smirk', walk: 'smirk', single: 'smirk', double: 'smirk', homerun: 'smirk' };
 
 // 打球の行き先。x は画面幅に対する割合、y はドット、arc は山なりの高さ、size は手前へ来たときの大きさ
 const HIT_PATHS = {
   out: { x: 0.36, y: 112, arc: 26, size: 3 },
+  error: { x: 0.36, y: 112, arc: 26, size: 3 }, // 打ち取った打球なので、凡退と同じ
   single: { x: 0.52, y: 196, arc: 0, size: 6 },
   double: { x: 1.06, y: 92, arc: 14, size: 7 },
   homerun: { x: 0.4, y: -14, arc: 10, size: 8 },

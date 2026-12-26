@@ -149,3 +149,14 @@ test('長押しの画面には、野手にも投球の力、投手にも打撃�
   assert.match(show('unique_pitcher'), /巧打/);
   assert.doesNotMatch(show('unique_pitcher'), /適性なし/);
 });
+
+test('打順の一覧では、投手には投げる力だけ、ほかの人には打つ力だけが出る', () => {
+  const state = makeState();
+  const prep = createMatchPrep(state);
+  const html = renderLineupScreen({ ...state, matchPrep: prep });
+  const statsOfRow = (id) => html.split(`data-member-id="${id}"`)[1].match(/od-stats[^>]*>([\s\S]*?)<span class="od-condition/)[1];
+  prep.lineup.order.forEach((id) => {
+    const isPitching = prep.lineup.positions[id] === '投';
+    assert.deepEqual([/km/, /制/, /巧/, /長/].map((stat) => stat.test(statsOfRow(id))), [isPitching, isPitching, !isPitching, !isPitching]);
+  });
+});

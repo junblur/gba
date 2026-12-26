@@ -25,12 +25,12 @@ const badge = (label, value) => {
   return `${label}<span class="rank-badge rank-${rank}">${rank}</span>`;
 };
 
-// 上の段が打つ力、下の段が投げる力。登板できない人の下の段は薄くする
-function renderStats(member) {
-  const { meet, power, speed, speedKmh, control } = statsOf(member);
-  return `
-        <span>${badge('巧', meet)}${badge('長', power)}${badge('走', speed)}</span>
-        <span class="${canPitch(member) ? '' : 'is-unfit'}">${speedKmh}km ${badge('制', control)}</span>`;
+// この試合で投手を務める人は投げる力だけ、ほかの人は打つ力だけ（作者の指定）
+function renderStats(member, position) {
+  const { meet, power, speed, speedKmh, control, staminaStat } = statsOf(member);
+  return position === '投'
+    ? `${speedKmh}km ${badge('制', control)}${badge('持', staminaStat)}`
+    : `${badge('巧', meet)}${badge('長', power)}${badge('走', speed)}`;
 }
 
 // 守備のタブでは、能力の代わりに守れる位置を出す
@@ -38,6 +38,18 @@ function renderFits(member) {
   const list = (fit) => POSITIONS.filter((position) => fitOf(member, position) === fit).join('');
   const sub = list('sub');
   return `<span class="od-fit is-good">○</span>${list('good')}${sub ? ` <span class="od-fit is-sub">△</span>${sub}` : ''}`;
+}
+
+// 守備交代で見せる守る力。投手を務める人は、ほかの一覧と同じく投げる力
+function renderFieldingStats(member, position) {
+  if (position === '投') return renderStats(member, position);
+  const { arm, defense, errorAvoid } = statsOf(member);
+  return `${badge('肩', arm)}${badge('守', defense)}${badge('捕', errorAvoid)}`;
+}
+
+function renderRowStats(member, { position, showsFits, showsFielding }) {
+  if (!showsFits) return renderStats(member, position);
+  return showsFielding ? `<span>${renderFits(member)}</span><span class="od-fielding">${renderFieldingStats(member, position)}</span>` : renderFits(member);
 }
 
 const BATTER_STATS = [['巧打', 'meet'], ['長打力', 'power'], ['走力', 'speed'], ['肩力', 'arm'], ['守備', 'defense'], ['捕球', 'errorAvoid']];
@@ -85,8 +97,8 @@ export function renderDetail(member, { lineup, conditions }) {
   `;
 }
 
-// 隊員1人の行。tag は左端の印（打順・控など）
-export function renderMember(member, { tag, position, conditions, isSelected, showsFits = false, action }) {
+// 隊員1人の行。tag は左端の印（打順・控など）。showsFielding なら、守れる位置の下に守る力も出す
+export function renderMember(member, { tag, position, conditions, isSelected, showsFits = false, showsFielding = false, action }) {
   const fit = fitOf(member, position);
   const condition = CONDITION_VIEWS[conditions[member.name] ?? 0];
   const status = member.status || STATUS_DEFAULT;
@@ -96,21 +108,21 @@ export function renderMember(member, { tag, position, conditions, isSelected, sh
       <span class="od-pos ${POSITION_CLASSES[position] ?? ''}">${position}</span>
       <span class="od-fit is-${fit}">${FIT_MARKS[fit]}</span>
       <span class="od-name">${member.name}${status === STATUS_DEFAULT ? '' : `<span class="od-status">${status}</span>`}</span>
-      <span class="od-stats ${showsFits ? 'is-fits' : 'is-both'}">${showsFits ? renderFits(member) : renderStats(member)}</span>
+      <span class="od-stats ${showsFits ? 'is-fits' : ''} ${showsFielding ? 'is-fielding' : ''}">${renderRowStats(member, { position, showsFits, showsFielding })}</span>
       <span class="od-condition is-${condition.cls}">${condition.arrow} ${condition.name}</span>
     </button>
   `;
 }
 
 // 打順どおりに並べた9人
-export function renderRows(team, { lineup, conditions, selectedId, tab, action }) {
+export function renderRows(team, { lineup, conditions, selectedId, tab, action, showsFielding }) {
   return lineup.order.map((id, i) => renderMember(team.find((member) => member.id === id), {
-    tag: i + 1, position: lineup.positions[id], conditions, isSelected: id === selectedId, showsFits: tab === 'field', action,
+    tag: i + 1, position: lineup.positions[id], conditions, isSelected: id === selectedId, showsFits: tab === 'field', showsFielding, action,
   })).join('');
 }
 
 // 控え。場所をとらないよう、2人ずつ並べる
-export function renderBench(members, { conditions, selectedId, action }) {
+export function renderBench(members, { conditions, selectedId, action, showsFielding }) {
   if (members.length === 0) return '';
   const chips = members.map((member) => {
     const condition = CONDITION_VIEWS[conditions[member.name] ?? 0];
@@ -118,7 +130,7 @@ export function renderBench(members, { conditions, selectedId, action }) {
     return `
       <button type="button" class="od-row od-chip ${isSelected ? 'is-selected' : ''}" data-action="${action}" data-member-id="${member.id}" aria-pressed="${isSelected}">
         <span class="od-pos ${POSITION_CLASSES[member.pos] ?? ''}">${member.pos}</span>
-        <span class="od-name">${member.name}</span>
+        <span class="od-name">${member.name}${showsFielding ? `<span class="od-fielding">${renderFieldingStats(member, member.pos)}</span>` : ''}</span>
         <span class="od-condition is-${condition.cls}" aria-label="${condition.name}">${condition.arrow}</span>
       </button>
     `;

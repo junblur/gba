@@ -215,3 +215,32 @@ test('登板できる最後の1人は、代打で退かせられない', () => {
   assert.equal(commitSubstitution(state, match) || match.lineup.order.includes(match.bench[0]), false);
   assert.ok(match.lineup.order.includes(pitcherId));
 });
+
+test('交代画面では、投手には投げる力だけ、野手には打つ力だけが出る', () => {
+  const { state, match } = start();
+  const statsOfRow = (html, id) => html.split(`data-member-id="${id}"`)[1].match(/od-stats[^>]*>([\s\S]*?)<span class="od-condition/)[1];
+  for (const [half, tab] of [['top', 'bat'], ['bottom', 'pitch']]) {
+    match.half = half;
+    openSubstitution(state, match, tab);
+    const html = renderSubstitutionScreen(state);
+    const shown = [...html.matchAll(/data-member-id="([^"]+)"/g)].map(([, id]) => id);
+    assert.ok(shown.length > 1);
+    shown.forEach((id) => {
+      const isPitcher = tab === 'pitch' || (match.lineup.positions[id] ?? state.team.find((member) => member.id === id).pos) === '投';
+      assert.deepEqual([/km/, /巧/].map((stat) => stat.test(statsOfRow(html, id))), [isPitcher, !isPitcher]);
+    });
+  }
+});
+
+test('守備交代の画面には、先発にも控えにも守る力が出る', () => {
+  const { state, match } = start('遊', { half: 'bottom' });
+  openSubstitution(state, match, 'field');
+  const rows = renderSubstitutionScreen(state).split('data-member-id="').slice(1);
+  assert.equal(rows.length, 13);
+  rows.forEach((row) => {
+    const id = row.slice(0, row.indexOf('"'));
+    const position = match.lineup.positions[id] ?? state.team.find((member) => member.id === id).pos;
+    assert.match(row, position === '投' ? /od-fielding">\d+km/ : /od-fielding">肩.*守.*捕/);
+  });
+  assert.doesNotMatch(renderLineupScreen({ ...state, matchPrep: { ...createMatchPrep(state), tab: 'field' } }), /od-fielding/);
+});

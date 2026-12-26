@@ -44,7 +44,7 @@ function battingItems(hero) {
     rankItem(hero, 'speed', '走力', 44),
     rankItem(hero, 'arm', '肩力', 42),
     rankItem(hero, 'defense', '守備力', 42),
-    rankItem(hero, 'errorAvoid', 'エラー回避', 40),
+    rankItem(hero, 'errorAvoid', '捕球', 40),
   ];
 }
 

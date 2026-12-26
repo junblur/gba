@@ -32,7 +32,7 @@ function renderSwap(state, m) {
 }
 
 function renderField(state, m) {
-  const view = { ...m.sub, conditions: m.conditions, action: 'sub-pick' };
+  const view = { ...m.sub, conditions: m.conditions, action: 'sub-pick', showsFielding: true };
   return renderRows(state.team, view) + renderBench(getReserves(m).map((id) => state.team.find((member) => member.id === id)), view);
 }
 

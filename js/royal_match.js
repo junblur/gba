@@ -9,6 +9,7 @@ import { STATUS_DEFAULT } from './config.js';
 import { battingBonus, LINEUP_SIZE, pitchingBonus, rollConditions } from './match_abilities.js';
 import { getPositionFitRate } from './characters.js';
 import { toolBuffs } from './island.js';
+import { fieldingSkill, rollError } from './fielding_skill.js';
 import { lineupTeam, misfitHitRate } from './lineup.js';
 import { UNTRAINED } from './member_stats.js';
 import { battedBallOdds, ADVANCE_LABEL, BUNTS, DEFAULT_TRAJECTORY, pickEnemyPlan, pickEnemyShift, resolveOut, tendencyOf } from './shift.js';
@@ -458,6 +459,9 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     hrProb = clamp(0.04 + (enemyPower - 50 * stamFactor) * 0.002 + (chosenTactic?.hrMod || 0) - lvFactor * 0.4, 0.01, 0.25);
     kProb = clamp(0.16 + (pitCtrl * stamFactor - enemyMeet) * 0.002 + (chosenTactic?.kMod || 0), 0.04, 0.42);
     walkProb = walkChance(pitCtrl * stamFactor);
+    const skill = fieldingSkill(team, enemyDef);
+    hitProb = Math.max(0.05, hitProb + skill.hit);
+    for (const key of ['score', 'sac', 'dp']) odds[key] *= skill[key];
     const stuff = stuffBonus(activePitcher);
     kProb = clamp(kProb + stuff.strikeout, 0.04, 0.5);
     hitProb = clamp(hitProb + stuff.hit, 0.08, 0.62);
@@ -514,6 +518,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   let outcomeText = '';
   let runsScored = 0;
   let label = '';
+  let error = null; // 自軍の失策。{ name, at }
   const outsBefore = m.outs;
 
   if (special) {
@@ -554,6 +559,13 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     runsScored = walked.runs;
     m.runners = formatRunners(walked.bases);
     outcomeText = `${m.inning}：${batterName} 四球！${runsScored > 0 ? '押し出しで1点' : ''}`;
+  } else if (!isOwnBatting && (error = rollError(team))) {
+    // 打者は1塁に生き、走者は1つずつ進む
+    kind = 'error';
+    label = '失策';
+    runsScored = bases[2] ? 1 : 0;
+    m.runners = formatRunners([true, bases[0], bases[1]]);
+    outcomeText = `${m.inning}：${batterName} の打球を${error.name}が失策！${runsScored > 0 ? `${runsScored}点` : ''}`;
   } else {
     const result = resolveOut(bases, m.outs, { ...odds, advance: chosenTactic?.advanceMod ?? 0 });
     m.outs += result.outs;
@@ -600,6 +612,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     isLeft: forms.batter.isLeft,
     outAt: special?.outAt ?? (label === '併殺打' ? 0 : null),
     roll: [Math.random(), Math.random(), Math.random()],
+    ...(error ? { errorAt: error.at } : {}),
   };
   const enemyLeadsAtEnd = m.inningNum >= 9 && m.score.enemy > m.score.team;
   if (enemyLeadsAtEnd && (m.half === 'bottom' || m.outs >= 3)) {
@@ -632,7 +645,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     forms,
     pitchesBefore,
     field,
-    ...(special ? { label: special.label, isGood: special.isGood, bunt: special.bunt } : label ? { label, isGood: runsScored > 0 || label === ADVANCE_LABEL } : {}),
+    ...(special ? { label: special.label, isGood: special.isGood, bunt: special.bunt } : label ? { label, isGood: runsScored > 0 || label === ADVANCE_LABEL || kind === 'error' } : {}),
   };
 }
 

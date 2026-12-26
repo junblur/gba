@@ -15,7 +15,7 @@ function pitchCues({ pitch: { call }, atMs }, bunt) {
 function batCue({ kind, bunt, label = '' }, atMs) {
   if (bunt) return cue(atMs, 'bunt', 0.45);
   if (kind === 'homerun') return cue(atMs, 'homer', 1);
-  if (kind === 'out' && !label.includes('飛')) return cue(atMs, 'weak', 0.75);
+  if (['out', 'error'].includes(kind) && !label.includes('飛')) return cue(atMs, 'weak', 0.75);
   return cue(atMs, 'hit', 0.95); // 犠飛のような、しっかり飛んだ打球も
 }
 
@@ -27,7 +27,7 @@ export function crowdOf({ kind, runs, isOwnBatting }) {
     if (runs > 0 || kind === 'double') return ['cheer', 0.75];
     return isHit ? ['cheer', 0.55] : null;
   }
-  if (isHit || runs > 0) return ['groan', runs > 0 ? 0.75 : 0.5];
+  if (isHit || kind === 'error' || runs > 0) return ['groan', runs > 0 ? 0.75 : 0.5];
   return kind === 'strikeout' ? ['cheer', 0.4] : null;
 }
 

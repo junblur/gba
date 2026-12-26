@@ -1407,11 +1407,8 @@ body {
 .cmd-dock-missions .tile-btn { height: 58px; }
 .cmd-dock-missions .tile-sub { line-height: 1.3; white-space: nowrap; }
 
-/* 名簿とオーダーで、打つ力と投げる力を2段で見せる。登板できない人の投げる力は薄くする */
+/* 名簿とオーダーの詳しい画面で、登板できない人の投げる力は薄くする */
 .is-unfit { opacity: 0.5; }
-@media (min-width: 351px) {
-  .od-stats.is-both { display: grid; gap: 1px; line-height: 1.2; }
-}
 @media (max-width: 350px) {
   .od-cell { padding: 4px 3px; font-size: 10px; }
 }
@@ -1521,3 +1518,13 @@ body {
 .cl-paper dd.is-short { display: inline-block; margin-right: 8px; }
 .upgrade-group { margin-top: 4px; padding: 2px 8px; border-radius: 3px; background: var(--olive-top); color: #fff; font-size: 11px; font-weight: 900; }
 .upgrade-group:first-child { margin-top: 0; }
+
+/* 守備交代では、守れる位置の下に守る力も出す。控えは名前の下 */
+.od-stats.is-fielding { display: grid; justify-items: end; line-height: 1.2; }
+.od-fielding { font-size: 9px; line-height: 1.2; white-space: nowrap; }
+.od-fielding .rank-badge { min-width: 13px; margin: 0 1px; font-size: 9px; line-height: 11px; }
+.od-chip .od-fielding { display: block; }
+@media (max-width: 350px) {
+  .od-row:has(.is-fielding) { gap: 3px; padding: 0 4px; }
+  .od-bench:has(.od-fielding) { grid-template-columns: 1fr; }
+}

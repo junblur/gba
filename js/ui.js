@@ -516,7 +516,7 @@ export function renderMemberDetailScreen(state) {
           <div>走力：${renderRankBadge(stats.speed)}</div>
           <div>肩力：${renderRankBadge(stats.arm)}</div>
           <div>守備力：${renderRankBadge(stats.defense)}</div>
-          <div>エラー回避：${renderRankBadge(stats.errorAvoid)}</div>
+          <div>捕球：${renderRankBadge(stats.errorAvoid)}</div>
         </div>
         <div class="detail-sub">投球${canPitch(p) ? '' : '（適性なし。登板できない）'}</div>
         <div class="detail-grid ${canPitch(p) ? '' : 'is-unfit'}">

@@ -10,6 +10,7 @@ const CATCHER = [56, 92];
 const OUTFIELD = ['左', '中', '右'];
 
 const BASE_MS = 950; // 走者が1つの塁を進む時間
+const FUMBLE_MS = 420; // 失策で、こぼした球を拾い直すまで
 const START_MS = 120;
 const LEFT_START_MS = 40; // 左打ちは1塁に近いので、少し早く走り出す
 const FIELDER_SPEED = 0.028; // 1ミリ秒に進む量
@@ -52,10 +53,14 @@ function readRunners({ before, after, outAt, outs }, runs) {
   });
 }
 
+// 5人内野では、中堅も内野にいる
+const isOutfieldError = ({ errorAt, shift }) => OUTFIELD.includes(errorAt) && !(shift === 'five' && errorAt === '中');
+
 function chooseType(play, r) {
   const { kind, label, bunt, field } = play;
   if (kind === 'homerun') return 'homer';
   if (bunt) return 'bunt';
+  if (kind === 'error') return isOutfieldError(field) ? 'fly' : 'grounder';
   if (kind !== 'out') return 'hit';
   if (label === '犠牲飛球') return 'fly';
   if (GROUND_LABELS.includes(label)) return 'grounder';
@@ -118,6 +123,13 @@ export function planField(play) {
     covering[base] = cover;
     return { name: cover, atMs: startMs + flyMs };
   };
+  // 球をこぼして、拾い直す。拾った時刻を返す
+  const fumble = (name, at, atMs) => {
+    const spilled = [at[0] + (at[0] < HOME[0] ? -5 : 5), at[1] - 4];
+    ball.push({ t0: atMs, t1: atMs + FUMBLE_MS, from: at, to: spilled, arc: 1, isGround: true });
+    move(name, spilled, atMs + FUMBLE_MS / 3, atMs + FUMBLE_MS);
+    return atMs + FUMBLE_MS;
+  };
   const covering = {};
   const lastCover = (base) => covering[base];
 
@@ -164,14 +176,19 @@ export function planField(play) {
     resultMs = runs > 0 ? lastScore() : isDouble ? thrown.atMs : grabbedMs;
   } else if (type === 'fly' || type === 'popup') {
     const names = type === 'popup' ? ['三', '遊', '二', '一'] : field.shift === 'five' ? ['左', '右'] : OUTFIELD;
-    const name = names[Math.min(names.length - 1, Math.floor((type === 'popup' || names.length < 3 ? r2 : pick(weights, r2) / 3 + 0.01) * names.length))];
+    const name = field.errorAt ?? names[Math.min(names.length - 1, Math.floor((type === 'popup' || names.length < 3 ? r2 : pick(weights, r2) / 3 + 0.01) * names.length))];
     const to = [spots[name][0] + (r3 - 0.5) * 16, spots[name][1] + (((r3 * 7) % 1) - 0.6) * 10];
     const caughtMs = type === 'popup' ? 1350 : 1500;
     hit(to, caughtMs, type === 'popup' ? 34 : 40);
     move(name, to, 150, caughtMs - 150);
-    batter.outMs = caughtMs;
-    marks.push({ atMs: caughtMs, isOut: true, at: to });
-    resultMs = caughtMs;
+    if (field.errorAt) {
+      const thrown = throwTo(name, 2, fumble(name, to, caughtMs));
+      resultMs = Math.max(thrown.atMs, lastScore());
+    } else {
+      batter.outMs = caughtMs;
+      marks.push({ atMs: caughtMs, isOut: true, at: to });
+      resultMs = caughtMs;
+    }
     if (label === '犠牲飛球') {
       const scorer = runners.find(({ from }) => from === 3); // 捕ってから走り出す
       setRun(scorer, caughtMs, caughtMs + BASE_MS);
@@ -203,12 +220,13 @@ export function planField(play) {
       name = isPop ? '捕' : nearest(['投', '三', '一', '捕', '二'], to);
     } else {
       const side = GROUND_SIDES[pick(weights, r2)];
-      name = side[Math.floor(r3 * side.length)];
+      name = field.errorAt ?? side[Math.floor(r3 * side.length)];
       to = [spots[name][0] + (((r3 * 13) % 1) - 0.5) * 9, spots[name][1] + 1];
     }
-    const grabbedMs = Math.max(isBunt ? 750 : 640, runTime(name, to));
-    hit(to, grabbedMs, isPop ? 16 : 0, !isPop);
-    move(name, to, 0, grabbedMs);
+    const reachedMs = Math.max(isBunt ? 750 : 640, runTime(name, to));
+    hit(to, reachedMs, isPop ? 16 : 0, !isPop);
+    move(name, to, 0, reachedMs);
+    const grabbedMs = field.errorAt ? fumble(name, to, reachedMs) : reachedMs;
     if (isPop) {
       batter.outMs = grabbedMs;
       marks.push({ atMs: grabbedMs, isOut: true, at: to });

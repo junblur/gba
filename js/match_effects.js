@@ -11,6 +11,7 @@ const PLAY_LABELS = {
   strikeout: '三振',
   out: '凡退',
   walk: '四球！',
+  error: '失策！',
   single: '安打！',
   double: '二塁打！',
   homerun: '本塁打！',
