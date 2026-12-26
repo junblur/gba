@@ -23,10 +23,10 @@ import { isTacticUsable, placeRunners, playSmallBall } from './small_ball.js';
 export const ROYAL_MATCH_SCHEDULE = [
   { week: 16, title: '親善試合', enemyTeam: '第二遊撃隊', enemyPower: 42 },
   { week: 40, title: '駐屯地対抗戦', enemyTeam: '北嶺守備隊', enemyPower: 48 },
-  { week: 76, title: '地区予選・御前試合', enemyTeam: '鉄甲連隊', enemyPower: 55 },
-  { week: 104, title: '百年記念・御前試合', enemyTeam: '近衛独立隊', enemyPower: 62 },
-  { week: 156, title: '決戦前夜・御前試合', enemyTeam: '黒鉄大隊', enemyPower: 70 },
-  { week: 200, title: '御前大試合', enemyTeam: '帝国選抜隊', enemyPower: 78 },
+  { week: 76, title: '地区予選・御前試合', enemyTeam: '鉄甲連隊', enemyPower: 53 },
+  { week: 104, title: '百年記念・御前試合', enemyTeam: '近衛独立隊', enemyPower: 56 },
+  { week: 156, title: '決戦前夜・御前試合', enemyTeam: '黒鉄大隊', enemyPower: 58 },
+  { week: 200, title: '御前大試合', enemyTeam: '帝国選抜隊', enemyPower: 60 },
 ];
 
 export const ATK_TACTICS = [
@@ -634,7 +634,6 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     isOwnBatting,
     inningNum,
     leadBefore: isOwnBatting ? scoreGap : -scoreGap,
-    isPinch: scene.isScoring,
     batterName,
     ownMemberId: (isOwnBatting ? activeBatter : activePitcher)?.id ?? null,
     ownCatcherId,

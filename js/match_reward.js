@@ -12,6 +12,10 @@ export const MATCH_REWARDS = {
 export const LOSER_RATE = 1 / 3; // 負けや引き分けでもらえる経験点の割合。道具はもらえない
 export const BONUS = { shutout: 10, homer: 5, mostHomers: 2 };
 const MORALE = { win: 10, other: -4 };
+// 試合に出た仲間が、1試合で伸びる量。勝ち負けは問わない。主人公は経験点で育てるので、ここでは伸びない。
+// 相手の強さ（royal_match.js の enemyPower）は、この伸びに合わせてある。片方を変えたら、もう片方も見直す
+export const MATE_GROWTH = 4;
+const GROWING_STATS = ['meet', 'power', 'speed', 'defense', 'control', 'staminaStat'];
 
 // もらえるものの一覧。ごほうびのない試合なら null
 export function rewardOf(match) {
@@ -35,6 +39,16 @@ export function rewardOf(match) {
 
 export const moraleOf = ({ score }) => (score.team > score.enemy ? MORALE.win : MORALE.other);
 
+// 最後までベンチにいた隊員は、試合に出ていない
+function growMates(team = [], bench = []) {
+  for (const member of team.slice(1)) {
+    if (bench.includes(member.id)) continue;
+    for (const key of GROWING_STATS) {
+      if (typeof member[key] === 'number') member[key] = Math.min(100, member[key] + MATE_GROWTH);
+    }
+  }
+}
+
 // 士気は、ごほうびのない試合でも動く
 export function giveMatchReward(state, match) {
   const reward = rewardOf(match);
@@ -42,5 +56,6 @@ export function giveMatchReward(state, match) {
   if (!reward) return state;
   state.points = (state.points ?? 0) + reward.points;
   reward.items.forEach(({ id, count }) => addItem(state, id, count));
+  growMates(state.team, match.bench);
   return state;
 }
