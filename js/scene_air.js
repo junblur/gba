@@ -16,15 +16,15 @@ export function windAt(x, ms) {
 }
 
 // 上から bottom 行目までを風で横にずらす。葉先ほど大きく、茂みや幹の根元はほとんど動かさない。base は揺れる前の絵
-export function swayTrees(img, base, bottom, ms) {
+export function swayTrees(img, base, bottom, ms, maxSway = MAX_SWAY) {
   const winds = Array.from({ length: img.w }, (_, x) => windAt(x, ms));
   for (let y = 0; y < bottom; y++) {
-    const reach = MAX_SWAY * (1 - y / bottom) ** 2;
+    const reach = maxSway * (1 - y / bottom) ** 2;
     for (let x = 0; x < img.w; x++) {
       const from = Math.min(img.w - 1, Math.max(0, x - Math.round(winds[x] * reach)));
       const to = (y * img.w + x) * 4;
       const at = (y * img.w + from) * 4;
-      for (let i = 0; i < 3; i++) img.data[to + i] = base.data[at + i];
+      if (base.data[at + 3]) for (let i = 0; i < 3; i++) img.data[to + i] = base.data[at + i]; // 透ける所は、うしろの空を残す
     }
   }
 }

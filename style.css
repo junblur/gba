@@ -1278,3 +1278,22 @@ body {
 
 /* 会話の立ち絵の向き（js/ui_event.js の SPOTS）。--turn が -1 なら左右を返す */
 .tk-figure { scale: var(--turn, 1) 1; }
+
+/* 北方の会話に降る雪と、白い息（js/ui_event.js の isColdStage） */
+.tk-snow { position: absolute; inset: 0; z-index: 8; pointer-events: none; opacity: 0.85; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' fill='white' shape-rendering='crispEdges'%3E%3Crect x='30' y='75' width='2' height='2'/%3E%3Crect x='69' y='16' width='2' height='2'/%3E%3Crect x='47' y='77' width='2' height='2'/%3E%3Crect x='60' y='80' width='2' height='2'/%3E%3Crect x='74' y='8' width='2' height='2'/%3E%3Crect x='77' y='1' width='2' height='2'/%3E%3Crect x='60' y='33' width='2' height='2'/%3E%3Crect x='70' y='29' width='2' height='2'/%3E%3Crect x='24' y='91' width='2' height='2'/%3E%3Crect x='60' y='69' width='2' height='2'/%3E%3Crect x='70' y='60' width='2' height='2'/%3E%3Crect x='50' y='81' width='2' height='2'/%3E%3Crect x='19' y='29' width='2' height='2'/%3E%3Crect x='81' y='19' width='2' height='2'/%3E%3Crect x='66' y='49' width='2' height='2'/%3E%3Crect x='94' y='1' width='2' height='2'/%3E%3Crect x='85' y='8' width='2' height='2'/%3E%3Crect x='20' y='75' width='2' height='2'/%3E%3Crect x='5' y='38' width='2' height='2'/%3E%3Crect x='3' y='34' width='2' height='2'/%3E%3Crect x='60' y='76' width='2' height='2'/%3E%3Crect x='92' y='49' width='2' height='2'/%3E%3Crect x='91' y='54' width='2' height='2'/%3E%3Crect x='50' y='93' width='2' height='2'/%3E%3C/svg%3E"); animation: tkSnowFar 9s steps(72) infinite; }
+.tk-snow--near { z-index: 70; opacity: 0.95; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='144' height='144' fill='white' shape-rendering='crispEdges'%3E%3Crect x='58' y='94' width='3' height='3'/%3E%3Crect x='96' y='32' width='4' height='4'/%3E%3Crect x='49' y='11' width='3' height='3'/%3E%3Crect x='21' y='35' width='4' height='4'/%3E%3Crect x='63' y='129' width='3' height='3'/%3E%3Crect x='53' y='102' width='4' height='4'/%3E%3Crect x='7' y='117' width='3' height='3'/%3E%3Crect x='124' y='116' width='4' height='4'/%3E%3Crect x='99' y='126' width='3' height='3'/%3E%3Crect x='49' y='103' width='4' height='4'/%3E%3Crect x='22' y='124' width='3' height='3'/%3E%3Crect x='59' y='5' width='4' height='4'/%3E%3Crect x='68' y='133' width='3' height='3'/%3E%3Crect x='104' y='121' width='4' height='4'/%3E%3Crect x='97' y='29' width='3' height='3'/%3E%3Crect x='66' y='24' width='4' height='4'/%3E%3C/svg%3E"); animation: tkSnowNear 6s steps(72) infinite; }
+@keyframes tkSnowFar { to { background-position: -96px 192px; } }
+@keyframes tkSnowNear { to { background-position: -144px 288px; } }
+.tk-breath { position: absolute; left: 3px; top: 44px; width: 7px; height: 5px; border-radius: 2px; background: #fff; box-shadow: -3px 2px 0 #dbe8f1, 3px -2px 0 #fff, -4px -2px 0 #fff; opacity: 0; animation: tkBreath 3.6s steps(12) infinite; } /* 顔にかからないよう、頬の横から外へ出す */
+.tk-actor:nth-of-type(even) .tk-breath { animation-delay: -1.7s; }
+.tk-actor.is-talking .tk-breath { animation-duration: 1.8s; }
+.tk-actor.is-lit .tk-breath { display: none; }
+@keyframes tkBreath { 0%, 25% { transform: scale(0.5); opacity: 0; } 35% { opacity: 0.95; } 70% { opacity: 0.8; } 100% { transform: translate(-13px, -12px) scale(2); opacity: 0; } }
+.tk-actor.is-shiver .tk-figure { animation: tkShiver 0.16s steps(1) 9; }
+@keyframes tkShiver { 0% { transform: translateX(-1px); } 50% { transform: translateX(1px); } }
+@media (prefers-reduced-motion: reduce) { .tk-snow, .tk-breath, .tk-actor.is-shiver .tk-figure { animation: none; } }
+
+/* 雪の球場（js/ballparks.js の snow）。試合画面の地の色と、布陣の図 */
+.rm-field-stage.is-snow { background: linear-gradient(180deg, #a9bfd0 0%, #dbe6ee 52%, #a37a55 53%, #85603f 100%); }
+.rm-field-stage.is-snow .sh-grass { fill: #d6e3ec; }
+.rm-field-stage.is-snow .sh-dirt { fill: #b28962; }

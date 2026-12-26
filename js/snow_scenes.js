@@ -30,6 +30,10 @@ export const SNOW_SCENES = [
     place: 'north',
     pages: [
       { put: { hero: 'back', hirata: 'side', kuroda: 'facing' }, text: '駐屯地対抗戦の朝。雪山を登り、<em>北嶺守備隊</em>の陣地に着いた。' },
+      { text: '<em>吐く息</em>が白い。まつ毛まで凍る。' },
+      { who: 'hirata', face: { hirata: 'cry' }, move: 'shiver', text: 'さ、<em>寒い</em>ッス！ 鼻水が凍ったッス！' },
+      { who: 'hero', move: 'shiver', text: '軍曹、<em>手袋</em>が役に立ちました。' },
+      { who: KURODA, face: { hirata: 'base' }, text: '指を<em>動かして</em>おけ。止めると、凍る。' },
       { who: YUKIMURA, put: { yukimura: 'edge' }, text: '……<em>雪村</em>。北嶺守備隊、曹長だ。' },
       { who: KURODA, text: '……<em>黒田</em>。第一補給隊、軍曹です。' },
       { text: '二人とも、<em>それきり</em>黙ってしまった。' },
@@ -84,6 +88,7 @@ export const THAW_SCENES = [
     outcomeFlag: 'secondMatch', // eventFlags に残した第2戦の結果で、会話を選ぶ
     pages: [
       { put: { hero: 'back', saeki: 'side', kuroda: 'facing', yukimura: 'edge' }, text: '試合終了。両隊が、<em>深々と</em>礼をした。' },
+      { text: '<em>汗</em>が、もう凍りはじめている。' },
     ],
     outcomes: Object.fromEntries(Object.entries(OPENINGS).map(([result, opening]) => [result, { pages: [...opening, ...THANKS] }])),
     reward: { luck: 1, face: { hero: 'smirk', kuroda: 'smirk' }, text: '<em>冬の約束</em>を交わした！ ツキ +1' },

@@ -56,8 +56,8 @@ test('試合後は、はじめのやりとりだけが結果で変わり、飛�
     assert.deepEqual(skipped, state);
     return lines;
   });
-  assert.equal(new Set(talks.map((lines) => lines.slice(1, 3).join())).size, 3);
-  assert.equal(new Set(talks.map((lines) => [lines[0], ...lines.slice(3)].join())).size, 1);
+  assert.equal(new Set(talks.map((lines) => lines.slice(2, 4).join())).size, 3);
+  assert.equal(new Set(talks.map((lines) => [...lines.slice(0, 2), ...lines.slice(4)].join())).size, 1);
 });
 
 test('景色はいつも北方で、出てくる全員の立ち絵がある', () => {
@@ -91,4 +91,12 @@ test('命令は、同じ週にほかの出来事があっても届き、途中�
   const home = closeMissionResult({ ...afterMatch(RESULTS.win), front: 'north', tourWeeksLeft: 0 }, NEVER);
   readAll(home);
   assert.equal(home.screen, 'command');
+});
+
+test('北方の会話だけに、雪と白い息が出る', () => {
+  const cold = renderEventScreen(closeMissionResult(start(), NEVER));
+  assert.equal(cold.match(/class="tk-snow/g).length, 2);
+  assert.equal(cold.match(/class="tk-breath"/g).length, cold.match(/class="tk-actor"/g).length);
+  const depot = renderEventScreen(closeMissionResult(atMarch(), NEVER)); // 転戦命令は補給基地
+  assert.doesNotMatch(depot, /tk-snow|tk-breath/);
 });

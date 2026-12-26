@@ -64,17 +64,23 @@ const renderFigure = (id) => `<i class="tk-figure" style="background-image:url('
 // 拠点や爆撃の画面で、手前に立つ主人公
 export const renderStageHero = (face = 'base') => `<div class="stage-hero" style="--face:${FACES.indexOf(face)}" role="img" aria-label="${PEOPLE.hero.name}">${renderFigure('hero')}</div>`;
 
+// 北方では、奥と手前に雪を降らせ、全員に白い息をはかせる（style.css の .tk-snow と .tk-breath）
+const isColdStage = (stageClass) => stageClass === 'stage-north';
+
 export function renderEventStage(state) {
+  const place = placeOf(state);
+  const stageClass = place ? `stage-${place}` : frontClass(state);
+  const isCold = isColdStage(stageClass);
   const actors = castOf(state).map((id) => `
-      <div class="tk-actor" data-who="${id}" style="${actorStyle(id)}" role="img" aria-label="${PEOPLE[id].name}">${renderFigure(id)}<i class="tk-cig${id === 'hero' ? ' is-right' : ''}"></i></div>`).join('');
+      <div class="tk-actor" data-who="${id}" style="${actorStyle(id)}" role="img" aria-label="${PEOPLE[id].name}">${renderFigure(id)}<i class="tk-cig${id === 'hero' ? ' is-right' : ''}"></i>${isCold ? '<i class="tk-breath"></i>' : ''}</div>`).join('');
   const wreck = hasWreck(state) ? `
       <i class="tk-smoke"></i><i class="tk-smoke tk-smoke--2"></i><i class="tk-smoke tk-smoke--3"></i>
       <img class="tk-wreck" src="${talkImage('wreck')}" alt="墜落した戦闘機">` : '';
   const photo = hasPhoto(state) ? `
       <img class="tk-photo" src="${talkImage('photo')}" alt="母と子の写真" hidden>` : '';
-  const place = placeOf(state);
+  const snow = isCold ? '<i class="tk-snow"></i><i class="tk-snow tk-snow--near"></i>' : '';
   return `
-    <div class="tk-stage ${place ? `stage-${place}` : frontClass(state)}" data-action="event-next">${wreck}${actors}${photo}
+    <div class="tk-stage ${stageClass}" data-action="event-next">${snow}${wreck}${actors}${photo}
       <div class="tk-sign" hidden></div>
       <div class="tk-bubble is-plain"><div class="tk-name"></div><div class="tk-text" role="status"></div><i class="tk-more" hidden></i></div>
     </div>`;
@@ -107,10 +113,11 @@ export function fitTalk(root) {
 function moveActors(stage, { who, move, put, face, lit }) {
   stage.querySelectorAll('.tk-actor').forEach((actor) => {
     const id = actor.dataset.who;
-    actor.classList.remove('is-hop', 'is-jump');
+    actor.classList.remove('is-hop', 'is-jump', 'is-shiver');
     void actor.offsetWidth; // 前のページの動きを終わらせ、同じ人が続けて話しても跳ねるようにする
     actor.style.cssText = actorStyle(id, put[id], face[id]);
     actor.classList.toggle('is-lit', lit.includes(id));
+    actor.classList.toggle('is-talking', id === who);
     if (id === who) actor.classList.add(`is-${move}`);
   });
 }

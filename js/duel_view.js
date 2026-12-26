@@ -1,6 +1,7 @@
 // 投手の後ろから打者を見る画面を、1枚の画像（RGBA）に組み立てる。
 // 人物は自作キャラの部品（soldier_art.js、専用の絵がある人は gaspar_art.js・unique_shortstop_art.js・unique_pitcher_art.js・hirata_art.js・kuroda_art.js・saeki_art.js、補充兵は recruit_art.js、対戦相手は rival_art.js、早瀬は相手でも自軍でも hayase_art.js、相手の雪村は yukimura_art.js）、木は art.js の球場を使い、ほかは下の関数で描く。
 import { ART } from './art.js';
+import { barePatch, parkOf } from './ballparks.js';
 import { batLine } from './batting_form.js';
 import { drawDust } from './dust.js';
 import { bendAt } from './pitch_types.js';
@@ -19,6 +20,7 @@ import { UNIQUE_SHORTSTOP_ART } from './unique_shortstop_art.js';
 import { WASHIO_ART } from './washio_art.js';
 import { YUKIMURA_ART } from './yukimura_art.js';
 import { hazeColor, swayTrees } from './scene_air.js';
+import { SNOW_PARK_ART } from './snow_park_art.js';
 import { NEAR_SCALE, SOLDIER_ART } from './soldier_art.js';
 import { dyeAsset, teamStyle } from './team_colors.js';
 
@@ -34,6 +36,7 @@ const TREES = { left: 26, right: 214, top: 18, bottom: 87 }; // 球場の絵か�
 const FENCE_Y = 67;
 const GRASS_Y = 84;
 const POST_TOP = FENCE_Y - 4;
+const SNOW_SWAY = 1.5; // 針葉樹は、ヤシより揺れが小さい
 // 影は外から順に重ね、足が触れる中心ほど濃くする。光は左上なので、右へ少しずらす
 const SHADOW_RINGS = [{ size: 1, ry: 4 }, { size: 0.8, ry: 3 }, { size: 0.55, ry: 2 }];
 const SHADOW_KEEP = [0.78, 0.8, 0.88]; // 1枚重ねるごとに残る赤・緑・青。青を多く残し、色をにごらせない
@@ -41,10 +44,6 @@ const SHADOW_SHIFT = 3;
 
 const INK = [58, 24, 18];
 const COLORS = {
-  grass: [[88, 178, 68], [76, 164, 60]],
-  mound: [222, 180, 118],
-  dirt: [214, 168, 104], dirtEdge: [196, 148, 88], dirtMark: [180, 134, 78],
-  fence: [150, 108, 62], fenceDark: [112, 76, 44],
   chalk: [250, 248, 236], ball: [255, 255, 250],
   wood: [222, 170, 96], woodLight: [244, 206, 140],
   mask: [70, 74, 86], maskLight: [150, 156, 170],
@@ -161,7 +160,7 @@ function line(img, x0, y0, x1, y1, color) {
 }
 
 // ---- 背景（画面の幅ごとに1回だけ描く） ----
-function drawBackdrop(img) {
+function drawPalms(img) {
   const field = decodeAsset(ART.scenes.field);
   const span = TREES.right - TREES.left;
   for (let y = 0; y < TREES.bottom - TREES.top; y++) {
@@ -172,32 +171,69 @@ function drawBackdrop(img) {
       put(img, x, y, hazeColor(field.data.subarray(at, at + 3)));
     }
   }
-  rect(img, 0, FENCE_Y, img.w, GRASS_Y, COLORS.fence);
-  for (const y of [FENCE_Y, FENCE_Y + 8, GRASS_Y - 1]) rect(img, 0, y, img.w, y + 1, INK);
-  for (let x = 6; x < img.w; x += 26) {
-    rect(img, x, FENCE_Y - 3, x + 4, GRASS_Y, COLORS.fenceDark);
-    rect(img, x, POST_TOP, x + 4, FENCE_Y - 3, INK);
+}
+
+// 横に長い絵を、左から並べて写す。透ける所は飛ばす
+function drawStrip(img, asset) {
+  const strip = decodeAsset(asset);
+  for (let y = 0; y < strip.h; y++) for (let x = 0; x < img.w; x++) {
+    const at = (y * strip.w + (x % strip.w)) * 4;
+    if (strip.data[at + 3]) put(img, x, y, strip.data.subarray(at, at + 3));
   }
 }
 
-function drawGround(img, at) {
+function drawFence(img, { duel: colors, snow }) {
+  rect(img, 0, FENCE_Y, img.w, GRASS_Y, colors.fence);
+  for (const y of [FENCE_Y, FENCE_Y + 8, GRASS_Y - 1]) rect(img, 0, y, img.w, y + 1, INK);
+  for (let x = 6; x < img.w; x += 26) {
+    rect(img, x, FENCE_Y - 3, x + 4, GRASS_Y, colors.fenceDark);
+    rect(img, x, POST_TOP, x + 4, FENCE_Y - 3, INK);
+  }
+  if (snow) drawFenceSnow(img, snow);
+}
+
+// 柵の上と柱に積もった雪と、柵の足元に寄せた雪
+function drawFenceSnow(img, { light, base, shade }) {
+  for (let x = 0; x < img.w; x++) {
+    const depth = 3 + Math.round(Math.sin(x / 5) + Math.sin(x / 13));
+    rect(img, x, FENCE_Y - 1, x + 1, FENCE_Y + 1 + Math.max(0, depth - 1), light);
+    const bank = 8 + Math.round(2 * Math.sin(x / 17) + 1.5 * Math.sin(x / 7 + 1));
+    rect(img, x, GRASS_Y - bank, x + 1, GRASS_Y + 3, base);
+    rect(img, x, GRASS_Y - bank, x + 1, GRASS_Y - bank + 2, light);
+    rect(img, x, GRASS_Y + 2, x + 1, GRASS_Y + 4 + (Math.sin(x / 6) > 0 ? 1 : 0), shade);
+  }
+  for (let x = 6; x < img.w; x += 26) rect(img, x - 1, POST_TOP - 2, x + 5, POST_TOP + 1, light);
+}
+
+// 雪から枯れ草がのぞく所（横の割合・縦・大きさ）
+const BARE_SPOTS = [[0.05, 104, 13, 1], [0.33, 97, 9, 1], [0.93, 108, 14, 1]];
+const BANK = { edge: 7, lit: 5 }; // 土のふちに寄せた雪の、横の広さ
+
+function drawFieldSnow(img, at, dirtY, bare, { light, shade }) {
+  for (const [x, y, rx, ry] of BARE_SPOTS) barePatch((px, py) => put(img, px, py, bare), img.w * x, y, rx, ry);
+  ellipse(img, at.plate, dirtY, 262 + BANK.edge + 3, 97 + 5, shade);
+  ellipse(img, at.plate, dirtY, 262 + BANK.lit + 3, 97 + 4, light);
+}
+
+function drawGround(img, at, { duel: colors, snow }) {
   for (let y = GRASS_Y; y < img.h; y++) {
-    rect(img, 0, y, img.w, y + 1, COLORS.grass[Math.floor((y - GRASS_Y) / 9) % 2]);
+    rect(img, 0, y, img.w, y + 1, colors.grass[Math.floor((y - GRASS_Y) / 9) % 2]);
   }
   // 本塁のまわりから手前の投手まで続く土
   const dirtY = 214;
-  ellipse(img, at.plate, dirtY, 262, 97, COLORS.dirtEdge);
-  ellipse(img, at.plate, dirtY, 258, 94, COLORS.dirt);
+  if (snow) drawFieldSnow(img, at, dirtY, colors.bare, snow);
+  ellipse(img, at.plate, dirtY, 262, 97, colors.dirtEdge);
+  ellipse(img, at.plate, dirtY, 258, 94, colors.dirt);
   for (let i = 0; i < 70; i++) {
     const x = (i * 67) % img.w;
     const y = 126 + ((i * 37) % 70);
-    if (((x - at.plate) / 240) ** 2 + ((y - dirtY) / 86) ** 2 < 1) rect(img, x, y, x + 2 + (y > 160), y + 1, COLORS.dirtMark);
+    if (((x - at.plate) / 240) ** 2 + ((y - dirtY) / 86) ** 2 < 1) rect(img, x, y, x + 2 + (y > 160), y + 1, colors.dirtMark);
   }
   drawBatterBoxes(img, at.plate);
   line(img, at.plate - 16, 160, -40, 199, COLORS.chalk);
   line(img, at.plate + 16, 160, img.w + 40, 184, COLORS.chalk);
-  ellipse(img, at.pitcher + 4, 201, 74, 17, COLORS.dirtEdge);
-  ellipse(img, at.pitcher + 4, 203, 71, 17, COLORS.mound);
+  ellipse(img, at.pitcher + 4, 201, 74, 17, colors.dirtEdge);
+  ellipse(img, at.pitcher + 4, 203, 71, 17, colors.mound);
 }
 
 // 本塁と、奥がすぼまる打席の線
@@ -215,15 +251,25 @@ function drawBatterBoxes(img, plate) {
   ellipse(img, plate, 153, 9, 3, COLORS.chalk);
 }
 
-let cachedBackground = null;
-function background(width) {
-  if (cachedBackground?.w !== width) {
-    const img = { w: width, h: VIEW_H, data: new Uint8ClampedArray(width * VIEW_H * 4) };
-    drawBackdrop(img);
-    drawGround(img, layoutFor(width));
-    cachedBackground = img;
+// trees は風で揺れる木。雪の球場では、空と山を動かさないよう分けておく
+const backgrounds = new Map();
+function background(width, park) {
+  const key = `${park.name}/${width}`;
+  if (!backgrounds.has(key)) {
+    const newLayer = () => ({ w: width, h: VIEW_H, data: new Uint8ClampedArray(width * VIEW_H * 4) });
+    const img = newLayer();
+    const trees = park.snow ? newLayer() : img;
+    if (park.snow) {
+      drawStrip(img, SNOW_PARK_ART.sky);
+      drawStrip(trees, SNOW_PARK_ART.trees);
+    } else {
+      drawPalms(img);
+    }
+    drawFence(img, park);
+    drawGround(img, layoutFor(width), park);
+    backgrounds.set(key, { ...img, trees });
   }
-  return cachedBackground;
+  return backgrounds.get(key);
 }
 
 // ---- 人物と道具 ----
@@ -524,9 +570,10 @@ function drawSide(img, x, isLeft, draw) {
 
 // enemyTeam は対戦相手のチーム名。相手のユニフォームの色とマークが決まる。windMs は風の時刻（ミリ秒）
 export function composeDuel(pose, width, enemyTeam, windMs = 0) {
-  const base = background(width);
+  const park = parkOf(enemyTeam);
+  const base = background(width, park);
   const img = { w: base.w, h: base.h, data: base.data.slice(), rival: teamStyle(enemyTeam) };
-  swayTrees(img, base, POST_TOP, windMs);
+  swayTrees(img, base.trees, POST_TOP - (park.snow ? 2 : 0), windMs, park.snow ? SNOW_SWAY : undefined);
   const spots = layoutFor(width);
   // pose.mitt は、捕手がミットを動かした量
   const mitt = { x: spots.catcher + MITT.x + (pose.mitt?.x ?? 0), y: CATCHER_FOOT + MITT.y + (pose.mitt?.y ?? 0) };

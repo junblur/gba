@@ -1,4 +1,5 @@
 // 打ったあとの、上から見たグラウンドの絵。動きは fielding.js が決める
+import { barePatch, parkOf } from './ballparks.js';
 import { fieldPose } from './fielding.js';
 import { teamStyle } from './team_colors.js';
 
@@ -7,11 +8,11 @@ const CENTER = 56;
 const SCALE_Y = 1.36;
 const TOP_Y = 67;
 const FENCE_H = 8;
+const FOUL_LENGTH = 52; // 本塁から両翼まで
+const DIRT_FOUL_LENGTH = 36; // そのうち、内野の土の上
 const INK = [58, 24, 18];
 const COLORS = {
-  grass: [[88, 178, 68], [76, 164, 60]], woods: [[40, 98, 52], [52, 116, 58]],
-  dirt: [214, 168, 104], dirtEdge: [196, 148, 88], mound: [222, 180, 118],
-  fence: [150, 108, 62], fenceTop: [226, 190, 120], chalk: [250, 248, 236], ball: [255, 255, 250],
+  chalk: [250, 248, 236], ball: [255, 255, 250],
   skin: [255, 204, 156], glove: [150, 84, 40], paper: [239, 227, 194], out: [51, 65, 92], safe: [179, 38, 30],
 };
 const hex = (color) => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
@@ -88,13 +89,41 @@ function drawBase(img, base) {
   ellipse(img, x, y, 3, 2, COLORS.chalk);
 }
 
-let cached = null;
-function background(width) {
-  if (cached?.w === width) return cached;
+// 上から見た、雪をかぶった針葉樹。大小を混ぜる。k 影, g 葉, s 雪
+const TREES = [
+  ['......s......', '.....sss.....', '.....ssg.....', '....ssggk....', '...sssggk....', '...sggggk....', '..ssssgggk...', '..sssggggk...', '..gggggggkk..', '.sssssggggk..', '.ssssggggggk.', '.gggggggggkk.', '...kkkkkkkk..'],
+  ['....s....', '...sss...', '...sgk...', '..sssgk..', '..sgggk..', '.ssssggk.', '.ggggggk.', '..kkkkk..'],
+];
+const TREE_STEP = { x: 17, y: 12 };
+
+function drawSnowWoods(img, { tree }, { base, shade }) {
+  for (let y = 0; y < FIELD_H; y++) for (let x = 0; x < img.w; x++) put(img, x, y, (x * 7 + y * 13) % 61 < 2 ? shade : base);
+  for (let row = 0; row * TREE_STEP.y < FIELD_H; row++) for (let i = -1; i * TREE_STEP.x < img.w; i++) {
+    // 並びがそろわないよう、木ごとに位置と大きさを変える
+    const roll = Math.abs(Math.sin(i * 12.9 + row * 78.2) * 43758.5) % 1;
+    const lines = TREES[roll < 0.6 ? 0 : 1];
+    const left = i * TREE_STEP.x + (row % 2) * 8 + Math.round(roll * 7);
+    const top = row * TREE_STEP.y - 8 + Math.round((roll * 10) % 4);
+    lines.forEach((line, j) => [...line].forEach((code, k) => { if (code !== '.') put(img, left + k, top + j, tree[code]); }));
+  }
+}
+
+// 外野の雪から枯れ草がのぞく所（横の割合・縦・大きさ）
+const BARE_SPOTS = [[0.3, 82, 9, 1], [0.72, 80, 10, 1], [0.1, 128, 8, 1], [0.93, 134, 8, 1]];
+
+const backgrounds = new Map();
+function background(width, park) {
+  const key = `${park.name}/${width}`;
+  if (!backgrounds.has(key)) backgrounds.set(key, paintBackground(width, park));
+  return backgrounds.get(key);
+}
+
+function paintBackground(width, { field: colors, snow }) {
   const img = { w: width, h: FIELD_H, data: new Uint8ClampedArray(width * FIELD_H * 4) };
   const home = project(width, [56, 87]);
-  for (let y = 0; y < FIELD_H; y++) for (let x = 0; x < width; x++) {
-    put(img, x, y, COLORS.woods[((x * 7 + y * 13) % 11 < 4) ^ ((x >> 2) + (y >> 2)) % 3 === 0 ? 1 : 0]);
+  if (snow) drawSnowWoods(img, colors, snow);
+  else for (let y = 0; y < FIELD_H; y++) for (let x = 0; x < width; x++) {
+    put(img, x, y, colors.woods[((x * 7 + y * 13) % 11 < 4) ^ ((x >> 2) + (y >> 2)) % 3 === 0 ? 1 : 0]);
   }
   // 外野の柵。両翼から中堅へ、弓なりに広がる
   const edges = Array.from({ length: width }, (_, x) => {
@@ -104,23 +133,36 @@ function background(width) {
   edges.forEach((edge, x) => {
     for (let y = edge; y < FIELD_H; y++) {
       const radius = Math.hypot((x - home[0]) * 0.8, (y - home[1]) * 1.25);
-      put(img, x, y, COLORS.grass[Math.floor(radius / 15) % 2]);
+      put(img, x, y, colors.grass[Math.floor(radius / 15) % 2]);
     }
-    for (let y = edge - FENCE_H; y <= edge; y++) put(img, x, y, y === edge - FENCE_H || y === edge ? INK : y === edge - FENCE_H + 1 ? COLORS.fenceTop : x % 18 < 2 ? INK : COLORS.fence);
+    for (let y = edge - FENCE_H; y <= edge; y++) put(img, x, y, y === edge - FENCE_H || y === edge ? INK : y === edge - FENCE_H + 1 ? colors.fenceTop : x % 18 < 2 ? INK : colors.fence);
   });
+  if (snow) {
+    // 柵の内側へ寄せた雪
+    edges.forEach((edge, x) => {
+      const bank = 4 + Math.round(1.5 * Math.sin(x / 9) + Math.sin(x / 4));
+      for (let y = edge + 1; y <= edge + bank; y++) put(img, x, y, y > edge + bank - 1 ? snow.shade : snow.light);
+    });
+    for (const [x, y, rx, ry] of BARE_SPOTS) barePatch((px, py) => put(img, px, py, colors.bare), width * x, y, rx, ry);
+  }
   const [cx, cy] = project(width, [56, 60]);
   const wide = width / 118;
-  ellipse(img, cx, cy, 39 * wide, 34 * SCALE_Y, COLORS.dirtEdge);
-  ellipse(img, cx, cy, 38 * wide, 33 * SCALE_Y, COLORS.dirt);
-  drawDiamond(img, [56, 62], 20, COLORS.grass[0]);
-  ellipse(img, home[0], home[1], 13 * wide, 9, COLORS.dirt);
+  if (snow) { // 内野から寄せた雪
+    ellipse(img, cx, cy + 1, 41 * wide, 35 * SCALE_Y + 1, snow.shade);
+    ellipse(img, cx, cy, 41 * wide, 35 * SCALE_Y, snow.light);
+  }
+  ellipse(img, cx, cy, 39 * wide, 34 * SCALE_Y, colors.dirtEdge);
+  ellipse(img, cx, cy, 38 * wide, 33 * SCALE_Y, colors.dirt);
+  drawDiamond(img, [56, 62], 20, colors.infield ?? colors.grass[0]);
+  ellipse(img, home[0], home[1], 13 * wide, 9, colors.dirt);
   const mound = project(width, [56, 63]);
-  ellipse(img, mound[0], mound[1], 6 * wide, 5, COLORS.dirtEdge);
-  ellipse(img, mound[0], mound[1], 5 * wide, 4, COLORS.mound);
+  ellipse(img, mound[0], mound[1], 6 * wide, 5, colors.dirtEdge);
+  ellipse(img, mound[0], mound[1], 5 * wide, 4, colors.mound);
   // ファウルゾーンの線
-  for (const side of [-1, 1]) line(img, home, project(width, [56 + side * 52, 87 - 52]), COLORS.chalk);
+  const drawFoulLines = (length, color) => [-1, 1].forEach((side) => line(img, home, project(width, [56 + side * length, 87 - length]), color));
+  drawFoulLines(FOUL_LENGTH, colors.groove ?? COLORS.chalk);
+  if (colors.groove) drawFoulLines(DIRT_FOUL_LENGTH, COLORS.chalk); // 雪の上は溝の線、土の上だけ白線にする
   for (const base of [[82, 61], [56, 37], [30, 61], [56, 87]]) drawBase(img, base);
-  cached = img;
   return img;
 }
 
@@ -152,7 +194,7 @@ function drawMark(img, { isOut, at, sinceMs }) {
 }
 
 export function composeField({ plan, ms, isOwnBatting }, width, enemyTeam) {
-  const base = background(width);
+  const base = background(width, parkOf(enemyTeam));
   const img = { w: base.w, h: base.h, data: base.data.slice() };
   const { cap, capShade, brim, cloth, clothShade, shoe } = teamStyle(enemyTeam).colors;
   const enemy = { c: hex(cap), s: hex(capShade), r: hex(brim), b: hex(cloth), d: hex(clothShade), h: hex(shoe) };

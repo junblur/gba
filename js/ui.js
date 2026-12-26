@@ -1,3 +1,4 @@
+import { parkOf } from './ballparks.js';
 import { ACTIONS, FRONTS, MISSIONS, STATUS_DEFAULT } from './config.js';
 import { ITEM_DEFS } from './items.js';
 import { battingStatsOf, getMatchTeam, isLeftOnField, getRunnerNames, pitchingStatsOf, ROYAL_MATCH_SCHEDULE } from './royal_match.js';
@@ -666,7 +667,7 @@ export function renderRoyalMatchScreen(state) {
     return `
       <section class="game-screen">
         ${renderStatusHeader(state)}
-        <div class="rm-field-stage">
+        <div class="rm-field-stage${parkOf(sched.enemyTeam).snow ? ' is-snow' : ''}">
           <div class="rm-score-board">
             <div class="rm-inning-box">
               <div class="rm-inning-main">${sched.week}週</div>
@@ -747,7 +748,7 @@ export function renderRoyalMatchScreen(state) {
   return `
     <section class="game-screen">
       ${renderScoreboard(m)}
-      <div class="rm-field-stage">
+      <div class="rm-field-stage${parkOf(m.enemyTeam).snow ? ' is-snow' : ''}">
         <div class="rm-hud-top">
           <div class="rm-score-board">
             <div class="rm-inning-box">
