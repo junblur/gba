@@ -37,6 +37,11 @@ export function openTurn(stage) {
   stage?.classList.add(DARK_CLASS);
 }
 
+// 次の打席が見えるように、筆文字を片づける。得点ボードを出さないときは、画面が描き直されない
+export function closeTurn(root) {
+  root.querySelector('.tp-layer')?.remove();
+}
+
 export function showTurn(stage, play, { id, tone }) {
   const scene = stage?.querySelector('.rm-scene') ?? stage;
   if (!scene) return;

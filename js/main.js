@@ -27,7 +27,7 @@ import { renderRewardScreen } from './ui_reward.js';
 import { describeChange } from './scoreboard.js';
 import { startFormPreview } from './form_preview.js';
 import { startDuel, startIdle } from './match_scene.js';
-import { openTurn, showTurn, turningPointOf } from './turning_point.js';
+import { closeTurn, openTurn, showTurn, turningPointOf } from './turning_point.js';
 import { FORM_CHOICES } from './player_forms.js';
 import { showPitchCall, showPitchTag } from './pitch_call.js';
 import {
@@ -297,6 +297,7 @@ function presentPlay(play) {
         presentBoard();
         return;
       }
+      closeTurn(document);
       showIdleDuel();
       showChange(document.querySelector('.rm-scene'), describeChange(play, state.royalMatch));
     },

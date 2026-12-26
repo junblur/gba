@@ -3,7 +3,7 @@ import test from 'node:test';
 import { createHeroAndTeam, ensureNineMembers } from '../js/flow.js';
 import { applyMatchTactic, createRoyalMatchState } from '../js/royal_match.js';
 import { TURN_WORDS } from '../js/turn_words.js';
-import { showTurn, SLOW, speedAt, turningPointOf } from '../js/turning_point.js';
+import { closeTurn, showTurn, SLOW, speedAt, turningPointOf } from '../js/turning_point.js';
 
 const play = (change) => ({ isOwnBatting: true, inningNum: 5, leadBefore: 0, runs: 0, kind: 'single', isPinch: false, ...change });
 const idOf = (change) => { const turn = turningPointOf(play(change)); return turn && `${turn.id}-${turn.tone}`; };
@@ -39,6 +39,13 @@ test('どの場面にも、その色の筆文字がある', () => {
     showTurn(stage, play({ batterName: '前田', runs: 2 }), { id, tone });
     assert.match(html, new RegExp(`is-${tone}[\\s\\S]*alt="${TURN_WORDS[id].text}"[\\s\\S]*前田　2点`));
   }
+});
+
+test('打席が終わると、筆文字を片づける。出ていなければ何もしない', () => {
+  let isRemoved = false;
+  closeTurn({ querySelector: (selector) => (selector === '.tp-layer' ? { remove() { isRemoved = true; } } : null) });
+  assert.ok(isRemoved);
+  assert.doesNotThrow(() => closeTurn({ querySelector: () => null }));
 });
 
 test('ゆっくりになるのは、打つ瞬間の前後だけ', () => {
