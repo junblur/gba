@@ -7,6 +7,7 @@ import { composeField } from './fielding_view.js';
 import { bendOf, extraFlightMs } from './pitch_types.js';
 import { upscale } from './pixels.js';
 import { lookOf } from './player_looks.js';
+import { LINGER_MS, SLOW, speedAt, waitMsOf } from './turning_point.js';
 
 const TARGET_WIDTH = 290; // 画面の横に入れたいドット数の目安
 const MAX_WIDTH = 480;
@@ -120,26 +121,34 @@ export function startIdle(root, isOwnBatting, ids = {}) {
   return () => clearInterval(timerId);
 }
 
-// 1打席を再生する。onCall は1球の判定ごとに（球の情報と、何球目か）、onLastPitch は最後の球が本塁に着いたときに、onResult は結果が出た瞬間に、onDone は再生の終わりに、1回ずつ呼ぶ。
+// 1打席を再生する。turn は勝負どころ（turning_point.js）で、打つ少し前に onTurn を呼び、そこからゆっくり動かす。onCall は1球の判定ごとに（球の情報と、何球目か）、onLastPitch は最後の球が本塁に着いたときに、onResult は結果が出た瞬間に、onDone は再生の終わりに、1回ずつ呼ぶ。
 // 画面は途中で描き直されるので、描く先は毎回 root から探す。
-export function startDuel({ root, play, holdMs, onCall, onLastPitch, onResult, onDone }) {
+export function startDuel({ root, play, holdMs, turn = null, onTurn, onCall, onLastPitch, onResult, onDone }) {
   const timeline = createPlayTimeline(play, holdMs);
+  const resultMs = timeline.resultMs + waitMsOf(turn);
+  const endMs = timeline.durationMs + (turn ? LINGER_MS : 0);
   const looks = looksOf(play);
   let elapsedMs = 0;
   let lastMs = null;
   let nextCall = 0;
   let hasResult = false;
   let hasLastPitch = false;
+  let hasTurned = false;
   let frameId = null;
 
   const tick = (nowMs) => {
-    elapsedMs += lastMs === null ? 0 : Math.min(nowMs - lastMs, MAX_STEP_MS);
+    const speed = turn ? speedAt(elapsedMs, timeline.contactMs) : 1;
+    elapsedMs += lastMs === null ? 0 : Math.min(nowMs - lastMs, MAX_STEP_MS) * speed;
     lastMs = nowMs;
     if (nextCall < timeline.calls.length && elapsedMs >= timeline.calls[nextCall].atMs) {
       nextCall += 1;
       onCall(timeline.calls[nextCall - 1].pitch, nextCall);
     }
-    if (!hasResult && elapsedMs >= timeline.resultMs) {
+    if (turn && !hasTurned && !hasResult && elapsedMs >= timeline.contactMs + SLOW.fromMs) {
+      hasTurned = true;
+      onTurn();
+    }
+    if (!hasResult && elapsedMs >= resultMs) {
       hasResult = true;
       onResult();
     }
@@ -147,11 +156,11 @@ export function startDuel({ root, play, holdMs, onCall, onLastPitch, onResult, o
       hasLastPitch = true;
       onLastPitch();
     }
-    if (elapsedMs >= timeline.durationMs) {
+    if (elapsedMs >= endMs) {
       onDone();
       return;
     }
-    paintDuel(root, { ...timeline.poseAt(elapsedMs), ...looks });
+    paintDuel(root, { ...timeline.poseAt(Math.min(elapsedMs, timeline.durationMs - 1)), ...looks });
     frameId = requestAnimationFrame(tick);
   };
   frameId = requestAnimationFrame(tick);
@@ -160,7 +169,7 @@ export function startDuel({ root, play, holdMs, onCall, onLastPitch, onResult, o
     hasResult: () => hasResult,
     skipToResult() {
       nextCall = timeline.calls.length; // 飛ばした球の判定は出さない
-      elapsedMs = Math.max(elapsedMs, timeline.resultMs);
+      elapsedMs = Math.max(elapsedMs, resultMs);
     },
     stop() {
       cancelAnimationFrame(frameId);

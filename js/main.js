@@ -27,6 +27,7 @@ import { renderRewardScreen } from './ui_reward.js';
 import { describeChange } from './scoreboard.js';
 import { startFormPreview } from './form_preview.js';
 import { startDuel, startIdle } from './match_scene.js';
+import { openTurn, showTurn, turningPointOf } from './turning_point.js';
 import { FORM_CHOICES } from './player_forms.js';
 import { showPitchCall, showPitchTag } from './pitch_call.js';
 import {
@@ -271,9 +272,12 @@ function presentBoard() {
 
 // 1球ごとに判定を出し、結果が決まった瞬間に得点・走者・結果の札を出す
 function presentPlay(play) {
+  const turn = turningPointOf(play);
   const showResult = () => {
     render();
-    showMatchEffect(document.querySelector('.rm-field-stage'), play);
+    const stage = document.querySelector('.rm-field-stage');
+    if (turn) showTurn(stage, play, turn);
+    else showMatchEffect(stage, play);
   };
   stopIdle();
   isBoardWaiting = hasBoard(state.royalMatch);
@@ -282,6 +286,8 @@ function presentPlay(play) {
     root: document,
     play,
     holdMs: HOLD_MS[classifyPlay(play)],
+    turn,
+    onTurn: () => openTurn(document.querySelector('.rm-field-stage')),
     onCall: (pitch, number) => showPitchCall(document, pitch, number, play.pitchesBefore),
     onLastPitch: () => showPitchTag(document, play.lastPitch),
     onResult: showResult,

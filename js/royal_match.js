@@ -634,6 +634,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     isOwnBatting,
     inningNum,
     leadBefore: isOwnBatting ? scoreGap : -scoreGap,
+    isPinch: scene.isScoring,
     batterName,
     ownMemberId: (isOwnBatting ? activeBatter : activePitcher)?.id ?? null,
     ownCatcherId,
