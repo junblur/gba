@@ -1629,3 +1629,11 @@ body {
 .tk-keep { white-space: nowrap; } /* 途中で折り返さない言葉 */
 @keyframes tkSteam { 0% { opacity: 0; transform: none; } 25% { opacity: 0.75; } 100% { opacity: 0; transform: translate(6px, -34px) scale(1.5); } }
 @media (prefers-reduced-motion: reduce) { .tk-actor[data-who="pot"]::before, .tk-actor[data-who="pot"]::after { opacity: 0.6; animation: none; } }
+
+/* チームの戦力（js/ui_team_power.js）。名簿の総合力と、オーダー画面の両チーム */
+.tp-rank { min-width: 24px; margin: 0; padding: 0 3px; border-width: 2px; border-radius: 4px; font-size: 16px; line-height: 20px; }
+.tp-total { display: flex; flex: none; align-items: center; justify-content: space-between; padding: 4px 8px; border: 2px solid var(--border-dark); border-radius: 4px; background: #33421c; color: #ffe98a; font-size: 13px; font-weight: 900; }
+.tp-versus { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 6px 5px; background: #33421c; color: #fff; font-size: 12px; font-weight: 900; white-space: nowrap; }
+.tp-versus span { flex: 1; }
+.tp-versus span:first-child { text-align: right; }
+.tp-versus i { color: #ffe98a; font-style: normal; }

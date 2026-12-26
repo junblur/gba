@@ -4,6 +4,7 @@ import { canRest, restGain, successRate } from './hardship.js';
 import { ITEM_DEFS } from './items.js';
 import { renderItemIcon } from './item_icon.js';
 import { renderPortrait } from './ui_portrait.js';
+import { renderTeamPower } from './ui_team_power.js';
 import { canPitch } from './lineup.js';
 import { statsOf } from './member_stats.js';
 import { battingStatsOf, getMatchTeam, isLeftOnField, getRunnerNames, pitchingStatsOf, ROYAL_MATCH_SCHEDULE } from './royal_match.js';
@@ -467,6 +468,7 @@ export function renderRosterScreen(state) {
       ${renderStatusHeader(state)}
       <div class="roster-list">
         ${tabBar}
+        ${renderTeamPower(state.team)}
         ${rows}
       </div>
       ${renderMessageBox('隊員をタップすると詳細能力・特殊能力を確認できる。')}

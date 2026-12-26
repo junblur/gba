@@ -8,6 +8,7 @@ import { statsOf } from './member_stats.js';
 import { ROYAL_MATCH_SCHEDULE } from './royal_match.js';
 import { rivalTeam } from './rivals.js';
 import { POSITION_CLASSES, renderScout, scoutGuide } from './ui_scout.js';
+import { renderVersus } from './ui_team_power.js';
 
 const FIT_MARKS = { good: '○', sub: '△', bad: '×' };
 const CONDITION_VIEWS = {
@@ -179,7 +180,8 @@ export function renderLineupScreen(state) {
   const detail = state.team.find(({ id }) => id === prep.detailId);
   return `
     <section class="game-screen od-screen">
-      <div class="od-head"><span>${state.week}週 ${match.title}</span><span>対 ${match.enemyTeam}（戦力${match.enemyPower}）</span></div>
+      <div class="od-head"><span>${state.week}週</span><span>${match.title}</span></div>
+      ${renderVersus(state.team, prep, match)}
       <div class="od-tabs">${tabs}</div>
       <div class="od-list">${rows}</div>
       <div class="msg-bar"><div class="msg-inner">${isScouting ? scoutGuide(enemy) : guideText(prep, state.team)}</div></div>
