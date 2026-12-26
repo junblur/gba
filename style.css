@@ -1297,3 +1297,9 @@ body {
 .rm-field-stage.is-snow { background: linear-gradient(180deg, #a9bfd0 0%, #dbe6ee 52%, #a37a55 53%, #85603f 100%); }
 .rm-field-stage.is-snow .sh-grass { fill: #d6e3ec; }
 .rm-field-stage.is-snow .sh-dirt { fill: #b28962; }
+
+/* 任務から帰還した画面（js/ui_result.js）。紙は主人公の右に置き、文が増えたら下へ伸ばす */
+.stage-tent { overflow: hidden; min-height: 200px; justify-content: flex-start; background: url('img/fronts/tent.png?v=edb9df60') 50% 58% / max(400px, 100%) auto no-repeat, linear-gradient(#4d5d3a 50%, #8a7049 50%); image-rendering: pixelated; }
+.result-paper { width: calc(100% - 112px); margin-left: auto; box-sizing: border-box; padding: 7px 8px; background: #fdf6df; border: 2px solid #3d3524; border-radius: 2px; box-shadow: 2px 2px 0 rgba(40, 32, 20, 0.45); font-size: 12px; }
+.result-paper div { padding-left: 1em; text-indent: -1em; }
+@media (max-width: 350px) { .stage-tent { min-height: 170px; } }

@@ -81,6 +81,7 @@
    ├─ saeki_art.js   # 佐伯専用の部品（自動生成。手で直さない）
    ├─ washio_art.js  # 鷲尾専用の部品（自動生成。手で直さない）
    ├─ ui_map.js      # 戦線を選ぶ地図（印・吹き出しの主人公・写真）
+   ├─ ui_result.js   # 任務から帰還した画面（天幕の中の主人公と、戦果の紙）
    ├─ ui_bomb.js     # 爆撃の画面（防空壕を選ぶ・爆弾が落ちる）
    ├─ talk_versions.js # 会話の絵の番号（自動生成。手で直さない）
    ├─ ui_event.js    # 会話の画面（景色の前で、立ち絵が近づいたり離れたりしながら話す）
@@ -541,12 +542,13 @@
 15. **対戦相手の絵**: 元の絵は `tools/art/source/rival.webp`（打者と捕手）と `rival_pitcher.webp`（投手の後ろ姿。どちらも作者の自作）。`python3 tools/art/rival_parts.py` で `js/rival_art.js` を作り直す。青い所は目印の色に変え、`js/team_colors.js` で6チームの色に染める。顔は、眠そうな目（`rival.webp`）と丸い目（`helmet.webp` の「他部隊の兵」の目とまゆを、同じ頭に移したもの）の2種類。試合の初めに9人へランダムに振り分け（`js/rival_faces.js`、`royalMatch.enemyFaces`）、その試合のあいだは変えない。驚きと男泣きは2種類で同じ絵。グラブは自軍の投手と同じ絵を使う。
    - **早瀬専用の絵**: 元の絵は `tools/art/source/hayase.webp`（作者の自作）。`python3 tools/art/hayase_parts.py` で `js/hayase_art.js` を作り直す。早瀬だけに使い、相手のときも自軍に入ったあとも、**いつも帽子なし**にする（作者の指定）。相手のとき（`js/rivals.js` の `look`）は、会話では軍服（襟章は他部隊の青）、試合では第二遊撃隊のユニフォーム。自軍に入ったあと（id が `hayase`）は、会話でも試合でも自軍の軍服（襟章は赤）で、投手の後ろ姿は `hayase_back.webp` の「基本」の頭を使う。
    - **雪村専用の絵**: 元の絵は `tools/art/source/yukimura.webp`（作者の自作）。会話では軍服（襟章は他部隊の青）、試合では北嶺守備隊のユニフォームで、どちらも**いつも防寒帽**にする（作者の指定。チームのマークは入れない）。`python3 tools/art/yukimura_parts.py` で `js/yukimura_art.js` を作り直す。雪村（`js/rivals.js` の `look`）だけに使う。目とまゆは、縮めるとつぶれるので、見本の比率で引き直す（同じファイルの `EYES` と `BROWS`）。捕手のマスクは、瞳の前を空ける。後ろ姿の `yukimura_back.webp` は、まだ使っていない。
-16. **戦線の景色**: `python3 tools/art/fronts.py` で `img/fronts/` の5枚（南方・北方・西方・呪い島と、導入の補給基地 `depot`）を作り直す。筆は `tools/art/front_brush.py`、補給基地の中身は `tools/art/depot.py`。5枚とも同じ描き方でそろえる（作者の指定）。拠点・戦線選びの写真・会話の画面が、同じ絵を使う。拠点の主人公は、会話の画面と同じ絵を1.5倍にし、腰から上を見せる（`style.css` の `.stage-hero`）。
+16. **戦線の景色**: `python3 tools/art/fronts.py` で `img/fronts/` の6枚（南方・北方・西方・呪い島と、導入の補給基地 `depot`、帰還の画面の天幕の中 `tent`）を作り直す。筆は `tools/art/front_brush.py`、補給基地の中身は `tools/art/depot.py`、天幕の中は `tools/art/tent_inside.py`。6枚とも同じ描き方でそろえる（作者の指定）。拠点・戦線選びの写真・会話の画面が、同じ絵を使う。拠点の主人公は、会話の画面と同じ絵を1.5倍にし、腰から上を見せる（`style.css` の `.stage-hero`）。
 17. **会話の画面**: 立ち絵は `python3 tools/art/talk_parts.py`（作者の絵から作り、`img/talk/` に人ごとの1枚。素材のドットのまま、1ドットを1pxで見せる。なめらかにしたり、縮尺を変えたりしない。ガスパルだけは帽子のつばの分、幅が76px）、墜落した戦闘機は `tools/art/talk_wreck.py`（仮の絵。素材が届いたら差し替える）で作る。佐伯の写真は `tools/art/talk_photo.py` で作り、置く所は `events.js` の `photo` に書く。左に主人公と仲間、右に相手を立たせる。せりふ・立つ場所・表情は `js/events.js` の表に、場所の数字は `js/ui_event.js` の `SPOTS` に書く。主人公も話す。「次へ」の右の「飛ばす」で、どの会話も残りを飛ばせる（`js/flow.js` の `skipTalk`）。飛ばした先は、もらえるもののページ（導入だけは地図）で、もらえるものは最後まで見たときと同じ。くわえ煙草と煙は `style.css` の `.tk-cig` で描き、くわえる人は `events.js` の `lit` に書く。
    - **寒さの表現**: 北方の会話では、いつも雪を降らせ、全員に白い息をはかせる（`style.css` の `.tk-snow` と `.tk-breath`）。寒さにふるえるときは `move: 'shiver'` と書く。
    - **雪の球場**: 北嶺守備隊との試合だけ、打席・守備の画面と布陣の図を雪景色にする（`js/ballparks.js`。遠景は `python3 tools/art/snow_park.py` で `js/snow_park_art.js` に作る）。外野は雪、内野は雪かきした土。球が見えるよう、足元の雪は少し青くし、試合中に雪は降らせない。
 18. **爆撃の画面**: 4つの防空壕から1つを選ぶ（`bomb`。空には遠くの大編隊）→ 敵機が1機だけ大きく来て、1つに爆弾が当たる（`bomb_fall`）→ 結果。当たる壕は選んだときに `chooseShelter` が決めて `state.bomb` に残す。敵機・爆弾・爆発・防空壕の絵は `python3 tools/art/bomb_parts.py` で `img/bomb/` に作る（仮の絵。素材が届いたら差し替える。国や部隊の印は付けない）。当たりは運なので、選ぶ画面の絵は毎回同じにし、手がかりに見えないようにする。
 19. **戦線を選ぶ地図**: 1回押すと選び、選んである戦線をもう一度押すと出発する。選んでいる戦線に合わせて、吹き出しの主人公（小さな全身。表情は戦線ごと）・左上の名前・左下の写真が替わる。地図は `python3 tools/art/war_map.py` で `img/map/` に作る（架空の地形）。印の位置は `js/ui_map.js` の `PINS` で、陸地の位置と合わせる。
+20. **帰還の画面**: 任務や休養のあとの結果（`mission_result`）は、どの戦線から戻っても天幕の中にする（`js/ui_result.js`）。主人公は拠点と同じ大きさで腰から上。表情は、ふだんと休養・爆撃をかわしたとき「にやり」、隊員の負傷・病気や悪い能力が付いたとき「基本」、直撃のとき「男泣き」。嬉しい顔の素材が届いたら「にやり」を差し替える。
 
 ---
 

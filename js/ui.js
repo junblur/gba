@@ -21,6 +21,7 @@ import { renderCardArt } from './ui_card_art.js';
 import { previewFront, renderWarMap } from './ui_map.js';
 import { SHELTERS, renderBombFallStage, renderBombStage } from './ui_bomb.js';
 import { renderEventDock, renderEventStage, renderStageHero } from './ui_event.js';
+import { renderResultStage } from './ui_result.js';
 import { renderScoreboard } from './ui_scoreboard.js';
 import { battingLabel, handLabel, pitchingLabel } from './player_forms.js';
 import { renderFormScreen, renderHandFields } from './ui_forms.js';
@@ -361,14 +362,11 @@ export function renderBombFallScreen(state) {
 
 export function renderMissionResultScreen(state) {
   const m = state.lastMission;
-  const logHtml = (m?.logs || ['任務から帰還した。']).map((line) => `<div>・${line}</div>`).join('');
 
   return `
     <section class="game-screen">
       ${renderStatusHeader(state)}
-      <div class="game-stage stage-result">
-        <div class="result-log">${logHtml}</div>
-      </div>
+      ${renderResultStage(m)}
       ${renderMessageBox(
         m?.gainedAbility
           ? `${m.gainedAbility.name}が「${m.gainedAbility.ability.name}」を覚えた！`

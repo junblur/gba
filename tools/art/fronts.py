@@ -12,6 +12,7 @@ import sys
 from PIL import Image
 
 from depot import depot
+from tent_inside import tent_inside
 from front_brush import H, W, Brush, mix, ramp, rgb
 
 OUT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'img', 'fronts'))
@@ -366,7 +367,7 @@ def curse():
     return b.image
 
 
-SCENES = {'south': south, 'north': north, 'west': west, 'curse': curse, 'depot': depot}
+SCENES = {'south': south, 'north': north, 'west': west, 'curse': curse, 'depot': depot, 'tent': tent_inside}
 
 
 def main():

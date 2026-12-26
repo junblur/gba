@@ -1,0 +1,20 @@
+// 任務や休養から帰還した画面の上半分。天幕の中で、主人公がその週の出来事に合った顔をし、右の紙に戦果が並ぶ
+import { renderStageHero } from './ui_event.js';
+
+const DIRECT_HIT = '爆撃'; // js/flow.js の resolveBomb が、直撃のときに付ける label
+const DEFAULT_LOGS = ['任務から帰還した。'];
+
+export function resultFace(mission) {
+  if (mission?.riskId === 'bomb') return mission.label === DIRECT_HIT ? 'cry' : 'smirk';
+  const hasBadNews = mission?.troubleMember || mission?.gainedAbility?.ability?.kind === 'neg';
+  return hasBadNews ? 'base' : 'smirk';
+}
+
+export function renderResultStage(mission) {
+  const lines = (mission?.logs ?? DEFAULT_LOGS).map((line) => `<div>・${line}</div>`).join('');
+  return `
+      <div class="game-stage stage-tent">
+        ${renderStageHero(resultFace(mission))}
+        <div class="result-log result-paper">${lines}</div>
+      </div>`;
+}
