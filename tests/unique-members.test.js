@@ -75,8 +75,8 @@ test('詳細画面に、階級・性格・サブ守備・そのときのひと�
 
 test('得意な能力と弱点は、別の色の札で出る', () => {
   const html = renderRosterScreen({ ...oldSave(), viewTab: 'team', team: createHeroAndTeam('前田', '投') });
-  assert.match(html, /badge-pos">大砲</);
-  assert.match(html, /badge-neg">厭戦気質</);
+  assert.match(html, /is-kou">大砲</);
+  assert.match(html, /is-weak">厭戦気質</);
 });
 
 test('途中のセーブでも、人物の説明は最新になり、育った能力と状態は残る', () => {

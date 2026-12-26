@@ -1,4 +1,5 @@
 // 試合前のオーダー画面
+import { renderAbilityBadge, renderAbilityIcon, renderRankMark } from './ui_ability.js';
 import { battingLabel, handLabel, pitchingLabel } from './player_forms.js';
 import { pitchName } from './pitch_types.js';
 import { STATUS_DEFAULT } from './config.js';
@@ -78,7 +79,7 @@ export function renderDetail(member, { lineup, conditions }) {
     return `<span class="od-fit-cell is-${fit} ${isNow ? 'is-now' : ''}"><b>${position}</b>${FIT_MARKS[fit]}</span>`;
   }).join('');
   const abilities = (member.abilities ?? []).filter((ability) => ability?.name)
-    .map(({ name, desc, type, kind }) => `<div class="od-ability"><span class="badge ${type === 'red' || kind === 'neg' ? 'badge-neg' : 'badge-pos'}">${name}</span>${desc ?? ''}</div>`).join('');
+    .map((ability) => `<div class="od-ability">${renderAbilityIcon(ability)}${renderRankMark(ability)}${renderAbilityBadge(ability)}<span>${ability.desc ?? ''}</span></div>`).join('');
   return `
     <div class="od-detail" data-action="lineup-detail-close">
       <div class="od-card" role="dialog" aria-label="${member.name}の能力">

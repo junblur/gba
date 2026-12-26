@@ -1,11 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { SPECIAL_ABILITIES } from '../js/config.js';
+import { ABILITY_DEFS } from '../js/abilities.js';
 import { doRest, resolveBomb } from '../js/flow.js';
 import { renderMissionResultScreen } from '../js/ui.js';
 import { resultFace } from '../js/ui_result.js';
 
-const [GOOD, BAD] = [SPECIAL_ABILITIES.positive[0], SPECIAL_ABILITIES.negative[0]];
+const [GOOD, BAD] = [ABILITY_DEFS.power_hit, ABILITY_DEFS.moody];
 const mission = (extra = {}) => ({ riskId: 'normal', label: '普通', logs: ['任務（普通）を遂行した。', '経験点 +8'], gainedAbility: null, troubleMember: null, ...extra });
 const state = (extra = {}) => ({ week: 5, stamina: 60, food: 50, morale: 50, luck: 2, front: 'north', message: '', team: [], lastMission: mission(), ...extra });
 

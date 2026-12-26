@@ -3,6 +3,7 @@ import { FRONTS, MISSIONS, STATUS_DEFAULT } from './config.js';
 import { canRest, restGain, successRate } from './hardship.js';
 import { ITEM_DEFS } from './items.js';
 import { renderItemIcon } from './item_icon.js';
+import { renderAbilityBadge, renderAbilityIcon, renderRankMark } from './ui_ability.js';
 import { renderPortrait } from './ui_portrait.js';
 import { renderTeamPower } from './ui_team_power.js';
 import { canPitch } from './lineup.js';
@@ -40,11 +41,6 @@ import { renderBatterPlate, renderPitcherPlate } from './ui_nameplate.js';
 function renderRankBadge(val) {
   const r = toRank(val);
   return `<span class="rank-badge rank-${r}">${r}</span><span class="stat-num">${val}</span>`;
-}
-
-// 特殊能力には、kind を持つものと、type（gold / blue / red）を持つものがある
-function isGoodAbility({ kind, type }) {
-  return kind ? kind === 'pos' : type !== 'red';
 }
 
 const HIGH_MORALE = 70;
@@ -102,7 +98,7 @@ export function renderHandheldControls() {
   `;
 }
 
-export function renderCreateHeroScreen(draftName = '前田', draftPos = '投', hands = { throws: 'R', bats: 'R' }) {
+export function renderCreateHeroScreen(draftName = '前田', draftPos = '投', hands = { throws: 'R', bats: 'R' }, hasMedal = false) {
   const positions = ['投', '捕', '一', '二', '三', '遊', '外'];
   const posBtns = positions
     .map(
@@ -126,7 +122,7 @@ export function renderCreateHeroScreen(draftName = '前田', draftPos = '投', h
         </div>
         ${renderHandFields(hands)}
       </div>
-      ${renderMessageBox('名前・守備位置・利き手を決めて入隊せよ！')}
+      ${renderMessageBox(hasMedal ? '「生還勲章」を受け継いだ！ 名前・守備位置・利き手を決めて入隊せよ！' : '名前・守備位置・利き手を決めて入隊せよ！')}
       <div class="cmd-dock">
         <button class="tile-btn tile-wide is-cursor" data-action="start-game">
           <span class="tile-char">この内容で入隊する</span>
@@ -438,7 +434,7 @@ export function renderRosterScreen(state) {
     .map((p, idx) => {
       const statusCls = (p.status || STATUS_DEFAULT) === STATUS_DEFAULT ? 'badge-ok' : 'badge-warn';
       const abBadges = (p.abilities || [])
-        .map((a) => `<span class="badge ${isGoodAbility(a) ? 'badge-pos' : 'badge-neg'}">${a.name}</span>`)
+        .map(renderAbilityBadge)
         .join('');
 
       const stats = statsOf(p);
@@ -493,8 +489,8 @@ export function renderMemberDetailScreen(state) {
         .map(
           (a) => `
           <div class="detail-ab-row">
-            <span class="badge ${isGoodAbility(a) ? 'badge-pos' : 'badge-neg'}">${a.name}</span>
-            <span class="detail-ab-desc">${a.desc || (isGoodAbility(a) ? '試合で有利に働く特殊能力。' : '試合で不利に働く特殊能力。')}</span>
+            ${renderAbilityIcon(a)}${renderRankMark(a)}${renderAbilityBadge(a)}
+            <span class="detail-ab-desc">${a.desc ?? ''}</span>
           </div>
         `
         )

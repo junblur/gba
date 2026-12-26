@@ -1,0 +1,34 @@
+// 固有の特殊能力。決まった出来事だけで覚える。任務や試合のごほうびでは出ない
+// 名前と説明の決まりは、ability_ranks.js と同じ
+
+// 主人公だけが覚える
+const HERO = {
+  // 200週を生き抜いた証。最終戦のあとに必ずもらい、次のプレイの主人公にも引き継ぐ（作者の指定）
+  kunshou: { name: '生還勲章', role: 'both', trigger: 'always', desc: '任務に成功しやすく、試合では巧打と制球が少しUP', bonus: { meet: 4, control: 4 }, warEffect: { successRateAdd: 0.05 } },
+  // 泉水・堰口と一服する出来事
+  shien: { name: '紫煙一服', role: 'both', trigger: 'risp', desc: '得点圏で、打席では巧打、登板中は制球がUP', bonus: { meet: 8, control: 8 } },
+  // ガスパルに漫才で挑む出来事
+  imon: { name: '慰問ノ華', role: 'both', trigger: 'team_stamina', desc: '味方の投手がとても疲れにくい', bonus: { staminaStat: 20 } },
+  // 軍医の孤島で、危険な手術に成功すると覚える（clinic.js）。軍扇ノ才は成功のたびに確率で、絡繰ノ腕は2回目の成功で
+  gunsen: { name: '軍扇ノ才', role: 'both', trigger: 'upgrade', desc: '能力を上げるのに必要な経験点が2割引き', warEffect: { upgradeCostMul: 0.8 } }, // ぐんせんのさい。指揮官の扇（扇子）と「センス」をかけた名前
+  karakuri_arm: { name: '絡繰ノ腕', role: 'both', trigger: 'odd_inning', desc: '奇数回だけ、打力UP、登板中は相手の打力DOWN', bonus: { meet: 6, power: 8, control: 6, enemyMeet: -8, enemyPower: -8 } }, // からくりのうで。2回に1回、ゼンマイを巻き直す
+  // 北方で、雪村に待ち方を教わる出来事（snowman_scenes.js）。数字は四球の確率に足す。打席では、凡退の分が四球に変わる
+  secchu: { name: '雪中不動', role: 'both', trigger: 'always', desc: '打席では四球を選びやすく、登板中は四球を与えにくい', bonus: { walkDrawn: 0.05, walkGiven: -0.03 } },
+};
+
+// 隊員が強くなる出来事の3回目でだけ、本人が覚える。主人公・補充兵・対戦相手には付けない
+const MATES = {
+  rappa: { name: '進軍喇叭', role: 'batter', trigger: 'team_rally', desc: '7回から、負けていると全員の打力UP', bonus: { meet: 10, power: 10 } },
+  juuhou: { name: '暁ノ重砲', role: 'pitcher', trigger: 'awake', desc: '登板中、3回から安打と長打を減らす', bonus: { enemyMeet: -8, enemyPower: -12 } },
+  reikan: { name: '冷汗三斗', role: 'batter', trigger: 'clutch', desc: '得点圏の打席で打力UP、ピンチで守備力UP', bonus: { meet: 12, power: 8, defense: 12 } },
+  toyou: { name: '渡洋弾', role: 'batter', trigger: 'runners_on', desc: '走者がいる打席で長打力大幅UP', bonus: { meet: 6, power: 18 } },
+  idaten: { name: '韋駄天', role: 'batter', trigger: 'swift', desc: 'いつでも巧打と守備力がUP', bonus: { meet: 6, defense: 12 } },
+  seikan: { name: '必ズ還ル', role: 'batter', trigger: 'runner_on_third', desc: '3塁に走者がいる打席で打力大幅UP', bonus: { meet: 16, power: 10 } }, // 娘への返事『かならず かえる』を、軍の文書風に書いたもの
+  shingari: { name: '殿軍', role: 'batter', trigger: 'catcher_late', desc: '捕手のとき、7回から安打と長打を減らす', bonus: { enemyMeet: -10, enemyPower: -8 } }, // しんがり。退くとき最後尾に残って、味方を守る役
+  kishi: { name: '起死回生', role: 'batter', trigger: 'two_outs', desc: '2アウトの打席で打力大幅UP', bonus: { meet: 12, power: 12 } },
+  hayauchi: { name: '早撃チ', role: 'both', trigger: 'quick_draw', desc: '1〜2回の打席と、登板直後の3人に強い', bonus: { meet: 10, power: 10, enemyMeet: -10, enemyPower: -10 } }, // テイムが、入隊したときから持つ
+  ichigeki: { name: '一撃必中', role: 'pitcher', trigger: 'risp', desc: '得点圏のピンチで、制球大幅UP、安打を減らす', bonus: { control: 12, enemyMeet: -10 } }, // テイム。黒サソリとの一球勝負（scorpion_scenes.js）
+};
+
+const unique = (type, defs) => Object.fromEntries(Object.entries(defs).map(([id, def]) => [id, { ...def, rank: 'unique', type }]));
+export const UNIQUE_ABILITIES = { ...unique('blue', HERO), ...unique('gold', MATES) };

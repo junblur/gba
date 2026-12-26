@@ -70,7 +70,7 @@ export const MISSIONS = {
     statGainRange: [1, 2],
     injuryChance: 0.03,
     sickChance: 0.03,
-    abilityChance: 0.12,
+    abilityChance: 0.01,
     opponentBase: 44,
   },
   normal: {
@@ -91,7 +91,7 @@ export const MISSIONS = {
     statGainRange: [1, 3],
     injuryChance: 0.10,
     sickChance: 0.08,
-    abilityChance: 0.22,
+    abilityChance: 0.02,
     opponentBase: 50,
   },
   danger: {
@@ -112,29 +112,13 @@ export const MISSIONS = {
     statGainRange: [2, 5],
     injuryChance: 0.25,
     sickChance: 0.15,
-    abilityChance: 0.35,
+    abilityChance: 0.03,
     opponentBase: 58,
   },
 };
 
-// 任務でたまに付く、特殊能力（プラス・マイナス特能）の仮リスト。名前は旧日本軍風で、4文字まで。ひらがなは使わず、カタカナで書く（作者の指定）
-export const SPECIAL_ABILITIES = {
-  positive: [
-    { id: 'intimidate', name: '威圧感', kind: 'pos' },
-    { id: 'walkoff',    name: '乾坤一擲', kind: 'pos' },
-    { id: 'clutch',     name: '逆境不屈', kind: 'pos' },
-    { id: 'power_hit',  name: '豪打', kind: 'pos' },
-    { id: 'iron_arm',   name: '鉄腕', kind: 'pos' },
-    { id: 'steal_pro',  name: '電光石火', kind: 'pos' },
-  ],
-  negative: [
-    { id: 'moody',      name: '気紛レ', kind: 'neg' },
-    { id: 'fragile',    name: '蒲柳ノ質', kind: 'neg' },
-    { id: 'gopher',     name: '被弾癖', kind: 'neg' },
-    { id: 'slow_start', name: '出足鈍シ', kind: 'neg' },
-    { id: 'error_prone',name: '落球癖', kind: 'neg' },
-  ],
-};
+// 任務で能力が付いたとき、良い能力になる割合と、そのレア度の割合（甲と特は出ない。作者の指定）
+export const MISSION_ABILITY = { good: 0.7, ranks: { hei: 0.8, otsu: 0.2 } };
 
 // 負傷・病気の回復週数（仮）
 export const STATUS_DEFAULT = '元気';

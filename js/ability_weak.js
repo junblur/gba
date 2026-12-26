@@ -1,0 +1,19 @@
+// 弱点・病癖。マイナスの効果。一服している間は、一時的に抑えられる。isEarned は、任務で付くことがあるもの
+const WEAK = {
+  kouki_weak_e: { name: '好機弱シ', role: 'batter', trigger: 'risp', desc: '得点圏の打席で打力DOWN', bonus: { meet: -6, power: -6 }, warEffect: { dangerRateAdd: -0.03 } },
+  kaifuku_slow_e: { name: '恢復遅シ', role: 'pitcher', trigger: 'stamina', desc: '登板中、少し疲れやすい', bonus: { staminaStat: -6 }, warEffect: { returnStaminaAdd: -2 } },
+  shittou: { name: '失投癖', role: 'pitcher', trigger: 'always', desc: '登板中、制球DOWN。爆撃に当たりやすい', bonus: { control: -8 }, warEffect: { bombAvoidAdd: -0.05 } },
+  keidan: { name: '軽弾', role: 'pitcher', trigger: 'always', desc: '登板中、長打を打たれやすい', bonus: { enemyPower: 6 }, warEffect: { failStaminaSave: -1 } },
+  okubyo: { name: '臆病風', role: 'pitcher', trigger: 'risp', desc: '得点圏のピンチで制球DOWN', bonus: { control: -10 }, warEffect: { badEventLuckPenalty: 2 } },
+  ensen: { name: '厭戦気質', role: 'batter', trigger: 'team_buff', desc: '味方全員の巧打DOWN', bonus: { meet: -5 }, warEffect: { returnLuckAdd: -2 } },
+  neoki: { name: '起床難', role: 'pitcher', trigger: 'early_inning', desc: '登板中、1〜2回は制球DOWN', bonus: { control: -8, enemyMeet: 6 }, warEffect: { firstWeekRateAdd: -0.1 } },
+  kyouun: { name: '凶運', role: 'pitcher', trigger: 'team_buff', desc: '登板中、味方全員の巧打DOWN', bonus: { meet: -4 }, warEffect: { successLuckAdd: -1 } },
+  choushi_kyokutan: { name: '調子極端', role: 'both', trigger: 'always', desc: '試合ごとに、絶好調か絶不調になりやすい', warEffect: { luckSwingMul: 1.5 } },
+  moody: { name: '気紛レ', role: 'batter', trigger: 'even_inning', desc: '偶数回の打席で巧打DOWN', bonus: { meet: -6 }, isEarned: true },
+  slow_start: { name: '出足鈍シ', role: 'batter', trigger: 'quick_draw', desc: '1〜2回の打席で巧打DOWN', bonus: { meet: -8 }, isEarned: true },
+  error_prone: { name: '落球癖', role: 'batter', trigger: 'fielding', desc: '失策しやすい', bonus: { errorAvoid: -15 }, isEarned: true },
+  gopher: { name: '被弾癖', role: 'pitcher', trigger: 'runners_pitch', desc: '登板中、走者がいると長打を打たれやすい', bonus: { enemyPower: 8 }, isEarned: true },
+  fragile: { name: '蒲柳ノ質', role: 'both', trigger: 'passive', desc: '任務で負傷しやすい', warEffect: { injuryRateMul: 1.5 }, isEarned: true },
+};
+
+export const WEAK_ABILITIES = Object.fromEntries(Object.entries(WEAK).map(([id, def]) => [id, { ...def, type: 'red' }]));

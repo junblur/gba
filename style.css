@@ -1637,3 +1637,42 @@ body {
 .tp-versus span { flex: 1; }
 .tp-versus span:first-child { text-align: right; }
 .tp-versus i { color: #ffe98a; font-style: normal; }
+
+/* 特殊能力の札（js/ui_ability.js）。色はレア度。丙＝草色、乙＝青、甲＝金茶、特＝黒に金、固有＝紫、弱点＝赤 */
+.ab-badge { white-space: nowrap; }
+:is(.ab-badge, .ab-rank).is-hei { background: #5a6b35; }
+:is(.ab-badge, .ab-rank).is-otsu { background: var(--pos-badge); }
+:is(.ab-badge, .ab-rank).is-kou { background: #95600a; }
+:is(.ab-badge, .ab-rank).is-toku { border-color: #f0b838; background: #1c1712; color: #ffe07a; }
+:is(.ab-badge, .ab-rank).is-unique { background: #6b3f8f; }
+:is(.ab-badge, .ab-rank).is-weak { background: var(--neg-badge); }
+.ab-rank { display: inline-block; flex: none; min-width: 16px; margin-right: 2px; padding: 0 2px; border: 1px solid #111; border-radius: 3px; color: #fff; font-size: 10px; font-style: normal; font-weight: 900; line-height: 14px; text-align: center; }
+.rw-honor { margin-right: 6px; color: #a33a16; font-style: normal; }
+.rw-paper li.is-ability b { font-size: 12px; white-space: nowrap; }
+.rw-paper li.is-ability .badge { margin-right: 0; font-size: 12px; }
+.hw-paper li.has-honor { grid-column: 1 / -1; }
+.hw-paper li.has-honor em { flex: 1; font-style: normal; text-align: right; }
+.rw-paper.is-final { padding-bottom: 62px; } /* 合計の行がないので、手前の主人公に「士気」が隠れないようにする */
+@media (max-height: 600px) { /* 能力をもらうと行が増えるので、低い画面では詰めて「受け取る」を見せる */
+  .rw-stage.has-awards { padding-top: 4px; padding-bottom: 58px; }
+  .has-awards .rw-paper { padding: 5px 11px 4px; }
+  .has-awards .rw-paper h2 { font-size: 18px; }
+  .has-awards .rw-score { margin: 0 0 3px; }
+  .has-awards .rw-paper li { min-height: 21px; padding: 1px 2px; font-size: 12px; }
+  .has-awards .rw-paper li:not(.is-ability) small { display: none; }
+  .has-awards .rw-total { margin-top: 2px; }
+  .has-awards .rw-total b { font-size: 18px; }
+  .has-awards .rw-seal { top: 2px; right: 6px; width: 25px; height: 25px; font-size: 14px; }
+  .has-awards .rw-paper.is-final { padding-bottom: 62px; }
+}
+
+/* 特殊能力の絵（js/ui_ability.js）。24ドット四方を、等倍で見せる */
+.ability-icon { flex: none; width: 24px; height: 24px; background: url("img/abilities.png?v=b3ec865b") calc(var(--ability) * -24px) 0 no-repeat; image-rendering: pixelated; }
+.od-ability { display: flex; align-items: center; gap: 4px; line-height: 1.3; }
+.od-ability > :not(span:last-child) { flex: none; margin-right: 0; }
+.rw-paper li.is-ability { gap: 6px; }
+.rw-paper li.is-ability > span { flex: 1; }
+.sc-ability { display: flex; align-items: center; gap: 4px; }
+.sc-ability .badge { flex: none; margin-right: 0; }
+.detail-ab-row { gap: 4px; }
+.detail-ab-row > :is(.ab-rank, .badge) { flex: none; margin-right: 0; }

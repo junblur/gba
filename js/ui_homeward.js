@@ -1,7 +1,9 @@
 // 結末の画面。夕焼けの道を、隊の全員が後ろ姿で歩く（絵は img/back/。tools/art/back_parts.py で作る）。中身は homeward.js
+import { honorsOf } from './ability_awards.js';
 import { finalResult, homePageOf, homewardLines, isRosterPage, marchOrder } from './homeward.js';
 import { lookOf } from './player_looks.js';
 import { OWN_TEAM_NAME } from './team_colors.js';
+import { renderAbilityBadge } from './ui_ability.js';
 
 // 歩く場所。[左からの位置%, 足元の高さpx]。先に書いた所から埋める。TAIL は最後尾の人
 const SPOTS = [[37, 24], [63, 24], [13, 27], [87, 27], [25, 47], [75, 47], [50, 50], [37, 72], [63, 72], [13, 70], [87, 70], [2, 50], [98, 50]];
@@ -29,7 +31,10 @@ function renderMarch(state) {
 function renderRoster(state) {
   const { team = [], rating, morale } = state;
   const result = finalResult(state);
-  const rows = team.map(({ name }) => `<li><span>${escapeText(name)}</span><b>帰還</b></li>`).join('');
+  const rows = team.map((member) => {
+    const honors = honorsOf(member).map(renderAbilityBadge).join('');
+    return `<li${honors ? ' class="has-honor"' : ''}><span>${escapeText(member.name)}</span>${honors ? `<em>${honors}</em>` : ''}<b>帰還</b></li>`;
+  }).join('');
   return `
       <div class="hw-paper">
         <h2>${OWN_TEAM_NAME} 帰還者名簿</h2>

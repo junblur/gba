@@ -17,10 +17,11 @@ const drainOf = (stat) => Math.max(MIN_DRAIN, BASE_DRAIN - (stat - AVERAGE_STAT)
 // 打者1人と対戦したあとの、残りの体力（0〜100）
 export const tire = (stamina, stat) => Math.max(0, stamina - drainOf(stat));
 
-// 味方の励まし（慰問ノ華）で、登板中の投手の持久力に足す値。先頭9人にいるあいだだけ効く
-export function staminaSupport(team) {
-  const abilities = team.slice(0, LINEUP_SIZE).flatMap(abilitiesOf).filter(({ trigger }) => trigger === 'team_stamina');
-  return calcAbilityBonus({ abilities }, 'team_stamina').staminaStat ?? 0;
+// 登板中の投手の持久力に足す値。味方の励まし（慰問ノ華・兵站）は先頭9人にいるあいだだけ、投手自身の能力（鉄腕・早癒など）は登板中だけ効く
+export function staminaSupport(team, pitcher, options) {
+  const cheers = team.slice(0, LINEUP_SIZE).flatMap(abilitiesOf).filter(({ trigger }) => trigger === 'team_stamina');
+  const own = abilitiesOf(pitcher).filter(({ trigger }) => trigger === 'stamina');
+  return calcAbilityBonus({ abilities: [...cheers, ...own] }, ['team_stamina', 'stamina'], options).staminaStat ?? 0;
 }
 
 // 残りの体力で出せる力の割合と、その場面で働いた能力の名前

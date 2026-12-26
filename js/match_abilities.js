@@ -3,9 +3,11 @@ import { ABILITY_DEFS, calcAbilityBonus } from './abilities.js';
 
 const EARLY_INNINGS = 2;
 const LATE_INNING = 7;
+const LAST_INNING = 9;
 const QUICK_BATTERS = 3; // 登板直後とみなす、打者の人数
 const LAST_OUT = 2; // あと1つで攻撃が終わるアウトの数
 export const LINEUP_SIZE = 9;
+const DEFAULT_SPEED = 40;
 const POWER_SWINGS = ['swing', 'pull'];
 const CONTACT_SWINGS = ['contact', 'opposite'];
 
@@ -51,8 +53,13 @@ const isOddInning = (inning) => inning % 2 === 1;
 const isLateTrailing = ({ inning, lead }) => inning >= LATE_INNING && lead < 0;
 
 function batterTriggers(scene) {
-  const { inning, isScoring, hasRunner, isOnThird, outs, tacticId } = scene;
+  const { inning, isScoring, hasRunner, isOnThird, outs, lead, tacticId } = scene;
   return [
+    !hasRunner && 'no_runner',
+    lead < 0 && 'trailing',
+    inning >= LATE_INNING && 'late',
+    inning >= LAST_INNING && lead <= 0 && 'last_chance',
+    !isOddInning(inning) && 'even_inning',
     inning <= EARLY_INNINGS && 'quick_draw',
     isOddInning(inning) && 'odd_inning',
     isScoring && 'risp',
@@ -67,14 +74,22 @@ function batterTriggers(scene) {
 }
 
 // facedCount は、いまの投手がこの登板で相手にした打者の人数
-function pitcherTriggers({ inning, isScoring, facedCount }) {
-  return [facedCount < QUICK_BATTERS && 'quick_draw', isOddInning(inning) && 'odd_inning', isScoring && 'risp', inning <= EARLY_INNINGS ? 'early_inning' : 'awake'].filter(Boolean);
+function pitcherTriggers({ inning, isScoring, hasRunner, outs, facedCount }) {
+  return [
+    facedCount < QUICK_BATTERS && 'quick_draw',
+    isOddInning(inning) && 'odd_inning',
+    isScoring && 'risp',
+    hasRunner ? 'runners_pitch' : 'no_runner_pitch',
+    outs === LAST_OUT && 'two_outs_pitch',
+    inning >= LATE_INNING && 'late_pitch',
+    inning <= EARLY_INNINGS ? 'early_inning' : 'awake',
+  ].filter(Boolean);
 }
 
-// 結果の文章に付ける札。いつも効いている能力は出さず、その場面で働いたものだけを出す
-function activeLabels(member, triggers, scene) {
+// 結果の文章に付ける札。いつも効いている能力は出さず、その場面で働いたものだけを出す。otherRole は、いまは働かない役（打席なら投手の能力）
+function activeLabels(member, triggers, scene, otherRole) {
   const names = abilitiesOf(member)
-    .filter(({ type, trigger }) => triggers.includes(trigger) && !(scene.suppressRed && type === 'red'))
+    .filter(({ type, trigger, role }) => triggers.includes(trigger) && role !== otherRole && !(scene.suppressRed && type === 'red'))
     .map(({ name }) => name);
   const condition = CONDITION_LABELS[conditionOf(member, scene)];
   return condition ? [...names, condition] : names;
@@ -107,7 +122,7 @@ export function battingBonus({ team, batter, pitcher, scene }) {
       ...rally.map(({ bonus }) => bonus),
       { meet: swing, power: swing },
     ]),
-    labels: [...activeLabels(batter, triggers, scene), ...rally.map(({ name }) => name)],
+    labels: [...activeLabels(batter, triggers, scene, 'pitcher'), ...rally.map(({ name }) => name)],
   };
 }
 
@@ -137,6 +152,9 @@ export function pitchingBonus({ team, pitcher, scene }) {
       { control: conditionOf(pitcher, scene) * CONDITION_SWING },
       fielding.bonus,
     ]),
-    labels: [...activeLabels(pitcher, triggers, scene), ...closing.map(({ name }) => name), ...fielding.labels],
+    labels: [...activeLabels(pitcher, triggers, scene, 'batter'), ...closing.map(({ name }) => name), ...fielding.labels],
   };
 }
+
+// 走者として走るときの足の速さ。奪塁の能力の分を足す
+export const stealSpeedOf = (member) => (member?.speed ?? DEFAULT_SPEED) + (calcAbilityBonus({ abilities: abilitiesOf(member).filter(({ trigger }) => trigger === 'steal') }, 'steal').speed ?? 0);

@@ -8,11 +8,13 @@ import { renderRewardScreen } from '../js/ui_reward.js';
 
 const match = (team, enemy, change = {}) => ({ title: '親善試合', enemyTeam: '第二遊撃隊', score: { team, enemy }, ...change });
 
-test('最後の試合のほかは、全部の相手にごほうびがあり、先へ進むほど経験点が増える', () => {
+test('全部の相手にごほうびがあり、先へ進むほど経験点が増える。最後の試合は、経験点も道具もない', () => {
   const teams = ROYAL_MATCH_SCHEDULE.map(({ enemyTeam }) => enemyTeam);
-  assert.deepEqual(Object.keys(MATCH_REWARDS), teams.slice(0, -1));
-  assert.equal(rewardOf(match(5, 1, { enemyTeam: teams.at(-1) })), null);
-  const points = Object.values(MATCH_REWARDS).map((reward) => reward.points);
+  assert.deepEqual(Object.keys(MATCH_REWARDS), teams);
+  const last = rewardOf(match(5, 0, { enemyTeam: teams.at(-1), heroHomers: 2 }));
+  assert.deepEqual([last.points, last.lines, last.items, last.isFinal], [0, [], [], true]);
+  assert.equal(rewardOf(match(5, 1, { enemyTeam: '知らない隊' })), null);
+  const points = Object.values(MATCH_REWARDS).slice(0, -1).map((reward) => reward.points);
   assert.deepEqual(points, [...points].sort((a, b) => a - b));
   for (const { items } of Object.values(MATCH_REWARDS)) for (const { id } of items) assert.equal(ITEM_DEFS[id].category, 'consumable');
 });
@@ -35,7 +37,7 @@ test('受け取ると、経験点・道具・士気が増える', () => {
   const state = { points: 5, morale: 95, items: [{ id: 'fruit', qty: 1 }] };
   giveMatchReward(state, match(3, 2));
   assert.deepEqual(state, { points: 25, morale: 100, items: [{ id: 'fruit', qty: 3 }] });
-  giveMatchReward(state, match(1, 2, { enemyTeam: '帝国選抜隊' })); // ごほうびがなくても、士気は動く
+  giveMatchReward(state, match(1, 2, { enemyTeam: '帝国選抜隊' })); // 最後の試合でも、士気は動く
   assert.deepEqual([state.points, state.morale], [25, 96]);
 });
 

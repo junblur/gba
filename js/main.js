@@ -26,6 +26,7 @@ import { createMatchSound } from './match_sound.js';
 import { ambienceFor } from './ambience.js';
 import { preloadSortie, startSortie } from './sortie.js';
 import { loadSoundSwitch, saveSoundSwitch, startOnFirstTap } from './sound_switch.js';
+import { hasMedal, rollMatchAwards, withMedal } from './ability_awards.js';
 import { giveMatchReward, rewardOf } from './match_reward.js';
 import { beforeRecap, hasBoard } from './recap.js';
 import { renderRewardScreen } from './ui_reward.js';
@@ -80,8 +81,10 @@ import { renderSubstitutionScreen } from './ui_substitution.js';
 
 const STORAGE_KEY = 'quietfront.save.v1';
 
-function createBlankState() {
+// hasMedal は、前のプレイの主人公から「生還勲章」を引き継ぐとき true
+function createBlankState(hasMedal = false) {
   return {
+    hasMedal,
     ...INITIAL_STATE,
     screen: 'create_hero',
     prevScreen: 'command',
@@ -178,7 +181,7 @@ function render() {
   let body = '';
   switch (state.screen) {
     case 'create_hero':
-      body = renderCreateHeroScreen(draftName, draftPos, draftHands);
+      body = renderCreateHeroScreen(draftName, draftPos, draftHands, hasMedal(state));
       break;
     case 'command':
       body = renderCommandScreen(state, cursorIndex);
@@ -493,8 +496,9 @@ function handleAction(action, target) {
     case 'start-game': {
       const input = document.getElementById('hero-name-input');
       const finalName = (input ? input.value.trim() : draftName) || '前田';
-      state = createBlankState();
-      state.team = createHeroAndTeam(finalName, draftPos, draftHands);
+      const keepsMedal = hasMedal(state);
+      const recruits = createHeroAndTeam(finalName, draftPos, draftHands);
+      state = { ...createBlankState(keepsMedal), team: keepsMedal ? withMedal(recruits) : recruits };
       startStory(state);
       cursorIndex = 0;
       break;
@@ -726,6 +730,7 @@ function handleAction(action, target) {
     case 'finish-royal-match':
       if (!state.royalMatch?.done) return;
       cursorIndex = 0;
+      state.royalMatch.awards ??= rollMatchAwards(state, state.royalMatch); // 開き直しても変わらないよう、1回だけ決めて残す
       if (rewardOf(state.royalMatch)) state.screen = 'match_reward';
       else finishRoyalMatch();
       break;
@@ -739,7 +744,7 @@ function handleAction(action, target) {
       cursorIndex = 0;
       break;
     case 'restart':
-      state = createBlankState();
+      state = createBlankState(hasMedal(state));
       cursorIndex = 0;
       break;
     default:

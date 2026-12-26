@@ -1,6 +1,5 @@
 // 途中のセーブの隊員を、いまのキャラクター設定に合わせる
 import { ABILITY_DEFS } from './abilities.js';
-import { SPECIAL_ABILITIES } from './config.js';
 import { createUniqueMembers, INITIAL_UNIQUE_MEMBERS, memberName, UNIQUE_MEMBERS } from './characters.js';
 import { ensureNineMembers } from './flow.js';
 
@@ -43,8 +42,7 @@ function refreshProfile(member, heroName) {
   return { ...member, id, rank, ...(matchRank ? { matchRank } : {}), role, personality, lines };
 }
 
-const MISSION_ABILITIES = Object.fromEntries(Object.values(SPECIAL_ABILITIES).flat().map((ability) => [ability.id, ability]));
-const abilityOf = (ability) => ABILITY_DEFS[ability?.id] ?? MISSION_ABILITIES[ability?.id] ?? ability;
+const abilityOf = (ability) => ABILITY_DEFS[ability?.id] ?? ability;
 
 // 能力もセーブに写しが入っているので、名前や説明を最新にする（持っている能力は変えない）
 const refreshAbilities = (member) => (Array.isArray(member.abilities)

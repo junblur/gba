@@ -6,7 +6,7 @@ import { rollPitchCalls } from './pitch_sequence.js';
 import { formEffects, formsFor, isLeftBatter } from './player_forms.js';
 import { rivalPitches, stuffBonus, throwPitch } from './pitch_types.js';
 import { STATUS_DEFAULT } from './config.js';
-import { battingBonus, LINEUP_SIZE, pitchingBonus, rollConditions } from './match_abilities.js';
+import { battingBonus, LINEUP_SIZE, pitchingBonus, rollConditions, stealSpeedOf } from './match_abilities.js';
 import { getPositionFitRate } from './characters.js';
 import { toolBuffs } from './island.js';
 import { fieldingSkill, rollError } from './fielding_skill.js';
@@ -17,6 +17,7 @@ import { fatigueOf, staminaSupport, tire } from './pitcher_stamina.js';
 import { enemyPitcherOf, enemyBatterOf, enemyBatting, enemyPitching } from './rivals.js';
 import { rivalFaceOnField, rollRivalFaces } from './rival_faces.js';
 import { addRecap, startRecap } from './recap.js';
+import { countDeed } from './match_deeds.js';
 import { createLine, recordPlay } from './scoreboard.js';
 import { needsDefense } from './substitution.js';
 import { isTacticUsable, placeRunners, playSmallBall } from './small_ball.js';
@@ -465,7 +466,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     const stuff = stuffBonus(activePitcher);
     kProb = clamp(kProb + stuff.strikeout, 0.04, 0.5);
     hitProb = clamp(hitProb + stuff.hit, 0.08, 0.62);
-    m.stamina.team = tire(m.stamina.team, pitchingStatsOf(activePitcher).stamina + staminaSupport(team));
+    m.stamina.team = tire(m.stamina.team, pitchingStatsOf(activePitcher).stamina + staminaSupport(team, activePitcher, { suppressRed }));
   } else {
     m.batterIndex += 1;
     m.stamina.enemy = tire(m.stamina.enemy, enemyPit.pitcher.staminaStat);
@@ -496,7 +497,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
       outs: m.outs,
       batterName: activeBatter?.name ?? m.focusPlayer,
       stats: { meet: teamMeet - (chosenTactic.meetMod || 0), speed: ownStats.speed, lv },
-      speedOf: (name) => team.find((x) => x.name === name)?.speed ?? 40,
+      speedOf: (name) => stealSpeedOf(team.find((x) => x.name === name)),
       hitProb,
       hrProb,
       shift: m.enemyShift,
@@ -560,7 +561,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     runsScored = walked.runs;
     m.runners = formatRunners(walked.bases);
     outcomeText = `${m.inning}：${batterName} 四球！${runsScored > 0 ? '押し出しで1点' : ''}`;
-  } else if (!isOwnBatting && (error = rollError(team))) {
+  } else if (!isOwnBatting && (error = rollError(team, Math.random, { suppressRed }))) {
     // 打者は1塁に生き、走者は1つずつ進む
     kind = 'error';
     label = '失策';
@@ -591,6 +592,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     else m.score.enemy += runsScored;
   }
   recordPlay(m, runsScored, kind);
+  m.deeds = countDeed(m.deeds, { isOwnBatting, kind, runs: runsScored, outs: m.outs - outsBefore, batter: activeBatter?.name, pitcher: activePitcher?.name }); // 能力のごほうび（ability_awards.js）で使う
   if (isOwnBatting && kind === 'homerun' && activeBatter?.id === 'hero') m.heroHomers = (m.heroHomers ?? 0) + 1; // ごほうび（match_reward.js）で使う
 
   const pitches = (special?.keepsBatter ? [] : dropThreeBuntFouls(rollPitchCalls(kind), special?.bunt)).map((pitch) => ({ ...pitch, ...throwPitch(thrower, throwing) }));

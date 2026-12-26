@@ -1,5 +1,6 @@
 // 自軍の守る力（守備・肩力・捕球）を、相手の打席の結果に効かせる。数字はすべてここで調整する。
 // 平均（AVERAGE）は、ふつうの先発9人の値。平均どおりの守りなら、結果はほとんど変わらない。投手は数えない
+import { calcAbilityBonus } from './abilities.js';
 import { UNTRAINED } from './member_stats.js';
 
 const NINE = 9;
@@ -39,17 +40,20 @@ export function fieldingSkill(team, enemyPower = FIRST_ENEMY_POWER) {
   };
 }
 
-export const errorRate = ({ errorAvoid = UNTRAINED.errorAvoid }) =>
-  clamp(ERROR.base + (AVERAGE.errorAvoid - errorAvoid) * ERROR.rate, ERROR.min, ERROR.max);
+// 落球癖のように、失策しやすくなる弱点だけを見る。options.suppressRed なら、弱点を抑えている
+export function errorRate({ errorAvoid = UNTRAINED.errorAvoid, abilities = [] }, options) {
+  const { errorAvoid: change = 0 } = calcAbilityBonus({ abilities }, 'fielding', options);
+  return clamp(ERROR.base + (AVERAGE.errorAvoid - errorAvoid - change) * ERROR.rate, ERROR.min, ERROR.max);
+}
 
 // 打球の飛んだ野手を1人選び、失策したら { name, at } を返す。at は映像（fielding.js）で使う位置。しなければ null
-export function rollError(team, random = Math.random) {
+export function rollError(team, random = Math.random, options = {}) {
   const sides = [...OUTFIELD];
   const spots = fieldersOf(team)
     .map((member) => ({ member, at: isOutfielder(member) ? sides.shift() : member.pos }))
     .filter(({ at }) => CHANCES[at]);
   let rest = random() * spots.reduce((sum, { at }) => sum + CHANCES[at], 0);
   const target = spots.find(({ at }) => (rest -= CHANCES[at]) < 0);
-  if (!target || random() >= errorRate(target.member)) return null;
+  if (!target || random() >= errorRate(target.member, options)) return null;
   return { name: target.member.name, at: target.at };
 }

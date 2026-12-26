@@ -1,4 +1,5 @@
-import { calcWarEffect } from './abilities.js';
+import { addAbility, calcWarEffect } from './abilities.js';
+import { rollMissionAbility } from './ability_awards.js';
 import { getScheduledMatchForWeek, ROYAL_MATCH_SCHEDULE } from './royal_match.js';
 import {
   BOMB,
@@ -7,7 +8,6 @@ import {
   MISSIONS,
   RAID,
   RETURN_HOME,
-  SPECIAL_ABILITIES,
   STATUS_DEFAULT,
   STATUS_INJURED,
   STATUS_SICK,
@@ -347,14 +347,10 @@ export function doMission(state, riskId, rng = Math.random) {
     }
 
     if (rng() < m.abilityChance) {
-      const isPositive = rng() < (riskId === 'danger' ? 0.55 : 0.70);
-      const pool = isPositive ? SPECIAL_ABILITIES.positive : SPECIAL_ABILITIES.negative;
-      const pick = pool[randInt(rng, 0, pool.length - 1)];
-      member.abilities = Array.isArray(member.abilities) ? member.abilities : [];
-      if (!member.abilities.some((a) => a.id === pick.id)) {
-        member.abilities.push(pick);
-        gainedAbility = { name: member.name, ability: pick };
-        logs.push(`${member.name} が特殊能力「${pick.name}」${isPositive ? 'を取得！' : 'になった…'}`);
+      const ability = rollMissionAbility(member, rng);
+      if (ability && addAbility(member, ability.id)) {
+        gainedAbility = { name: member.name, ability };
+        logs.push(`${member.name} が特殊能力「${ability.name}」${ability.type === 'red' ? 'になった…' : 'を取得！'}`);
       }
     }
   }
