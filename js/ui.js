@@ -55,16 +55,6 @@ function memberLine({ lines, status }, morale) {
   return morale >= HIGH_MORALE ? lines.happy : lines.base;
 }
 
-function renderFaceSlot(member) {
-  if (!member) return '<div class="face-slot face-mob">兵</div>';
-  const isUnique = member.isUnique !== false;
-  return `
-    <div class="face-slot ${isUnique ? 'face-unique' : 'face-mob'}" title="${isUnique ? '固有キャラ' : '補充兵（モブ）'}">
-      ${isUnique ? '固' : 'モブ'}
-    </div>
-  `;
-}
-
 function renderMessageBox(text) {
   return `
     <div class="msg-bar">
@@ -273,12 +263,12 @@ export function renderUpgradeScreen(state) {
       ${renderStatusHeader(state)}
       <div class="upgrade-panel">
         <div class="upgrade-head">
-          <div style="display:flex;align-items:center;gap:6px;">
-            ${renderFaceSlot(hero)}
-            <span>${hero.name}（${hero.pos}）</span>
+          ${renderPortrait(hero)}
+          <div class="upgrade-who">
+            <span class="upgrade-hero-name">${hero.name}（${hero.pos}）</span>
+            <span class="upgrade-pts">経験点：${pts}</span>
+            ${(hero.abilities ?? []).some(({ id }) => id === 'gunsen') ? '<span class="upgrade-off">2割引</span>' : ''}
           </div>
-          ${(hero.abilities ?? []).some(({ id }) => id === 'gunsen') ? '<span class="upgrade-off">2割引</span>' : ''}
-          <span class="upgrade-pts">経験点：${pts}</span>
         </div>
         <div class="upgrade-list">${rows}</div>
       </div>

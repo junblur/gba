@@ -1564,3 +1564,7 @@ body {
 .roster-btn { flex-shrink: 0; overflow: hidden; padding: 0 7px 0 0; }
 .roster-btn .roster-body { padding: 5px 0; }
 .detail-head { overflow: hidden; padding: 0 8px 0 0; }
+.upgrade-head { gap: 8px; overflow: hidden; padding: 0 8px 0 0; }
+.upgrade-who { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 8px 0; min-width: 0; }
+.upgrade-hero-name { flex: 0 0 100%; font-size: 15px; }
+.upgrade-who .upgrade-off { margin: 0 0 0 6px; }

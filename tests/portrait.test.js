@@ -3,7 +3,7 @@ import test from 'node:test';
 import { createTeim } from '../js/characters.js';
 import { createHeroAndTeam } from '../js/flow.js';
 import { TALK_VERSIONS } from '../js/talk_versions.js';
-import { renderMemberDetailScreen, renderRosterScreen } from '../js/ui.js';
+import { renderMemberDetailScreen, renderRosterScreen, renderUpgradeScreen } from '../js/ui.js';
 import { renderPortrait } from '../js/ui_portrait.js';
 
 const portraitsIn = (html) => [...html.matchAll(/--face:(\d);background-image:url\('img\/talk\/(\w+)\.png\?v=(\w+)'\)/g)]
@@ -19,6 +19,11 @@ test('名簿の全員と、詳しい画面に、その人の顔が出る', () =>
   assert.equal(shown.at(-1).image, 'teim');
   const detail = portraitsIn(renderMemberDetailScreen({ ...state, team, selectedMemberIndex: team.length - 1 }));
   assert.deepEqual(detail.map(({ image }) => image), ['teim']);
+});
+
+test('能力を上げる画面に、主人公の顔が出る', () => {
+  const state = { week: 1, stamina: 80, luck: 3, morale: 50, food: 50, points: 0, team: createHeroAndTeam('前田', '遊') };
+  assert.deepEqual(portraitsIn(renderUpgradeScreen(state)).map(({ image }) => image), ['hero']);
 });
 
 test('自軍に入る人の全員に絵があり、専用の絵は本人だけに出る', () => {
