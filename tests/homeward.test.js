@@ -55,7 +55,7 @@ test('選手が付けた名前は、文字としてだけ出す', () => {
 
 test('自軍のどの絵にも、後ろ姿とスタイルがある', () => {
   const css = readFileSync(new URL('../style.css', import.meta.url), 'utf8');
-  ['hero', 'mob_1', 'hirata', 'kuroda', 'saeki', 'gaspar', 'washio', 'hayase', 'teim', 'unique_pitcher', 'unique_shortstop'].map(lookOf).forEach((look) => {
+  ['hero', 'mob_1', 'hirata', 'kuroda', 'saeki', 'gaspar', 'washio', 'hayase', 'teim', 'akai_1', 'akai_2', 'akai_3', 'unique_pitcher', 'unique_shortstop'].map(lookOf).forEach((look) => {
     assert.ok(existsSync(new URL(`../img/back/${look}.png`, import.meta.url)), look);
     assert.ok(css.includes(`.hw-figure.is-${look} `), look);
   });

@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { AKAI_ART } from '../js/akai_art.js';
 import { createUniqueMembers, UNIQUE_MEMBERS } from '../js/characters.js';
 import { idlePose, playPose } from '../js/duel_motion.js';
 import { composeDuel } from '../js/duel_view.js';
@@ -39,6 +40,10 @@ const LOOKS = [
   { id: 'washio', name: '鷲尾', look: 'washio', art: WASHIO_ART, shared: SHARED_UNIFORM, mark: [254, 197, 147] },
   { id: 'hayase', name: '早瀬', look: 'hayase', art: HAYASE_OWN_ART, shared: SHARED_UNIFORM, mark: [86, 76, 68] }, // 帽子なしの髪。どの場面でも出る
   { id: 'teim', name: 'テイム', look: 'teim', art: TEIM_ART, shared: SHARED_WITH_TEIM, mark: [252, 198, 98] }, // 金髪。どの場面でも出る
+  ...[['akai_1', '赤井男'], ['akai_2', '赤井次'], ['akai_3', '赤井三']].map(([id, name]) => ({
+    id, name, look: id, shared: SHARED_UNIFORM, mark: [168, 78, 46], // 赤茶の髪。三人とも同じ色
+    art: Object.fromEntries(Object.entries(AKAI_ART).filter(([part]) => part.endsWith(id))),
+  })),
 ];
 const RECRUIT = { name: '補充兵', look: RECRUIT_LOOK, art: RECRUIT_ART, shared: SHARED_UNIFORM, mark: [254, 199, 149] };
 const ALL_LOOKS = [...LOOKS, RECRUIT]; // 自軍だけに出る絵の全部

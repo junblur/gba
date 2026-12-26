@@ -4,6 +4,8 @@
 // 途中の出来事は state.event = { id, step, page }。起きた回数は state.eventCounts に、出来事ごとに残す。
 import { ABILITY_DEFS } from './abilities.js';
 import { FULL_LUCK } from './config.js';
+import { leavingFor, succeed } from './akai.js';
+import { AKAI_SCENES } from './akai_scenes.js';
 import { createHayase, createTeim, createWashio } from './characters.js';
 import { MUD_SCENES, RIDE_SCENES, SHIELD_SCENES } from './convoy_scenes.js';
 import { BARE_SCENES, GLOVE_SCENES, INVITE_SCENES } from './guard_scenes.js';
@@ -122,6 +124,11 @@ const TEIM_FROM_WEEK = 7;
 export const TEIM_CHANCE = 0.1; // 任務や休養が1回終わるごとの確率
 const IS_TEIM_DRAWN = Object.hasOwn(TALK_VERSIONS, TEIM); // 会話の立ち絵（img/talk/teim.png）ができるまでは、起こさない
 const JOINERS = { [WASHIO]: createWashio, [TEIM]: createTeim }; // reward の joins に書く名前と、入る隊員
+const AKAI = 'akai'; // 赤井三兄弟。1〜3回目に1人ずつ補充兵と入れ替わり、4回目に勢ぞろいする
+const AKAI_FROM_WEEK = ROYAL_MATCH_SCHEDULE[0].week + 1; // ベンチの補充兵がそろう、第1戦のあと
+export const AKAI_CHANCE = 0.1; // 任務や休養が1回終わるごとの確率
+const AKAI_BROTHERS = ['akai_1', 'akai_2', 'akai_3'];
+const IS_AKAI_DRAWN = AKAI_BROTHERS.every((id) => Object.hasOwn(TALK_VERSIONS, id));
 const FOOD = 'food'; // 食べ物だ！ 何度でも起き、見つかるものは毎回変わる
 export const FOOD_CHANCE = 0.1; // 任務や休養が1回終わるごとの確率
 const FIND = 'find'; // 拾い物はなんですか？ これも何度でも起きる
@@ -139,7 +146,7 @@ const REPEATABLES = {
 };
 const REPEAT_FROM_WEEK = 7;
 // 終わったあと、次の話まで4週以上あける出来事。値は、あける相手
-const GAP_BEFORE = { [WASHIO]: WASHIO, [TANK]: TANK, [SMOKE]: SMOKE, [TRADE]: DASH, [DASH]: DASH, [MANZAI]: MANZAI, [PAIR]: PAIR, [BUDDY]: BUDDY, [POWER]: POWER, [WINGS]: WINGS, [FAMILY]: FAMILY, [CAPTAIN]: CAPTAIN, [TEIM]: TEIM, [FOOD]: FOOD, [FIND]: FIND, [LEECH]: LEECH, [NICOTINE]: NICOTINE };
+const GAP_BEFORE = { [WASHIO]: WASHIO, [TANK]: TANK, [SMOKE]: SMOKE, [TRADE]: DASH, [DASH]: DASH, [MANZAI]: MANZAI, [PAIR]: PAIR, [BUDDY]: BUDDY, [POWER]: POWER, [WINGS]: WINGS, [FAMILY]: FAMILY, [CAPTAIN]: CAPTAIN, [TEIM]: TEIM, [AKAI]: AKAI, [FOOD]: FOOD, [FIND]: FIND, [LEECH]: LEECH, [NICOTINE]: NICOTINE };
 const MAX_STAMINA = 100;
 const MAX_STAT = 100; // 隊員の能力値の上限
 const MIN_STAMINA = 1; // 会話で体力が減っても、力尽きることはない
@@ -548,7 +555,7 @@ export const MANZAI_SCENES = [
   },
 ];
 
-const SCENES = { [RELEASE]: RELEASE_SCENES, [MUSTER]: MUSTER_SCENES, [ROLLCALL]: ROLLCALL_SCENES, [SUMMONS]: SUMMONS_SCENES, [BRIDGE]: BRIDGE_SCENES, [MINUTES]: MINUTES_SCENES, [ALARM]: ALARM_SCENES, [SIREN]: SIREN_SCENES, [CLOCK]: CLOCK_SCENES, [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [FEAST]: FEAST_SCENES, [MARCH]: MARCH_SCENES, [SNOW]: SNOW_SCENES, [INVITE]: INVITE_SCENES, [GLOVE]: GLOVE_SCENES, [BARE]: BARE_SCENES, [THAW]: THAW_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [TANK]: TANK_SCENES, [MUD]: MUD_SCENES, [SHIELD]: SHIELD_SCENES, [RIDE]: RIDE_SCENES, [ROAST]: ROAST_SCENES, [TRUTH]: TRUTH_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [PAIR]: PAIR_SCENES, [BUDDY]: BUDDY_SCENES, [POWER]: GASPAR_POWER_SCENES, [WINGS]: WINGS_SCENES, [FAMILY]: FAMILY_SCENES, [CAPTAIN]: CAPTAIN_SCENES, [TEIM]: TEIM_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES, [NICOTINE]: NICOTINE_SCENES };
+const SCENES = { [AKAI]: AKAI_SCENES, [RELEASE]: RELEASE_SCENES, [MUSTER]: MUSTER_SCENES, [ROLLCALL]: ROLLCALL_SCENES, [SUMMONS]: SUMMONS_SCENES, [BRIDGE]: BRIDGE_SCENES, [MINUTES]: MINUTES_SCENES, [ALARM]: ALARM_SCENES, [SIREN]: SIREN_SCENES, [CLOCK]: CLOCK_SCENES, [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [FEAST]: FEAST_SCENES, [MARCH]: MARCH_SCENES, [SNOW]: SNOW_SCENES, [INVITE]: INVITE_SCENES, [GLOVE]: GLOVE_SCENES, [BARE]: BARE_SCENES, [THAW]: THAW_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [TANK]: TANK_SCENES, [MUD]: MUD_SCENES, [SHIELD]: SHIELD_SCENES, [RIDE]: RIDE_SCENES, [ROAST]: ROAST_SCENES, [TRUTH]: TRUTH_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [PAIR]: PAIR_SCENES, [BUDDY]: BUDDY_SCENES, [POWER]: GASPAR_POWER_SCENES, [WINGS]: WINGS_SCENES, [FAMILY]: FAMILY_SCENES, [CAPTAIN]: CAPTAIN_SCENES, [TEIM]: TEIM_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES, [NICOTINE]: NICOTINE_SCENES };
 
 // いまの出来事の場面。結果が分かれる話は、決まったほうの続きをつなげる
 function sceneOf({ id, step, outcome = 'hit' }) {
@@ -665,10 +672,16 @@ function isTradeDue(state) {
     && !team.some(({ id }) => id === HAYASE) && Boolean(leavingRecruit(state));
 }
 
-// 補充兵と早瀬を入れ替える。選手が決めた打順は残し、去る人の場所に早瀬を入れる
-function tradeForHayase(state) {
-  const leaving = leavingRecruit(state);
-  const joining = createHayase(state.team[0]?.name);
+// 補充兵と早瀬を入れ替える
+const tradeForHayase = (state) => replaceMember(state, leavingRecruit(state), createHayase(state.team[0]?.name));
+
+function swapForAkai(state, akaiId) {
+  const leaving = leavingFor(state, akaiId);
+  if (leaving) replaceMember(state, leaving, succeed(leaving, akaiId, state.team[0]?.name));
+}
+
+// 選手が決めた打順は残し、去る人の場所に、来る人を入れる
+function replaceMember(state, leaving, joining) {
   state.team = [...state.team.filter((member) => member !== leaving), joining];
   if (leaving && state.savedLineup?.order?.includes(leaving.id)) state.savedLineup = bringIn(state.savedLineup, leaving.id, joining.id);
 }
@@ -754,6 +767,15 @@ export function isTeimDue(state, rng = Math.random) {
   return areHere(state, mates) && rng() < TEIM_CHANCE;
 }
 
+// 赤井三兄弟。替わる補充兵がいて、前の回から4週以上たっているとき。呪い島には来ない
+export function isAkaiDue(state, rng) {
+  const met = countOf(state, AKAI);
+  if (state.front === 'curse' || met >= AKAI_SCENES.length || state.week < Math.max(AKAI_FROM_WEEK, state.eventFlags?.akaiNextWeek ?? 0)) return false;
+  const coming = AKAI_BROTHERS[met];
+  const isReady = coming ? Boolean(leavingFor(state, coming)) : areHere(state, [...AKAI_BROTHERS, KURODA]);
+  return isReady && areHere(state, ['hirata']) && rng() < AKAI_CHANCE;
+}
+
 // いま起きる出来事の名前。なければ null
 export function dueEvent(state, rng = Math.random) {
   const final = IS_SELECT_DRAWN && dueFinal(state); // 最後の話なので、逃さないよう、いちばん先に起こす
@@ -789,6 +811,7 @@ export function dueEvent(state, rng = Math.random) {
   if (IS_TEIM_DRAWN && isTeimDue(state, rng)) return TEIM;
   if (canLearnResolve(state) && rng() < RESOLVE_CHANCE) return RESOLVE;
   if (canPlayManzai(state) && rng() < MANZAI_CHANCE) return MANZAI;
+  if (IS_AKAI_DRAWN && isAkaiDue(state, rng)) return AKAI;
   return Object.keys(REPEATABLES).find((id) => canRepeat(state, id) && rng() < REPEATABLES[id].chance) ?? null;
 }
 
@@ -850,8 +873,8 @@ function marchTo(state, front, until = ROYAL_MATCH_SCHEDULE.find(({ week }) => w
 }
 
 // ability は主人公が覚える能力、grows は強くなるほかの隊員（{ id, stats, ability, loses }。2人以上なら配列）
-function giveReward(state, { food = 0, stamina = 0, luck = 0, points = 0, morale = 0, joins = null, trades = false, marchesTo = null, until, item = null, ability = null, grows = [] }) {
-  state.food = Math.min(MAX_FOOD, (state.food ?? 0) + food);
+function giveReward(state, { food = 0, stamina = 0, luck = 0, points = 0, morale = 0, joins = null, trades = false, swaps = null, marchesTo = null, until, item = null, ability = null, grows = [] }) {
+  state.food = Math.max(0, Math.min(MAX_FOOD, (state.food ?? 0) + food));
   if (stamina) state.stamina = Math.max(MIN_STAMINA, Math.min(MAX_STAMINA, state.stamina + stamina));
   if (luck > 0) state.luck = Math.max(state.luck ?? 0, Math.min(FULL_LUCK, (state.luck ?? 0) + luck));
   if (luck < 0) state.luck = Math.max(0, (state.luck ?? 0) + luck);
@@ -859,6 +882,7 @@ function giveReward(state, { food = 0, stamina = 0, luck = 0, points = 0, morale
   if (morale) state.morale = Math.min(MAX_MORALE, (state.morale ?? 0) + morale);
   if (joins) state.team = [...state.team, JOINERS[joins](state.team[0]?.name)];
   if (trades) tradeForHayase(state);
+  if (swaps) swapForAkai(state, swaps);
   if (marchesTo) marchTo(state, marchesTo, until);
   if (item) addItem(state, item.id, item.count);
   if (ability) state.team = state.team.map((member) => (member.id === 'hero' ? learn(member, ability) : member));

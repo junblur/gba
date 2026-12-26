@@ -10,6 +10,7 @@ import os
 
 from PIL import Image
 
+import akai_parts
 import amagi_parts
 import gaspar_parts
 import hayase_parts
@@ -97,6 +98,8 @@ def main():
     write_sheet('todoroki', tanker_parts.figures('todoroki'))     # 鉄甲連隊（青い襟章）。向きを変えるとゴーグルがゆがむので、正面のまま
     write_sheet('gaspar', gaspar_parts.figures())     # 帽子のつばが広いので、向きは変えず、幅も広い
     write_sheet('teim', teim_parts.figures())         # ガスパルと同じく、つばが広い
+    for look in akai_parts.LOOKS:
+        write_sheet(look, akai_parts.figures(look))   # 三兄弟。寝癖の分、背が高い。向きを変えると半目がゆがむので、正面のまま
 
 
 if __name__ == '__main__':

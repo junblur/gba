@@ -2,7 +2,7 @@
 
 export const OWN_LOOK = 'own'; // 夏帽の軍服（主人公の絵。専用の絵がない人も使う）
 export const RECRUIT_LOOK = 'recruit'; // 補充兵の全員が使う絵
-const LOOK_BY_ID = { gaspar: 'gaspar', hirata: 'hirata', kuroda: 'kuroda', saeki: 'saeki', washio: 'washio', hayase: 'hayase', teim: 'teim', unique_shortstop: 'unique_shortstop', unique_pitcher: 'unique_pitcher' };
+const LOOK_BY_ID = { gaspar: 'gaspar', hirata: 'hirata', kuroda: 'kuroda', saeki: 'saeki', washio: 'washio', hayase: 'hayase', teim: 'teim', akai_1: 'akai_1', akai_2: 'akai_2', akai_3: 'akai_3', unique_shortstop: 'unique_shortstop', unique_pitcher: 'unique_pitcher' };
 const RECRUIT_ID = /^(mob|bench)_/; // 足りない分の補充兵（flow.js）と、ベンチの控え（bench.js）
 
 // 名前ではなく id で見分ける。主人公に同じ名前を付けても、専用の絵にはならない

@@ -2,6 +2,7 @@
 // 主要登場人物・初期補給部隊員（ユニーク枠）定義
 
 import { ABILITY_DEFS } from './abilities.js';
+import { AKAI_MEMBERS } from './akai.js';
 import { STATUS_DEFAULT } from './config.js';
 
 /**
@@ -252,7 +253,7 @@ const TEIM_MEMBER = {
 };
 
 // 専用の設定を持つ隊員の全員
-export const UNIQUE_MEMBERS = [...INITIAL_UNIQUE_MEMBERS, WASHIO_MEMBER, HAYASE_MEMBER, TEIM_MEMBER];
+export const UNIQUE_MEMBERS = [...INITIAL_UNIQUE_MEMBERS, WASHIO_MEMBER, HAYASE_MEMBER, TEIM_MEMBER, ...AKAI_MEMBERS];
 
 // 階級の決まっていない隊員（主人公・補充兵）は二等兵
 const DEFAULT_RANK = '二等兵';

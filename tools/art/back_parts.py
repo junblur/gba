@@ -9,7 +9,9 @@ import os
 
 from PIL import Image
 
+import akai_parts
 import soldier_parts as base
+import summer_back
 import summer_cap
 
 OUT = os.path.normpath(os.path.join(base.HERE, '..', '..', 'img', 'back'))
@@ -19,6 +21,7 @@ CELL_PIXELS = (base.CELL_W, base.CELL_H)
 PITCH = 10                             # 投手の見本の、1ドットの画素数
 QUARTER = (0, 0, 750, 885)             # 投手の見本の「基本」の範囲
 FRAME = (76, 84)                       # 1コマの大きさ。帽子のつばが広い人も入る
+TALL_FRAME = (76, 98)                  # 寝癖の立った赤井三兄弟の1コマ
 LIFT = 3                               # 上げた足の高さ
 SHOE_ROWS = 11                         # 下から数えた、靴の行数
 
@@ -52,11 +55,18 @@ def from_pitcher(name):
     return base.clean_edge(out)
 
 
-def framed(im):
+def akai_backs():
+    """赤井三兄弟。後ろ姿の見本がないので、頭は akai_parts.py、首から下は共通の軍服（早瀬の見本と同じもの）を使う。"""
+    paint = lambda x, y, color: min(akai_parts.HAND_COLORS.items(), key=lambda pair: base.distance(pair[0], color))[1] if color[0] > 220 and color[2] > 100 and max(color) - min(color) > 30 else None
+    body = summer_back.repaint(base.take(from_back('hayase'), lambda x, y: y >= summer_cap.NECK[1] - 2), paint)
+    return {look: akai_parts.dressed(akai_parts.back_head(head), body) for look, head in akai_parts.heads().items()}
+
+
+def framed(im, frame=FRAME):
     """足を下の端に、体を中央にそろえる。"""
     figure = im.crop(im.getbbox())
-    out = Image.new('RGBA', FRAME)
-    out.paste(figure, ((FRAME[0] - figure.width) // 2, FRAME[1] - figure.height))
+    out = Image.new('RGBA', frame)
+    out.paste(figure, ((frame[0] - figure.width) // 2, frame[1] - figure.height))
     return out
 
 
@@ -76,16 +86,16 @@ def step(im, is_left):
 
 def build():
     people = {**{look: from_back(look) for look in BACKS}, **{look: from_pitcher(name) for look, name in PITCHERS.items()}}
-    return {look: framed(im) for look, im in people.items()}
+    return {**{look: framed(im) for look, im in people.items()}, **{look: framed(im, TALL_FRAME) for look, im in akai_backs().items()}}
 
 
 def main():
     os.makedirs(OUT, exist_ok=True)
     for look, im in build().items():
         even = base.unify_colors({look: im})[look]
-        sheet = Image.new('RGBA', (FRAME[0] * 2, FRAME[1]))
+        sheet = Image.new('RGBA', (even.width * 2, even.height))
         sheet.paste(step(even, True), (0, 0))
-        sheet.paste(step(even, False), (FRAME[0], 0))
+        sheet.paste(step(even, False), (even.width, 0))
         path = os.path.join(OUT, f'{look}.png')
         sheet.save(path, optimize=True)
         print(look, sheet.size, im.getbbox(), os.path.getsize(path))
