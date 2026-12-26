@@ -1318,3 +1318,36 @@ body {
 /* 沈んだ戦車の足元の泥だまり */
 .tk-mud { display: none; position: absolute; z-index: 6; left: 50%; bottom: calc(var(--s, 2.5) * 14px); width: calc(var(--s, 2.5) * 76px); height: calc(var(--s, 2.5) * 12px); margin-left: calc(var(--s, 2.5) * -21px); background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 76 12' shape-rendering='crispEdges'%3E%3Cpath fill='%233e2a1a' d='M23 0h30v1h-30zM15 1h47v1h-47zM7 2h59v1h-59zM4 3h69v1h-69zM4 4h69v1h-69zM0 5h76v1h-76zM2 6h73v1h-73zM1 7h71v1h-71zM4 8h69v1h-69zM10 9h57v1h-57zM13 10h50v1h-50zM25 11h27v1h-27z'/%3E%3Cpath fill='%23664628' d='M33 1h11v1h-11zM15 2h43v1h-43zM10 3h57v1h-57zM8 4h61v1h-61zM3 5h70v1h-70zM5 6h67v1h-67zM5 7h63v1h-63zM10 8h57v1h-57zM18 9h41v1h-41zM31 10h14v1h-14z'/%3E%3Cpath fill='%23916a3e' d='M10 6h9v1h-9zM24 8h14v1h-14zM50 7h12v1h-12zM44 9h7v1h-7zM16 4h5v1h-5zM58 4h6v1h-6z'/%3E%3C/svg%3E") 0 0 / 100% 100% no-repeat; }
 .tk-tank.is-mud:not([hidden]) + .tk-mud { display: block; }
+
+/* 画面の上の帯（js/ui_hud.js）。体力とツキの枠は10個目で終わり、右に食糧と士気のゲージを置く */
+.hud-bar { gap: 3px; }
+.hud-week-box { flex: 1 1 auto; min-width: 58px; padding: 4px 2px; align-items: center; white-space: nowrap; }
+.hud-week-num { font-size: 26px; letter-spacing: -1px; }
+.hud-meter-box { flex: none; }
+.hud-meter-row { flex: 1; padding: 2px 4px; }
+.hud-label { flex: none; white-space: nowrap; }
+.hud-icons { display: flex; line-height: 0; }
+.hud-dot { flex: none; width: 9px; height: 9px; background: 0 0 no-repeat; image-rendering: pixelated; }
+.hud-dot + .hud-dot { margin-left: -1px; }
+.hud-dot.is-heart { height: 8px; background-image: url('img/hud/heart.png?v=ecb479f3'); }
+.hud-dot.is-star { background-image: url('img/hud/star.png?v=80213bfe'); }
+.hud-dot.is-heart.is-half { background-position: -9px 0; }
+.hud-dot.is-heart.is-empty { background-position: -18px 0; }
+.hud-dot.is-star.is-empty { background-position: -9px 0; }
+.hud-gauge { flex: none; width: 30px; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 2px; padding: 1px 0 2px; background: #fff9e0; border: 2px solid #997733; border-radius: 3px; }
+.hud-gauge .hud-label { padding: 1px 2px; }
+.label-food { background: #9a5a14; }
+.label-morale { background: #2f5597; }
+.hud-pic { width: 16px; height: 14px; background: 0 0 no-repeat; image-rendering: pixelated; }
+.is-food .hud-pic { background-image: url('img/hud/food.png?v=1170e8a0'); }
+.is-morale .hud-pic { background-image: url('img/hud/morale.png?v=1303fe3c'); }
+.hud-bar-track { width: 22px; height: 5px; border: 1px solid #3a1812; background: #e6d8b4; }
+.hud-bar-track i { display: block; height: 100%; background: #e08a1c; }
+.is-morale .hud-bar-track i { background: #3f74c4; }
+.hud-gauge.is-low .hud-bar-track i { background: #d62828; }
+@media (min-width: 360px) {
+  .hud-bar { gap: 4px; }
+  .hud-dot + .hud-dot { margin-left: 1px; }
+  .hud-gauge { width: 38px; }
+  .hud-bar-track { width: 28px; }
+}

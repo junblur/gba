@@ -21,21 +21,12 @@ import { renderCardArt } from './ui_card_art.js';
 import { previewFront, renderWarMap } from './ui_map.js';
 import { SHELTERS, renderBombFallStage, renderBombStage } from './ui_bomb.js';
 import { renderEventDock, renderEventStage, renderStageHero } from './ui_event.js';
+import { renderStatusHeader } from './ui_hud.js';
 import { renderResultStage } from './ui_result.js';
 import { renderScoreboard } from './ui_scoreboard.js';
 import { battingLabel, handLabel, pitchingLabel } from './player_forms.js';
 import { renderFormScreen, renderHandFields } from './ui_forms.js';
 import { renderBatterPlate, renderPitcherPlate } from './ui_nameplate.js';
-
-function renderHearts(stamina) {
-  const filled = Math.max(0, Math.min(10, Math.round(stamina / 10)));
-  return '♥'.repeat(filled) + '♡'.repeat(10 - filled);
-}
-
-function renderStars(luck) {
-  const filled = Math.max(0, Math.min(10, luck));
-  return '★'.repeat(filled) + '☆'.repeat(10 - filled);
-}
 
 function renderRankBadge(val) {
   const r = toRank(val);
@@ -62,26 +53,6 @@ function renderFaceSlot(member) {
   return `
     <div class="face-slot ${isUnique ? 'face-unique' : 'face-mob'}" title="${isUnique ? '固有キャラ' : '補充兵（モブ）'}">
       ${isUnique ? '固' : 'モブ'}
-    </div>
-  `;
-}
-
-function renderStatusHeader(state) {
-  return `
-    <div class="hud-bar">
-      <div class="hud-week-box">
-        <span class="hud-week-num">${state.week}</span><span class="hud-week-unit">週</span>
-      </div>
-      <div class="hud-meter-box">
-        <div class="hud-meter-row">
-          <span class="hud-label label-hp">体力</span>
-          <span class="hud-icons hearts">${renderHearts(state.stamina)}</span>
-        </div>
-        <div class="hud-meter-row">
-          <span class="hud-label label-luck">ツキ</span>
-          <span class="hud-icons stars">${renderStars(state.luck)}</span>
-        </div>
-      </div>
     </div>
   `;
 }
