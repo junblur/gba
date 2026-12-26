@@ -6,7 +6,7 @@ import { GASPAR_POWER_SCENES } from '../js/gaspar_scenes.js';
 import { ROYAL_MATCH_SCHEDULE } from '../js/royal_match.js';
 
 const NEVER = () => 0.99;
-const DONE = { kuroda: 1, gaspar: 1, saeki: 1, bond: 1, hayase: 1, washio: 3, smoke: 2, trade: 1, dash: 3, resolve: 1, manzai: 3, pair: 3, buddy: 3, family: 3 };
+const DONE = { kuroda: 1, gaspar: 1, saeki: 1, bond: 1, hayase: 1, washio: 3, smoke: 2, trade: 1, dash: 3, resolve: 1, manzai: 3, pair: 3, buddy: 3, family: 3, captain: 3 };
 // 補充兵の番号には作った時刻が入るので、9人そろえた部隊を1回だけ作って写す
 const { team: TEAM } = ensureNineMembers({ team: createHeroAndTeam('前田', '遊') });
 const start = (scene = {}) => ({

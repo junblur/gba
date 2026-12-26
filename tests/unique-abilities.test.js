@@ -27,7 +27,7 @@ const learnt = SERIES.flatMap((scenes) => [scenes.at(-1).reward.grows].flat());
 
 test('隊員が強くなる話の3回目で覚えるのは、その人だけの異名。ほかの誰も持っていない', () => {
   const ids = learnt.map(({ ability }) => ability);
-  assert.equal(ids.length, 6);
+  assert.equal(ids.length, 7);
   assert.equal(new Set(ids).size, ids.length);
   ids.forEach((id) => assert.equal(ABILITY_DEFS[id].type, 'gold'));
   const rivals = ROYAL_MATCH_SCHEDULE.flatMap(({ enemyTeam }) => rivalTeam(enemyTeam).players);

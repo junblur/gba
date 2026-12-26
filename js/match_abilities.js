@@ -120,13 +120,16 @@ export function pitchingBonus({ team, pitcher, scene }) {
   const catcher = lineup.find(({ pos }) => pos === '捕');
   const fielding = fieldingOf(lineup, scene, options);
   const calling = { abilities: abilitiesOf(catcher).filter(({ trigger }) => trigger === 'catcher') };
+  // 捕手が、7回から相手の打撃を抑える能力
+  const closing = scene.inning >= LATE_INNING ? abilitiesOf(catcher).filter(({ trigger }) => trigger === 'catcher_late') : [];
   return {
     bonus: addUp([
       calcAbilityBonus(pitcher, triggers, options),
       calcAbilityBonus(calling, 'catcher', options),
+      ...closing.map(({ bonus }) => bonus),
       { control: conditionOf(pitcher, scene) * CONDITION_SWING },
       fielding.bonus,
     ]),
-    labels: [...activeLabels(pitcher, triggers, scene), ...fielding.labels],
+    labels: [...activeLabels(pitcher, triggers, scene), ...closing.map(({ name }) => name), ...fielding.labels],
   };
 }

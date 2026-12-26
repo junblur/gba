@@ -132,3 +132,10 @@ test('必ズ還ルは、3塁に走者がいるときだけ効く', () => {
   assert.deepEqual([bonus.meet, bonus.power, labels], [16, 10, ['必ズ還ル']]);
   assert.deepEqual([bat(batter, { isScoring: true }).bonus.meet, bat(batter).labels], [0, []]);
 });
+
+test('殿軍は、捕手のときの7回からだけ、相手の打撃を下げる', () => {
+  const withKuroda = (pos, inning) => pitch(player('投', '投'), { inning }, [player('投', '投'), player('捕', pos, 'shingari')]);
+  const { bonus, labels } = withKuroda('捕', 7);
+  assert.deepEqual([bonus.enemyMeet, bonus.enemyPower, labels], [-10, -8, ['殿軍']]);
+  [withKuroda('捕', 6), withKuroda('一', 7)].forEach((result) => assert.deepEqual([result.bonus.enemyMeet, result.labels], [undefined, []]));
+});

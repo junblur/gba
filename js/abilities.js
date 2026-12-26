@@ -307,6 +307,17 @@ export const ABILITY_DEFS = {
     bonus: { meet: 16, power: 10 },
     warEffect: {},
   },
+  shingari: {
+    id: 'shingari',
+    name: '殿軍', // しんがり。退くとき最後尾に残って、味方を守る役
+    type: 'gold',
+    role: 'batter',
+    trigger: 'catcher_late',
+    desc: '捕手時、7回から安打と長打減',
+    warDesc: 'なし（試合特化）',
+    bonus: { enemyMeet: -10, enemyPower: -8 },
+    warEffect: {},
+  },
 
   // ===== 弱点・病癖（red：マイナス効果。一服バフ中は一時抑止）=====
   kouki_weak_e: {
