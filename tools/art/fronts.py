@@ -11,13 +11,14 @@ import sys
 
 from PIL import Image
 
-from depot import depot
+from depot import depot, depot_night
 from headquarters import headquarters
 from tent_inside import tent_inside
 from front_brush import H, W, Brush, mix, ramp, rgb
 
 OUT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'img', 'fronts'))
 COLORS = 64
+RICH = {'depot_night': {'colors': 96, 'kmeans': 3}}  # 灯りの色がにじまないよう、色を多めに残す絵
 
 
 def south():
@@ -368,12 +369,12 @@ def curse():
     return b.image
 
 
-SCENES = {'south': south, 'north': north, 'west': west, 'curse': curse, 'depot': depot, 'tent': tent_inside, 'hq': headquarters}
+SCENES = {'south': south, 'north': north, 'west': west, 'curse': curse, 'depot': depot, 'depot_night': depot_night, 'tent': tent_inside, 'hq': headquarters}
 
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    images = {name: draw().quantize(COLORS) for name, draw in SCENES.items()}
+    images = {name: draw().quantize(**RICH.get(name, {'colors': COLORS})) for name, draw in SCENES.items()}
     for name, im in images.items():
         path = os.path.join(OUT, f'{name}.png')
         im.save(path, optimize=True)

@@ -12,6 +12,7 @@ from PIL import Image
 
 import gaspar_parts
 import hayase_parts
+import himuro_parts
 import hirata_parts
 import kuroda_parts
 import mikage_parts
@@ -85,6 +86,9 @@ def main():
     write('kitou', tanker_parts.figures('kitou'), has_cap=False, faces_right=False)     # 鉄甲連隊（首に手ぬぐい）
     write_sheet('mikage', mikage_parts.figures())              # 近衛独立隊（白手袋）。横へ向けると切れ長の目がつぶれるので、正面のまま
     write_sheet('mikage_bare', mikage_parts.bare_figures())    # 手袋を外した御影
+    write_sheet('himuro', himuro_parts.figures())              # 黒鉄大隊（青い襟章）。横へ向けると前髪が乱れるので、正面のまま
+    write_sheet('himuro_watch', himuro_parts.watch_figures())  # 懐中時計を持った氷室
+    write_sheet('himuro_note', himuro_parts.note_figures())    # 手帳を持った氷室
     write_sheet('todoroki', tanker_parts.figures('todoroki'))     # 鉄甲連隊（青い襟章）。向きを変えるとゴーグルがゆがむので、正面のまま
     write_sheet('gaspar', gaspar_parts.figures())     # 帽子のつばが広いので、向きは変えず、幅も広い
     write_sheet('teim', teim_parts.figures())         # ガスパルと同じく、つばが広い

@@ -11,6 +11,7 @@ import { rivalTeam } from '../js/rivals.js';
 import { applyMatchTactic, createRoyalMatchState } from '../js/royal_match.js';
 import { TEAM_NAMES } from '../js/team_colors.js';
 import { YUKIMURA_ART } from '../js/yukimura_art.js';
+import { HIMURO_ART } from '../js/himuro_art.js';
 import { MIKAGE_ART } from '../js/mikage_art.js';
 import { KITOU_ART, TODOROKI_ART } from '../js/tanker_art.js';
 
@@ -124,14 +125,14 @@ test('雪村だけがいつも専用の顔になり、打者でも捕手でも�
   }
 });
 
-test('轟・鬼頭・御影だけが専用の顔になり、野球帽をかぶらずに、本人の頭と手で描ける', () => {
-  const owned = { todoroki: { art: TODOROKI_ART, owner: ['鉄甲連隊', '轟'] }, kitou: { art: KITOU_ART, owner: ['鉄甲連隊', '鬼頭'] }, mikage: { art: MIKAGE_ART, owner: ['近衛独立隊', '御影'] } };
+test('轟・鬼頭・御影・氷室だけが専用の顔になり、野球帽をかぶらずに、本人の頭と手で描ける', () => {
+  const owned = { todoroki: { art: TODOROKI_ART, owner: ['鉄甲連隊', '轟'] }, kitou: { art: KITOU_ART, owner: ['鉄甲連隊', '鬼頭'] }, mikage: { art: MIKAGE_ART, owner: ['近衛独立隊', '御影'] }, himuro: { art: HIMURO_ART, owner: ['黒鉄大隊', '氷室'], back: ['near_head_back_himuro_rival', 'near_hand_right_himuro_rival'] } };
   const heads = ['base', 'smirk', 'kiai', 'shock', 'cry'];
-  for (const [look, { art, owner }] of Object.entries(owned)) {
+  for (const [look, { art, owner, back = [] }] of Object.entries(owned)) {
     const owners = TEAM_NAMES.flatMap((enemyTeam) => rivalTeam(enemyTeam).players.filter((player) => player.look === look).map(({ name }) => [enemyTeam, name]));
     assert.deepEqual(owners, [owner]);
     Object.values(art).forEach(decodeAsset);
-    const names = [...heads.map((face) => `head_${look}_${face}_rival`), `head_side_${look}_base_rival`, `head_side_${look}_kiai_rival`, `hand_left_${look}_rival`, `hand_right_${look}_rival`];
+    const names = [...heads.map((face) => `head_${look}_${face}_rival`), `head_side_${look}_base_rival`, `head_side_${look}_kiai_rival`, `hand_left_${look}_rival`, `hand_right_${look}_rival`, ...back];
     assert.deepEqual(Object.keys(art).sort(), names.sort());
     for (const kind of KINDS) {
       for (let ms = 0; ms <= 2900; ms += 290) {
@@ -141,4 +142,16 @@ test('轟・鬼頭・御影だけが専用の顔になり、野球帽をかぶ�
       }
     }
   }
+});
+
+test('マウンドの氷室は、黒鉄大隊のときだけ、帽子なしの銀髪の後ろ姿になる', () => {
+  const silver = [203, 224, 241];
+  const countOf = ({ data }) => {
+    let count = 0;
+    for (let i = 0; i < data.length; i += 4) if (silver.every((v, c) => data[i + c] === v)) count += 1;
+    return count;
+  };
+  const pose = playPose({ isOwnBatting: true, kind: 'out', runs: 0 }, 0);
+  TEAM_NAMES.forEach((team) => assert.equal(countOf(draw(pose, RIVAL_FACES[0], team)) > 300, team === '黒鉄大隊', team));
+  assert.ok(countOf(draw(playPose({ isOwnBatting: false, kind: 'out', runs: 0 }, 0), RIVAL_FACES[0], '黒鉄大隊')) < 300);
 });

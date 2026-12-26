@@ -98,7 +98,7 @@ const RIVAL_TEAMS = {
       { name: '墨田', rank: '伍長', pos: '外', type: 'pull' },
       { name: '灰原', rank: '伍長', pos: '外', type: 'normal' },
       { name: '夜久', rank: '兵長', pos: '外', type: 'normal' },
-      { name: '氷室', rank: '大尉', pos: '投', type: 'normal', staminaStat: 72, abilities: ['goudan', 'kiki'], rival: {
+      { name: '氷室', look: 'himuro', rank: '大尉', pos: '投', type: 'normal', staminaStat: 72, abilities: ['goudan', 'kiki'], rival: {
         epithet: '黒鉄の頭脳', profile: '冷徹で合理的な戦術家。自らマウンドに立つ隊長。',
         line: '勝敗は、始まる前に決している。確認作業に入ろう。' } },
     ],

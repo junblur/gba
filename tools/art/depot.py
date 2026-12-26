@@ -1,7 +1,9 @@
-"""導入の会話で使う、補給基地の景色（天幕・木箱・米俵・荷車）。fronts.py から呼ぶ。印や文字は描かない。"""
+"""会話で使う、補給基地の景色（天幕・木箱・米俵・荷車）。昼と夜がある。fronts.py から呼ぶ。印や文字は描かない。"""
+import math
+
 from PIL import Image
 
-from front_brush import H, W, Brush, ramp, rgb
+from front_brush import BAYER, H, W, Brush, mix, ramp, rgb
 
 INK = rgb('#3d3524')
 CANVAS = ramp('#4c5a34', '#66763f', '#83934f', '#a5b267')
@@ -74,16 +76,20 @@ def cart(b: Brush, x: int, y: int) -> None:
     b.draw.rectangle([x - 1, y - 11, x, y - 10], fill=WOOD[3])
 
 
-def depot() -> Image.Image:
-    """補給基地: 晴れた朝。丘と林を背に、天幕が並ぶ土の広場。"""
+def day_sky(b: Brush) -> None:
+    b.gradient(0, 130, ramp('#6fb4dc', '#8bc4e4', '#a8d4ea', '#c4e2ee', '#dcecea', '#f0f0dc'))
+    for cloud in ((70, 44, 1.2), (246, 34, 1.05), (158, 54, .6)):
+        b.cloud(*cloud)
+
+
+def depot(sky=day_sky) -> Image.Image:
+    """補給基地: 丘と林を背に、天幕が並ぶ土の広場。sky を渡すと、空だけを描きかえる。"""
     b = Brush(51)
     r = b.random
     far, mid = ramp('#6f9f86', '#7fae8c', '#94bd95', '#aecca0'), ramp('#3c6b4a', '#4c7f4e', '#669657', '#8bb066')
     near, root = ramp('#2a4d38', '#38623d', '#507d44', '#7ba254'), rgb('#4d5a34')
     soil, rut, shadow = ramp('#b39a62', '#ccb47c', '#dcc894'), ramp('#a58c58', '#bda56e', '#cbb47e'), rgb('#4e5264')
-    b.gradient(0, 130, ramp('#6fb4dc', '#8bc4e4', '#a8d4ea', '#c4e2ee', '#dcecea', '#f0f0dc'))
-    for cloud in ((70, 44, 1.2), (246, 34, 1.05), (158, 54, .6)):
-        b.cloud(*cloud)
+    sky(b)
     b.ridge(116, 32, *ramp('#a4c6cc', '#bad6d4'), 6)
     b.ridge(128, 18, *ramp('#86b4a2', '#9cc4ac'), 13)
     for x in range(-10, W + 20, 17):
@@ -112,4 +118,63 @@ def depot() -> Image.Image:
     crate(b, -12, 196, 30, 22)
     for x, y in ((-8, 214), (16, 215), (2, 202)):
         bale(b, x, y)
+    return b.image
+
+
+MOON = (215, 99, 10)  # 中心と半径。吹き出しに隠れないよう、山のすぐ上に出す
+LAMPS = ((62, 150), (262, 151), (160, 150))  # 天幕の入口に下げた灯り
+POOLS = ((62, 172, 74, 30), (262, 174, 78, 30), (160, 184, 96, 34))  # 灯りが照らす地面。中心と、横・縦の広さ
+NIGHT, MOONLIT, GLOW = rgb('#141c3c'), rgb('#7f9ad0'), rgb('#ffd98a')
+HAZE, HAZE_BLUE = rgb('#2b3d6b'), 16  # 遠くの山は、夜空の色に沈める。昼の絵で、青が赤よりこれだけ強い色が山
+LIGHT_STEPS = 3
+
+
+def night_sky(b: Brush) -> None:
+    b.gradient(0, 130, ramp('#0f1734', '#141f44', '#1c2b56', '#263a68', '#34507c'))
+    for _ in range(70):
+        b.put(b.random.randint(0, W), b.random.randint(0, 92), b.random.choice(ramp('#5a6ea4', '#8fa4d0', '#dfe8fa')))
+    x, y, r = MOON
+    b.draw.ellipse([x - r - 3, y - r - 3, x + r + 3, y + r + 3], fill=rgb('#2c3f70'))
+    b.draw.ellipse([x - r, y - r, x + r, y + r], fill=rgb('#e9e6c8'))
+    b.draw.ellipse([x - r + 1, y - r + 1, x + r - 3, y + r - 3], fill=rgb('#fbf8e2'))
+    for dx, dy, size in ((-4, -2, 2), (3, 3, 2), (2, -5, 1)):
+        b.draw.ellipse([x + dx - size, y + dy - size, x + dx + size, y + dy + size], fill=rgb('#dcd8b6'))
+
+
+def moonlight(color):
+    """昼の色を、月明かりの色にする。明るさの差は残し、青に寄せる。"""
+    brightness = (color[0] * .3 + color[1] * .59 + color[2] * .11) / 255
+    lit = mix(mix(NIGHT, MOONLIT, brightness ** 1.25), color, .16)
+    return mix(lit, HAZE, .6) if color[2] - color[0] >= HAZE_BLUE else lit
+
+
+def light_at(x: int, y: int) -> float:
+    """灯りの強さ（0〜1）。段の境は網目でぼかす。"""
+    near = max(1 - math.hypot((x - cx) / rx, (y - cy) / ry) for cx, cy, rx, ry in POOLS)
+    return min(LIGHT_STEPS, int(max(0, near) * LIGHT_STEPS + BAYER[y % 4][x % 4] / 16)) / LIGHT_STEPS
+
+
+def depot_night() -> Image.Image:
+    """補給基地の夜: 昼と同じ景色に月が出て、天幕の灯りが広場を照らす。"""
+    snapshot = {}
+
+    def sky(b: Brush) -> None:
+        night_sky(b)
+        snapshot['sky'] = b.image.copy()
+
+    image = depot(sky)
+    b = Brush(52)
+    b.image.paste(image)
+    before = snapshot['sky'].load()
+    for y in range(H):
+        for x in range(W):
+            color = b.px[x, y]
+            if color == before[x, y]:
+                continue
+            b.px[x, y] = mix(moonlight(color), mix(color, GLOW, .14), light_at(x, y) * .9)
+    for x, y in LAMPS:
+        b.draw.rectangle([x - 3, y - 5, x + 3, y + 4], fill=INK)
+        b.draw.rectangle([x - 2, y - 3, x + 2, y + 2], fill=GLOW)
+        b.draw.rectangle([x - 1, y - 2, x + 1, y + 1], fill=rgb('#fff6d2'))
+        b.draw.line([(x, y - 9), (x, y - 6)], fill=INK)
     return b.image

@@ -40,8 +40,8 @@ def median(colors):
     return tuple(sorted(c[i] for c in colors)[len(colors) // 2] for i in range(3))
 
 
-def to_dots(cell):
-    """3x3ごとに1色へまとめる。輪郭線は細いので、少し優先する。"""
+def to_dots(cell, is_kept=lambda color: False):
+    """3x3ごとに1色へまとめる。輪郭線は細いので、少し優先する。is_kept は、外周でもそのまま残す色。"""
     w, h = cell.width // DOT, cell.height // DOT
     out = Image.new('RGBA', (w, h))
     for y in range(h):
@@ -52,10 +52,10 @@ def to_dots(cell):
             solid = [c for c in block if not is_background(c)]
             dark = [c for c in solid if sum(c) < DARK_SUM]
             out.putpixel((x, y), median(dark if len(dark) >= 4 else solid) + (255,))
-    return clean_edge(out)
+    return clean_edge(out, is_kept)
 
 
-def clean_edge(im):
+def clean_edge(im, is_kept=lambda color: False):
     """背景の緑がにじんだ外周のドットを、輪郭線の色にする。"""
     out = im.copy()
     for y in range(im.height):
@@ -63,7 +63,7 @@ def clean_edge(im):
             r, g, b, a = im.getpixel((x, y))
             around = [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
             is_edge = any(not (0 <= i < im.width and 0 <= j < im.height) or not im.getpixel((i, j))[3] for i, j in around)
-            if a and is_edge and g >= r:
+            if a and is_edge and g >= r and not is_kept((r, g, b)):
                 out.putpixel((x, y), OUTLINE + (255,))
     return out
 

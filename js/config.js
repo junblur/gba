@@ -144,4 +144,6 @@ export const STATUS_TIRED = '疲労';
 
 // 爆撃。当たる確率は、ツキの星が0なら39%、10なら2%。その間は星の数に合わせて変わる
 export const BOMB = { hitAtNoLuck: 0.39, hitAtFullLuck: 0.02, damage: 20, deadlyBelow: 15, luckLoss: 1 };
+// 大空襲。爆撃が続けて来る回数と、1回よけるごとの経験点（設計書の筋力15＋技術20）
+export const RAID = { waves: 2, points: 35 };
 export const FULL_LUCK = 10; // ツキの星の数

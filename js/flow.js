@@ -5,6 +5,7 @@ import {
   FULL_LUCK,
   ACTIONS,
   MISSIONS,
+  RAID,
   RETURN_HOME,
   SPECIAL_ABILITIES,
   STATUS_DEFAULT,
@@ -15,7 +16,7 @@ import {
 import { changeLine, missionToll, passHardWeek, restGain, returnHome, successRate } from './hardship.js';
 import { pitchName } from './pitch_types.js';
 import { createUniqueMembers } from './characters.js';
-import { advanceEvent, canSkipEvent, dueEvent, INTRO, openEvent, skipToReward } from './events.js';
+import { advanceEvent, canSkipEvent, dueEvent, finishRaid, INTRO, isRaidDue, openEvent, skipToReward } from './events.js';
 
 export const TOUR_WEEKS = 4;
 export const RETURN_ALLOW_WEEK = 41;
@@ -400,7 +401,7 @@ function passWeek(state, rng, before, gains = []) {
     return state;
   }
 
-  if (state.front !== 'curse') {
+  if (state.front !== 'curse' && !isRaidDue(state)) { // 大空襲の週は、そちらだけにする
     const bombChance = Math.max(0.06, 0.25 - (state.luck || 0) * 0.02);
     if (rng() < bombChance) {
       state.bombSafeIndex = randInt(rng, 0, 3);
@@ -446,10 +447,43 @@ export function chooseShelter(state, choice, rng = Math.random, now = Date.now()
   return state;
 }
 
+const WAVE_NAMES = ['第一波', '第二波'];
+
+// 大空襲。ふつうの爆撃が RAID.waves 回続く。state.raid に、いま何波目かと、よけた回数を残す
+export function startRaid(state) {
+  state.raid = { wave: 0, dodged: 0 };
+  state.lastMission = { riskId: 'bomb', label: '大空襲', logs: [], gainedAbility: null };
+  state.screen = 'bomb';
+  state.message = '大空襲だ！第一波が来る！どの防空壕に隠れる？';
+  return state;
+}
+
+// 1波が終わった。次の波へ進むか、最後なら結果をまとめる。resolveBomb は新しい記録を先頭に足すので、起きた順に並べ直す
+function passWave(state, isDodged) {
+  const { wave } = state.raid;
+  const dodged = state.raid.dodged + (isDodged ? 1 : 0);
+  if (isDodged) state.points = (state.points ?? 0) + RAID.points;
+  if (wave + 1 < RAID.waves) {
+    state.raid = { wave: wave + 1, dodged };
+    state.screen = 'bomb';
+    state.message = `${isDodged ? 'かわした！' : '直撃を受けた…！'}だが${WAVE_NAMES[wave + 1]}が来る！次はどこに隠れる？`;
+    return state;
+  }
+  const waves = [...state.lastMission.logs].reverse().map((log, i) => `${WAVE_NAMES[i]}：${log}`);
+  const gain = dodged > 0 ? [`経験点 +${dodged * RAID.points}`] : [];
+  state.lastMission = { ...state.lastMission, logs: ['大空襲を生きのびた！', ...waves, ...gain] };
+  state.raid = null;
+  state.eventCounts = finishRaid(state.eventCounts);
+  state.message = '長い一日が、終わった……。';
+  state.screen = 'mission_result';
+  return state;
+}
+
 export function resolveBomb(state, choiceIndex, rng = Math.random) {
   const hitIndex = state.bomb?.hit ?? pickBombTarget(state, choiceIndex, rng);
+  const isHit = choiceIndex === hitIndex;
   state.bomb = null;
-  if (choiceIndex === hitIndex) {
+  if (isHit) {
     const isEndured = canEndureBomb(state);
     const staminaBefore = state.stamina;
     state.stamina = isEndured ? 1 : staminaAfterBomb(staminaBefore);
@@ -479,6 +513,8 @@ export function resolveBomb(state, choiceIndex, rng = Math.random) {
     return state;
   }
 
+  if (state.raid) return passWave(state, !isHit);
+
   state.screen = 'mission_result';
   return state;
 }
@@ -492,6 +528,7 @@ export function closeMissionResult(state, rng = Math.random) {
 
   const eventId = dueEvent(state, rng);
   if (eventId) return openEvent(state, eventId, rng);
+  if (isRaidDue(state)) return startRaid(state);
 
   if (getScheduledMatchForWeek(state.week)) {
     ensureNineMembers(state);

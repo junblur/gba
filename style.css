@@ -1175,6 +1175,7 @@ body {
 
 /* 始まりの話（補給基地）と、部隊の看板。看板は上から落ちてきて、会話が終わるまで立っている */
 .stage-depot { background-image: url('img/fronts/depot.png?v=264c893d'); }
+.stage-depot_night { background-image: url('img/fronts/depot_night.png?v=fa097053'); }
 .tk-sign {
   position: absolute; z-index: 60; right: 7%; bottom: 14px; box-sizing: border-box; padding: 8px 6px 14px;
   border: 3px solid #3a1812; background: repeating-linear-gradient(90deg, #d9b679 0 9px, #cfa968 9px 11px);

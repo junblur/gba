@@ -1,5 +1,5 @@
 // 投手の後ろから打者を見る画面を、1枚の画像（RGBA）に組み立てる。
-// 人物は自作キャラの部品（soldier_art.js、専用の絵がある人は gaspar_art.js・unique_shortstop_art.js・unique_pitcher_art.js・hirata_art.js・kuroda_art.js・saeki_art.js・washio_art.js・teim_art.js、補充兵は recruit_art.js、対戦相手は rival_art.js、早瀬は相手でも自軍でも hayase_art.js、相手の雪村は yukimura_art.js、相手の轟と鬼頭は tanker_art.js、相手の御影は mikage_art.js）、木は art.js の球場を使い、ほかは下の関数で描く。
+// 人物は自作キャラの部品（soldier_art.js、専用の絵がある人は gaspar_art.js・unique_shortstop_art.js・unique_pitcher_art.js・hirata_art.js・kuroda_art.js・saeki_art.js・washio_art.js・teim_art.js、補充兵は recruit_art.js、対戦相手は rival_art.js、早瀬は相手でも自軍でも hayase_art.js、相手の雪村は yukimura_art.js、相手の轟と鬼頭は tanker_art.js、相手の御影は mikage_art.js、相手の氷室は himuro_art.js）、木は art.js の球場を使い、ほかは下の関数で描く。
 import { ART } from './art.js';
 import { barePatch, parkOf, puddle } from './ballparks.js';
 import { batLine } from './batting_form.js';
@@ -9,6 +9,7 @@ import { ballOnFingers, releasePoint } from './pitching_form.js';
 import { decodeAsset } from './pixels.js';
 import { GASPAR_ART } from './gaspar_art.js';
 import { HAYASE_ART, HAYASE_OWN_ART } from './hayase_art.js';
+import { HIMURO_ART } from './himuro_art.js';
 import { HIRATA_ART } from './hirata_art.js';
 import { KURODA_ART } from './kuroda_art.js';
 import { RECRUIT_ART } from './recruit_art.js';
@@ -24,6 +25,7 @@ import { WASHIO_ART } from './washio_art.js';
 import { HQ_PARK_ART } from './hq_park_art.js';
 import { WEST_PARK_ART } from './west_park_art.js';
 import { YUKIMURA_ART } from './yukimura_art.js';
+import { enemyPitcherOf } from './rivals.js';
 import { hazeColor, swayTrees } from './scene_air.js';
 import { SNOW_PARK_ART } from './snow_park_art.js';
 import { NEAR_SCALE, SOLDIER_ART } from './soldier_art.js';
@@ -62,7 +64,7 @@ const COLORS = {
 // 帽子のマークの中心（首の付け根から見た位置）
 const CAP_MARK = { x: 0, y: -40 };
 const SIDE_CAP_MARK = { x: -5, y: -40 };
-const UNCAPPED_ART = { ...HAYASE_ART, ...YUKIMURA_ART, ...TODOROKI_ART, ...KITOU_ART, ...MIKAGE_ART }; // 野球帽をかぶらない相手（早瀬・雪村・轟・鬼頭・御影）。チームのマークを入れない
+const UNCAPPED_ART = { ...HAYASE_ART, ...YUKIMURA_ART, ...TODOROKI_ART, ...KITOU_ART, ...MIKAGE_ART, ...HIMURO_ART }; // 野球帽をかぶらない相手（早瀬・雪村・轟・鬼頭・御影・氷室）。チームのマークを入れない
 const hasNoMark = (name) => Object.hasOwn(UNCAPPED_ART, name);
 const capMarkOf = (name) => (hasNoMark(name) ? null : name.startsWith('head_side_') ? SIDE_CAP_MARK : name.startsWith('head_') ? CAP_MARK : null);
 
@@ -509,24 +511,30 @@ function drawFingers(img, palm, wrist, skin, hasBall) {
   }
 }
 
-function drawPitcher(img, team, x, { form }, dust) {
+// 相手の投手の頭と手は、専用の絵があれば（氷室）それを使う
+function pitcherPart(name, team, rivalLook) {
+  const special = `near_${name}_${rivalLook}_${team}`;
+  return team === RIVAL_LOOK && hasPart(special) ? special : partName(`near_${name}`, team);
+}
+
+function drawPitcher(img, team, x, { form }, dust, rivalLook) {
   const place = (name, dx, dy) => {
     const at = nearPoint(x, dx, dy);
-    blit(img, partName(`near_${name}`, team), at.x, at.y);
+    blit(img, pitcherPart(name, team, rivalLook), at.x, at.y);
   };
   const ground = nearPoint(x, form.hipX + 2, form.groundY);
   shadow(img, Math.round(ground.x), Math.round(ground.y) - 2, 36);
   const waist = nearPoint(x, 0, form.hipY - 10).y;
   const placeBody = (name, dx, dy) => {
     const at = nearPoint(x, dx, dy);
-    blit(img, partName(`near_${name}`, team), at.x, at.y, form.lean, waist);
+    blit(img, pitcherPart(name, team, rivalLook), at.x, at.y, form.lean, waist);
   };
   const drawThrowHand = () => {
     drawHandTrail(img, x, form.trail);
     const ball = ballOnFingers(form);
     const tip = nearPoint(x, ball.x, ball.y);
     if (form.hasBall) drawBallDot(img, tip.x, tip.y, 4);
-    drawFingers(img, nearPoint(x, form.throwX, form.throwY), form.wrist, skinOf(img, partName('near_hand_right', team)), form.hasBall);
+    drawFingers(img, nearPoint(x, form.throwX, form.throwY), form.wrist, skinOf(img, pitcherPart('hand_right', team, rivalLook)), form.hasBall);
     place('hand_right', form.throwX, form.throwY);
   };
   const isPivotUp = form.pivotY < -5; // 浮いた軸足は、体より手前に見える
@@ -634,7 +642,7 @@ export function composeDuel(pose, width, enemyTeam, windMs = 0) {
   if (pose.ball && !isHit) drawBall(img, pose.ball, at);
   if (pose.dust) drawDust(img, 'mitt', at.mitt.x, at.mitt.y, pose.dust.mittMs);
   drawSide(img, at.batter, isLeftBatter, (x) => drawBatter(img, batter, x, pose.batter, rivalFace));
-  drawSide(img, at.pitcher, isLeftPitcher, (x) => drawPitcher(img, pitcher, x, pose.pitcher, pose.dust));
+  drawSide(img, at.pitcher, isLeftPitcher, (x) => drawPitcher(img, pitcher, x, pose.pitcher, pose.dust, enemyPitcherOf({ enemyTeam })?.look));
   if (isHit) drawBall(img, pose.ball, at);
   return img;
 }

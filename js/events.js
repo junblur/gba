@@ -18,6 +18,8 @@ import { NICOTINE_SCENES } from './nicotine_scenes.js';
 import { BUDDY_SCENES } from './buddy_scenes.js';
 import { PAIR_SCENES } from './pair_scenes.js';
 import { CAPTAIN_SCENES } from './kuroda_scenes.js';
+import { ALARM_SCENES, CLOCK_SCENES, SIREN_SCENES } from './raid_scenes.js';
+import { BRIDGE_SCENES, MINUTES_SCENES, SUMMONS_SCENES } from './bridge_scenes.js';
 import { FAMILY_SCENES } from './saeki_scenes.js';
 import { MARCH_SCENES, SNOW_SCENES, THAW_SCENES } from './snow_scenes.js';
 import { TANK_SCENES } from './tank_scenes.js';
@@ -63,6 +65,17 @@ const GLOVE = 'glove'; // 御影少尉が、握手を断る。第4戦の直前
 const BARE = 'bare'; // 白手袋のわけを明かす。第4戦のすぐあと
 export const MIKAGE = 'mikage';
 const IS_MIKAGE_DRAWN = Object.hasOwn(TALK_VERSIONS, MIKAGE); // 会話の立ち絵（img/talk/mikage.png）がなければ、第4戦の話を起こさない
+const ALARM = 'alarm'; // 南方への転戦命令。大空襲の前の週に、必ず移る
+export const RAID_WEEK = 150;
+const RAID = 'raid'; // 大空襲。会話ではなく、爆撃が2回続く（flow.js の startRaid）。終わった印だけを eventCounts に残す
+const SIREN = 'siren'; // 大空襲の直前の会話
+const CLOCK = 'clock'; // 大空襲のすぐあとの会話
+const SUMMONS = 'summons'; // 黒鉄大隊との試合のため、南方への転戦命令。黒田が「行きたくない」と言う
+export const SUMMONS_WEEKS = { from: 152, to: 155 }; // ふつうは152週。4週間の派遣が、第5戦（156週）でちょうど終わる
+const BRIDGE = 'bridge'; // 三分の橋。第5戦の直前
+const MINUTES = 'minutes'; // 氷室の手帳のわけを明かす。第5戦のすぐあと
+export const HIMURO = 'himuro';
+const IS_HIMURO_DRAWN = Object.hasOwn(TALK_VERSIONS, HIMURO); // 会話の立ち絵（img/talk/himuro.png）ができるまでは、大空襲の前後の会話と、第5戦の話を起こさない
 const GAP_WEEKS = 4; // 途中のセーブで週を過ぎていても、続けては起こさない
 const MAX_FOOD = 100;
 const MAX_MORALE = 100;
@@ -529,7 +542,7 @@ export const MANZAI_SCENES = [
   },
 ];
 
-const SCENES = { [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [FEAST]: FEAST_SCENES, [MARCH]: MARCH_SCENES, [SNOW]: SNOW_SCENES, [INVITE]: INVITE_SCENES, [GLOVE]: GLOVE_SCENES, [BARE]: BARE_SCENES, [THAW]: THAW_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [TANK]: TANK_SCENES, [MUD]: MUD_SCENES, [SHIELD]: SHIELD_SCENES, [RIDE]: RIDE_SCENES, [ROAST]: ROAST_SCENES, [TRUTH]: TRUTH_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [PAIR]: PAIR_SCENES, [BUDDY]: BUDDY_SCENES, [POWER]: GASPAR_POWER_SCENES, [WINGS]: WINGS_SCENES, [FAMILY]: FAMILY_SCENES, [CAPTAIN]: CAPTAIN_SCENES, [TEIM]: TEIM_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES, [NICOTINE]: NICOTINE_SCENES };
+const SCENES = { [SUMMONS]: SUMMONS_SCENES, [BRIDGE]: BRIDGE_SCENES, [MINUTES]: MINUTES_SCENES, [ALARM]: ALARM_SCENES, [SIREN]: SIREN_SCENES, [CLOCK]: CLOCK_SCENES, [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [FEAST]: FEAST_SCENES, [MARCH]: MARCH_SCENES, [SNOW]: SNOW_SCENES, [INVITE]: INVITE_SCENES, [GLOVE]: GLOVE_SCENES, [BARE]: BARE_SCENES, [THAW]: THAW_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [TANK]: TANK_SCENES, [MUD]: MUD_SCENES, [SHIELD]: SHIELD_SCENES, [RIDE]: RIDE_SCENES, [ROAST]: ROAST_SCENES, [TRUTH]: TRUTH_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [PAIR]: PAIR_SCENES, [BUDDY]: BUDDY_SCENES, [POWER]: GASPAR_POWER_SCENES, [WINGS]: WINGS_SCENES, [FAMILY]: FAMILY_SCENES, [CAPTAIN]: CAPTAIN_SCENES, [TEIM]: TEIM_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES, [NICOTINE]: NICOTINE_SCENES };
 
 // いまの出来事の場面。結果が分かれる話は、決まったほうの続きをつなげる
 function sceneOf({ id, step, outcome = 'hit' }) {
@@ -580,7 +593,7 @@ const leavingRecruit = ({ team = [] }) => ['mob_', 'bench_']
   .find(Boolean);
 
 // 結果で、試合後の会話が変わる試合。値は、結果を残す eventFlags の名前
-const MATCH_FLAGS = { [ROYAL_MATCH_SCHEDULE[0].week]: 'firstMatch', [ROYAL_MATCH_SCHEDULE[1].week]: 'secondMatch', [ROYAL_MATCH_SCHEDULE[2].week]: 'thirdMatch', [ROYAL_MATCH_SCHEDULE[3].week]: 'fourthMatch' };
+const MATCH_FLAGS = { [ROYAL_MATCH_SCHEDULE[0].week]: 'firstMatch', [ROYAL_MATCH_SCHEDULE[1].week]: 'secondMatch', [ROYAL_MATCH_SCHEDULE[2].week]: 'thirdMatch', [ROYAL_MATCH_SCHEDULE[3].week]: 'fourthMatch', [ROYAL_MATCH_SCHEDULE[4].week]: 'fifthMatch' };
 
 // 試合の結果を残す。試合後の会話の、はじめのやりとりが変わる
 export function rememberMatch(state, { team = 0, enemy = 0 } = {}) {
@@ -602,8 +615,22 @@ const isBareDue = (state) => state.week === ROYAL_MATCH_SCHEDULE[3].week + 1 && 
   && Boolean(state.eventFlags?.fourthMatch) && areHere(state, ['hirata', SAEKI, KURODA]);
 // 第4戦の話で、いま起きるもの。なければ null
 export const dueGuard = (state) => (isBareDue(state) && BARE) || (isGloveDue(state) && GLOVE) || (isInviteDue(state) && INVITE) || null;
+const isAlarmDue = (state) => state.week === RAID_WEEK - 1 && countOf(state, ALARM) === 0 && areHere(state, ['hirata', KURODA]);
 // いま届く転戦命令。なければ null
-const dueOrder = (state) => (isMarchDue(state) && MARCH) || (isRideDue(state) && RIDE) || null;
+const dueOrder = (state) => (isMarchDue(state) && MARCH) || (isRideDue(state) && RIDE) || (isAlarmDue(state) && ALARM) || null;
+// 大空襲がこれから来るか。命令を受けていない途中のセーブでは来ない
+export const isRaidDue = (state) => state.week === RAID_WEEK && countOf(state, ALARM) > 0 && countOf(state, RAID) === 0;
+export const finishRaid = (eventCounts) => ({ ...eventCounts, [RAID]: 1 });
+// 大空襲の前とあとの会話で、いま起きるもの。なければ null
+export const dueRaidTalk = (state) => (isRaidDue(state) && countOf(state, SIREN) === 0 && SIREN)
+  || (state.week === RAID_WEEK && countOf(state, RAID) > 0 && countOf(state, CLOCK) === 0 && CLOCK) || null;
+const isSummonsDue = (state) => state.week >= SUMMONS_WEEKS.from && state.week <= SUMMONS_WEEKS.to && countOf(state, SUMMONS) === 0
+  && areHere(state, ['hirata', KURODA]);
+const isBridgeDue = (state) => state.week === ROYAL_MATCH_SCHEDULE[4].week && countOf(state, BRIDGE) === 0 && areHere(state, ['hirata', KURODA]);
+const isMinutesDue = (state) => state.week === ROYAL_MATCH_SCHEDULE[4].week + 1 && countOf(state, MINUTES) === 0
+  && Boolean(state.eventFlags?.fifthMatch) && areHere(state, ['hirata', KURODA]);
+// 第5戦の話で、いま起きるもの。なければ null
+export const dueBridge = (state) => (isMinutesDue(state) && MINUTES) || (isBridgeDue(state) && BRIDGE) || (isSummonsDue(state) && SUMMONS) || null;
 // 轟の5・6台目。轟は、呪い島には来ない
 const isConvoyDue = (state, id, { from, to }, ids) => state.front !== 'curse' && countOf(state, id) === 0
   && state.week >= from && state.week <= to && areHere(state, ids);
@@ -716,6 +743,8 @@ export function isTeimDue(state, rng = Math.random) {
 
 // いま起きる出来事の名前。なければ null
 export function dueEvent(state, rng = Math.random) {
+  const raidTalk = IS_HIMURO_DRAWN && dueRaidTalk(state);
+  if (raidTalk || isRaidDue(state)) return raidTalk || null; // 大空襲が終わるまで、ほかの出来事は待つ
   if (isFeastDue(state)) return FEAST; // 試合の直後の話なので、いちばん先に起こす
   if (isThawDue(state)) return THAW;
   if (isTruthDue(state)) return TRUTH;
@@ -725,6 +754,8 @@ export function dueEvent(state, rng = Math.random) {
   if (isRoastDue(state)) return ROAST;
   const guard = IS_MIKAGE_DRAWN && dueGuard(state); // 招待状も、待たずに届く
   if (guard) return guard;
+  const bridge = IS_HIMURO_DRAWN && dueBridge(state); // 命令も、待たずに届く
+  if (bridge) return bridge;
   if (state.eventFlags?.lastEventWeek === state.week) return dueOrder(state); // 同じ週に、続けては起こさない。命令だけは待たずに届く
   if (isMeetingDue(state, KURODA, KURODA_WEEKS)) return KURODA;
   if (isMeetingDue(state, GASPAR, GASPAR_WEEKS)) return GASPAR;
@@ -795,16 +826,16 @@ function grow(member, { stats = {}, ability, loses }) {
   return ability ? learn(eased, ability) : eased;
 }
 
-// 命令で戦線を移る。残りの週は、次の試合までの週に合わせる
-function marchTo(state, front) {
+// 命令で戦線を移る。残りの週は、次の試合か、until の週までに合わせる
+function marchTo(state, front, until = ROYAL_MATCH_SCHEDULE.find(({ week }) => week > state.week).week) {
   state.front = front;
   state.hasRested = false;
-  state.tourWeeksLeft = ROYAL_MATCH_SCHEDULE.find(({ week }) => week > state.week).week - state.week;
+  state.tourWeeksLeft = until - state.week;
   state.visitedFronts = [...new Set([...(state.visitedFronts ?? []), front])];
 }
 
 // ability は主人公が覚える能力、grows は強くなるほかの隊員（{ id, stats, ability, loses }。2人以上なら配列）
-function giveReward(state, { food = 0, stamina = 0, luck = 0, points = 0, morale = 0, joins = null, trades = false, marchesTo = null, item = null, ability = null, grows = [] }) {
+function giveReward(state, { food = 0, stamina = 0, luck = 0, points = 0, morale = 0, joins = null, trades = false, marchesTo = null, until, item = null, ability = null, grows = [] }) {
   state.food = Math.min(MAX_FOOD, (state.food ?? 0) + food);
   if (stamina) state.stamina = Math.max(MIN_STAMINA, Math.min(MAX_STAMINA, state.stamina + stamina));
   if (luck > 0) state.luck = Math.max(state.luck ?? 0, Math.min(FULL_LUCK, (state.luck ?? 0) + luck));
@@ -813,7 +844,7 @@ function giveReward(state, { food = 0, stamina = 0, luck = 0, points = 0, morale
   if (morale) state.morale = Math.min(MAX_MORALE, (state.morale ?? 0) + morale);
   if (joins) state.team = [...state.team, JOINERS[joins](state.team[0]?.name)];
   if (trades) tradeForHayase(state);
-  if (marchesTo) marchTo(state, marchesTo);
+  if (marchesTo) marchTo(state, marchesTo, until);
   if (item) addItem(state, item.id, item.count);
   if (ability) state.team = state.team.map((member) => (member.id === 'hero' ? learn(member, ability) : member));
   [grows].flat().forEach((growth) => {
