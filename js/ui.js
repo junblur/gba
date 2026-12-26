@@ -309,6 +309,12 @@ export function renderBombFallScreen(state) {
   `;
 }
 
+// 成否は紙の1行目に出ているので、下の欄では繰り返さない
+const nextStepText = ({ message, lastMission, tourWeeksLeft }) => {
+  if (message && message !== lastMission?.logs?.[0]) return message;
+  return tourWeeksLeft > 0 ? `この派遣は、あと${tourWeeksLeft}週。` : 'これで、この派遣は終わりだ。';
+};
+
 export function renderMissionResultScreen(state) {
   const m = state.lastMission;
 
@@ -319,7 +325,7 @@ export function renderMissionResultScreen(state) {
       ${renderMessageBox(
         m?.gainedAbility
           ? `${m.gainedAbility.name}が「${m.gainedAbility.ability.name}」を覚えた！`
-          : state.message || '次の週へ進む準備ができた。'
+          : nextStepText(state)
       )}
       <div class="cmd-dock">
         <button class="tile-btn tile-wide is-cursor" data-action="close-mission"><span class="tile-char">次へ進む</span></button>
@@ -337,6 +343,8 @@ export function renderEventScreen(state) {
     </section>
   `;
 }
+
+const BAG_GUIDE = 'タバコや食糧を使うと効果を発揮する。'; // 道具を使ったあとは、代わりに結果（state.itemNote）を出す
 
 function renderItemsTabHtml(state) {
   const items = Array.isArray(state.items) ? state.items : [];
@@ -422,7 +430,7 @@ export function renderRosterScreen(state) {
           ${tabBar}
           ${renderItemsTabHtml(state)}
         </div>
-        ${renderMessageBox('タバコや食糧を使うと効果を発揮する。')}
+        ${renderMessageBox(state.itemNote || BAG_GUIDE)}
         <div class="cmd-dock">
           <button class="tile-btn tile-wide is-cursor" data-action="goto-prev"><span class="tile-char">戻る</span></button>
         </div>
@@ -506,7 +514,7 @@ export function renderMemberDetailScreen(state) {
           <div>長打力：${renderRankBadge(stats.power)}</div>
           <div>走力：${renderRankBadge(stats.speed)}</div>
           <div>肩力：${renderRankBadge(stats.arm)}</div>
-          <div>守備力：${renderRankBadge(stats.defense)}</div>
+          <div>守備：${renderRankBadge(stats.defense)}</div>
           <div>捕球：${renderRankBadge(stats.errorAvoid)}</div>
         </div>
         <div class="detail-sub">投球${canPitch(p) ? '' : '（適性なし。登板できない）'}</div>

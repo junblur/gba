@@ -43,7 +43,7 @@ function battingItems(hero) {
     rankItem(hero, 'power', '長打力', 42),
     rankItem(hero, 'speed', '走力', 44),
     rankItem(hero, 'arm', '肩力', 42),
-    rankItem(hero, 'defense', '守備力', 42),
+    rankItem(hero, 'defense', '守備', 42),
     rankItem(hero, 'errorAvoid', '捕球', 40),
   ];
 }

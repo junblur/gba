@@ -10,7 +10,7 @@ const SPECIALS = { curse: CURSE, [CLINIC]: CLINIC_ISLE };
 // x は地図の中心からのpx、y は上からのpx。陸地の位置は tools/art/war_map.py と合わせる。
 // side は吹き出しを出す側
 const PINS = {
-  north: { x: 14, y: 34, side: 'right', face: 'kiai' },
+  north: { x: -2, y: 34, side: 'right', face: 'kiai' },
   west: { x: -82, y: 72, side: 'right', face: 'smirk' },
   south: { x: 30, y: 140, side: 'right', face: 'base' },
   curse: { x: 94, y: 80, side: 'left', face: 'shock' },

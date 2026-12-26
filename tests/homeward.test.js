@@ -26,6 +26,13 @@ test('「次へ」で最後まで進み、名簿で止まる', () => {
   assert.match(renderEndScreen(last, false), /data-action="restart"/);
 });
 
+test('いちばん多い14人でも、行進の両端の人が画面から切れない', () => {
+  const team = [...Array.from({ length: 13 }, (_, i) => member(`mob_${i}`, `補充兵${i}`)), member('kuroda', '黒田')];
+  const places = [...renderEndScreen(ended({ team }), false).matchAll(/--x:(\d+)%/g)].map(([, x]) => Number(x));
+  assert.equal(places.length, 14);
+  assert.ok(places.every((x) => x >= 13 && x <= 87));
+});
+
 test('佐伯の約束は、手紙の話を見た人にだけ出る。隊にいない人のことは書かない', () => {
   const text = (team) => homewardLines(ended({ team })).join('');
   assert.match(text(TEAM), /かならず かえる/);

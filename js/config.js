@@ -54,7 +54,7 @@ export const ACTIONS = {
 export const MISSIONS = {
   safe: {
     id: 'safe',
-    label: '安',
+    label: '安全',
     sub: '小リスク',
     success: 0.85,
     stamina: -7,
@@ -75,7 +75,7 @@ export const MISSIONS = {
   },
   normal: {
     id: 'normal',
-    label: '普',
+    label: '普通',
     sub: '標準',
     success: 0.75,
     stamina: -12,
@@ -96,7 +96,7 @@ export const MISSIONS = {
   },
   danger: {
     id: 'danger',
-    label: '危',
+    label: '危険',
     sub: '高リターン',
     success: 0.6,
     stamina: -19,

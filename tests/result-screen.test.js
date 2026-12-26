@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ABILITY_DEFS } from '../js/abilities.js';
 import { doRest, resolveBomb } from '../js/flow.js';
-import { renderMissionResultScreen } from '../js/ui.js';
+import { renderMissionResultScreen, renderRosterScreen } from '../js/ui.js';
 import { resultFace } from '../js/ui_result.js';
 
 const [GOOD, BAD] = [ABILITY_DEFS.power_hit, ABILITY_DEFS.moody];
@@ -15,6 +15,19 @@ test('帰還の画面は、天幕の中に主人公と戦果の紙が出る', ()
   assert.match(html, /stage-hero" style="--face:1"/);
   assert.match(html, /result-paper"><div>・任務（普通）を遂行した。<\/div><div>・経験点 \+8<\/div>/);
   assert.match(html, /data-action="close-mission"/);
+});
+
+test('下の欄は、紙の1行目を繰り返さず、残りの週を伝える', () => {
+  const barOf = (extra) => renderMissionResultScreen(state({ message: '任務（普通）を遂行した。', ...extra })).split('msg-inner')[1];
+  assert.match(barOf({ tourWeeksLeft: 3 }), /あと3週/);
+  assert.match(barOf({ tourWeeksLeft: 0 }), /派遣は終わり/);
+  assert.match(barOf({ tourWeeksLeft: 3, message: 'なんとか爆撃をかわした！' }), /かわした/);
+});
+
+test('道具袋は、使った道具の結果を出す', () => {
+  const bag = (itemNote) => renderRosterScreen(state({ viewTab: 'items', items: [], itemNote }));
+  assert.match(bag('握り飯を食べた。体力+20'), /握り飯を食べた。体力\+20/);
+  assert.match(bag(null), /使うと効果を発揮する/);
 });
 
 test('記録のないセーブでも、画面が出る', () => {

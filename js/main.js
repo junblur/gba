@@ -539,6 +539,7 @@ function handleAction(action, target) {
     case 'goto-roster':
       state.prevScreen = state.screen === 'command' ? 'command' : 'base';
       state.screen = 'roster';
+      state.itemNote = null;
       break;
     case 'open-member':
       state.selectedMemberIndex = Number(target.dataset.index ?? 0);
@@ -608,15 +609,14 @@ function handleAction(action, target) {
       break;
     case 'switch-view-tab': {
       state.viewTab = target.dataset.tab === 'items' ? 'items' : 'team';
+      state.itemNote = null;
       cursorIndex = 0;
       break;
     }
     case 'use-item': {
       const itemId = target.dataset.itemId;
       const res = useItem(state, itemId);
-      if (res && res.msg) {
-        state.message = res.msg;
-      }
+      state.itemNote = res?.msg ?? null;
       cursorIndex = 0;
       break;
     }
