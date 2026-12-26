@@ -18,6 +18,8 @@ import { migrateState } from './migrate.js';
 import { rivalFaceOnField } from './rival_faces.js';
 import { replacePlaceholders, syncRoster } from './roster.js';
 import { classifyPlay, HOLD_MS, showMatchEffect, showChange } from './match_effects.js';
+import { startBoard } from './board_view.js';
+import { beforeRecap, hasBoard } from './recap.js';
 import { describeChange } from './scoreboard.js';
 import { startFormPreview } from './form_preview.js';
 import { startDuel, startIdle } from './match_scene.js';
@@ -121,6 +123,8 @@ let formView = 'bat'; // フォームの見本に出す動き
 let stopPreview = () => {};
 let cursorIndex = 0;
 let activeDuel = null;
+let activeBoard = null; // 得点ボードを出している間だけ入る
+let isBoardWaiting = false; // 打席の結果のあとに、得点ボードを出す
 let stopIdle = () => {};
 
 function renderMatchIntroScreen(s) {
@@ -194,7 +198,7 @@ function render() {
       body = renderLineupScreen(state);
       break;
     case 'royal_match':
-      body = state.royalMatch?.sub ? renderSubstitutionScreen(state) : renderRoyalMatchScreen(state);
+      body = state.royalMatch?.sub ? renderSubstitutionScreen(state) : renderRoyalMatchScreen(isBoardWaiting ? { ...state, royalMatch: beforeRecap(state.royalMatch) } : state);
       break;
     case 'gameover':
       body = renderEndScreen(state, true);
@@ -240,6 +244,22 @@ function showIdleDuel() {
   });
 }
 
+// 指示のない打席を、得点ボードで見せてから、次の出番に進む
+function presentBoard() {
+  isBoardWaiting = true; // ボードのうしろの試合画面は、進める前のまま
+  render();
+  stopIdle();
+  activeBoard = startBoard({
+    screen: document.querySelector('.game-screen'),
+    match: state.royalMatch,
+    onDone: () => {
+      activeBoard = null;
+      isBoardWaiting = false;
+      render();
+    },
+  });
+}
+
 // 1球ごとに判定を出し、結果が決まった瞬間に得点・走者・結果の札を出す
 function presentPlay(play) {
   const showResult = () => {
@@ -247,6 +267,7 @@ function presentPlay(play) {
     showMatchEffect(document.querySelector('.rm-field-stage'), play);
   };
   stopIdle();
+  isBoardWaiting = hasBoard(state.royalMatch);
   document.querySelector('.rm-field-stage')?.classList.add('is-playing');
   activeDuel = startDuel({
     root: document,
@@ -257,6 +278,10 @@ function presentPlay(play) {
     onResult: showResult,
     onDone: () => {
       activeDuel = null;
+      if (isBoardWaiting) {
+        presentBoard();
+        return;
+      }
       showIdleDuel();
       showChange(document.querySelector('.rm-scene'), describeChange(play, state.royalMatch));
     },
@@ -278,14 +303,23 @@ function setDetail(detailId) {
 }
 
 function handleAction(action, target) {
+  if (activeBoard) {
+    activeBoard.tap();
+    return;
+  }
   if (activeDuel && !activeDuel.hasResult()) {
     activeDuel.skipToResult(); // 結果が出る前の操作は、結果まで進めるだけにする
     return;
   }
   activeDuel?.stop();
   activeDuel = null;
+  if (isBoardWaiting) {
+    presentBoard(); // 結果の札を見ている間に押したら、すぐ得点ボードへ進む
+    return;
+  }
 
   let playToShow = null;
+  let hasSkipped = false; // 映像なしで試合が進んだ
   switch (action) {
     case 'toggle-sound':
       soundEnabled = !soundEnabled;
@@ -515,6 +549,7 @@ function handleAction(action, target) {
       state.savedLineup = state.matchPrep.lineup;
       state.matchPrep = null;
       state.screen = 'royal_match';
+      hasSkipped = true;
       cursorIndex = 0;
       break;
     }
@@ -585,7 +620,10 @@ function handleAction(action, target) {
     case 'sub-commit': {
       const wasWaiting = needsDefense(state.royalMatch);
       // 守備位置が決まったら、止めていた試合を進める
-      if (commitSubstitution(state, state.royalMatch) && wasWaiting) advanceUntilInterventionOrEnd(state, state.royalMatch);
+      if (commitSubstitution(state, state.royalMatch) && wasWaiting) {
+        advanceUntilInterventionOrEnd(state, state.royalMatch);
+        hasSkipped = true;
+      }
       break;
     }
     case 'finish-royal-match': {
@@ -609,6 +647,7 @@ function handleAction(action, target) {
   prepareMatch();
   saveState(state);
   if (playToShow) presentPlay(playToShow);
+  else if (hasSkipped && hasBoard(state.royalMatch)) presentBoard();
   else render();
 }
 

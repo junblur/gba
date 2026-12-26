@@ -14,6 +14,7 @@ import { battedBallOdds, ADVANCE_LABEL, BUNTS, DEFAULT_TRAJECTORY, pickEnemyPlan
 import { fatigueOf, staminaSupport, tire } from './pitcher_stamina.js';
 import { enemyPitcherOf, enemyBatterOf, enemyBatting, enemyPitching } from './rivals.js';
 import { rivalFaceOnField, rollRivalFaces } from './rival_faces.js';
+import { addRecap, startRecap } from './recap.js';
 import { createLine, recordPlay } from './scoreboard.js';
 import { needsDefense } from './substitution.js';
 import { isTacticUsable, placeRunners, playSmallBall } from './small_ball.js';
@@ -653,10 +654,12 @@ function readyOpponent(state, m) {
   m.enemyPlan = m.half === 'bottom' ? pickEnemyPlan(scene) : null;
 }
 
-export function advanceUntilInterventionOrEnd(state, m) {
+export function advanceUntilInterventionOrEnd(state, m, sinceInning = m.inningNum) {
   let guard = 0;
+  startRecap(m, sinceInning);
   while (!m.done && !needsDefense(m) && !shouldStopForIntervention(state, m) && guard < 120) {
-    simulateOnePlateAppearance(state, m, null);
+    const play = simulateOnePlateAppearance(state, m, null);
+    addRecap(m, play, getRunnerList(m.runners));
     guard += 1;
   }
 
@@ -686,8 +689,9 @@ export function applyMatchTactic(state, m, tacticId, side = null) {
   const tactic = (m.tactics || []).find((t) => t.id === tacticId) || { id: tacticId, name: '指示', lv: 4 };
   m.logs.push(`【指示】${tactic.name}（Lv.${tactic.lv}）`);
   m.aim = null;
+  const { inningNum } = m;
   m.instructedPlay = simulateOnePlateAppearance(state, m, tactic, 0, 0, side);
-  return advanceUntilInterventionOrEnd(state, m);
+  return advanceUntilInterventionOrEnd(state, m, inningNum);
 }
 
 /**
