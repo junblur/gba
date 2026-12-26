@@ -260,7 +260,7 @@ export const NPC_DEFS = {
 
   // 軍の幹部・他兵科
   washio: { id: 'washio', name: '鷲尾 亮太', rank: '海軍航空兵', side: 'ally', role: '不死身の航空兵' },
-  todoroki: { id: 'todoroki', name: '轟 健太郎', rank: '戦車長', side: 'ally', role: '不運な戦車長' },
+  todoroki: { id: 'todoroki', name: '轟 健太郎', rank: '伍長', side: 'ally', role: '不運な戦車長' },
   kujo_tsukasa: { id: 'kujo_tsukasa', name: '九条司', rank: '大本営少佐', side: 'ally', role: '後方のエリート' },
   kabayama: { id: 'kabayama', name: '樺山 鉄蔵', rank: '北方守備隊長', side: 'ally', role: '北方戦線隊長' },
   kujo_gozo: { id: 'kujo_gozo', name: '九条剛', rank: '西方参謀長', side: 'ally', role: '西方戦線参謀長' },

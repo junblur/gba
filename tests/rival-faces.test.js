@@ -11,6 +11,7 @@ import { rivalTeam } from '../js/rivals.js';
 import { applyMatchTactic, createRoyalMatchState } from '../js/royal_match.js';
 import { TEAM_NAMES } from '../js/team_colors.js';
 import { YUKIMURA_ART } from '../js/yukimura_art.js';
+import { KITOU_ART, TODOROKI_ART } from '../js/tanker_art.js';
 
 const WIDTH = 290;
 const KINDS = ['homerun', 'double', 'single', 'out', 'strikeout', 'walk'];
@@ -117,6 +118,25 @@ test('雪村だけがいつも専用の顔になり、打者でも捕手でも�
         const image = draw(pose, 'yukimura', '北嶺守備隊');
         assert.ok(has(image, fur) && has(image, skin));
         for (const face of RIVAL_FACES) assert.ok(!has(draw(pose, face, '北嶺守備隊'), fur));
+      }
+    }
+  }
+});
+
+test('轟と鬼頭だけが専用の顔になり、野球帽をかぶらずに、本人の頭と手で描ける', () => {
+  const tankers = { todoroki: { art: TODOROKI_ART, owner: ['鉄甲連隊', '轟'] }, kitou: { art: KITOU_ART, owner: ['鉄甲連隊', '鬼頭'] } };
+  const heads = ['base', 'smirk', 'kiai', 'shock', 'cry'];
+  for (const [look, { art, owner }] of Object.entries(tankers)) {
+    const owners = TEAM_NAMES.flatMap((enemyTeam) => rivalTeam(enemyTeam).players.filter((player) => player.look === look).map(({ name }) => [enemyTeam, name]));
+    assert.deepEqual(owners, [owner]);
+    Object.values(art).forEach(decodeAsset);
+    const names = [...heads.map((face) => `head_${look}_${face}_rival`), `head_side_${look}_base_rival`, `head_side_${look}_kiai_rival`, `hand_left_${look}_rival`, `hand_right_${look}_rival`];
+    assert.deepEqual(Object.keys(art).sort(), names.sort());
+    for (const kind of KINDS) {
+      for (let ms = 0; ms <= 2900; ms += 290) {
+        const pose = playPose({ isOwnBatting: false, kind, runs: 0 }, ms);
+        const image = draw(pose, look, '鉄甲連隊');
+        for (const face of RIVAL_FACES) assert.notDeepEqual(image.data, draw(pose, face, '鉄甲連隊').data);
       }
     }
   }

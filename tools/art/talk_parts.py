@@ -18,6 +18,7 @@ import recruit_parts
 import saeki_parts
 import soldier_parts as base
 import summer_cap
+import tanker_parts
 import unique_pitcher_parts
 import unique_shortstop_parts
 import washio_parts
@@ -79,6 +80,8 @@ def main():
     write('hayase', hayase_parts.rival_figures(), has_cap=False, faces_right=False)     # 第二遊撃隊のとき（青い襟章）
     write('hayase_own', hayase_parts.figures(), has_cap=False, faces_right=False)       # 自軍に入ったあと（赤い襟章）
     write('yukimura', yukimura_parts.figures(), has_cap=False, faces_right=False)       # 帽子の星は小さく動かすと欠けるので、顔だけを向ける
+    write('kitou', tanker_parts.figures('kitou'), has_cap=False, faces_right=False)     # 鉄甲連隊（首に手ぬぐい）
+    write_sheet('todoroki', tanker_parts.figures('todoroki'))     # 鉄甲連隊（青い襟章）。向きを変えるとゴーグルがゆがむので、正面のまま
     write_sheet('gaspar', gaspar_parts.figures())     # 帽子のつばが広いので、向きは変えず、幅も広い
 
 

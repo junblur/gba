@@ -57,10 +57,10 @@ const RIVAL_TEAMS = {
       { name: '鍛冶', rank: '兵長', pos: '二', type: 'contact' },
       { name: '金森', rank: '伍長', pos: '外', type: 'pull' },
       { name: '岩城', rank: '軍曹', pos: '三', type: 'pull', abilities: ['kouki_up'] },
-      { name: '鬼頭', rank: '軍曹', pos: '一', type: 'slugger', abilities: ['taihou'], rival: {
+      { name: '鬼頭', look: 'kitou', rank: '軍曹', pos: '一', type: 'slugger', abilities: ['taihou'], rival: {
         epithet: '重戦車', profile: '豪放な戦車長。直球勝負しか頭にない。',
         line: '小細工は無用！ 一発で吹き飛ばしてくれるわ！' } },
-      { name: '車田', rank: '伍長', pos: '外', type: 'slugger' },
+      { name: '轟', look: 'todoroki', rank: '伍長', pos: '外', type: 'slugger' },
       { name: '荒巻', rank: '曹長', pos: '捕', type: 'normal', abilities: ['shiki_up'] },
       { name: '釜石', rank: '上等兵', pos: '外', type: 'pull' },
       { name: '石塚', rank: '上等兵', pos: '遊', type: 'normal' },
