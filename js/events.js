@@ -157,9 +157,10 @@ export const NICOTINE_CHANCE = 0.1; // 任務や休養が1回終わるごとの�
 const WATCH = 'watch'; // 雪の夜の見張り。北方にいるときだけ、何度でも起きる
 export const WATCH_CHANCE = 0.2; // 任務や休養が1回終わるごとの確率
 export const MARCO = 'marco'; // またお世話になります。脱走常習の捕虜マルコ。5回目が最終回
+export const MARCO_FROM_WEEK = 20;
 export const MARCO_CHANCE = 0.1; // 任務や休養が1回終わるごとの確率
 const IS_MARCO_DRAWN = Object.hasOwn(TALK_VERSIONS, MARCO); // 会話の立ち絵（img/talk/marco.png）ができるまでは、起こさない
-// 何度でも起き、中身が毎回変わる出来事。lastFlag: 前に出た話の番号を残す eventFlags の名前／front: この戦線にいるときだけ起きる／guests: 部隊の人ではない出演者
+// 何度でも起き、中身が毎回変わる出来事。lastFlag: 前に出た話の番号を残す eventFlags の名前／front: この戦線にいるときだけ起きる／fromWeek: 起き始める週（なければ REPEAT_FROM_WEEK）／guests: 部隊の人ではない出演者
 // 場面に visits があれば、それまでに起きた回数がその間のときだけ選ぶ
 const REPEATABLES = {
   [WATCH]: { scenes: WATCH_SCENES, chance: WATCH_CHANCE, lastFlag: 'lastWatch', front: 'north' },
@@ -167,7 +168,7 @@ const REPEATABLES = {
   [FIND]: { scenes: FIND_SCENES, chance: FIND_CHANCE, lastFlag: 'lastFind' },
   [LEECH]: { scenes: LEECH_SCENES, chance: LEECH_CHANCE, lastFlag: 'lastLeech' },
   [NICOTINE]: { scenes: NICOTINE_SCENES, chance: NICOTINE_CHANCE, lastFlag: 'lastNicotine' },
-  [MARCO]: { scenes: MARCO_SCENES, chance: MARCO_CHANCE, lastFlag: 'lastMarco', guests: MARCO_GUESTS },
+  [MARCO]: { scenes: MARCO_SCENES, chance: MARCO_CHANCE, lastFlag: 'lastMarco', fromWeek: MARCO_FROM_WEEK, guests: MARCO_GUESTS },
 };
 const REPEAT_FROM_WEEK = 7;
 // 終わったあと、次の話まで4週以上あける出来事。値は、あける相手
@@ -362,7 +363,7 @@ const stepsOf = ({ week, front, team = [], eventFlags = {}, eventCounts }, id) =
 
 const canRepeat = (state, id) => state.front !== 'curse' // 鬼哭島では起きない
   && (REPEATABLES[id].front ?? state.front) === state.front
-  && state.week >= Math.max(REPEAT_FROM_WEEK, state.eventFlags?.[`${id}NextWeek`] ?? 0)
+  && state.week >= Math.max(REPEATABLES[id].fromWeek ?? REPEAT_FROM_WEEK, state.eventFlags?.[`${id}NextWeek`] ?? 0)
   && stepsOf(state, id).length > 0;
 
 // マルコの話が、いま起きてよいか（確率は含めない）

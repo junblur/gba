@@ -24,8 +24,8 @@ const playStep = (step, scene = {}) => {
   return { ...state, screen: 'event', event: { id: MARCO, step, page: 0 } };
 };
 
-test('7週目から、鬼哭島のほかで、4週以上あけて起きる', () => {
-  assert.deepEqual([6, 7].map((week) => canMeetMarco(start({ week }))), [false, true]);
+test('20週目から、鬼哭島のほかで、4週以上あけて起きる', () => {
+  assert.deepEqual([19, 20].map((week) => canMeetMarco(start({ week }))), [false, true]);
   assert.deepEqual(['north', 'west', 'south', 'curse'].map((front) => canMeetMarco(start({ front }))), [true, true, true, false]);
   const once = visit(start());
   assert.deepEqual([53, 54].map((week) => canMeetMarco({ ...once, week })), [false, true]);
