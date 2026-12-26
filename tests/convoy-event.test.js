@@ -33,7 +33,7 @@ test('49週に泥の話、65週に砲撃の話が、どの戦線でも必ず1回
   assert.equal(dueEvent(start({ week: 65, eventCounts: seenAll }), NEVER), null);
 });
 
-test('呪い島では起きず、出たあとに起きる', () => {
+test('鬼哭島では起きず、出たあとに起きる', () => {
   assert.deepEqual([49, 65].map((week) => dueEvent(start({ week, front: 'curse' }), NEVER)), [null, null]);
   assert.equal(dueEvent(start({ week: 53 }), NEVER), 'mud');
 });

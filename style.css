@@ -1455,3 +1455,8 @@ body {
 .hw-figure.is-akai_1 { background-image: url('img/back/akai_1.png?v=50457004'); }
 .hw-figure.is-akai_2 { background-image: url('img/back/akai_2.png?v=3c545b2f'); }
 .hw-figure.is-akai_3 { background-image: url('img/back/akai_3.png?v=6d35322a'); }
+
+/* 戦線を選ぶ地図の、司令本部の印（押せない） */
+.map-base { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; z-index: 1; pointer-events: none; }
+.map-base-mark { position: absolute; inset: 0; box-sizing: border-box; background: #d9a62e; border: 2px solid #2b2310; box-shadow: inset 2px 2px 0 #f6dc8a; }
+.map-base .pin-label { top: 14px; }

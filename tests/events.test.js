@@ -81,7 +81,7 @@ test('1回目は食糧、2回目はツキ、3回目で部隊に入る。それ�
   assert.equal(isEventDue({ ...state, week: 30 }), false);
 });
 
-test('週を過ぎたセーブでも起きるが、続けては起きない。呪い島では起きない', () => {
+test('週を過ぎたセーブでも起きるが、続けては起きない。鬼哭島では起きない', () => {
   const state = finish(meet(start({ week: 30 })));
   assert.deepEqual([31, 33, 34].map((week) => isEventDue({ ...state, week })), [false, false, true]);
   assert.equal(isEventDue(start({ week: 30, front: 'curse' })), false);

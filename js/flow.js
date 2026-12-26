@@ -191,7 +191,7 @@ export function selectFront(state, frontId) {
   state.screen = 'base';
   state.message =
     frontId === 'curse'
-      ? '呪い島に上陸した。爆撃は来ないが油断するな！'
+      ? '鬼哭島に上陸した。爆撃は来ないが油断するな！'
       : `戦線へ到着。${TOUR_WEEKS}週間の任務を生き残れ！`;
   return state;
 }
@@ -308,7 +308,7 @@ export function doMission(state, riskId, rng = Math.random) {
   state.morale = clamp(state.morale + moraleEarned, 0, 100);
   state.points = (state.points ?? 0) + ptsEarned;
 
-  const logs = [`${isCurse ? '呪い島での' : ''}任務（${m.label}）${isSuccess ? 'に成功した！' : 'に失敗した……。'}`];
+  const logs = [`${isCurse ? '鬼哭島での' : ''}任務（${m.label}）${isSuccess ? 'に成功した！' : 'に失敗した……。'}`];
   if (starved) logs.push('食糧不足で体力を余分に削られた…');
 
   let gainedAbility = null;
@@ -556,8 +556,8 @@ export function closeMissionResult(state, rng = Math.random) {
     const unlockedNow = isCurseIslandUnlocked(state);
     state.screen = 'command';
     state.message = unlockedNow
-      ? '司令室に帰還！地図の右下に「呪い島」が現れた！'
-      : `司令室に帰還した。体力 +${RETURN_HOME.stamina}／ツキ ${RETURN_HOME.luck}。次の戦線を選べ！`;
+      ? '司令本部に帰還！ 地図の右に「鬼哭島」が現れた！'
+      : `司令本部に帰還した。体力 +${RETURN_HOME.stamina}／ツキ ${RETURN_HOME.luck}。次の戦線を選べ！`;
     return state;
   }
 

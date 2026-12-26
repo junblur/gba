@@ -55,12 +55,12 @@ const SNOW = 'snow'; // 春に届いた冬服。第2戦の直前
 const THAW = 'thaw'; // その続き。第2戦のすぐあと
 export const TRADE_WEEKS = { from: 20, to: 39 }; // 第1戦（16週）の少しあとから、第2戦（40週）の前まで。必ず起きる
 const WASHIO = 'washio';
-// 1〜3回目が起きる週。最初の試合（16週）に間に合い、まだ呪い島へ渡れない12週までに収める
+// 1〜3回目が起きる週。最初の試合（16週）に間に合い、まだ鬼哭島へ渡れない12週までに収める
 export const WASHIO_WEEKS = [4, 8, 12];
 const TANK = 'tank'; // 戦車隊参上！ 序盤に西方を選んだ人だけが見られる、3回続きの話
 export const TANK_WEEKS = { from: 7, to: 35 }; // 出会いの話が終わってから、北方への転戦命令（36週）の前まで。見なかった分は、そのまま終わる
 const MUD = 'mud'; // 轟の5台目。補給隊に道をゆずって、泥に沈む
-export const MUD_WEEKS = { from: 49, to: 64 }; // ふつうは49週。呪い島にいた人は、出たあとに起きる
+export const MUD_WEEKS = { from: 49, to: 64 }; // ふつうは49週。鬼哭島にいた人は、出たあとに起きる
 const SHIELD = 'shield'; // 6台目。砲撃から補給隊をかばう
 export const SHIELD_WEEKS = { from: 65, to: 71 };
 const RIDE = 'ride'; // 7台目。西方への転戦命令。第3戦が開かれる西方へ、必ず移る
@@ -197,7 +197,7 @@ const metCount = (state) => countOf(state, WASHIO);
 export function isEventDue(state) {
   const { week, front, team = [], eventFlags } = state;
   const met = metCount(state);
-  return front !== 'curse' // 呪い島には飛行機が来ない
+  return front !== 'curse' // 鬼哭島には飛行機が来ない
     && met < WASHIO_SCENES.length
     && week >= Math.max(WASHIO_WEEKS[met], eventFlags?.washioNextWeek ?? 0)
     && !team.some(({ id }) => id === WASHIO);
@@ -260,7 +260,7 @@ const isRollcallDue = (state) => state.week === ROYAL_MATCH_SCHEDULE[5].week + 1
   && Boolean(state.eventFlags?.finalMatch) && areHere(state, ['hirata', KURODA]);
 // 最終戦の話で、いま起きるもの。なければ null
 export const dueFinal = (state) => (isRollcallDue(state) && ROLLCALL) || (isMusterDue(state) && MUSTER) || (isReleaseDue(state) && RELEASE) || null;
-// 轟の5・6台目。轟は、呪い島には来ない
+// 轟の5・6台目。轟は、鬼哭島には来ない
 const isConvoyDue = (state, id, { from, to }, ids) => state.front !== 'curse' && countOf(state, id) === 0
   && state.week >= from && state.week <= to && areHere(state, ids);
 const isSnowDue = (state) => state.week === ROYAL_MATCH_SCHEDULE[1].week && countOf(state, SNOW) === 0 && areHere(state, ['hirata', KURODA]);
@@ -327,7 +327,7 @@ const stepsOf = ({ week, front, team = [], eventFlags = {} }, id) => REPEATABLES
   .filter(({ step }) => castOf({ event: { id, step } }).every((person) => team.some((member) => member.id === person)))
   .map(({ step }) => step);
 
-const canRepeat = (state, id) => state.front !== 'curse' // 呪い島では起きない
+const canRepeat = (state, id) => state.front !== 'curse' // 鬼哭島では起きない
   && state.week >= Math.max(REPEAT_FROM_WEEK, state.eventFlags?.[`${id}NextWeek`] ?? 0)
   && stepsOf(state, id).length > 0;
 
@@ -376,7 +376,7 @@ export function isTeimDue(state, rng = Math.random) {
   return areHere(state, mates) && rng() < TEIM_CHANCE;
 }
 
-// 赤井三兄弟。替わる補充兵がいて、前の回から4週以上たっているとき。呪い島には来ない
+// 赤井三兄弟。替わる補充兵がいて、前の回から4週以上たっているとき。鬼哭島には来ない
 export function isAkaiDue(state, rng) {
   const met = countOf(state, AKAI);
   if (state.front === 'curse' || met >= AKAI_SCENES.length || state.week < Math.max(AKAI_FROM_WEEK, state.eventFlags?.akaiNextWeek ?? 0)) return false;

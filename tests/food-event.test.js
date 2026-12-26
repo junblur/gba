@@ -26,7 +26,7 @@ const PICKS = [0, 0.3, 0.55, 0.8];
 const foodsAt = (week, extra) => PICKS.map((pick) => FOOD_SCENES[find(start({ week, ...extra }), pick).event.step])
   .map(({ reward, outcomes }) => (reward ?? outcomes.hit.reward).item.id);
 
-test('食べ物の話は、7週目から確率どおりに起き、4週以上あけて何度でも起きる。呪い島では起きない', () => {
+test('食べ物の話は、7週目から確率どおりに起き、4週以上あけて何度でも起きる。鬼哭島では起きない', () => {
   assert.deepEqual([6, 7].map((week) => dueEvent(start({ week }), () => 0)), [null, 'food']);
   assert.deepEqual([FOOD_CHANCE - 0.01, FOOD_CHANCE].map((roll) => dueEvent(start(), () => roll)), ['food', null]);
   assert.equal(dueEvent(start({ front: 'curse' }), () => 0), null);

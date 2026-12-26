@@ -23,7 +23,7 @@ const meet = (state, pick = 0, both = 0.99) => {
 };
 const valuesOf = ({ stamina, luck }) => [stamina, luck];
 
-test('ヒルは、7週目から確率どおりに起きる。雪の北方戦線と呪い島では起きない', () => {
+test('ヒルは、7週目から確率どおりに起きる。雪の北方戦線と鬼哭島では起きない', () => {
   assert.deepEqual([6, 7].map((week) => dueEvent(start({ week }), () => 0)), [null, 'leech']);
   assert.deepEqual([LEECH_CHANCE - 0.01, LEECH_CHANCE].map((roll) => dueEvent(start(), () => roll)), ['leech', null]);
   assert.deepEqual(['south', 'west', 'north', 'curse'].map((front) => dueEvent(start({ front }), () => 0)), ['leech', 'leech', null, null]);

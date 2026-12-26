@@ -150,7 +150,7 @@ export function renderCommandScreen(state, cursorIndex = 0) {
     { label: '西', action: 'select-front', front: 'west' },
     { label: '南', action: 'select-front', front: 'south' },
   ];
-  if (curseUnlocked) dockItems.push({ label: '呪', action: 'select-front', front: 'curse', cls: 'tile-curse' });
+  if (curseUnlocked) dockItems.push({ label: '鬼', action: 'select-front', front: 'curse', cls: 'tile-curse' });
   dockItems.push(
     { label: '昇', action: 'goto-upgrade' },
     { label: '見', action: 'goto-roster' },
@@ -210,7 +210,7 @@ const MISSION_GUIDE = `任務を選べ。${Object.values(MISSION_CHOICES).map(({
 export function renderBaseScreen(state, cursorIndex = 0) {
   const isChoosing = state.screen === 'mission_select';
   const isCurse = state.front === 'curse';
-  const front = isCurse ? { name: '呪い島' } : FRONTS[state.front] || FRONTS.south;
+  const front = isCurse ? { name: '鬼哭島' } : FRONTS[state.front] || FRONTS.south;
   const remain = weeksUntilMatch(state.week);
   const left = state.tourWeeksLeft ?? 4;
 

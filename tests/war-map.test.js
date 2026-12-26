@@ -33,11 +33,17 @@ test('戦線の番号は、下のボタンの並びと同じ', () => {
   assert.equal(dock.length, 4);
 });
 
-test('呪い島は、行けるようになるまで地図に出ない', () => {
+test('鬼哭島は、行けるようになるまで地図に出ない', () => {
   assert.doesNotMatch(renderCommandScreen(state(), 0), /data-front="curse"/);
   const html = renderCommandScreen(state(ALL_VISITED), 3);
   assert.equal(selected(html), 'curse');
   assert.match(html, /photo-curse/);
+});
+
+test('司令本部は、押せない印として地図に出る', () => {
+  const html = renderCommandScreen(state(), 0);
+  assert.match(html, /class="map-base"[^]*?司令本部/);
+  assert.doesNotMatch(html, /<button[^>]*map-base/);
 });
 
 test('地図の絵がある', () => {
