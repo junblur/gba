@@ -22,7 +22,8 @@ COAST, SHORE, GRID, INK = (108, 74, 34), (160, 121, 60), (168, 130, 66), (134, 9
 BLOBS = [
     (34, 26, 62, 34), (92, 10, 60, 22), (-10, 8, 40, 16),                       # 北方：北の大地
     (-110, 66, 62, 44), (-78, 88, 42, 30), (-150, 110, 46, 50), (-160, 30, 50, 30),  # 西方：大陸
-    (26, 138, 30, 17), (58, 158, 28, 13), (-4, 164, 20, 11), (76, 128, 13, 9), (0, 122, 11, 7),  # 南方：島々
+    (26, 138, 30, 17), (58, 158, 28, 13), (-4, 164, 20, 11), (76, 128, 13, 9),  # 南方：島々
+    (4, 90, 31, 19),                                                            # 真ん中：司令本部の島
     (94, 82, 19, 13), (112, 95, 9, 6),                                          # 離れ小島
     (168, 130, 40, 44), (176, 60, 24, 40),                                      # 右のはしの陸
 ]
@@ -115,10 +116,28 @@ def draw_folds(im):
                 im.putpixel((x, y), tuple(min(255, int(c * k)) for c in im.getpixel((x, y))))
 
 
+def draw_isle(size=(36, 28)):
+    """軍医の孤島。いつもはなく、現れたときだけ地図の海に重ねる。まわりは透明"""
+    w, h = size
+    noise = make_noise(12, 5)
+    level = lambda x, y: 1 - math.hypot((x - w / 2 + .5) / 11, (y - h / 2 + .5) / 8) + noise(x, y) * .3
+    im = Image.new('RGBA', size, (0, 0, 0, 0))
+    around = ((1, 0), (-1, 0), (0, 1), (0, -1))
+    for y in range(h):
+        for x in range(w):
+            if level(x, y) > 0:
+                edge = any(level(x + a, y + b) <= 0 for a, b in around)
+                im.putpixel((x, y), (*(COAST if edge else LAND_LIGHT if level(x, y) > .42 else LAND), 255))
+            elif y % 2 == 0 and any(level(x + a * 2, y + b * 2) > 0 for a, b in around):
+                im.putpixel((x, y), (*SHORE, 255))
+    return im
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     im = draw()
     im.quantize(32).save(os.path.join(OUT, 'war_map.png'), optimize=True)
+    draw_isle().save(os.path.join(OUT, 'isle.png'), optimize=True)
     if '--sheet' in sys.argv:
         im.resize((W * 3, H * 3), 0).save(sys.argv[sys.argv.index('--sheet') + 1])
 

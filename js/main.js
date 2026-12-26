@@ -67,7 +67,9 @@ import { bestSide, BUNTS, SHIFTS } from './shift.js';
 import { autoField, commitSubstitution, needsDefense, openSubstitution, pickSubstitute } from './substitution.js';
 import { nextHomePage } from './homeward.js';
 import { finishTalk, fitTalk, isSameTalk, showTalk } from './ui_event.js';
-import { DEPART_HINT, frontIndex } from './ui_map.js';
+import { departHint, frontIndex } from './ui_map.js';
+import { leaveClinic, operate } from './clinic.js';
+import { renderClinicScreen } from './ui_clinic.js';
 import { isLineupTab, renderLineupScreen } from './ui_lineup.js';
 import { renderSubstitutionScreen } from './ui_substitution.js';
 
@@ -187,6 +189,9 @@ function render() {
       break;
     case 'event':
       body = renderEventScreen(state);
+      break;
+    case 'clinic':
+      body = renderClinicScreen(state, cursorIndex);
       break;
     case 'roster':
       body = renderRosterScreen(state);
@@ -444,13 +449,21 @@ function handleAction(action, target) {
       const index = frontIndex(frontId);
       if (index !== cursorIndex) { // 1回目は選ぶだけ。選んである戦線をもう一度押すと出発する
         cursorIndex = index;
-        state.message = DEPART_HINT;
+        state.message = departHint(frontId);
         break;
       }
       selectFront(state, frontId);
       cursorIndex = 0;
       break;
     }
+    case 'clinic-operate':
+      operate(state, target.dataset.treatment);
+      cursorIndex = 0;
+      break;
+    case 'clinic-leave':
+      leaveClinic(state);
+      cursorIndex = 0;
+      break;
     case 'do-early-return':
       doEarlyReturn(state);
       break;

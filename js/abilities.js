@@ -240,6 +240,29 @@ export const ABILITY_DEFS = {
     bonus: { staminaStat: 20 },
     warEffect: {},
   },
+  // 軍医の孤島で、危険な手術に成功すると（clinic.js）、主人公だけが覚える。1回目が軍扇ノ才、2回目が絡繰ノ腕
+  gunsen: {
+    id: 'gunsen',
+    name: '軍扇ノ才', // ぐんせんのさい。指揮官の扇（扇子）と「センス」をかけた名前
+    type: 'blue',
+    role: 'both',
+    trigger: 'upgrade', // 試合では働かない
+    desc: '能力を上げるのに必要な経験点が2割引き',
+    warDesc: '能力を上げるのに必要な経験点が2割引き',
+    bonus: {},
+    warEffect: { upgradeCostMul: 0.8 },
+  },
+  karakuri_arm: {
+    id: 'karakuri_arm',
+    name: '絡繰ノ腕', // からくりのうで。2回に1回、ゼンマイを巻き直す
+    type: 'blue',
+    role: 'both',
+    trigger: 'odd_inning',
+    desc: '奇数回だけ、打席では打力UP、登板中は相手の打力DOWN',
+    warDesc: 'なし（試合特化）',
+    bonus: { meet: 6, power: 8, control: 6, enemyMeet: -8, enemyPower: -8 },
+    warEffect: {},
+  },
   // 隊員が強くなる出来事の3回目でだけ、本人が覚える固有の異名。主人公・補充兵・対戦相手には付けない
   rappa: {
     id: 'rappa',
@@ -509,6 +532,7 @@ export function calcWarEffect(member, { suppressRed = false } = {}) {
     diseasePenaltyMul: 1,
     luckLossMul: 1,
     luckSwingMul: 1,
+    upgradeCostMul: 1,
     successLuckAdd: 0,
     badEventLuckPenalty: 0,
     surviveInstantDeathOnce: false,

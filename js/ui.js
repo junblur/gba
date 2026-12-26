@@ -21,6 +21,7 @@ import { enemyBatterOf, enemyBattingStats, enemyPitcherOf, enemyPitchingStats } 
 import { CONFIRM_DOCK, CONFIRM_PROMPT, renderConfirmPanel } from './ui_confirm.js';
 import { pitchName } from './pitch_types.js';
 import { renderCardArt } from './ui_card_art.js';
+import { CLINIC, isClinicOpen } from './clinic.js';
 import { previewFront, renderWarMap } from './ui_map.js';
 import { SHELTERS, renderBombFallStage, renderBombStage } from './ui_bomb.js';
 import { renderEventDock, renderEventStage, renderStageHero } from './ui_event.js';
@@ -151,6 +152,8 @@ export function renderCommandScreen(state, cursorIndex = 0) {
     { label: '南', action: 'select-front', front: 'south' },
   ];
   if (curseUnlocked) dockItems.push({ label: '鬼', action: 'select-front', front: 'curse', cls: 'tile-curse' });
+  const hasClinic = isClinicOpen(state);
+  if (hasClinic) dockItems.push({ label: '医', action: 'select-front', front: CLINIC, cls: 'tile-clinic' });
   dockItems.push(
     { label: '昇', action: 'goto-upgrade' },
     { label: '見', action: 'goto-roster' },
@@ -169,7 +172,7 @@ export function renderCommandScreen(state, cursorIndex = 0) {
   return `
     <section class="game-screen">
       ${renderStatusHeader(state)}
-      ${renderWarMap(previewFront(state, cursorIndex, curseUnlocked), curseUnlocked)}
+      ${renderWarMap(previewFront(state, cursorIndex, curseUnlocked, hasClinic), curseUnlocked, hasClinic)}
       ${renderMessageBox(state.message || '派遣する戦線（4週間）を選べ！')}
       <div class="cmd-dock cmd-dock-6">${dockHtml}</div>
     </section>
@@ -299,6 +302,7 @@ export function renderUpgradeScreen(state) {
             ${renderFaceSlot(hero)}
             <span>${hero.name}（${hero.pos}）</span>
           </div>
+          ${(hero.abilities ?? []).some(({ id }) => id === 'gunsen') ? '<span class="upgrade-off">2割引</span>' : ''}
           <span class="upgrade-pts">経験点：${pts}</span>
         </div>
         <div class="upgrade-list">${rows}</div>

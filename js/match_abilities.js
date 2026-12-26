@@ -47,12 +47,14 @@ function conditionOf(member, { conditions = {}, suppressRed }) {
   return suppressRed ? Math.max(0, condition) : condition;
 }
 
+const isOddInning = (inning) => inning % 2 === 1;
 const isLateTrailing = ({ inning, lead }) => inning >= LATE_INNING && lead < 0;
 
 function batterTriggers(scene) {
   const { inning, isScoring, hasRunner, isOnThird, outs, tacticId } = scene;
   return [
     inning <= EARLY_INNINGS && 'quick_draw',
+    isOddInning(inning) && 'odd_inning',
     isScoring && 'risp',
     isScoring && 'clutch',
     hasRunner && 'runners_on',
@@ -66,7 +68,7 @@ function batterTriggers(scene) {
 
 // facedCount は、いまの投手がこの登板で相手にした打者の人数
 function pitcherTriggers({ inning, isScoring, facedCount }) {
-  return [facedCount < QUICK_BATTERS && 'quick_draw', isScoring && 'risp', inning <= EARLY_INNINGS ? 'early_inning' : 'awake'].filter(Boolean);
+  return [facedCount < QUICK_BATTERS && 'quick_draw', isOddInning(inning) && 'odd_inning', isScoring && 'risp', inning <= EARLY_INNINGS ? 'early_inning' : 'awake'].filter(Boolean);
 }
 
 // 結果の文章に付ける札。いつも効いている能力は出さず、その場面で働いたものだけを出す

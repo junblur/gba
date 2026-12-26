@@ -4,6 +4,7 @@ export const TALK_VERSIONS = {
   akai_2: '6d4b1c58',
   akai_3: '62e78a4f',
   amagi: '6153e98e',
+  doll: 'd937c872',
   gaspar: 'ab0e0b47',
   hayase: 'd6037bfc',
   hayase_own: '348797ed',

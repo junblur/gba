@@ -11,6 +11,7 @@ import sys
 
 from PIL import Image
 
+from clinic_isle import clinic_isle
 from depot import depot, depot_night
 from headquarters import headquarters
 from homeward import homeward
@@ -370,7 +371,7 @@ def curse():
     return b.image
 
 
-SCENES = {'south': south, 'north': north, 'west': west, 'curse': curse, 'depot': depot, 'depot_night': depot_night, 'tent': tent_inside, 'hq': headquarters, 'homeward': homeward}
+SCENES = {'south': south, 'north': north, 'west': west, 'curse': curse, 'depot': depot, 'depot_night': depot_night, 'tent': tent_inside, 'hq': headquarters, 'homeward': homeward, 'karakuri': clinic_isle}
 
 
 def main():

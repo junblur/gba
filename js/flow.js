@@ -16,6 +16,7 @@ import {
 import { changeLine, missionToll, passHardWeek, restGain, returnHome, successRate } from './hardship.js';
 import { searchTool, toolWarBonus } from './island.js';
 import { pitchName } from './pitch_types.js';
+import { arriveClinic, CLINIC, hideClinic, rollClinic } from './clinic.js';
 import { createUniqueMembers } from './characters.js';
 import { ROLLCALL, advanceEvent, canSkipEvent, dueEvent, finishRaid, INTRO, ISLAND, isIslandDue, isRaidDue, openEvent, skipToReward } from './events.js';
 
@@ -68,8 +69,7 @@ const isIslandNews = (state) => isCurseIslandUnlocked(state)
 /**
  * 能力アップに必要な経験点を計算（高くなるほど重い）
  */
-export function getUpgradeCost(hero, statKey) {
-  if (!hero) return 999;
+function baseUpgradeCost(hero, statKey) {
   if (statKey === 'speedKmh') {
     const v = hero.speedKmh ?? 136;
     if (v >= 155) return 60;
@@ -95,6 +95,11 @@ export function getUpgradeCost(hero, statKey) {
   if (v >= 55) return 20;
   return 14;
 }
+
+// 主人公の能力（軍扇ノ才）があれば、割り引く。端数は切り上げる
+export const getUpgradeCost = (hero, statKey) => (hero
+  ? Math.ceil(baseUpgradeCost(hero, statKey) * calcWarEffect(hero).upgradeCostMul)
+  : 999);
 
 // hands は { throws, bats }（player_forms.js）
 export function createHeroAndTeam(name, pos, hands = {}) {
@@ -183,6 +188,8 @@ export function ensureNineMembers(state) {
 }
 
 export function selectFront(state, frontId) {
+  if (frontId === CLINIC) return arriveClinic(state);
+  hideClinic(state);
   state.front = frontId;
   state.tourWeeksLeft = TOUR_WEEKS;
   state.hasRested = false;
@@ -558,8 +565,9 @@ export function closeMissionResult(state, rng = Math.random) {
     }
     const unlockedNow = isIslandNews(state);
     if (unlockedNow) state.eventFlags = { ...state.eventFlags, hasSeenIsland: true };
+    const hasClinic = rollClinic(state, rng);
     state.screen = 'command';
-    state.message = unlockedNow
+    state.message = hasClinic ? '司令本部に帰還！ 霧の向こうに「軍医の孤島」が現れた！' : unlockedNow
       ? '司令本部に帰還！ 地図の右に「鬼哭島」が現れた！'
       : `司令本部に帰還した。体力 +${RETURN_HOME.stamina}／ツキ ${RETURN_HOME.luck}。次の戦線を選べ！`;
     return state;
