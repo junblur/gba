@@ -28,6 +28,7 @@ import { BRIDGE_SCENES, MINUTES_SCENES, SUMMONS_SCENES } from './bridge_scenes.j
 import { MUSTER_SCENES, RELEASE_SCENES, ROLLCALL_SCENES } from './final_scenes.js';
 import { FAMILY_SCENES } from './saeki_scenes.js';
 import { MARCH_SCENES, SNOW_SCENES, THAW_SCENES } from './snow_scenes.js';
+import { SNOWMAN_SCENES } from './snowman_scenes.js';
 import { TANK_SCENES } from './tank_scenes.js';
 import { ROAST_SCENES, TRUTH_SCENES } from './tanker_scenes.js';
 import { WINGS_SCENES } from './washio_scenes.js';
@@ -56,6 +57,7 @@ const MARCH = 'march'; // 北方への転戦命令。第2戦の相手がいる�
 export const MARCH_WEEKS = { from: 36, to: 39 }; // ふつうは36週。4週間の派遣が、第2戦（40週）でちょうど終わる
 const SNOW = 'snow'; // 春に届いた冬服。第2戦の直前
 const THAW = 'thaw'; // その続き。第2戦のすぐあと
+const SNOWMAN = 'snowman'; // 雪だるまの見張り。第2戦のあと、北方にいるあいだだけ見られる、3回続きの話
 export const TRADE_WEEKS = { from: 20, to: 39 }; // 第1戦（16週）の少しあとから、第2戦（40週）の前まで。必ず起きる
 const WASHIO = 'washio';
 // 1〜3回目が起きる週。最初の試合（16週）に間に合い、まだ鬼哭島へ渡れない12週までに収める
@@ -155,7 +157,7 @@ const REPEATABLES = {
 };
 const REPEAT_FROM_WEEK = 7;
 // 終わったあと、次の話まで4週以上あける出来事。値は、あける相手
-const GAP_BEFORE = { [WASHIO]: WASHIO, [TANK]: TANK, [SMOKE]: SMOKE, [TRADE]: DASH, [DASH]: DASH, [MANZAI]: MANZAI, [PAIR]: PAIR, [BUDDY]: BUDDY, [POWER]: POWER, [WINGS]: WINGS, [FAMILY]: FAMILY, [CAPTAIN]: CAPTAIN, [TEIM]: TEIM, [AKAI]: AKAI, [FOOD]: FOOD, [FIND]: FIND, [LEECH]: LEECH, [NICOTINE]: NICOTINE };
+const GAP_BEFORE = { [WASHIO]: WASHIO, [TANK]: TANK, [SNOWMAN]: SNOWMAN, [SMOKE]: SMOKE, [TRADE]: DASH, [DASH]: DASH, [MANZAI]: MANZAI, [PAIR]: PAIR, [BUDDY]: BUDDY, [POWER]: POWER, [WINGS]: WINGS, [FAMILY]: FAMILY, [CAPTAIN]: CAPTAIN, [TEIM]: TEIM, [AKAI]: AKAI, [FOOD]: FOOD, [FIND]: FIND, [LEECH]: LEECH, [NICOTINE]: NICOTINE };
 const MAX_STAMINA = 100;
 const MAX_STAT = 100; // 隊員の能力値の上限
 const MIN_STAMINA = 1; // 会話で体力が減っても、力尽きることはない
@@ -170,7 +172,7 @@ const MIN_STAMINA = 1; // 会話で体力が減っても、力尽きることは
 // outcomes: 結果が2つに分かれる話（hit と miss）。pages のあとに続けて見せる。どちらになるかは hitChance で始めに決める
 // outcomeOf: それまでの進み方（state）で結果を選ぶ話
 // put と face は、変わる人だけを書く。場所と表情の名前は ui_event.js の SPOTS と FACES
-const SCENES = { [AKAI]: AKAI_SCENES, [RELEASE]: RELEASE_SCENES, [MUSTER]: MUSTER_SCENES, [ROLLCALL]: ROLLCALL_SCENES, [SUMMONS]: SUMMONS_SCENES, [BRIDGE]: BRIDGE_SCENES, [MINUTES]: MINUTES_SCENES, [ALARM]: ALARM_SCENES, [SIREN]: SIREN_SCENES, [CLOCK]: CLOCK_SCENES, [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [FEAST]: FEAST_SCENES, [MARCH]: MARCH_SCENES, [SNOW]: SNOW_SCENES, [INVITE]: INVITE_SCENES, [GLOVE]: GLOVE_SCENES, [BARE]: BARE_SCENES, [THAW]: THAW_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [TANK]: TANK_SCENES, [MUD]: MUD_SCENES, [SHIELD]: SHIELD_SCENES, [RIDE]: RIDE_SCENES, [ROAST]: ROAST_SCENES, [TRUTH]: TRUTH_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [PAIR]: PAIR_SCENES, [BUDDY]: BUDDY_SCENES, [POWER]: GASPAR_POWER_SCENES, [WINGS]: WINGS_SCENES, [FAMILY]: FAMILY_SCENES, [CAPTAIN]: CAPTAIN_SCENES, [TEIM]: TEIM_SCENES, [ISLAND]: ISLAND_SCENES, [DOLLS]: CLINIC_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES, [NICOTINE]: NICOTINE_SCENES };
+const SCENES = { [SNOWMAN]: SNOWMAN_SCENES, [AKAI]: AKAI_SCENES, [RELEASE]: RELEASE_SCENES, [MUSTER]: MUSTER_SCENES, [ROLLCALL]: ROLLCALL_SCENES, [SUMMONS]: SUMMONS_SCENES, [BRIDGE]: BRIDGE_SCENES, [MINUTES]: MINUTES_SCENES, [ALARM]: ALARM_SCENES, [SIREN]: SIREN_SCENES, [CLOCK]: CLOCK_SCENES, [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [FEAST]: FEAST_SCENES, [MARCH]: MARCH_SCENES, [SNOW]: SNOW_SCENES, [INVITE]: INVITE_SCENES, [GLOVE]: GLOVE_SCENES, [BARE]: BARE_SCENES, [THAW]: THAW_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [TANK]: TANK_SCENES, [MUD]: MUD_SCENES, [SHIELD]: SHIELD_SCENES, [RIDE]: RIDE_SCENES, [ROAST]: ROAST_SCENES, [TRUTH]: TRUTH_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [PAIR]: PAIR_SCENES, [BUDDY]: BUDDY_SCENES, [POWER]: GASPAR_POWER_SCENES, [WINGS]: WINGS_SCENES, [FAMILY]: FAMILY_SCENES, [CAPTAIN]: CAPTAIN_SCENES, [TEIM]: TEIM_SCENES, [ISLAND]: ISLAND_SCENES, [DOLLS]: CLINIC_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES, [NICOTINE]: NICOTINE_SCENES };
 
 // いまの出来事の場面。結果が分かれる話は、決まったほうの続きをつなげる
 function sceneOf({ id, step, outcome = 'hit' }) {
@@ -325,6 +327,15 @@ function isTankDue(state) {
   return areHere(state, castOf({ event: { id: TANK, step: met } }).filter((id) => id !== 'todoroki'));
 }
 
+// 北方にいるあいだに起きる。冬服の話の続きなので、第2戦のあとの話（THAW）を見た人だけ。4週以上あける
+export function isSnowmanDue(state) {
+  const met = countOf(state, SNOWMAN);
+  if (state.front !== 'north' || met >= SNOWMAN_SCENES.length || countOf(state, THAW) === 0) return false;
+  if (state.week < (state.eventFlags?.snowmanNextWeek ?? 0)) return false;
+  const isMate = (id) => id !== 'yukimura' && !id.startsWith('snow');
+  return areHere(state, castOf({ event: { id: SNOWMAN, step: met } }).filter(isMate));
+}
+
 // 何度でも起きる出来事の、いま選べる話の番号。前と同じ話、済んだ1回きりの話、いない隊員が出る話は選ばない
 const stepsOf = ({ week, front, team = [], eventFlags = {} }, id) => REPEATABLES[id].scenes
   .map((scene, step) => ({ ...scene, step }))
@@ -429,6 +440,7 @@ export function dueEvent(state, rng = Math.random) {
   const order = dueOrder(state);
   if (order) return order; // 早瀬の話（39週まで）を逃さないよう、そのあとに起こす
   if (isTankDue(state)) return TANK;
+  if (isSnowmanDue(state)) return SNOWMAN;
   if (isConvoyDue(state, MUD, MUD_WEEKS, ['hirata', 'gaspar'])) return MUD;
   if (isConvoyDue(state, SHIELD, SHIELD_WEEKS, ['hirata', KURODA])) return SHIELD;
   const training = Object.keys(TRAININGS).find((id) => isTrainingDue(state, id, rng));

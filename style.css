@@ -1528,3 +1528,9 @@ body {
   .od-row:has(.is-fielding) { gap: 3px; padding: 0 4px; }
   .od-bench:has(.od-fielding) { grid-template-columns: 1fr; }
 }
+
+/* 北方の話「雪だるまの見張り」。雪玉は小さく、まっすぐ速く飛ばす。雪だるまと雪玉は、白い息をはかない */
+.tk-actor[data-who="snowball"] { z-index: 60 !important; width: 16px; height: 16px; margin-left: -8px; transition: left 0.45s linear, bottom 0.45s ease-out; } /* 高く飛んでも、人の手前に見せる */
+.tk-actor[data-who="snowball"] .tk-figure { background-size: 100% 100%; }
+.tk-actor[data-who^="snow"] .tk-breath { display: none; }
+@media (prefers-reduced-motion: reduce) { .tk-actor[data-who="snowball"] { transition: none; } }

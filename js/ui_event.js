@@ -34,14 +34,18 @@ const PEOPLE = {
   doll: { name: 'からくり人形', lean: 0 },
   doll_2: { name: 'からくり人形', lean: 0, image: 'doll' },
   doll_3: { name: 'からくり人形', lean: 0, image: 'doll' },
+  snowman_1: { name: '雪だるま', lean: 0, image: 'snowman' },
+  snowman_2: { name: '雪だるま', lean: 0, image: 'snowman' },
+  snowman_3: { name: '雪だるま', lean: 0, image: 'snowman' },
+  snowball: { name: '雪玉', lean: 0 },
   hero: { name: '主人公', lean: -14 },
 };
 
 // 立つ場所。[左からの位置%, 足元の高さpx, 向き（-1 で左右を返す。書かなければ、絵のまま）]。大きさは変えず、奥にいるほど上に立たせる
 // 4人のときは、左から hero の back・泉水の side・ほかの隊員の mid・堰口の edge に並べる
 const SPOTS = {
-  hero: { off: [-14, 16], back: [13, 24], stand: [21, 16], near: [31, 10] },
-  hirata: { off: [-14, 20], back: [46, 34], side: [37, 30], near: [45, 16], away: [114, 18], meet: [58, 16], close: [52, 12], mid: [62, 14], edge: [87, 24] },
+  hero: { off: [-14, 16], back: [13, 24], leaving: [11, 26, -1], stand: [21, 16], near: [31, 10] },
+  hirata: { off: [-14, 20], back: [46, 34], side: [37, 30], leaving: [34, 32, -1], near: [45, 16], away: [114, 18], meet: [58, 16], close: [52, 12], mid: [62, 14], edge: [87, 24] },
   kuroda: { off: [114, 18], side: [37, 30, -1], far: [86, 38], stand: [79, 18], near: [70, 12], mid: [62, 14], facing: [61, 14, -1] }, // facing は、右の相手と向き合う
   saeki: { off: [114, 18], side: [37, 30], stand: [79, 18], near: [72, 12], edge: [87, 24] },
   gaspar: { off: [116, 18], side: [38, 26], far: [84, 36], stand: [79, 18], near: [70, 12], mid: [62, 14], edge: [85, 24] },
@@ -52,6 +56,11 @@ const SPOTS = {
   todoroki: { off: [114, 18], far: [85, 38], stand: [78, 18], near: [67, 12], edge: [87, 24] },
   kitou: { off: [114, 18], mid: [62, 14] },
   mikage: { off: [114, 18], near: [59, 12], edge: [87, 20] },
+  // 雪だるまは奥に並べる。雪玉は、場所の名前の人の手や帽子のあたりを飛ぶ
+  snowman_1: { off: [114, 46], left: [26, 50] },
+  snowman_2: { off: [114, 46], middle: [49, 54] },
+  snowman_3: { off: [114, 46], right: [72, 50] },
+  snowball: { off: [114, 70], hirata: [50, 58], yukimura: [76, 74], hero: [21, 66], away: [114, 30], fallen: [22, 8], over: [-12, 96] },
   himuro: { off: [114, 18], edge: [87, 20] },
   shishidou: { off: [114, 18], mid: [62, 14] },
   amagi: { off: [114, 18], edge: [87, 20] },

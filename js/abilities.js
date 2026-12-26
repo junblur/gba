@@ -263,6 +263,18 @@ export const ABILITY_DEFS = {
     bonus: { meet: 6, power: 8, control: 6, enemyMeet: -8, enemyPower: -8 },
     warEffect: {},
   },
+  // 北方で、雪村に待ち方を教わる出来事（snowman_scenes.js）でだけ、主人公が覚える
+  secchu: {
+    id: 'secchu',
+    name: '雪中不動',
+    type: 'blue',
+    role: 'both',
+    trigger: 'always',
+    desc: '打席では四球を選びやすく、登板中は四球を与えにくい',
+    warDesc: 'なし（試合特化）',
+    bonus: { walkDrawn: 0.05, walkGiven: -0.03 }, // 四球の確率に足す。打席では、凡退の分が四球に変わる
+    warEffect: {},
+  },
   // 隊員が強くなる出来事の3回目でだけ、本人が覚える固有の異名。主人公・補充兵・対戦相手には付けない
   rappa: {
     id: 'rappa',

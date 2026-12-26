@@ -458,7 +458,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     hitProb = clamp(0.28 + (enemyMeet - pitCtrl * stamFactor) * 0.003 - moraleFactor - lvFactor - fielding, 0.08, 0.62);
     hrProb = clamp(0.04 + (enemyPower - 50 * stamFactor) * 0.002 + (chosenTactic?.hrMod || 0) - lvFactor * 0.4, 0.01, 0.25);
     kProb = clamp(0.16 + (pitCtrl * stamFactor - enemyMeet) * 0.002 + (chosenTactic?.kMod || 0), 0.04, 0.42);
-    walkProb = walkChance(pitCtrl * stamFactor);
+    walkProb = walkChance(pitCtrl * stamFactor) + (pitAbBonus.walkGiven || 0);
     const skill = fieldingSkill(team, enemyDef);
     hitProb = Math.max(0.05, hitProb + skill.hit);
     for (const key of ['score', 'sac', 'dp']) odds[key] *= skill[key];
@@ -486,6 +486,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
 
   hrProb = Math.min(MAX_HOMER_RATE, hrProb * odds.homer * edge.homer);
   hitProb = Math.max(0.05, hitProb - walkProb * WALK_HIT_TRADE);
+  if (isOwnAttack) walkProb += batAbBonus.walkDrawn || 0; // 安打を減らしたあとに足すので、凡退だけが減る
   if (!(chosenTactic?.id in BUNTS)) hitProb = Math.max(0.05, hitProb + odds.hit);
 
   const runnerNames = getRunnerNames(m);
