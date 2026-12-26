@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ABILITY_DEFS } from '../js/abilities.js';
-import { CLINIC, CLINIC_CHANCE, CLINIC_GAP_WEEKS, DANGER_ABILITIES, isClinicOpen, leaveClinic, operate, rollClinic, TREATMENTS } from '../js/clinic.js';
+import { CLINIC, CLINIC_CHANCE, CLINIC_GAP_WEEKS, FAN_CHANCE, isClinicOpen, leaveClinic, operate, rollClinic, TREATMENTS } from '../js/clinic.js';
 import { castOf, eventPage } from '../js/events.js';
 import { renderClinicScreen } from '../js/ui_clinic.js';
 import { createHeroAndTeam, ensureNineMembers, getUpgradeCost, nextEventPage, selectFront, skipTalk, upgradeHero } from '../js/flow.js';
@@ -61,11 +61,26 @@ test('危険な手術は、打つ力と投げる力の両方が上がって能�
     assert.deepEqual(pick(lost.team[0], keys[other]), [undefined, undefined]);
     assert.deepEqual([won.stamina, lost.stamina, lost.luck, lost.team[0].abilities.length], [70, 50, 1, 0]);
     const ids = ({ team }) => team[0].abilities.map(({ id }) => id);
-    assert.deepEqual(ids(won), DANGER_ABILITIES.slice(0, 1));
+    assert.deepEqual(ids(won), ['gunsen']);
     const second = operate({ ...won, clinic: {} }, 'danger', WIN);
-    assert.deepEqual(ids(second), DANGER_ABILITIES);
-    assert.deepEqual(ids(operate({ ...second, clinic: {} }, 'danger', WIN)), DANGER_ABILITIES);
+    assert.deepEqual(ids(second), ['gunsen', 'karakuri_arm']);
+    assert.deepEqual(ids(operate({ ...second, clinic: {} }, 'danger', WIN)), ['gunsen', 'karakuri_arm']);
   }
+});
+
+test('「軍扇ノ才」は、手術に成功したうえで、さらに確率で覚える。外れても、次の成功でまた機会がある', () => {
+  const again = (state, fan) => { const rolls = [0, fan]; return operate({ ...state, clinic: {} }, 'danger', () => rolls.shift()); };
+  const ids = ({ team }) => team[0].abilities.map(({ id }) => id);
+  const missed = again(onIsland(), FAN_CHANCE);
+  assert.deepEqual([missed.clinic.isSuccess, ids(missed)], [true, []]);
+  assert.ok(!missed.clinic.logs.some((log) => log.includes('覚えた')));
+  assert.deepEqual(ids(again(onIsland(), FAN_CHANCE - 0.01)), ['gunsen']);
+  const both = again(missed, 0);
+  assert.deepEqual(ids(both), ['gunsen', 'karakuri_arm']);
+  assert.ok(both.clinic.logs.includes('「軍扇ノ才」「絡繰ノ腕」を覚えた！'));
+  const twice = again(missed, FAN_CHANCE);
+  assert.deepEqual(ids(twice), ['karakuri_arm']);
+  assert.deepEqual(ids(again(twice, 0)), ['karakuri_arm', 'gunsen']);
 });
 
 test('手術は1回の訪問で1つだけ。力尽きることはなく、経験点とツキは0より下がらない', () => {

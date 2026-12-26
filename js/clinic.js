@@ -9,7 +9,7 @@ import { TALK_VERSIONS } from './talk_versions.js';
 export const CLINIC = 'karakuri';
 export const CLINIC_CHANCE = 0.25; // 司令本部へ帰るたびの確率
 export const CLINIC_GAP_WEEKS = 20; // 一度訪れたら、この週数は現れない
-export const DANGER_ABILITIES = ['gunsen', 'karakuri_arm']; // 危険な手術に成功するたびに、この順で1つずつ覚える
+export const FAN_CHANCE = 0.5; // 危険な手術に成功したとき、さらにこの確率で「軍扇ノ才」を覚える
 const NEEDED_FRONTS = ['north', 'west', 'south', 'curse'];
 const IS_DOCTOR_DRAWN = Object.hasOwn(TALK_VERSIONS, CLINIC); // 博士の立ち絵（img/talk/karakuri.png）ができるまでは、島を出さない
 
@@ -102,6 +102,13 @@ const becomeTwoWay = (hero) => ({
   ...UNTRAINED, breakingBalls: [], ...hero, subPos: [...new Set([...(hero.subPos ?? []), ...newRoleOf(hero).subPos])],
 });
 
+// 危険な手術に成功したときに覚える能力。軍扇ノ才は、覚えるまで成功のたびに確率で、絡繰ノ腕は2回目の成功で必ず
+function abilitiesToLearn(hero, isFirstSuccess, rng) {
+  const hasFan = !hasAbility(hero, 'gunsen') && rng() < FAN_CHANCE;
+  const hasArm = !isFirstSuccess && !hasAbility(hero, 'karakuri_arm');
+  return [hasFan && 'gunsen', hasArm && 'karakuri_arm'].filter(Boolean);
+}
+
 // 手術を受ける。1回の訪問で1つだけ
 export function operate(state, id, rng = Math.random) {
   const treatment = TREATMENTS[id];
@@ -113,12 +120,12 @@ export function operate(state, id, rng = Math.random) {
   const { hero: rebuilt, notes } = treatment.isRisky ? rebuildHero(before, result) : { hero: before, notes: [] };
   const isNewRole = Boolean(treatment.isRisky) && isSuccess && !isTwoWay(rebuilt);
   const hero = isNewRole ? becomeTwoWay(rebuilt) : rebuilt;
-  const learnt = treatment.isRisky && isSuccess ? DANGER_ABILITIES.find((ability) => !hasAbility(hero, ability)) : null;
+  const learnt = treatment.isRisky && isSuccess ? abilitiesToLearn(hero, isNewRole, rng) : [];
   const now = { points: state.points ?? 0, luck: state.luck ?? 0, stamina: state.stamina };
   state.points = Math.max(0, now.points + points);
   state.luck = clamp(now.luck + luck, 0, FULL_LUCK);
   state.stamina = Math.min(now.stamina, Math.max(MIN_STAMINA, now.stamina + stamina));
-  state.team = [learnt ? learn(hero, learnt) : hero, ...mates];
+  state.team = [learnt.reduce(learn, hero), ...mates];
   const changes = [changeText('経験点', now.points, state.points), ...notes, changeText('体力', now.stamina, state.stamina), changeText('ツキ', now.luck, state.luck)];
   state.clinic = {
     id,
@@ -126,7 +133,7 @@ export function operate(state, id, rng = Math.random) {
     logs: [
       `${treatment.label}な手術は、${isSuccess ? '成功した！' : '失敗した……。'}`,
       changes.filter(Boolean).join('／'),
-      learnt && `「${ABILITY_DEFS[learnt].name}」を覚えた！`,
+      learnt.length > 0 && `${learnt.map((ability) => `「${ABILITY_DEFS[ability].name}」`).join('')}を覚えた！`,
       isNewRole && newRoleOf(hero).log,
     ].filter(Boolean),
   };
