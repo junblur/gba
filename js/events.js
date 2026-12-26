@@ -1,5 +1,5 @@
 // 会話の出来事。始まりの「平田との出会い」と、決まった週に起きる「黒田軍曹との初対面」・「ガスパルとの初対面」・「佐伯の写真」・「撃墜された鷲尾を助ける」・「泉水・堰口と一服」・「平田と握り飯」・「早瀬の申し込み」・「同じ釜の飯」・「早瀬の着任」・「北方への転戦命令」・「春に届いた冬服」・「泉水と堰口の稽古」・「平田の稽古」・「ガスパルの特訓」・「鷲尾、四度目の空」・「佐伯の約束」・「黒田軍曹の背中」と、
-// たまに起きる「鷲尾と九死一生」・「早瀬と神速」・「平田と漫才」・「食べ物だ！」・「拾い物はなんですか？」・「ヒルがついてるよ」・「煙草欠乏ス」・「雪の夜の見張り」・「またお世話になります」（マルコ）・「気合ガ足ラン」（九条剛）・「顔が怖い」（島崎）。西方を選ぶと起きる「戦車隊参上！」と、その続きの49・65・72週の話、その結びになる第3戦の前後の話。第4戦の前後の「白手袋のわけ」。
+// たまに起きる「鷲尾と九死一生」・「早瀬と神速」・「平田と漫才」・「食べ物だ！」・「拾い物はなんですか？」・「ヒルがついてるよ」・「煙草欠乏ス」・「雪の夜の見張り」・「またお世話になります」（マルコ）・「気合ガ足ラン」（九条剛）・「顔が怖い」（島崎）・「お茶を一杯」（九条司）・「火の番」（樺山）・「隊長には内緒で」（桐谷と松下）。西方を選ぶと起きる「戦車隊参上！」と、その続きの49・65・72週の話、その結びになる第3戦の前後の話。第4戦の前後の「白手袋のわけ」。
 // 任務や休養の結果を閉じたとき（flow.js の closeMissionResult）に、dueEvent が起きるものを選ぶ。
 // 途中の出来事は state.event = { id, step, page }。起きた回数は state.eventCounts に、出来事ごとに残す。
 import { ABILITY_DEFS } from './abilities.js';
@@ -22,6 +22,9 @@ import { WATCH_SCENES } from './watch_scenes.js';
 import { bringIn } from './lineup.js';
 import { KIAI_GUESTS, KIAI_SCENES } from './kiai_scenes.js';
 import { SHIMAZAKI_GUESTS, SHIMAZAKI_SCENES } from './shimazaki_scenes.js';
+import { BONFIRE_GUESTS, BONFIRE_SCENES } from './bonfire_scenes.js';
+import { CAT_GUESTS, CAT_SCENES } from './cat_scenes.js';
+import { TEA_GUESTS, TEA_SCENES } from './tea_scenes.js';
 import { MARCO_GUESTS, MARCO_SCENES } from './marco_scenes.js';
 import { NICOTINE_SCENES } from './nicotine_scenes.js';
 import { BUDDY_SCENES } from './buddy_scenes.js';
@@ -92,6 +95,10 @@ const SUMMONS = 'summons'; // 黒鉄大隊との試合のため、南方への�
 export const SUMMONS_WEEKS = { from: 152, to: 155 }; // ふつうは152週。4週間の派遣が、第5戦（156週）でちょうど終わる
 const BRIDGE = 'bridge'; // 三分の橋。第5戦の直前
 const MINUTES = 'minutes'; // 氷室の手帳のわけを明かす。第5戦のすぐあと
+export const BONFIRE = 'bonfire'; // 火の番。北方守備隊長の樺山が、消さずにいる焚き火。北方にいるあいだだけ見られる、3回続きの話
+export const BONFIRE_FROM = [41, 129, 129]; // 1〜3回目が起き始める週。2回目からは「四年前の冬」の話をするので、そう呼べるころまで待つ
+export const CAT = 'cat'; // 隊長には内緒で。氷室の部下と、氷室のあとをつける。1回だけ
+export const CAT_WEEKS = { from: 160, to: 195 }; // 第5戦の話が終わってから、最後の命令（196週）の前まで
 const RELEASE = 'release'; // 最後の命令。「試合を終えたら、任を解く」。最終戦の4週前
 export const RELEASE_WEEKS = { from: 196, to: 199 };
 const MUSTER = 'muster'; // これまでの宿敵が応援に来る。最終戦の直前
@@ -168,8 +175,12 @@ const IS_KUJO_DRAWN = Object.hasOwn(TALK_VERSIONS, 'kujo_gozo'); // 会話の立
 export const SHIMAZAKI = 'shimazaki'; // 顔が怖い。南方の島崎曹長が、怒鳴りながら親切にしてくれる。南方にいるときだけ、何度でも起きる
 export const SHIMAZAKI_CHANCE = 0.1; // 任務や休養が1回終わるごとの確率
 const IS_SHIMAZAKI_DRAWN = Object.hasOwn(TALK_VERSIONS, SHIMAZAKI); // 会話の立ち絵（img/talk/shimazaki.png）ができるまでは、起こさない
+export const TEA = 'tea'; // お茶を一杯。司令本部へ帰ると、九条司がにこやかに無理を言う。何度でも起きる
+export const TEA_CHANCE = 0.1; // 司令本部へ帰るたびの確率
+const IS_TSUKASA_DRAWN = Object.hasOwn(TALK_VERSIONS, 'kujo_tsukasa'); // 会話の立ち絵（img/talk/kujo_tsukasa.png）がなければ、起こさない
 // 何度でも起き、中身が毎回変わる出来事。lastFlag: 前に出た話の番号を残す eventFlags の名前／front: この戦線にいるときだけ起きる／fromWeek: 起き始める週（なければ REPEAT_FROM_WEEK）／guests: 部隊の人ではない出演者
 // 場面に visits があれば、それまでに起きた回数がその間のときだけ選ぶ
+const HOME = 'home'; // 戦線ではなく、司令本部へ帰ったときだけ起きる印。state.front には入らないので、dueEvent では起きない
 const REPEATABLES = {
   [WATCH]: { scenes: WATCH_SCENES, chance: WATCH_CHANCE, lastFlag: 'lastWatch', front: 'north' },
   [FOOD]: { scenes: FOOD_SCENES, chance: FOOD_CHANCE, lastFlag: 'lastFood' },
@@ -179,10 +190,11 @@ const REPEATABLES = {
   [MARCO]: { scenes: MARCO_SCENES, chance: MARCO_CHANCE, lastFlag: 'lastMarco', fromWeek: MARCO_FROM_WEEK, guests: MARCO_GUESTS },
   [KIAI]: { scenes: KIAI_SCENES, chance: KIAI_CHANCE, lastFlag: 'lastKiai', guests: KIAI_GUESTS },
   [SHIMAZAKI]: { scenes: SHIMAZAKI_SCENES, chance: SHIMAZAKI_CHANCE, lastFlag: 'lastShimazaki', front: 'south', guests: SHIMAZAKI_GUESTS },
+  [TEA]: { scenes: TEA_SCENES, chance: TEA_CHANCE, lastFlag: 'lastTea', front: HOME, guests: TEA_GUESTS },
 };
 const REPEAT_FROM_WEEK = 7;
 // 終わったあと、次の話まで4週以上あける出来事。値は、あける相手
-const GAP_BEFORE = { [WASHIO]: WASHIO, [TANK]: TANK, [SNOWMAN]: SNOWMAN, [SMOKE]: SMOKE, [TRADE]: DASH, [DASH]: DASH, [MANZAI]: MANZAI, [PAIR]: PAIR, [BUDDY]: BUDDY, [POWER]: POWER, [WINGS]: WINGS, [FAMILY]: FAMILY, [CAPTAIN]: CAPTAIN, [SCORPION]: SCORPION, [TEIM]: TEIM, [AKAI]: AKAI, [FOOD]: FOOD, [FIND]: FIND, [LEECH]: LEECH, [NICOTINE]: NICOTINE, [WATCH]: WATCH, [MARCO]: MARCO, [KIAI]: KIAI, [SHIMAZAKI]: SHIMAZAKI };
+const GAP_BEFORE = { [WASHIO]: WASHIO, [TANK]: TANK, [SNOWMAN]: SNOWMAN, [BONFIRE]: BONFIRE, [SMOKE]: SMOKE, [TRADE]: DASH, [DASH]: DASH, [MANZAI]: MANZAI, [PAIR]: PAIR, [BUDDY]: BUDDY, [POWER]: POWER, [WINGS]: WINGS, [FAMILY]: FAMILY, [CAPTAIN]: CAPTAIN, [SCORPION]: SCORPION, [TEIM]: TEIM, [AKAI]: AKAI, [FOOD]: FOOD, [FIND]: FIND, [LEECH]: LEECH, [NICOTINE]: NICOTINE, [WATCH]: WATCH, [MARCO]: MARCO, [KIAI]: KIAI, [SHIMAZAKI]: SHIMAZAKI, [TEA]: TEA };
 const MAX_STAMINA = 100;
 const MAX_STAT = 100; // 隊員の能力値の上限
 const MIN_STAMINA = 1; // 会話で体力が減っても、力尽きることはない
@@ -198,7 +210,7 @@ const MIN_STAMINA = 1; // 会話で体力が減っても、力尽きることは
 // outcomes: 結果が2つに分かれる話（hit と miss）。pages のあとに続けて見せる。どちらになるかは hitChance で始めに決める
 // outcomeOf: それまでの進み方（state）で結果を選ぶ話
 // put と face は、変わる人だけを書く。場所と表情の名前は ui_event.js の SPOTS と FACES
-const SCENES = { [SNOWMAN]: SNOWMAN_SCENES, [AKAI]: AKAI_SCENES, [RELEASE]: RELEASE_SCENES, [MUSTER]: MUSTER_SCENES, [ROLLCALL]: ROLLCALL_SCENES, [SUMMONS]: SUMMONS_SCENES, [BRIDGE]: BRIDGE_SCENES, [MINUTES]: MINUTES_SCENES, [ALARM]: ALARM_SCENES, [SIREN]: SIREN_SCENES, [CLOCK]: CLOCK_SCENES, [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [FEAST]: FEAST_SCENES, [MARCH]: MARCH_SCENES, [SNOW]: SNOW_SCENES, [INVITE]: INVITE_SCENES, [GLOVE]: GLOVE_SCENES, [BARE]: BARE_SCENES, [THAW]: THAW_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [TANK]: TANK_SCENES, [MUD]: MUD_SCENES, [SHIELD]: SHIELD_SCENES, [RIDE]: RIDE_SCENES, [ROAST]: ROAST_SCENES, [TRUTH]: TRUTH_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [PAIR]: PAIR_SCENES, [BUDDY]: BUDDY_SCENES, [POWER]: GASPAR_POWER_SCENES, [WINGS]: WINGS_SCENES, [FAMILY]: FAMILY_SCENES, [CAPTAIN]: CAPTAIN_SCENES, [SCORPION]: SCORPION_SCENES, [TEIM]: TEIM_SCENES, [ISLAND]: ISLAND_SCENES, [DOLLS]: CLINIC_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES, [NICOTINE]: NICOTINE_SCENES, [WATCH]: WATCH_SCENES, [MARCO]: MARCO_SCENES, [KIAI]: KIAI_SCENES, [SHIMAZAKI]: SHIMAZAKI_SCENES };
+const SCENES = { [SNOWMAN]: SNOWMAN_SCENES, [AKAI]: AKAI_SCENES, [RELEASE]: RELEASE_SCENES, [MUSTER]: MUSTER_SCENES, [ROLLCALL]: ROLLCALL_SCENES, [SUMMONS]: SUMMONS_SCENES, [BRIDGE]: BRIDGE_SCENES, [MINUTES]: MINUTES_SCENES, [ALARM]: ALARM_SCENES, [SIREN]: SIREN_SCENES, [CLOCK]: CLOCK_SCENES, [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [FEAST]: FEAST_SCENES, [MARCH]: MARCH_SCENES, [SNOW]: SNOW_SCENES, [INVITE]: INVITE_SCENES, [GLOVE]: GLOVE_SCENES, [BARE]: BARE_SCENES, [THAW]: THAW_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [TANK]: TANK_SCENES, [MUD]: MUD_SCENES, [SHIELD]: SHIELD_SCENES, [RIDE]: RIDE_SCENES, [ROAST]: ROAST_SCENES, [TRUTH]: TRUTH_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [PAIR]: PAIR_SCENES, [BUDDY]: BUDDY_SCENES, [POWER]: GASPAR_POWER_SCENES, [WINGS]: WINGS_SCENES, [FAMILY]: FAMILY_SCENES, [CAPTAIN]: CAPTAIN_SCENES, [SCORPION]: SCORPION_SCENES, [TEIM]: TEIM_SCENES, [ISLAND]: ISLAND_SCENES, [DOLLS]: CLINIC_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES, [NICOTINE]: NICOTINE_SCENES, [WATCH]: WATCH_SCENES, [MARCO]: MARCO_SCENES, [KIAI]: KIAI_SCENES, [SHIMAZAKI]: SHIMAZAKI_SCENES, [TEA]: TEA_SCENES, [BONFIRE]: BONFIRE_SCENES, [CAT]: CAT_SCENES };
 
 // いまの出来事の場面。結果が分かれる話は、決まったほうの続きをつなげる
 function sceneOf({ id, step, outcome = 'hit' }) {
@@ -362,11 +374,28 @@ export function isSnowmanDue(state) {
   return areHere(state, castOf({ event: { id: SNOWMAN, step: met } }).filter(isMate));
 }
 
+// 北方にいるあいだに起きる。4週以上あけるので、1回の派遣で1話ずつ進む
+export function isBonfireDue(state) {
+  const met = countOf(state, BONFIRE);
+  if (state.front !== 'north' || met >= BONFIRE_SCENES.length) return false;
+  if (state.week < Math.max(BONFIRE_FROM[met], state.eventFlags?.bonfireNextWeek ?? 0)) return false;
+  return areHere(state, castOf({ event: { id: BONFIRE, step: met } }).filter((id) => !BONFIRE_GUESTS.includes(id)));
+}
+
+// 第5戦のあとの話（MINUTES）で、氷室が「三分」待っていたことを知った人だけ。鬼哭島では起きない
+export function isCatDue(state) {
+  const { week, front } = state;
+  if (front === 'curse' || week < CAT_WEEKS.from || week > CAT_WEEKS.to) return false;
+  if (countOf(state, CAT) > 0 || countOf(state, MINUTES) === 0) return false;
+  return areHere(state, castOf({ event: { id: CAT, step: 0 } }).filter((id) => !CAT_GUESTS.includes(id)));
+}
+
 // 何度でも起きる出来事の、いま選べる話の番号。前と同じ話、済んだ1回きりの話、いない隊員が出る話は選ばない
 const stepsOf = ({ week, front, team = [], eventFlags = {}, eventCounts }, id) => REPEATABLES[id].scenes
   .map((scene, step) => ({ ...scene, step }))
   .filter(({ weeks, step }) => week >= weeks.from && week <= weeks.to && step !== eventFlags[REPEATABLES[id].lastFlag])
   .filter(({ visits }) => !visits || (countOf({ eventCounts }, id) >= visits.from && countOf({ eventCounts }, id) <= visits.to))
+  .filter(({ metEvent }) => !metEvent || countOf({ eventCounts }, metEvent) > 0) // その人に、もう会っているときだけ
   .filter(({ isWarmOnly, isColdOnly, onceFlag }) => !(isWarmOnly && front === 'north') && !(isColdOnly && front !== 'north') && !eventFlags[onceFlag])
   .filter(({ step }) => castOf({ event: { id, step } }).every((person) => REPEATABLES[id].guests?.includes(person) || team.some((member) => member.id === person)))
   .map(({ step }) => step);
@@ -378,6 +407,10 @@ const canRepeat = (state, id) => state.front !== 'curse' // 鬼哭島では起�
 
 // 九条剛が、いま来てよいか（確率は含めない）
 export const canMeetKujo = (state) => canRepeat(state, KIAI);
+
+// 司令本部へ帰ったときに、九条司に呼ばれるか。その週にほかの出来事があったら、呼ばれない
+export const isTeaDue = (state, rng = Math.random) => IS_TSUKASA_DRAWN && state.eventFlags?.lastEventWeek !== state.week
+  && canRepeat({ ...state, front: HOME }, TEA) && rng() < TEA_CHANCE;
 
 // 島崎曹長が、いま来てよいか（確率は含めない）
 export const canMeetShimazaki = (state) => canRepeat(state, SHIMAZAKI);
@@ -481,6 +514,8 @@ export function dueEvent(state, rng = Math.random) {
   if (isSnowmanDue(state)) return SNOWMAN;
   if (isConvoyDue(state, MUD, MUD_WEEKS, ['hirata', 'gaspar'])) return MUD;
   if (isConvoyDue(state, SHIELD, SHIELD_WEEKS, ['hirata', KURODA])) return SHIELD;
+  if (isBonfireDue(state)) return BONFIRE; // 期限のある轟の話を先にする
+  if (isCatDue(state)) return CAT;
   const training = Object.keys(TRAININGS).find((id) => isTrainingDue(state, id, rng));
   if (training) return training;
   if (isSmokeDue(state, rng)) return SMOKE;

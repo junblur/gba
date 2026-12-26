@@ -18,7 +18,7 @@ import { searchTool, toolWarBonus } from './island.js';
 import { pitchName } from './pitch_types.js';
 import { arriveClinic, CLINIC, hideClinic, openClinic, rollClinic } from './clinic.js';
 import { createUniqueMembers } from './characters.js';
-import { ROLLCALL, advanceEvent, canSkipEvent, dueEvent, finishRaid, INTRO, DOLLS, ISLAND, isDollsDue, isIslandDue, isRaidDue, openEvent, skipToReward } from './events.js';
+import { ROLLCALL, advanceEvent, canSkipEvent, dueEvent, finishRaid, INTRO, DOLLS, ISLAND, TEA, isDollsDue, isIslandDue, isRaidDue, isTeaDue, openEvent, skipToReward } from './events.js';
 
 export const TOUR_WEEKS = 4;
 export const RETURN_ALLOW_WEEK = 41;
@@ -566,7 +566,7 @@ export function closeMissionResult(state, rng = Math.random) {
     state.message = hasClinic ? '司令本部に帰還！ 霧の向こうに「軍医の孤島」が現れた！' : unlockedNow
       ? '司令本部に帰還！ 地図の右に「鬼哭島」が現れた！'
       : `司令本部に帰還した。体力 +${RETURN_HOME.stamina}／ツキ ${RETURN_HOME.luck}。次の戦線を選べ！`;
-    return state;
+    return isTeaDue(state, rng) ? openEvent(state, TEA, rng) : state;
   }
 
   state.screen = 'base';
@@ -585,11 +585,18 @@ function chooseFirstFront(state) {
   return state;
 }
 
+// 司令本部での話が終わったら、次の戦線を選ぶ。帰還の知らせ（state.message）は、そのまま残す
+function backToHome(state) {
+  state.screen = 'command';
+  return state;
+}
+
 // 出来事を1ページ進める。終わったら、任務の結果を閉じたあとの続きへ戻る
 export function nextEventPage(state, rng = Math.random) {
   const { id } = state.event;
   if (!advanceEvent(state)) return state;
   if (id === DOLLS) return openClinic(state); // 週は進んでいないので、任務のあとの続きへは戻らない
+  if (id === TEA) return backToHome(state); // もう帰還は済んでいるので、同じ
   return id === INTRO ? chooseFirstFront(state) : closeMissionResult(state, rng);
 }
 

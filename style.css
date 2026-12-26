@@ -1545,7 +1545,7 @@ body {
 @media (prefers-reduced-motion: reduce) { .tk-actor[data-who="ball"] { transition: none; } }
 
 /* ===== 道具袋の絵（1つ32ドット四方・横に1列） ===== */
-.item-icon { flex: none; width: 32px; height: 32px; background: url("img/items.png?v=2496cfc1") calc(var(--item) * -32px) 0 no-repeat; image-rendering: pixelated; }
+.item-icon { flex: none; width: 32px; height: 32px; background: url("img/items.png?v=5e27c239") calc(var(--item) * -32px) 0 no-repeat; image-rendering: pixelated; }
 .item-icon + .item-info .item-desc { text-wrap: balance; } /* 最後の1文字だけが、次の行に落ちないようにする */
 
 /* ごほうび・会話・帰還の画面に出す、道具の絵 */
@@ -1677,3 +1677,13 @@ body {
 .detail-ab-row { gap: 4px; }
 .detail-ab-row > :is(.ab-rank, .badge) { flex: none; margin-right: 0; }
 .tk-actor[data-who="kujo_gozo"] { width: 84px; margin-left: -42px; } /* 指揮棒が横に出る */
+
+/* 北方の「火の番」の樺山と焚き火、「隊長には内緒で」の松下と猫 */
+.tk-actor[data-who="kabayama"], .tk-actor[data-who="matsushita"] { width: 84px; margin-left: -42px; } /* 両手を上げると横に出る */
+.tk-actor[data-who="bonfire"] { z-index: 57 !important; width: 44px; height: 56px; margin-left: -22px; transition: none; }
+.tk-actor[data-who="bonfire"] .tk-figure { animation: tkFlame 0.5s steps(1) infinite; }
+.tk-actor[data-who="cat"] { z-index: 57 !important; width: 42px; height: 32px; margin-left: -21px; }
+.tk-actor[data-who="cat"] .tk-figure { background-size: 100% 100%; }
+:is(.tk-actor[data-who="bonfire"], .tk-actor[data-who="cat"]) .tk-breath { display: none; }
+@keyframes tkFlame { 50% { background-position-x: calc((var(--face) + 1) * 25%); } }
+@media (prefers-reduced-motion: reduce) { .tk-actor[data-who="bonfire"] .tk-figure { animation: none; } }

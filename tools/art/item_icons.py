@@ -276,6 +276,29 @@ def candy(d):
     dots(d, [(11, 12), (12, 11)], WHITE)
 
 
+def yokan(d):
+    """皿にのせた、二切れのようかん。"""
+    d.ellipse([2, 19, 29, 28], fill=WHITE)
+    d.ellipse([5, 20, 26, 26], fill=GRAY)
+    for x, y in ((5, 11), (15, 13)):
+        d.polygon([(x, y + 3), (x + 4, y), (x + 12, y), (x + 8, y + 3)], fill=(132, 62, 58))        # 上の面
+        d.rectangle([x, y + 3, x + 8, y + 11], fill=(92, 34, 40))                                   # 手前の面
+        d.polygon([(x + 9, y + 3), (x + 12, y), (x + 12, y + 8), (x + 9, y + 11)], fill=(66, 24, 34))
+        d.line([(x + 1, y + 4), (x + 1, y + 8)], fill=(176, 100, 90))                               # つや
+
+
+def ledger(d):
+    """ひもでとじた帳簿。"""
+    d.polygon([(6, 5), (24, 3), (27, 26), (9, 29)], fill=PAPER)
+    d.polygon([(5, 4), (22, 2), (25, 25), (8, 28)], fill=(62, 84, 120))
+    d.polygon([(5, 4), (8, 4), (11, 28), (8, 28)], fill=(42, 58, 90))
+    d.polygon([(12, 7), (19, 6), (21, 17), (14, 18)], fill=PAPER)
+    for y in (9, 12, 15):
+        d.line([(14, y), (18, y - 1)], fill=GOLD_DARK)
+    for y in (8, 15, 22):
+        d.line([(6 + y // 8, y), (9 + y // 8, y)], fill=WHITE)                                      # とじひも
+
+
 def leaflet(d):
     d.polygon([(5, 5), (24, 2), (27, 26), (8, 29)], fill=PAPER)
     d.polygon([(22, 27), (27, 21), (27, 26)], fill=(196, 174, 130))          # めくれた角
@@ -328,6 +351,8 @@ ICONS = {
     'leaflet': leaflet,
     'grenade': grenade,
     'candy': candy,
+    'yokan': yokan,
+    'ledger': ledger,
 }
 
 

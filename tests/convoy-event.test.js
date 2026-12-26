@@ -6,7 +6,7 @@ import { renderEventScreen } from '../js/ui.js';
 
 const NEVER = () => 0.99;
 const MATCH_WEEK = 76;
-const DONE = { island: 3, kuroda: 1, gaspar: 1, saeki: 1, bond: 1, hayase: 1, washio: 3, smoke: 2, trade: 1, dash: 3, resolve: 1, manzai: 3, pair: 3, buddy: 3 };
+const DONE = { island: 3, bonfire: 3, kuroda: 1, gaspar: 1, saeki: 1, bond: 1, hayase: 1, washio: 3, smoke: 2, trade: 1, dash: 3, resolve: 1, manzai: 3, pair: 3, buddy: 3 };
 const { team: TEAM } = ensureNineMembers({ team: createHeroAndTeam('前田', '遊') });
 const start = (scene = {}) => ({
   week: 49, food: 50, stamina: 50, luck: 5, morale: 50, rating: 0, points: 0, tourWeeksLeft: 1, items: [], eventFlags: {},

@@ -16,10 +16,14 @@ import gaspar_parts
 import hayase_parts
 import himuro_parts
 import hirata_parts
+import kabayama_parts
 import karakuri_parts
+import kiritani_parts
 import kujo_gozo_parts
+import kujo_tsukasa_parts
 import kuroda_parts
 import marco_parts
+import matsushita_parts
 import mikage_parts
 import recruit_parts
 import saeki_parts
@@ -112,7 +116,13 @@ def main():
     write_sheet('karakuri', karakuri_parts.figures())             # 軍医の孤島の博士。横へ向けると片眼鏡がゆがむので、正面のまま
     write('marco', marco_parts.figures(), has_cap=False, faces_right=False)             # 脱走常習の捕虜
     write('shimazaki', shimazaki_parts.figures(), has_cap=False, faces_right=False)     # 南方の曹長
+    write('kujo_tsukasa', kujo_tsukasa_parts.figures(), has_cap=False, faces_right=False)            # 大本営の少佐
+    write('kujo_tsukasa_calm', kujo_tsukasa_parts.calm_figures(), has_cap=False, faces_right=False)  # 笑うのをやめた真顔
     write_sheet('kujo_gozo', {name: turned_wide(im, kujo_gozo_parts.SIDE) for name, im in kujo_gozo_parts.figures().items()})   # 西方参謀長。指揮棒の分、幅が広い
+    for look, images in (('kabayama', kabayama_parts.figures()), ('kabayama_calm', kabayama_parts.calm_figures())):   # 北方守備隊長。両手の分、幅が広い
+        write_sheet(look, {name: turned_wide(im, kabayama_parts.SIDE) for name, im in images.items()})
+    write_sheet('matsushita', {name: turned_wide(im, matsushita_parts.SIDE) for name, im in matsushita_parts.figures().items()})   # 黒鉄大隊の上等兵
+    write_sheet('kiritani', {name: im if name == 'shock' else turned(im, False) for name, im in kiritani_parts.figures().items()})   # 黒鉄大隊の少尉。驚きは、横へ向けると眉が欠ける
     write_sheet('gaspar', gaspar_parts.figures())     # 帽子のつばが広いので、向きは変えず、幅も広い
     write_sheet('teim', teim_parts.figures())         # ガスパルと同じく、つばが広い
     for look, images in scorpion_parts.looks().items():     # 黒サソリ。テイムと同じく、つばが広い
