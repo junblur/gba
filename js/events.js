@@ -16,6 +16,7 @@ import { GASPAR_POWER_SCENES } from './gaspar_scenes.js';
 import { addItem, ITEM_DEFS } from './items.js';
 import { countTools, mendTools } from './island.js';
 import { ISLAND_SCENES } from './island_scenes.js';
+import { CLINIC_SCENES } from './clinic_scenes.js';
 import { LEECH_SCENES } from './leech_scenes.js';
 import { bringIn } from './lineup.js';
 import { NICOTINE_SCENES } from './nicotine_scenes.js';
@@ -136,6 +137,7 @@ const AKAI_BROTHERS = ['akai_1', 'akai_2', 'akai_3'];
 const IS_AKAI_DRAWN = AKAI_BROTHERS.every((id) => Object.hasOwn(TALK_VERSIONS, id));
 export const ISLAND = 'island'; // 九つの棚。鬼哭島だけで起きる
 const ISLAND_TOOLS = [0, 3, 5]; // 1〜3回目が起きる、見つけた道具の種類の数
+export const DOLLS = 'dolls'; // 人形の名前。軍医の孤島を訪れるたびに、手術の前に1回ずつ進む
 const FOOD = 'food'; // 食べ物だ！ 何度でも起き、見つかるものは毎回変わる
 export const FOOD_CHANCE = 0.1; // 任務や休養が1回終わるごとの確率
 const FIND = 'find'; // 拾い物はなんですか？ これも何度でも起きる
@@ -163,12 +165,12 @@ const MIN_STAMINA = 1; // 会話で体力が減っても、力尽きることは
 // lit: 煙草をくわえている人（変わるページにだけ、全員分を書く）
 // looks: 途中で姿が変わる人と、その絵（img/talk/ の名前）
 // sign: 出したままにする部隊の看板の文字／place: 戦線とは別の景色の名前（場面ごと）
-// tank: 奥に見える轟の戦車（変わるページにだけ書く。whole は無事、mud は泥に沈んだ姿、wreck は壊れた姿）
+// tank: 奥に見える轟の戦車（変わるページにだけ書く。whole は無事、mud は泥に沈んだ姿、wreck は壊れた姿、boat は浜の舟）
 // photo: 佐伯の写真がある所（変わるページにだけ書く。null でしまう）
 // outcomes: 結果が2つに分かれる話（hit と miss）。pages のあとに続けて見せる。どちらになるかは hitChance で始めに決める
 // outcomeOf: それまでの進み方（state）で結果を選ぶ話
 // put と face は、変わる人だけを書く。場所と表情の名前は ui_event.js の SPOTS と FACES
-const SCENES = { [AKAI]: AKAI_SCENES, [RELEASE]: RELEASE_SCENES, [MUSTER]: MUSTER_SCENES, [ROLLCALL]: ROLLCALL_SCENES, [SUMMONS]: SUMMONS_SCENES, [BRIDGE]: BRIDGE_SCENES, [MINUTES]: MINUTES_SCENES, [ALARM]: ALARM_SCENES, [SIREN]: SIREN_SCENES, [CLOCK]: CLOCK_SCENES, [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [FEAST]: FEAST_SCENES, [MARCH]: MARCH_SCENES, [SNOW]: SNOW_SCENES, [INVITE]: INVITE_SCENES, [GLOVE]: GLOVE_SCENES, [BARE]: BARE_SCENES, [THAW]: THAW_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [TANK]: TANK_SCENES, [MUD]: MUD_SCENES, [SHIELD]: SHIELD_SCENES, [RIDE]: RIDE_SCENES, [ROAST]: ROAST_SCENES, [TRUTH]: TRUTH_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [PAIR]: PAIR_SCENES, [BUDDY]: BUDDY_SCENES, [POWER]: GASPAR_POWER_SCENES, [WINGS]: WINGS_SCENES, [FAMILY]: FAMILY_SCENES, [CAPTAIN]: CAPTAIN_SCENES, [TEIM]: TEIM_SCENES, [ISLAND]: ISLAND_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES, [NICOTINE]: NICOTINE_SCENES };
+const SCENES = { [AKAI]: AKAI_SCENES, [RELEASE]: RELEASE_SCENES, [MUSTER]: MUSTER_SCENES, [ROLLCALL]: ROLLCALL_SCENES, [SUMMONS]: SUMMONS_SCENES, [BRIDGE]: BRIDGE_SCENES, [MINUTES]: MINUTES_SCENES, [ALARM]: ALARM_SCENES, [SIREN]: SIREN_SCENES, [CLOCK]: CLOCK_SCENES, [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [FEAST]: FEAST_SCENES, [MARCH]: MARCH_SCENES, [SNOW]: SNOW_SCENES, [INVITE]: INVITE_SCENES, [GLOVE]: GLOVE_SCENES, [BARE]: BARE_SCENES, [THAW]: THAW_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [TANK]: TANK_SCENES, [MUD]: MUD_SCENES, [SHIELD]: SHIELD_SCENES, [RIDE]: RIDE_SCENES, [ROAST]: ROAST_SCENES, [TRUTH]: TRUTH_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [PAIR]: PAIR_SCENES, [BUDDY]: BUDDY_SCENES, [POWER]: GASPAR_POWER_SCENES, [WINGS]: WINGS_SCENES, [FAMILY]: FAMILY_SCENES, [CAPTAIN]: CAPTAIN_SCENES, [TEIM]: TEIM_SCENES, [ISLAND]: ISLAND_SCENES, [DOLLS]: CLINIC_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES, [NICOTINE]: NICOTINE_SCENES };
 
 // いまの出来事の場面。結果が分かれる話は、決まったほうの続きをつなげる
 function sceneOf({ id, step, outcome = 'hit' }) {
@@ -386,6 +388,9 @@ export function isIslandDue(state) {
   return state.front === 'curse' && met < ISLAND_SCENES.length && countTools(state) >= ISLAND_TOOLS[met]
     && areHere(state, castOf({ event: { id: ISLAND, step: met, outcome: 'shiny' } }));
 }
+
+// 軍医の孤島の話が、まだ残っているか
+export const isDollsDue = (state) => countOf(state, DOLLS) < CLINIC_SCENES.length && areHere(state, ['hirata']);
 
 // 赤井三兄弟。替わる補充兵がいて、前の回から4週以上たっているとき。鬼哭島には来ない
 export function isAkaiDue(state, rng) {

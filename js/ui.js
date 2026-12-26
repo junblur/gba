@@ -8,7 +8,6 @@ import { battingStatsOf, getMatchTeam, isLeftOnField, getRunnerNames, pitchingSt
 import { canSubstitute, needsDefense } from './substitution.js';
 import { aimConfirm, aimPrompt, renderAimCards, renderShiftCards, renderShiftPanel, SHIFT_PROMPT } from './ui_shift.js';
 import {
-  ALL_BREAKING_BALLS,
   getUpgradeCost,
   isCurseIslandUnlocked,
   RETURN_ALLOW_WEEK,
@@ -32,6 +31,7 @@ import { renderResultStage } from './ui_result.js';
 import { renderScoreboard } from './ui_scoreboard.js';
 import { battingLabel, handLabel, pitchingLabel } from './player_forms.js';
 import { renderFormScreen, renderHandFields } from './ui_forms.js';
+import { upgradeGroupsOf } from './upgrade_menu.js';
 import { renderBatterPlate, renderPitcherPlate } from './ui_nameplate.js';
 
 function renderRankBadge(val) {
@@ -248,49 +248,22 @@ export function renderUpgradeScreen(state) {
   const pts = state.points ?? 0;
   if (!hero) return renderBaseScreen(state);
 
-  const items =
-    hero.pos === '投'
-      ? [
-          { key: 'speedKmh', label: '球速', disp: `${hero.speedKmh ?? 134}km/h`, btn: '+1km/h', max: (hero.speedKmh ?? 134) >= 165 },
-          { key: 'control', label: '制球', disp: renderRankBadge(hero.control ?? 42), btn: '+2', max: (hero.control ?? 42) >= 100 },
-          { key: 'staminaStat', label: '持久力', disp: renderRankBadge(hero.staminaStat ?? 42), btn: '+2', max: (hero.staminaStat ?? 42) >= 100 },
-          ...ALL_BREAKING_BALLS.map((bb) => {
-            const found = (hero.breakingBalls || []).find((b) => b.name === bb.name);
-            const lv = found ? found.lv : 0;
-            return {
-              key: `break:${bb.name}`,
-              label: `${pitchName(bb.name)}（${bb.name}）`,
-              disp: lv > 0 ? `Lv${lv}` : '未習得',
-              btn: lv > 0 ? '+1Lv' : '習得',
-              max: lv >= 7,
-            };
-          }),
-        ]
-      : [
-          { key: 'trajectory', label: '弾道', disp: `${hero.trajectory ?? 2}`, btn: '+1', max: (hero.trajectory ?? 2) >= 4 },
-          { key: 'meet', label: '巧打', disp: renderRankBadge(hero.meet ?? 40), btn: '+2', max: (hero.meet ?? 40) >= 100 },
-          { key: 'power', label: '長打力', disp: renderRankBadge(hero.power ?? 42), btn: '+2', max: (hero.power ?? 42) >= 100 },
-          { key: 'speed', label: '走力', disp: renderRankBadge(hero.speed ?? 44), btn: '+2', max: (hero.speed ?? 44) >= 100 },
-          { key: 'arm', label: '肩力', disp: renderRankBadge(hero.arm ?? 42), btn: '+2', max: (hero.arm ?? 42) >= 100 },
-          { key: 'defense', label: '守備力', disp: renderRankBadge(hero.defense ?? 42), btn: '+2', max: (hero.defense ?? 42) >= 100 },
-          { key: 'errorAvoid', label: 'エラー回避', disp: renderRankBadge(hero.errorAvoid ?? 40), btn: '+2', max: (hero.errorAvoid ?? 40) >= 100 },
-        ];
-
-  const rows = items
-    .map((s) => {
-      const cost = getUpgradeCost(hero, s.key);
-      return `
+  const renderRow = (s) => {
+    const cost = getUpgradeCost(hero, s.key);
+    return `
         <div class="upgrade-row">
           <div class="upgrade-info">
             <span class="upgrade-name">${s.label}</span>
-            <span class="upgrade-val">${s.disp}</span>
+            <span class="upgrade-val">${s.disp ?? renderRankBadge(s.rank)}</span>
           </div>
           <button class="upgrade-btn" data-action="upgrade-hero" data-stat="${s.key}" ${pts < cost || s.max ? 'disabled' : ''}>
             ${s.max ? 'MAX' : `${s.btn}（${cost}pt）`}
           </button>
         </div>
       `;
-    })
+  };
+  const rows = upgradeGroupsOf(hero)
+    .map(({ title, items }) => `${title ? `<div class="upgrade-group">${title}</div>` : ''}${items.map(renderRow).join('')}`)
     .join('');
 
   return `

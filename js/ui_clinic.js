@@ -4,21 +4,29 @@ import { TALK_VERSIONS } from './talk_versions.js';
 import { renderStatusHeader } from './ui_hud.js';
 import { renderStageHero } from './ui_event.js';
 
-const FACES = { before: 'shock', success: 'kiai', fail: 'cry' };
+const DOCTOR = 'karakuri';
 const signed = (amount) => (amount > 0 ? `+${amount}` : `${amount}`);
 
-// 成功か失敗で変わる数の文。危険な手術は、主人公が投手か野手かで上がる能力が違う
+// 成功か失敗で変わる数の文。危険な手術の能力は、打つ力と投げる力で行を分ける
 function effectText(hero, treatment, result) {
   const { points = 0, luck = 0, stamina = 0 } = treatment[result];
-  const stats = treatment.isRisky ? statChangesOf(hero).map((change) => `${change.label}${signed(change[result])}`) : [];
-  const rows = [stats, [points && `経験点${signed(points)}`, luck && `ツキ${signed(luck)}`, stamina && `体力${signed(stamina)}`]];
+  const stats = treatment.isRisky ? statChangesOf(hero, result).map((changes) => changes.map((change) => `${change.label}${signed(change[result])}`)) : [];
+  const rows = [...stats, [points && `経験点${signed(points)}`, luck && `ツキ${signed(luck)}`, stamina && `体力${signed(stamina)}`]];
   return rows.map((row) => row.filter(Boolean).join('・')).filter(Boolean).join('<br>');
 }
 
-const renderMenu = (hero) => Object.values(TREATMENTS).map((treatment) => `
+// 短い文どうしなら、成功と失敗を1行に並べる（二刀流では、危険な手術の行が増えるため）
+const SHORT_TEXT = 8;
+function renderTreatment(hero, treatment) {
+  const [good, bad] = ['success', 'fail'].map((result) => effectText(hero, treatment, result));
+  const short = Math.max(good.length, bad.length) <= SHORT_TEXT ? 'is-short' : '';
+  return `
           <dt>${treatment.label}<b>${Math.round(treatment.chance * 100)}%</b></dt>
-          <dd class="is-good">${effectText(hero, treatment, 'success')}</dd>
-          <dd class="is-bad">${effectText(hero, treatment, 'fail')}</dd>`).join('');
+          <dd class="is-good ${short}">${good}</dd>
+          <dd class="is-bad ${short}">${bad}</dd>`;
+}
+
+const renderMenu = (hero) => Object.values(TREATMENTS).map((treatment) => renderTreatment(hero, treatment)).join('');
 
 const renderDoll = (index) => `<i class="cl-doll is-${index}" style="background-image:url('img/talk/doll.png?v=${TALK_VERSIONS.doll}')"></i>`;
 
@@ -35,7 +43,7 @@ const LEAVE = [{ label: '島を出る', action: 'clinic-leave', className: 'tile
 
 export function renderClinicScreen(state, cursorIndex = 0) {
   const { id, isSuccess, logs = [] } = state.clinic ?? {};
-  const face = !id ? FACES.before : isSuccess ? FACES.success : FACES.fail;
+  const figure = id ? renderStageHero(isSuccess ? 'kiai' : 'cry') : renderStageHero('smirk', DOCTOR); // 選ぶ間は博士、受けたあとは主人公
   const paper = id
     ? `<div class="result-log result-paper">${logs.map((line) => `<div>・${line}</div>`).join('')}</div>`
     : `<dl class="cl-paper">${renderMenu(state.team[0])}</dl>`;
@@ -43,7 +51,7 @@ export function renderClinicScreen(state, cursorIndex = 0) {
     <section class="game-screen">
       ${renderStatusHeader(state)}
       <div class="game-stage stage-karakuri">
-        ${renderDoll(1)}${renderStageHero(face)}${paper}
+        ${renderDoll(1)}${figure}${paper}
       </div>
       <div class="msg-bar"><div class="msg-inner">${state.message}</div></div>
       <div class="cmd-dock ${id ? '' : 'cmd-dock-6 cmd-dock-missions'}">${(id ? LEAVE : CHOICES).map((choice, index) => button(choice, index === cursorIndex)).join('')}</div>

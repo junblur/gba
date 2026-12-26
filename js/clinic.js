@@ -2,6 +2,8 @@
 // 島にいる間の様子は state.clinic に残す。手術の前は {}、受けたあとは { id, isSuccess, logs }
 import { ABILITY_DEFS } from './abilities.js';
 import { FULL_LUCK, TOTAL_WEEKS } from './config.js';
+import { isTwoWay } from './lineup.js';
+import { UNTRAINED } from './member_stats.js';
 import { TALK_VERSIONS } from './talk_versions.js';
 
 export const CLINIC = 'karakuri';
@@ -32,9 +34,14 @@ const STAT_CHANGES = {
     { key: 'meet', label: '巧打', success: 8, fail: -6, max: MAX_STAT },
   ],
 };
-const DEFAULT_STATS = { speedKmh: 134, control: 42, power: 42, meet: 40 };
 
-export const statChangesOf = (hero) => STAT_CHANGES[hero?.pos === '投' ? 'pitcher' : 'batter'];
+// 危険な手術で変わる能力。成功（success）なら、打つ力と投げる力の両方が上がる。
+// 失敗（fail）で下がるのは本職の能力で、二刀流なら両方。本職を先に並べる
+export function statChangesOf(hero, result) {
+  const { pitcher, batter } = STAT_CHANGES;
+  const [own, other] = hero?.pos === '投' ? [pitcher, batter] : [batter, pitcher];
+  return result === 'success' || isTwoWay(hero) ? [own, other] : [own];
+}
 export const isClinicOpen = (state) => Boolean(state.eventFlags?.isClinicOpen);
 
 const setFlags = (state, flags) => ({ ...state.eventFlags, ...flags });
@@ -58,6 +65,11 @@ export function arriveClinic(state) {
   if (!isClinicOpen(state)) return state;
   state.clinic = {};
   state.eventFlags = setFlags(state, { isClinicOpen: false, clinicNextWeek: state.week + CLINIC_GAP_WEEKS });
+  return openClinic(state);
+}
+
+// 手術を選ぶ画面を出す
+export function openClinic(state) {
   state.screen = 'clinic';
   state.message = `手術は一回だけ。体力 -${STAMINA_COST}。どれを受ける？`;
   return state;
@@ -69,8 +81,8 @@ const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
 
 // 主人公の能力を、成功なら上げ、失敗なら下げる。result は success か fail。新しい主人公と、変わった数の文を返す
 function rebuildHero(hero, result) {
-  return statChangesOf(hero).reduce(({ hero: current, notes }, { key, label, max, [result]: amount }) => {
-    const before = current[key] ?? DEFAULT_STATS[key];
+  return statChangesOf(hero, result).flat().reduce(({ hero: current, notes }, { key, label, max, [result]: amount }) => {
+    const before = current[key] ?? UNTRAINED[key];
     const after = clamp(before + amount, 1, max);
     return { hero: { ...current, [key]: after }, notes: [...notes, changeText(label, before, after)] };
   }, { hero, notes: [] });
@@ -78,6 +90,17 @@ function rebuildHero(hero, result) {
 
 const hasAbility = (hero, id) => (hero.abilities ?? []).some((ability) => (ability.id ?? ability) === id);
 const learn = (hero, id) => ({ ...hero, abilities: [...(hero.abilities ?? []), ABILITY_DEFS[id]] });
+
+// 危険な手術に初めて成功すると、二刀流になる。野手には「投」、投手には「外」と「一」のサブ守備が付く。
+// 持っていない能力は、慣れないことをするときの値で始め、経験点でも伸ばせるようにする（upgrade_menu.js）
+const NEW_ROLES = {
+  pitcher: { subPos: ['外', '一'], log: '外野と一塁も守れるようになった！' },
+  batter: { subPos: ['投'], log: '登板できるようになった！' },
+};
+const newRoleOf = (hero) => NEW_ROLES[hero.pos === '投' ? 'pitcher' : 'batter'];
+const becomeTwoWay = (hero) => ({
+  ...UNTRAINED, breakingBalls: [], ...hero, subPos: [...new Set([...(hero.subPos ?? []), ...newRoleOf(hero).subPos])],
+});
 
 // 手術を受ける。1回の訪問で1つだけ
 export function operate(state, id, rng = Math.random) {
@@ -87,7 +110,9 @@ export function operate(state, id, rng = Math.random) {
   const result = isSuccess ? 'success' : 'fail';
   const { points = 0, luck = 0, stamina = -STAMINA_COST } = treatment[result];
   const [before, ...mates] = state.team;
-  const { hero, notes } = treatment.isRisky ? rebuildHero(before, result) : { hero: before, notes: [] };
+  const { hero: rebuilt, notes } = treatment.isRisky ? rebuildHero(before, result) : { hero: before, notes: [] };
+  const isNewRole = Boolean(treatment.isRisky) && isSuccess && !isTwoWay(rebuilt);
+  const hero = isNewRole ? becomeTwoWay(rebuilt) : rebuilt;
   const learnt = treatment.isRisky && isSuccess ? DANGER_ABILITIES.find((ability) => !hasAbility(hero, ability)) : null;
   const now = { points: state.points ?? 0, luck: state.luck ?? 0, stamina: state.stamina };
   state.points = Math.max(0, now.points + points);
@@ -102,6 +127,7 @@ export function operate(state, id, rng = Math.random) {
       `${treatment.label}な手術は、${isSuccess ? '成功した！' : '失敗した……。'}`,
       changes.filter(Boolean).join('／'),
       learnt && `「${ABILITY_DEFS[learnt].name}」を覚えた！`,
+      isNewRole && newRoleOf(hero).log,
     ].filter(Boolean),
   };
   state.message = isSuccess ? '体が、軽い……！' : '体が、言うことをきかない……。';

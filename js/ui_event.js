@@ -30,6 +30,10 @@ const PEOPLE = {
   akai_3: { name: '赤井三', lean: 14, isRight: true },
   unique_pitcher: { name: '泉水', lean: 0 },
   unique_shortstop: { name: '堰口', lean: 14, isRight: true },
+  karakuri: { name: 'カラクリ', lean: 14, isRight: true },
+  doll: { name: 'からくり人形', lean: 0 },
+  doll_2: { name: 'からくり人形', lean: 0, image: 'doll' },
+  doll_3: { name: 'からくり人形', lean: 0, image: 'doll' },
   hero: { name: '主人公', lean: -14 },
 };
 
@@ -56,12 +60,16 @@ const SPOTS = {
   akai_1: { off: [116, 18], stand: [79, 18], left: [54, 20] },
   akai_2: { off: [116, 18], stand: [79, 18], middle: [71, 12] },
   akai_3: { off: [116, 18], stand: [79, 18], right: [88, 22] },
+  karakuri: { off: [114, 18], stand: [80, 18], near: [66, 12], edge: [87, 20] },
+  doll: { off: [114, 26], stand: [62, 24], serve: [57, 8], left: [52, 36] },
+  doll_2: { off: [114, 26], middle: [62, 30] },
+  doll_3: { off: [114, 26], right: [72, 36] },
   unique_pitcher: { off: [114, 30], stand: [53, 32], side: [37, 30] },
   unique_shortstop: { off: [114, 18], stand: [82, 18], edge: [87, 24] },
 };
 // 佐伯の写真がある所。[左からの位置%, そこからのずれpx, 下からの高さpx]。持っているときは、その人の手の上
 const PHOTO_SPOTS = { ground: [62, 0, 8], hero: [SPOTS.hero.near[0], 25, 26], saeki: [SPOTS.saeki.near[0], -26, 28] };
-const TANKS = { whole: { image: 'tank', label: '轟の戦車' }, mud: { image: 'tank', label: '泥に沈んだ戦車' }, wreck: { image: 'tank_wreck', label: '壊れた戦車' } }; // events.js の tank に書く名前と、その絵
+const TANKS = { whole: { image: 'tank', label: '轟の戦車' }, mud: { image: 'tank', label: '泥に沈んだ戦車' }, wreck: { image: 'tank_wreck', label: '壊れた戦車' }, boat: { image: 'boat', label: '一人乗りの舟' } }; // events.js の tank に書く名前と、その絵
 const FRONT_LAYER = 50; // 手前の人ほど上に重ねる
 
 let typing = null; // 文字を1つずつ出している途中の { timer, finish }
@@ -80,10 +88,10 @@ export const frontClass = ({ front }) => `stage-${STAGE_FRONTS.includes(front) ?
 const talkImage = (name) => `img/talk/${name}.png?v=${TALK_VERSIONS[name]}`;
 
 // 立ち絵1人分。表情は、外側の要素の --face で決める
-const renderFigure = (id) => `<i class="tk-figure" style="background-image:url('${talkImage(id)}')"></i>`;
+const renderFigure = (id) => `<i class="tk-figure" style="background-image:url('${talkImage(PEOPLE[id].image ?? id)}')"></i>`;
 
-// 拠点や爆撃の画面で、手前に立つ主人公
-export const renderStageHero = (face = 'base') => `<div class="stage-hero" style="--face:${FACES.indexOf(face)}" role="img" aria-label="${PEOPLE.hero.name}">${renderFigure('hero')}</div>`;
+// 拠点や爆撃の画面で、手前に立つ主人公。軍医の孤島では、博士も同じ大きさで出す
+export const renderStageHero = (face = 'base', id = 'hero') => `<div class="stage-hero${id === 'hero' ? '' : ` is-${id}`}" style="--face:${FACES.indexOf(face)}" role="img" aria-label="${PEOPLE[id].name}">${renderFigure(id)}</div>`;
 
 // 北方では、奥と手前に雪を降らせ、全員に白い息をはかせる（style.css の .tk-snow と .tk-breath）
 const isColdStage = (stageClass) => stageClass === 'stage-north';

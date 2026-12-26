@@ -16,9 +16,9 @@ import {
 import { changeLine, missionToll, passHardWeek, restGain, returnHome, successRate } from './hardship.js';
 import { searchTool, toolWarBonus } from './island.js';
 import { pitchName } from './pitch_types.js';
-import { arriveClinic, CLINIC, hideClinic, rollClinic } from './clinic.js';
+import { arriveClinic, CLINIC, hideClinic, openClinic, rollClinic } from './clinic.js';
 import { createUniqueMembers } from './characters.js';
-import { ROLLCALL, advanceEvent, canSkipEvent, dueEvent, finishRaid, INTRO, ISLAND, isIslandDue, isRaidDue, openEvent, skipToReward } from './events.js';
+import { ROLLCALL, advanceEvent, canSkipEvent, dueEvent, finishRaid, INTRO, DOLLS, ISLAND, isDollsDue, isIslandDue, isRaidDue, openEvent, skipToReward } from './events.js';
 
 export const TOUR_WEEKS = 4;
 export const RETURN_ALLOW_WEEK = 41;
@@ -188,7 +188,7 @@ export function ensureNineMembers(state) {
 }
 
 export function selectFront(state, frontId) {
-  if (frontId === CLINIC) return arriveClinic(state);
+  if (frontId === CLINIC) return arriveClinic(state).clinic && isDollsDue(state) ? openEvent(state, DOLLS) : state;
   hideClinic(state);
   state.front = frontId;
   state.tourWeeksLeft = TOUR_WEEKS;
@@ -591,9 +591,10 @@ function chooseFirstFront(state) {
 
 // 出来事を1ページ進める。終わったら、任務の結果を閉じたあとの続きへ戻る
 export function nextEventPage(state, rng = Math.random) {
-  const isIntro = state.event.id === INTRO;
+  const { id } = state.event;
   if (!advanceEvent(state)) return state;
-  return isIntro ? chooseFirstFront(state) : closeMissionResult(state, rng);
+  if (id === DOLLS) return openClinic(state); // 週は進んでいないので、任務のあとの続きへは戻らない
+  return id === INTRO ? chooseFirstFront(state) : closeMissionResult(state, rng);
 }
 
 // 会話を飛ばす。もらえるものは出来事ごとに違うので、そのページは見せる。始まりの話だけは、すぐに最初の戦線を選ぶ

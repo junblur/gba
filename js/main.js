@@ -232,6 +232,7 @@ function render() {
       break;
   }
 
+  const listTop = app.querySelector('.upgrade-panel')?.scrollTop ?? 0; // 能力を上げても、一覧は見ていた所のままにする
   app.innerHTML = `
     <div class="handheld-shell">
       ${renderTopBar(soundEnabled)}
@@ -241,6 +242,7 @@ function render() {
       ${renderHandheldControls()}
     </div>
   `;
+  app.querySelector('.upgrade-panel')?.scrollTo(0, listTop);
   if (state.screen === 'event') showTalk(document, state, cursorIndex);
   else fitTalk(document); // 結末の景色も、会話と同じ大きさ合わせをする
   showIdleDuel();

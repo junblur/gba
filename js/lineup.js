@@ -41,6 +41,8 @@ export function fitOf(member, position) {
 
 // 登板できるのは、本職の投手と、サブ守備に投手がある隊員だけ
 export const canPitch = (member) => Boolean(member) && fitOf(member, '投') !== 'bad';
+// 登板も、ほかの守備もできる人（二刀流）
+export const isTwoWay = (member) => canPitch(member) && POSITIONS.some((position) => position !== '投' && fitOf(member, position) !== 'bad');
 export const pitcherIdOf = ({ order, positions }) => order.find((id) => positions[id] === '投');
 
 function rollCondition(morale, random) {
