@@ -23,6 +23,7 @@ import { classifyPlay, HOLD_MS, showMatchEffect, showChange } from './match_effe
 import { startBoard } from './board_view.js';
 import { boardCues } from './match_cues.js';
 import { createMatchSound } from './match_sound.js';
+import { ambienceFor } from './ambience.js';
 import { giveMatchReward, rewardOf } from './match_reward.js';
 import { beforeRecap, hasBoard } from './recap.js';
 import { renderRewardScreen } from './ui_reward.js';
@@ -127,6 +128,7 @@ function saveState(state) {
 let state = loadState();
 let soundEnabled = false;
 const matchSound = createMatchSound();
+let ambienceName = null; // いまの場面の環境音
 let draftName = '前田';
 let draftPos = '投';
 let draftHands = { throws: 'R', bats: 'R' };
@@ -247,6 +249,8 @@ function render() {
   else fitTalk(document); // 結末の景色も、会話と同じ大きさ合わせをする
   showIdleDuel();
   matchSound.setMurmur(state.screen === 'royal_match');
+  ambienceName = ambienceFor(state, ambienceName);
+  matchSound.setAmbience(ambienceName);
   stopPreview();
   stopPreview = state.screen === 'forms' ? startFormPreview(document, state.team[0]) : () => {};
 }

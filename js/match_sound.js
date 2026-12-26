@@ -1,5 +1,7 @@
-// 試合の音を鳴らす。入にしたときに、はじめて音のデータを読む。
+// 試合の音と環境音を鳴らす。入にしたときに、はじめて音のデータを読む。
 // どこかが失敗しても、音が鳴らないだけで、試合は止めない
+import { createAmbience } from './ambience.js';
+
 const MASTER_VOLUME = 0.9;
 const MURMUR_VOLUME = 0.13;
 const FADE_SEC = 0.6;
@@ -7,12 +9,14 @@ const FADE_SEC = 0.6;
 const toBytes = (base64) => Uint8Array.from(atob(base64), (char) => char.charCodeAt(0)).buffer;
 const loadData = async () => (await import('./match_sound_data.js')).MATCH_SOUNDS;
 
-export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ?? globalThis.webkitAudioContext, load = loadData } = {}) {
+export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ?? globalThis.webkitAudioContext, load = loadData, loadAmbience } = {}) {
   let isOn = false;
   let context = null;
   let master = null;
   let murmur = null; // 流しているざわめき
   let wantsMurmur = false;
+  let ambience = null;
+  let wantedAmbience = null; // 流したい環境音の名前
   let loading = null;
   const buffers = new Map();
 
@@ -62,8 +66,10 @@ export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ??
           master = context.createGain();
           master.gain.value = MASTER_VOLUME;
           master.connect(context.destination);
+          ambience = createAmbience({ context, output: master, load: loadAmbience });
         }
         const resumed = context.resume();
+        ambience.play(wantedAmbience);
         loading ??= loadAll();
         await Promise.all([resumed, loading]);
         updateMurmur();
@@ -81,6 +87,12 @@ export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ??
     setMurmur(next) {
       wantsMurmur = next;
       updateMurmur();
+    },
+
+    // 切のあいだは、覚えておくだけにする
+    setAmbience(name) {
+      wantedAmbience = name;
+      if (isOn) ambience?.play(name);
     },
 
     // 画面を閉じたり、ほかのアプリに移ったりしたときは止め、戻ったら続ける

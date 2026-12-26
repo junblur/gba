@@ -1,0 +1,83 @@
+// 環境音。いまの場面に合う音を選び、くり返し流す。場面が変わったら、ゆっくり入れ替える
+import { placeOf } from './events.js';
+import { AMBIENCE_SOUNDS, LOOP } from './ambience_data.js';
+import { isHomeward } from './homeward.js';
+
+const FADE_SEC = 1;
+
+// 開いても、前の音をそのまま続ける画面
+const KEEPING_SCREENS = ['roster', 'member_detail', 'upgrade', 'smoke_insert', 'forms', 'match_intro'];
+// いまいる戦線の音を流す画面
+const FRONT_SCREENS = ['base', 'mission_select'];
+// 戦線に関係なく、決まった音を流す画面。戦線を選ぶ地図は司令本部で見ていて、帰還の画面は天幕の中
+const SCREEN_PLACES = { command: 'hq', clinic: 'karakuri', mission_result: 'tent', bomb: 'bomb', bomb_fall: 'bomb' };
+
+const soundOf = (place) => (Object.hasOwn(AMBIENCE_SOUNDS, place) ? place : null);
+
+// 流す音の名前。試合やゲームオーバーなどでは null（無音）。previous は、いま流している音
+export function ambienceFor(state, previous = null) {
+  if (KEEPING_SCREENS.includes(state.screen)) return previous;
+  if (isHomeward(state)) return 'homeward'; // 結末の、夕焼けの道
+  if (state.screen === 'event') return soundOf(placeOf(state) ?? state.front);
+  return soundOf(FRONT_SCREENS.includes(state.screen) ? state.front : SCREEN_PLACES[state.screen]);
+}
+
+const fetchSound = async (src) => {
+  const response = await fetch(src);
+  if (!response.ok) throw new Error(`環境音を読めませんでした: ${src}（${response.status}）`);
+  return response.arrayBuffer();
+};
+
+// 使う音だけを、はじめて流すときに読む
+export function createAmbience({ context, output, load = fetchSound }) {
+  let wanted = null;
+  let playing = null;
+  const buffers = new Map();
+
+  const bufferOf = (name) => {
+    if (!buffers.has(name)) buffers.set(name, load(AMBIENCE_SOUNDS[name].src).then((bytes) => context.decodeAudioData(bytes)));
+    return buffers.get(name);
+  };
+
+  const fadeOut = ({ source, gain }) => {
+    const now = context.currentTime;
+    gain.gain.cancelScheduledValues(now);
+    gain.gain.setValueAtTime(gain.gain.value, now);
+    gain.gain.linearRampToValueAtTime(0, now + FADE_SEC);
+    source.stop(now + FADE_SEC);
+  };
+
+  const fadeIn = (name, buffer) => {
+    const source = context.createBufferSource();
+    const gain = context.createGain();
+    source.buffer = buffer;
+    source.loop = true;
+    source.loopStart = LOOP.startSec;
+    source.loopEnd = LOOP.endSec;
+    gain.gain.setValueAtTime(0, context.currentTime);
+    gain.gain.linearRampToValueAtTime(AMBIENCE_SOUNDS[name].volume, context.currentTime + FADE_SEC);
+    source.connect(gain);
+    gain.connect(output);
+    source.start(0, LOOP.startSec);
+    return { name, source, gain };
+  };
+
+  return {
+    // name の音に替える。null なら止める。読めなくても、音が鳴らないだけで、ゲームは止めない
+    async play(name) {
+      wanted = name;
+      if (playing && playing.name !== name) {
+        fadeOut(playing);
+        playing = null;
+      }
+      if (!name || playing) return;
+      try {
+        const buffer = await bufferOf(name);
+        if (wanted === name && !playing) playing = fadeIn(name, buffer); // 読むあいだに場面が変わったら、鳴らさない
+      } catch (error) {
+        buffers.delete(name); // 次に流すとき、もう一度読む
+        console.error('環境音を準備できませんでした', error);
+      }
+    },
+  };
+}
