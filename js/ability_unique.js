@@ -14,6 +14,10 @@ const HERO = {
   karakuri_arm: { name: '絡繰ノ腕', role: 'both', trigger: 'odd_inning', desc: '奇数回だけ、打力UP、登板中は相手の打力DOWN', bonus: { meet: 6, power: 8, control: 6, enemyMeet: -8, enemyPower: -8 } }, // からくりのうで。2回に1回、ゼンマイを巻き直す
   // 北方で、雪村に待ち方を教わる出来事（snowman_scenes.js）。数字は四球の確率に足す。打席では、凡退の分が四球に変わる
   secchu: { name: '雪中不動', role: 'both', trigger: 'always', desc: '打席では四球を選びやすく、登板中は四球を与えにくい', bonus: { walkDrawn: 0.05, walkGiven: -0.03 } },
+  // ここから3つは、鬼哭島の賭場でだけ出る（den.js）
+  chouhan: { name: '丁半勝負', role: 'both', trigger: 'even_inning', desc: '偶数回だけ、打力UP、登板中は相手の打力DOWN', bonus: { meet: 6, power: 8, enemyMeet: -8, enemyPower: -8 } }, // サイコロの偶数を「丁」と呼ぶ
+  itten: { name: '一天地六', role: 'both', trigger: 'first_and_sixth', desc: '1回と6回だけ、打席でも登板中でも大幅に強い', bonus: { meet: 18, power: 18, enemyMeet: -18, enemyPower: -18 } }, // サイコロの面の言い方。天が1、地が6
+  kitsunebi: { name: '狐火', role: 'both', trigger: 'passive', desc: '任務に少し成功しやすく、爆撃も少しよけやすい', warEffect: { successRateAdd: 0.02, bombAvoidAdd: 0.03 } },
 };
 
 // 隊員が強くなる出来事の3回目でだけ、本人が覚える。主人公・補充兵・対戦相手には付けない

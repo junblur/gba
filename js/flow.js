@@ -193,6 +193,7 @@ export function selectFront(state, frontId) {
   state.front = frontId;
   state.tourWeeksLeft = TOUR_WEEKS;
   state.hasRested = false;
+  state.den = null; // 賭場で遊べる回数は、派遣のたびに戻る
   state.visitedFronts = Array.isArray(state.visitedFronts) ? state.visitedFronts : [];
   if (!state.visitedFronts.includes(frontId)) state.visitedFronts.push(frontId);
   state.screen = 'base';

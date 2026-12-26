@@ -14,4 +14,5 @@ export const AMBIENCE_SOUNDS = {
   siren: { src: 'sound/siren.m4a?v=04f7d158', volume: 0.125 },
   bomb: { src: 'sound/bomb.m4a?v=ecf3fd3e', volume: 0.245 },
   homeward: { src: 'sound/homeward.m4a?v=6338eeba', volume: 0.109 },
+  den: { src: 'sound/den.m4a?v=44d2a244', volume: 0.364 },
 };

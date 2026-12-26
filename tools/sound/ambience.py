@@ -275,6 +275,19 @@ def homeward(rng):
     return breeze + echo(rng, calls, 1.0, .6)
 
 
+def den(rng):
+    """枯れ井戸の底の賭場。井戸の口を抜ける低い風と、しずく、行灯の芯がはぜる音。"""
+    air = band(rng, 60, 240, -1.4) * (.10 + .16 * sway(rng, .3, .2, 1.4)) + band(rng, 240, 900, -1.6) * .03
+    drops, wicks = np.zeros(N), np.zeros(N)
+    t = np.arange(int(.12 * SR)) / SR
+    for start, pitch, loud in ((1.3, 940, 1), (4.9, 1180, .6), (8.2, 880, .9), (11.4, 1060, .7), (15.1, 960, 1), (15.32, 1420, .35), (18.9, 1120, .7), (21.8, 900, .85)):
+        put(drops, start, np.sin(2 * np.pi * pitch * (t + 2.2 * t ** 2)) * np.exp(-t * 42) * loud * .5)
+    s = np.arange(int(.012 * SR)) / SR
+    for start in np.sort(rng.uniform(.3, SEC - .5, 34)):
+        put(wicks, start, rng.standard_normal(len(s)) * np.exp(-s * 520) * rng.uniform(.04, .13))
+    return air + echo(rng, drops, 1.4, .8) + wicks
+
+
 def loudness(x):
     """耳の感じ方に合わせた大きさ（A特性）。"""
     f = np.fft.rfftfreq(len(x), 1 / SR) ** 2
@@ -338,6 +351,7 @@ SOUNDS = {
     'siren': (109, siren, 1),
     'bomb': (113, bomb, 1),
     'homeward': (127, homeward, .8),
+    'den': (131, den, .9),
 }
 
 if __name__ == '__main__':

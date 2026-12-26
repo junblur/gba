@@ -76,6 +76,7 @@ import { finishTalk, fitTalk, isSameTalk, showTalk } from './ui_event.js';
 import { departHint, frontIndex } from './ui_map.js';
 import { leaveClinic, operate } from './clinic.js';
 import { renderClinicScreen } from './ui_clinic.js';
+import { createDenHandler, renderDenScreen } from './ui_den.js';
 import { isLineupTab, renderLineupScreen } from './ui_lineup.js';
 import { renderSubstitutionScreen } from './ui_substitution.js';
 import { keepClearedTeam, loadVersus, savedTeams, versusMatch, VERSUS_KEY } from './versus.js';
@@ -148,28 +149,6 @@ let activeBoard = null; // 得点ボードを出している間だけ入る
 let isBoardWaiting = false; // 打席の結果のあとに、得点ボードを出す
 let stopIdle = () => {};
 
-function renderMatchIntroScreen(s) {
-  return `
-    <section class="game-screen">
-      <div class="game-stage stage-result">
-        <div class="result-log">
-          <div>第${s.week}週：方面軍司令官・御前試合！</div>
-          <div style="margin-top:4px;">現在の部隊員：${(s.team || []).length}名（不足分は補充兵が合流済み）</div>
-          <div style="margin-top:4px; color:#555;">※ 試合パートの詳細は次ステップで実装します。</div>
-        </div>
-      </div>
-      <div class="msg-bar">
-        <div class="msg-inner">${s.message || '司令官の前で勝利を見せろ！'}</div>
-      </div>
-      <div class="cmd-dock">
-        <button class="tile-btn tile-wide is-cursor" data-action="finish-match-temp">
-          <span class="tile-char">御前試合を終えて戻る（仮）</span>
-        </button>
-      </div>
-    </section>
-  `;
-}
-
 function render() {
   const app = document.getElementById('app');
   if (!app) return;
@@ -208,6 +187,9 @@ function render() {
       break;
     case 'clinic':
       body = renderClinicScreen(state, cursorIndex);
+      break;
+    case 'den':
+      body = renderDenScreen(state, cursorIndex);
       break;
     case 'roster':
       body = renderRosterScreen(state, savedTeams().length > 0);
@@ -391,6 +373,16 @@ function toggleSound() {
   document.querySelector('.handheld-top-bezel').replaceWith(bezel.firstElementChild);
 }
 
+// 賭場の画面の操作（ui_den.js）
+const handleDen = createDenHandler({
+  getState: () => state,
+  commit({ keepsCursor }) {
+    if (!keepsCursor) cursorIndex = 0;
+    saveState(state);
+    render();
+  },
+});
+
 // 対戦の画面の操作（ui_versus.js）
 const handleVersus = createVersusHandler({
   getState: () => state,
@@ -422,6 +414,10 @@ function handleAction(action, target) {
     return;
   }
 
+  if (action.startsWith('den-')) {
+    handleDen(action, target);
+    return;
+  }
   if (action.startsWith('versus-')) {
     handleVersus(action);
     return;

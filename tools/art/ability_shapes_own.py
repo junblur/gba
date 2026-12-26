@@ -295,3 +295,51 @@ def cracked_cup(d):
     line(d, 5, 9, 15, 9, BLUE)
     for x, y in ((9, 6), (10, 7), (9, 8), (8, 10), (9, 11), (10, 12), (9, 14)):
         box(d, x, y, x + 1, y, INK)
+
+
+def odd_or_even(d):
+    """伏せた壺と、丁（偶数）の目のサイコロ。"""
+    shape(d, BROWN, (6, 5), (13, 5), (15, 13), (4, 13))
+    line(d, 7, 6, 6, 12, BROWN_LIGHT)
+    line(d, 13, 6, 14, 12, BROWN_DARK)
+    line(d, 5, 9, 14, 9, BROWN_DARK)
+    box(d, 10, 11, 18, 19, WHITE)
+    box(d, 18, 12, 18, 19, STONE_LIGHT)
+    for x, y in ((12, 13), (15, 13), (12, 16), (15, 16)):
+        box(d, x, y, x + 1, y + 1, INK)
+
+
+def heaven_and_earth(d):
+    """天の1と、地の6。"""
+    box(d, 4, 4, 12, 12, WHITE)
+    box(d, 12, 5, 12, 12, STONE_LIGHT)
+    disc(d, 6, 6, 10, 10, RED)
+    box(d, 10, 11, 19, 19, WHITE)
+    box(d, 19, 12, 19, 19, STONE_LIGHT)
+    for x in (12, 16):
+        for y in (12, 15, 18):
+            box(d, x, y, x + 1, y, INK)
+
+
+def fox_fire(d):
+    """宙に浮く青い火が3つ。"""
+    blues = (BLUE, BLUE_LIGHT, WHITE)
+    for x, y, r in ((11, 13, 5), (5, 9, 2), (17, 7, 2)):
+        shape(d, blues[0], (x - r, y), (x, y - r * 2 + 1), (x + r, y))
+        disc(d, x - r, y - r, x + r, y + r, blues[0])
+        shape(d, blues[1], (x - r + 2, y), (x, y - r + 1), (x + r - 2, y))
+        disc(d, x - r + 1, y - r + 3, x + r - 1, y + r - 1, blues[1])
+    disc(d, 9, 13, 13, 17, blues[2])
+
+
+def fox_mask(d):
+    """狐の面。"""
+    shape(d, WHITE, (5, 4), (9, 8), (14, 8), (18, 4), (18, 11), (14, 17), (11, 19), (9, 17), (5, 11))
+    line(d, 6, 6, 7, 8, RED)
+    line(d, 17, 6, 16, 8, RED)
+    line(d, 7, 11, 9, 12, INK)
+    line(d, 16, 11, 14, 12, INK)
+    line(d, 11, 9, 12, 10, RED)
+    box(d, 11, 16, 12, 17, INK)
+    line(d, 7, 14, 8, 14, RED)
+    line(d, 15, 14, 16, 14, RED)

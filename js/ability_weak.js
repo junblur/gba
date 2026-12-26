@@ -14,6 +14,7 @@ const WEAK = {
   error_prone: { name: '落球癖', role: 'batter', trigger: 'fielding', desc: '失策しやすい', bonus: { errorAvoid: -15 }, isEarned: true },
   gopher: { name: '被弾癖', role: 'pitcher', trigger: 'runners_pitch', desc: '登板中、走者がいると長打を打たれやすい', bonus: { enemyPower: 8 }, isEarned: true },
   fragile: { name: '蒲柳ノ質', role: 'both', trigger: 'passive', desc: '任務で負傷しやすい', warEffect: { injuryRateMul: 1.5 }, isEarned: true },
+  kitsunetsuki: { name: '狐憑キ', role: 'both', trigger: 'seventh', desc: '7回だけ、打力DOWN、登板中は相手の打力UP', bonus: { meet: -14, power: -14, enemyMeet: 14, enemyPower: 14 } }, // 鬼哭島の賭場でだけ付く（den.js）
 };
 
 export const WEAK_ABILITIES = Object.fromEntries(Object.entries(WEAK).map(([id, def]) => [id, { ...def, type: 'red' }]));

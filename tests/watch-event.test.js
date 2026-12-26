@@ -6,7 +6,7 @@ import { closeMissionResult, createHeroAndTeam, ensureNineMembers, nextEventPage
 import { WATCH_SCENES } from '../js/watch_scenes.js';
 
 const NEVER = () => 0.99;
-const DONE = { island: 3, shelf: 1, rematch: 1, favor: 1, bonfire: 3, duel: 1, whistle: 1, kuroda: 1, gaspar: 1, saeki: 1, bond: 1, hayase: 1, washio: 3, smoke: 2, trade: 1, dash: 3, resolve: 1, manzai: 3, power: 3, pair: 3, buddy: 3, family: 3, captain: 3, wings: 3, scorpion: 3, mud: 1, shield: 1, ride: 1 };
+const DONE = { island: 3, well: 1, shelf: 1, rematch: 1, favor: 1, bonfire: 3, duel: 1, whistle: 1, kuroda: 1, gaspar: 1, saeki: 1, bond: 1, hayase: 1, washio: 3, smoke: 2, trade: 1, dash: 3, resolve: 1, manzai: 3, power: 3, pair: 3, buddy: 3, family: 3, captain: 3, wings: 3, scorpion: 3, mud: 1, shield: 1, ride: 1 };
 const { team: OWN } = ensureNineMembers({ team: createHeroAndTeam('前田', '遊') });
 const TEAM = [...OWN, createTeim('前田')];
 const start = (scene = {}) => ({

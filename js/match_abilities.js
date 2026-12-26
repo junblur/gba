@@ -4,6 +4,7 @@ import { ABILITY_DEFS, calcAbilityBonus } from './abilities.js';
 const EARLY_INNINGS = 2;
 const LATE_INNING = 7;
 const LAST_INNING = 9;
+const FIRST_AND_SIXTH = [1, 6];
 const QUICK_BATTERS = 3; // 登板直後とみなす、打者の人数
 const LAST_OUT = 2; // あと1つで攻撃が終わるアウトの数
 export const LINEUP_SIZE = 9;
@@ -50,6 +51,12 @@ function conditionOf(member, { conditions = {}, suppressRed }) {
 }
 
 const isOddInning = (inning) => inning % 2 === 1;
+// 回で決まる場面。打席でも登板中でも同じ
+const inningTriggers = (inning) => [
+  isOddInning(inning) ? 'odd_inning' : 'even_inning',
+  FIRST_AND_SIXTH.includes(inning) && 'first_and_sixth',
+  inning === LATE_INNING && 'seventh',
+];
 const isLateTrailing = ({ inning, lead }) => inning >= LATE_INNING && lead < 0;
 
 function batterTriggers(scene) {
@@ -59,9 +66,8 @@ function batterTriggers(scene) {
     lead < 0 && 'trailing',
     inning >= LATE_INNING && 'late',
     inning >= LAST_INNING && lead <= 0 && 'last_chance',
-    !isOddInning(inning) && 'even_inning',
+    ...inningTriggers(inning),
     inning <= EARLY_INNINGS && 'quick_draw',
-    isOddInning(inning) && 'odd_inning',
     isScoring && 'risp',
     isScoring && 'clutch',
     hasRunner && 'runners_on',
@@ -77,7 +83,7 @@ function batterTriggers(scene) {
 function pitcherTriggers({ inning, isScoring, hasRunner, outs, facedCount }) {
   return [
     facedCount < QUICK_BATTERS && 'quick_draw',
-    isOddInning(inning) && 'odd_inning',
+    ...inningTriggers(inning),
     isScoring && 'risp',
     hasRunner ? 'runners_pitch' : 'no_runner_pitch',
     outs === LAST_OUT && 'two_outs_pitch',

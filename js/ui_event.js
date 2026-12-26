@@ -213,6 +213,12 @@ function moveActors(stage, { who, move, put, face, lit, looks }) {
   });
 }
 
+// 話の途中で景色が替わるとき、背景を替える
+function showPlace(stage, state) {
+  const place = placeOf(state);
+  if (place && !stage.classList.contains(`stage-${place}`)) stage.className = `tk-stage stage-${place}`;
+}
+
 // 部隊の看板。出たあとは、会話が終わるまで立てておく
 function showSign(stage, { sign }) {
   const board = stage.querySelector('.tk-sign');
@@ -314,6 +320,7 @@ export function showTalk(root, state, cursorIndex = 0) {
   fitTalk(root);
   const page = eventPage(state);
   moveActors(stage, page);
+  showPlace(stage, state);
   showSign(stage, page);
   showTank(stage, page);
   showPhoto(stage, page);

@@ -25,6 +25,8 @@ import { CONFIRM_DOCK, CONFIRM_PROMPT, renderConfirmPanel } from './ui_confirm.j
 import { pitchName } from './pitch_types.js';
 import { renderCardArt } from './ui_card_art.js';
 import { CLINIC, isClinicOpen } from './clinic.js';
+import { isDenKnown } from './den.js';
+import { denTile } from './ui_den.js';
 import { previewFront, renderWarMap } from './ui_map.js';
 import { SHELTERS, renderBombFallStage, renderBombStage } from './ui_bomb.js';
 import { renderEventDock, renderEventStage, renderStageHero } from './ui_event.js';
@@ -187,6 +189,7 @@ const baseDock = (state) => [
   { label: '休', sub: restNote(state), action: 'do-rest', cls: 'tile-rest' },
   { label: '昇', sub: '強化', action: 'goto-upgrade' },
   { label: '見', sub: '名簿', action: 'goto-roster' },
+  ...(isDenKnown(state) ? [denTile(state)] : []),
   { label: '保', sub: 'セーブ', action: 'manual-save' },
 ];
 
@@ -211,7 +214,7 @@ export function renderBaseScreen(state, cursorIndex = 0) {
 
   const dockHtml = (isChoosing ? missionDock(state) : baseDock(state))
     .map((it, idx) => `
-      <button class="tile-btn ${it.cls || ''} ${idx === cursorIndex ? 'is-cursor' : ''}" data-action="${it.action}" ${it.risk ? `data-risk="${it.risk}"` : ''} ${it.action === 'do-rest' && !canRest(state) ? 'disabled' : ''}>
+      <button class="tile-btn ${it.cls || ''} ${idx === cursorIndex ? 'is-cursor' : ''}" data-action="${it.action}" ${it.risk ? `data-risk="${it.risk}"` : ''} ${it.isOff || (it.action === 'do-rest' && !canRest(state)) ? 'disabled' : ''}>
         <span class="tile-char">${it.label}</span>
         ${it.sub ? `<span class="tile-sub">${it.sub}</span>` : ''}
       </button>

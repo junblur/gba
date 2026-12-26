@@ -10,7 +10,7 @@ const KEEPING_SCREENS = ['roster', 'member_detail', 'upgrade', 'smoke_insert', '
 // いまいる戦線の音を流す画面
 const FRONT_SCREENS = ['base', 'mission_select'];
 // 戦線に関係なく、決まった音を流す画面。戦線を選ぶ地図は司令本部で見ていて、帰還の画面は天幕の中
-const SCREEN_PLACES = { command: 'hq', clinic: 'karakuri', mission_result: 'tent', bomb: 'bomb', bomb_fall: 'bomb' };
+const SCREEN_PLACES = { command: 'hq', clinic: 'karakuri', den: 'den', mission_result: 'tent', bomb: 'bomb', bomb_fall: 'bomb' };
 
 // 景色と違う音を流す会話。大空襲の直前は、空襲警報
 const EVENT_SOUNDS = { siren: 'siren' };

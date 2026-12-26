@@ -16,11 +16,12 @@ from depot import GLOW, depot, depot_night, night_sky
 from headquarters import headquarters
 from homeward import homeward
 from tent_inside import tent_inside
+from well_den import well_den
 from front_brush import H, W, Brush, mix, ramp, rgb
 
 OUT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'img', 'fronts'))
 COLORS = 64
-RICH = {'north_night': {'colors': 96, 'kmeans': 3}, 'depot_night': {'colors': 96, 'kmeans': 3}, 'homeward': {'colors': 96, 'kmeans': 3}}  # 灯りの色がにじまないよう、色を多めに残す絵
+RICH = {'north_night': {'colors': 96, 'kmeans': 3}, 'depot_night': {'colors': 96, 'kmeans': 3}, 'homeward': {'colors': 96, 'kmeans': 3}, 'den': {'colors': 96, 'kmeans': 3}}  # 灯りの色がにじまないよう、色を多めに残す絵
 
 
 def south():
@@ -407,7 +408,7 @@ def curse():
     return b.image
 
 
-SCENES = {'south': south, 'north': north, 'north_night': north_night, 'west': west, 'curse': curse, 'depot': depot, 'depot_night': depot_night, 'tent': tent_inside, 'hq': headquarters, 'homeward': homeward, 'karakuri': clinic_isle}
+SCENES = {'south': south, 'north': north, 'north_night': north_night, 'west': west, 'curse': curse, 'depot': depot, 'depot_night': depot_night, 'tent': tent_inside, 'hq': headquarters, 'homeward': homeward, 'karakuri': clinic_isle, 'den': well_den}
 
 
 def main():

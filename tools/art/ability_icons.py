@@ -80,6 +80,9 @@ ICONS = {
     'gunsen': ('unique', o.war_fan),
     'karakuri_arm': ('unique', o.gears),
     'secchu': ('unique', o.snowy_pine, (140, 164, 200)),
+    'chouhan': ('unique', o.odd_or_even),
+    'itten': ('unique', o.heaven_and_earth),
+    'kitsunebi': ('unique', o.fox_fire, NIGHT),
     'rappa': ('unique', o.marching_bugle),
     'juuhou': ('unique', o.dawn_gun, (244, 190, 150)),
     'reikan': ('unique', o.cold_sweat),
@@ -104,6 +107,7 @@ ICONS = {
     'error_prone': ('weak', o.dropped_ball),
     'gopher': ('weak', o.pierced_helmet),
     'fragile': ('weak', o.cracked_cup),
+    'kitsunetsuki': ('weak', o.fox_mask),
 }
 
 

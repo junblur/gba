@@ -20,7 +20,7 @@ export const ABILITY_IDS = ('kouki_up teppeki power_hit sekkou juukenjutsu houju
   + 'steal_pro yashuu engo fukuhei heitan buun intimidate iron_arm sogekishu danmaku kessenya taihou hitchu shinsoku kyokugei meisanbo walkoff '
   + 'ikkitousen dengeki fujimi goudan futoufukutsu shihei mujinzo kiki nankou hyakusen gaishuu gouchin shippuu hyappatsu kinjou zengun kunshou '
   + 'shien imon gunsen karakuri_arm secchu rappa juuhou reikan toyou idaten seikan shingari kishi hayauchi ichigeki kouki_weak_e kaifuku_slow_e '
-  + 'shittou keidan okubyo ensen neoki kyouun choushi_kyokutan moody slow_start error_prone gopher fragile').split(' ');
+  + 'shittou keidan okubyo ensen neoki kyouun choushi_kyokutan moody slow_start error_prone gopher fragile chouhan itten kitsunebi kitsunetsuki').split(' ');
 export const BALL_NAMES = ['スライダー', 'カーブ', 'フォーク', 'シュート', 'シンカー', 'チェンジアップ'];
 const POSITIONS = ['投', '捕', '一', '二', '三', '遊', '外'];
 const STATS = [

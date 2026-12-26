@@ -27,7 +27,7 @@ const canField = ({ pos, subPos = [] }, position) => pos === position || subPos.
 const hasAbility = ({ abilities = [] }, id) => abilities.some((ability) => (ability?.id ?? ability) === id);
 
 // その人が、まだ持っていなくて、役に立つ能力だけ
-const isLearnable = (member, role) => ({ id, role: target, needs }) =>
+export const isLearnable = (member, role) => ({ id, role: target, needs }) =>
   (target === 'both' || target === role) && (!needs || (needs === CATCHER && canField(member, CATCHER))) && !hasAbility(member, id);
 
 function rollRank(ranks, random) {
