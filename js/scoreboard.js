@@ -28,12 +28,14 @@ export function cellOf(m, side, inning) {
 const DIGITS = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
 const toKanji = (n) => (n < 10 ? DIGITS[n] : `${n < 20 ? '' : DIGITS[Math.floor(n / 10)]}十${DIGITS[n % 10]}`);
 
+export const turnTitle = ({ inningNum, half }) => `${toKanji(inningNum)}回${half === 'top' ? '表' : '裏'}`;
+
 // 打席の前と、回か攻守が変わったか。変わっていれば、知らせる文字を返す
 export function describeChange(play, m) {
   const isNowAttack = m.half === 'top';
   if (m.done || (play.inningNum === m.inningNum && play.isOwnBatting === isNowAttack)) return null;
   return {
-    title: `${toKanji(m.inningNum)}回${isNowAttack ? '表' : '裏'}`,
+    title: turnTitle(m),
     detail: `${play.isOwnBatting === isNowAttack ? '' : '攻守交代　'}${isNowAttack ? '攻撃' : '守備'}`,
   };
 }
