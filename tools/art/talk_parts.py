@@ -14,6 +14,7 @@ import gaspar_parts
 import hayase_parts
 import hirata_parts
 import kuroda_parts
+import mikage_parts
 import recruit_parts
 import saeki_parts
 import soldier_parts as base
@@ -82,6 +83,8 @@ def main():
     write('hayase_own', hayase_parts.figures(), has_cap=False, faces_right=False)       # 自軍に入ったあと（赤い襟章）
     write('yukimura', yukimura_parts.figures(), has_cap=False, faces_right=False)       # 帽子の星は小さく動かすと欠けるので、顔だけを向ける
     write('kitou', tanker_parts.figures('kitou'), has_cap=False, faces_right=False)     # 鉄甲連隊（首に手ぬぐい）
+    write_sheet('mikage', mikage_parts.figures())              # 近衛独立隊（白手袋）。横へ向けると切れ長の目がつぶれるので、正面のまま
+    write_sheet('mikage_bare', mikage_parts.bare_figures())    # 手袋を外した御影
     write_sheet('todoroki', tanker_parts.figures('todoroki'))     # 鉄甲連隊（青い襟章）。向きを変えるとゴーグルがゆがむので、正面のまま
     write_sheet('gaspar', gaspar_parts.figures())     # 帽子のつばが広いので、向きは変えず、幅も広い
     write_sheet('teim', teim_parts.figures())         # ガスパルと同じく、つばが広い

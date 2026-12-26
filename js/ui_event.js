@@ -1,5 +1,5 @@
 // 会話の画面。戦線の景色の前で、立ち絵が近づいたり離れたりしながら話す。中身は events.js
-import { canSkipEvent, castOf, eventPage, hasPhoto, hasTank, hasWreck, placeOf } from './events.js';
+import { canSkipEvent, castOf, eventPage, hasPhoto, hasTank, hasWreck, looksIn, placeOf } from './events.js';
 import { TALK_VERSIONS } from './talk_versions.js';
 
 const STAGE_FRONTS = ['north', 'west', 'south', 'curse'];
@@ -19,6 +19,7 @@ const PEOPLE = {
   yukimura: { name: '雪村', ruby: 'ゆきむら', lean: 14, isRight: true },
   todoroki: { name: '轟', ruby: 'とどろき', lean: 14, isRight: true },
   kitou: { name: '鬼頭', ruby: 'きとう', lean: 14, isRight: true },
+  mikage: { name: '御影', ruby: 'みかげ', lean: 14, isRight: true },
   washio: { name: '鷲尾', ruby: 'わしお', lean: 14, isRight: true },
   teim: { name: 'テイム', lean: 14, isRight: true },
   unique_pitcher: { name: '泉水', lean: 0 },
@@ -30,7 +31,7 @@ const PEOPLE = {
 // 4人のときは、左から hero の back・泉水の side・ほかの隊員の mid・堰口の edge に並べる
 const SPOTS = {
   hero: { off: [-14, 16], back: [13, 24], stand: [21, 16], near: [31, 10] },
-  hirata: { off: [-14, 20], back: [46, 34], side: [37, 30], near: [45, 16], away: [114, 18], meet: [58, 16], close: [52, 12], mid: [62, 14] },
+  hirata: { off: [-14, 20], back: [46, 34], side: [37, 30], near: [45, 16], away: [114, 18], meet: [58, 16], close: [52, 12], mid: [62, 14], edge: [87, 24] },
   kuroda: { off: [114, 18], side: [37, 30, -1], far: [86, 38], stand: [79, 18], near: [70, 12], mid: [62, 14], facing: [61, 14, -1] }, // facing は、右の相手と向き合う
   saeki: { off: [114, 18], side: [37, 30], stand: [79, 18], near: [72, 12], edge: [87, 24] },
   gaspar: { off: [116, 18], side: [38, 26], far: [84, 36], stand: [79, 18], near: [70, 12], mid: [62, 14], edge: [85, 24] },
@@ -40,6 +41,7 @@ const SPOTS = {
   yukimura: { off: [114, 18], edge: [87, 20] },
   todoroki: { off: [114, 18], far: [85, 38], stand: [78, 18], near: [67, 12], edge: [87, 24] },
   kitou: { off: [114, 18], mid: [62, 14] },
+  mikage: { off: [114, 18], near: [59, 12], edge: [87, 20] },
   washio: { off: [114, 18], far: [87, 40], stand: [78, 18], near: [67, 12], mid: [62, 14], edge: [87, 24] },
   teim: { off: [116, 18], stand: [78, 18], edge: [87, 24] },
   unique_pitcher: { off: [114, 30], stand: [53, 32], side: [37, 30] },
@@ -87,9 +89,10 @@ export function renderEventStage(state) {
       <img class="tk-tank is-${look}" data-tank="${look}" src="${talkImage(image)}" alt="${label}" hidden>${look === 'mud' ? '<i class="tk-mud"></i>' : ''}`).join('') : '';
   const photo = hasPhoto(state) ? `
       <img class="tk-photo" src="${talkImage('photo')}" alt="母と子の写真" hidden>` : '';
+  const spares = looksIn(state).map((name) => `<img src="${talkImage(name)}" alt="" hidden>`).join(''); // 途中で替わる絵。先に読み込んで、替わる瞬間に消えないようにする
   const snow = isCold ? '<i class="tk-snow"></i><i class="tk-snow tk-snow--near"></i>' : '';
   return `
-    <div class="tk-stage ${stageClass}" data-action="event-next">${snow}${wreck}${tank}${actors}${photo}
+    <div class="tk-stage ${stageClass}" data-action="event-next">${snow}${wreck}${tank}${actors}${photo}${spares}
       <div class="tk-sign" hidden></div>
       <div class="tk-bubble is-plain"><div class="tk-name"></div><div class="tk-text" role="status"></div><i class="tk-more" hidden></i></div>
     </div>`;
@@ -119,12 +122,13 @@ export function fitTalk(root) {
   stage.style.setProperty('--s', Math.max(1, Math.round((stage.clientWidth / DOTS_ACROSS) * ratio)) / ratio);
 }
 
-function moveActors(stage, { who, move, put, face, lit }) {
+function moveActors(stage, { who, move, put, face, lit, looks }) {
   stage.querySelectorAll('.tk-actor').forEach((actor) => {
     const id = actor.dataset.who;
     actor.classList.remove('is-hop', 'is-jump', 'is-shiver');
     void actor.offsetWidth; // 前のページの動きを終わらせ、同じ人が続けて話しても跳ねるようにする
     actor.style.cssText = actorStyle(id, put[id], face[id]);
+    if (looks[id]) actor.querySelector('.tk-figure').style.backgroundImage = `url('${talkImage(looks[id])}')`;
     actor.classList.toggle('is-lit', lit.includes(id));
     actor.classList.toggle('is-talking', id === who);
     if (id === who) actor.classList.add(`is-${move}`);
@@ -209,11 +213,16 @@ export function finishTalk() {
   return true;
 }
 
+const talkKey = ({ id, step }) => `${id}-${step}-`;
+
+// いまの話の画面が、もう出ているか
+export const isSameTalk = (root, { event }) => Boolean(root.querySelector('.tk-stage')?.dataset.page?.startsWith(talkKey(event)));
+
 // いまのページを見せる。同じページで呼ばれても、やり直さない
 export function showTalk(root, state, cursorIndex = 0) {
   updateDock(root, state, cursorIndex);
   const stage = root.querySelector('.tk-stage');
-  const pageKey = `${state.event.id}-${state.event.step}-${state.event.page}`;
+  const pageKey = `${talkKey(state.event)}${state.event.page}`;
   if (!stage || stage.dataset.page === pageKey) return;
   stage.dataset.page = pageKey;
   finishTalk();

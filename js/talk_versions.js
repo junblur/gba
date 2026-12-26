@@ -7,6 +7,8 @@ export const TALK_VERSIONS = {
   hirata: 'bfaeb5e0',
   kitou: '020f5a63',
   kuroda: '4f749047',
+  mikage: '26b2ed24',
+  mikage_bare: '094a07bf',
   photo: 'e75c9415',
   recruit: '158691ab',
   saeki: '7933174f',

@@ -1399,3 +1399,6 @@ body {
 .rm-field-stage.is-west { background: linear-gradient(180deg, #a596b8 0%, #f0b98c 52%, #96704c 53%, #785639 100%); }
 .rm-field-stage.is-west .sh-grass { fill: #709248; }
 .rm-field-stage.is-west .sh-dirt { fill: #aa8056; }
+
+/* 第4戦の話の、司令本部の前庭 */
+.stage-hq { background-image: url('img/fronts/hq.png?v=eab8451f'); }

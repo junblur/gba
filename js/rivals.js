@@ -74,7 +74,7 @@ const RIVAL_TEAMS = {
     players: [
       { name: '水無瀬', rank: '軍曹', pos: '遊', type: 'speed', abilities: ['teppeki'] },
       { name: '桂木', rank: '伍長', pos: '二', type: 'contact' },
-      { name: '御影', rank: '少尉', pos: '外', type: 'contact', abilities: ['hitchu'], rival: {
+      { name: '御影', look: 'mikage', rank: '少尉', pos: '外', type: 'contact', abilities: ['hitchu'], rival: {
         epithet: '白手袋', profile: '礼儀正しいが、打席では一切手を抜かない。',
         line: '補給隊の諸君、お手柔らかに。……無論、手心は加えぬが。' } },
       { name: '榊原', rank: '曹長', pos: '一', type: 'slugger', abilities: ['kouki_up'] },

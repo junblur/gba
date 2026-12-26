@@ -1,11 +1,12 @@
 // 会話の出来事。始まりの「平田との出会い」と、決まった週に起きる「黒田軍曹との初対面」・「ガスパルとの初対面」・「佐伯の写真」・「撃墜された鷲尾を助ける」・「泉水・堰口と一服」・「平田と握り飯」・「早瀬の申し込み」・「同じ釜の飯」・「早瀬の着任」・「北方への転戦命令」・「春に届いた冬服」・「泉水と堰口の稽古」・「平田の稽古」・「ガスパルの特訓」・「鷲尾、四度目の空」・「佐伯の約束」・「黒田軍曹の背中」と、
-// たまに起きる「鷲尾と九死一生」・「早瀬と神速」・「平田と漫才」・「食べ物だ！」・「拾い物はなんですか？」・「ヒルがついてるよ」・「煙草欠乏ス」。西方を選ぶと起きる「戦車隊参上！」と、その続きの49・65・72週の話、その結びになる第3戦の前後の話。
+// たまに起きる「鷲尾と九死一生」・「早瀬と神速」・「平田と漫才」・「食べ物だ！」・「拾い物はなんですか？」・「ヒルがついてるよ」・「煙草欠乏ス」。西方を選ぶと起きる「戦車隊参上！」と、その続きの49・65・72週の話、その結びになる第3戦の前後の話。第4戦の前後の「白手袋のわけ」。
 // 任務や休養の結果を閉じたとき（flow.js の closeMissionResult）に、dueEvent が起きるものを選ぶ。
 // 途中の出来事は state.event = { id, step, page }。起きた回数は state.eventCounts に、出来事ごとに残す。
 import { ABILITY_DEFS } from './abilities.js';
 import { FULL_LUCK } from './config.js';
 import { createHayase, createTeim, createWashio } from './characters.js';
 import { MUD_SCENES, RIDE_SCENES, SHIELD_SCENES } from './convoy_scenes.js';
+import { BARE_SCENES, GLOVE_SCENES, INVITE_SCENES } from './guard_scenes.js';
 import { FEAST_SCENES } from './feast_scenes.js';
 import { FIND_SCENES } from './find_scenes.js';
 import { FOOD_SCENES } from './food_scenes.js';
@@ -56,6 +57,12 @@ const RIDE = 'ride'; // 7台目。西方への転戦命令。第3戦が開かれ
 export const RIDE_WEEKS = { from: 72, to: 75 }; // ふつうは72週。4週間の派遣が、第3戦（76週）でちょうど終わる
 const ROAST = 'roast'; // 鬼頭が轟を笑い飛ばす。第3戦の直前
 const TRUTH = 'truth'; // 鬼頭が本音を明かす。第3戦のすぐあと
+const INVITE = 'invite'; // 司令本部からの招待状。第4戦の4週前
+export const INVITE_WEEKS = { from: 100, to: 103 };
+const GLOVE = 'glove'; // 御影少尉が、握手を断る。第4戦の直前
+const BARE = 'bare'; // 白手袋のわけを明かす。第4戦のすぐあと
+export const MIKAGE = 'mikage';
+const IS_MIKAGE_DRAWN = Object.hasOwn(TALK_VERSIONS, MIKAGE); // 会話の立ち絵（img/talk/mikage.png）がなければ、第4戦の話を起こさない
 const GAP_WEEKS = 4; // 途中のセーブで週を過ぎていても、続けては起こさない
 const MAX_FOOD = 100;
 const MAX_MORALE = 100;
@@ -121,6 +128,7 @@ const MIN_STAMINA = 1; // 会話で体力が減っても、力尽きることは
 // 会話の場面。pages は上から順に見せ、最後に reward（もらえるもの）を見せる。
 // who: 話す人（なければ地の文）／put: 立つ場所／face: 表情／move: 'jump' は大きく跳ねる
 // lit: 煙草をくわえている人（変わるページにだけ、全員分を書く）
+// looks: 途中で姿が変わる人と、その絵（img/talk/ の名前）
 // sign: 出したままにする部隊の看板の文字／place: 戦線とは別の景色の名前（場面ごと）
 // tank: 奥に見える轟の戦車（変わるページにだけ書く。whole は無事、mud は泥に沈んだ姿、wreck は壊れた姿）
 // photo: 佐伯の写真がある所（変わるページにだけ書く。null でしまう）
@@ -521,7 +529,7 @@ export const MANZAI_SCENES = [
   },
 ];
 
-const SCENES = { [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [FEAST]: FEAST_SCENES, [MARCH]: MARCH_SCENES, [SNOW]: SNOW_SCENES, [THAW]: THAW_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [TANK]: TANK_SCENES, [MUD]: MUD_SCENES, [SHIELD]: SHIELD_SCENES, [RIDE]: RIDE_SCENES, [ROAST]: ROAST_SCENES, [TRUTH]: TRUTH_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [PAIR]: PAIR_SCENES, [BUDDY]: BUDDY_SCENES, [POWER]: GASPAR_POWER_SCENES, [WINGS]: WINGS_SCENES, [FAMILY]: FAMILY_SCENES, [CAPTAIN]: CAPTAIN_SCENES, [TEIM]: TEIM_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES, [NICOTINE]: NICOTINE_SCENES };
+const SCENES = { [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [FEAST]: FEAST_SCENES, [MARCH]: MARCH_SCENES, [SNOW]: SNOW_SCENES, [INVITE]: INVITE_SCENES, [GLOVE]: GLOVE_SCENES, [BARE]: BARE_SCENES, [THAW]: THAW_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [TANK]: TANK_SCENES, [MUD]: MUD_SCENES, [SHIELD]: SHIELD_SCENES, [RIDE]: RIDE_SCENES, [ROAST]: ROAST_SCENES, [TRUTH]: TRUTH_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [PAIR]: PAIR_SCENES, [BUDDY]: BUDDY_SCENES, [POWER]: GASPAR_POWER_SCENES, [WINGS]: WINGS_SCENES, [FAMILY]: FAMILY_SCENES, [CAPTAIN]: CAPTAIN_SCENES, [TEIM]: TEIM_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES, [NICOTINE]: NICOTINE_SCENES };
 
 // いまの出来事の場面。結果が分かれる話は、決まったほうの続きをつなげる
 function sceneOf({ id, step, outcome = 'hit' }) {
@@ -544,6 +552,9 @@ export const hasTank = ({ event }) => sceneOf(event).pages.some(({ tank }) => ta
 
 // 出来事に出てくる人
 export const castOf = ({ event }) => [...new Set(sceneOf(event).pages.flatMap(({ put = {} }) => Object.keys(put)))];
+
+// 途中で替わる姿の絵の名前
+export const looksIn = ({ event }) => [...new Set(sceneOf(event).pages.flatMap(({ looks = {} }) => Object.values(looks)))];
 
 const countOf = ({ eventCounts }, id) => eventCounts?.[id] ?? 0;
 const metCount = (state) => countOf(state, WASHIO);
@@ -569,7 +580,7 @@ const leavingRecruit = ({ team = [] }) => ['mob_', 'bench_']
   .find(Boolean);
 
 // 結果で、試合後の会話が変わる試合。値は、結果を残す eventFlags の名前
-const MATCH_FLAGS = { [ROYAL_MATCH_SCHEDULE[0].week]: 'firstMatch', [ROYAL_MATCH_SCHEDULE[1].week]: 'secondMatch', [ROYAL_MATCH_SCHEDULE[2].week]: 'thirdMatch' };
+const MATCH_FLAGS = { [ROYAL_MATCH_SCHEDULE[0].week]: 'firstMatch', [ROYAL_MATCH_SCHEDULE[1].week]: 'secondMatch', [ROYAL_MATCH_SCHEDULE[2].week]: 'thirdMatch', [ROYAL_MATCH_SCHEDULE[3].week]: 'fourthMatch' };
 
 // 試合の結果を残す。試合後の会話の、はじめのやりとりが変わる
 export function rememberMatch(state, { team = 0, enemy = 0 } = {}) {
@@ -584,6 +595,13 @@ const isMarchDue = (state) => state.week >= MARCH_WEEKS.from && state.week <= MA
   && areHere(state, ['hirata', SAEKI, KURODA]);
 const isRideDue = (state) => state.week >= RIDE_WEEKS.from && state.week <= RIDE_WEEKS.to && countOf(state, RIDE) === 0
   && areHere(state, ['hirata']);
+const isInviteDue = (state) => state.week >= INVITE_WEEKS.from && state.week <= INVITE_WEEKS.to && countOf(state, INVITE) === 0
+  && areHere(state, ['hirata', KURODA]);
+const isGloveDue = (state) => state.week === ROYAL_MATCH_SCHEDULE[3].week && countOf(state, GLOVE) === 0 && areHere(state, ['hirata', KURODA]);
+const isBareDue = (state) => state.week === ROYAL_MATCH_SCHEDULE[3].week + 1 && countOf(state, BARE) === 0
+  && Boolean(state.eventFlags?.fourthMatch) && areHere(state, ['hirata', SAEKI, KURODA]);
+// 第4戦の話で、いま起きるもの。なければ null
+export const dueGuard = (state) => (isBareDue(state) && BARE) || (isGloveDue(state) && GLOVE) || (isInviteDue(state) && INVITE) || null;
 // いま届く転戦命令。なければ null
 const dueOrder = (state) => (isMarchDue(state) && MARCH) || (isRideDue(state) && RIDE) || null;
 // 轟の5・6台目。轟は、呪い島には来ない
@@ -705,6 +723,8 @@ export function dueEvent(state, rng = Math.random) {
   if (isHayaseDue(state)) return HAYASE; // 試合の直前なので、同じ週にほかの出来事があっても起こす
   if (isSnowDue(state)) return SNOW;
   if (isRoastDue(state)) return ROAST;
+  const guard = IS_MIKAGE_DRAWN && dueGuard(state); // 招待状も、待たずに届く
+  if (guard) return guard;
   if (state.eventFlags?.lastEventWeek === state.week) return dueOrder(state); // 同じ週に、続けては起こさない。命令だけは待たずに届く
   if (isMeetingDue(state, KURODA, KURODA_WEEKS)) return KURODA;
   if (isMeetingDue(state, GASPAR, GASPAR_WEEKS)) return GASPAR;
@@ -758,7 +778,7 @@ export function eventPage({ event }) {
   const sign = shown.find((page) => page.sign)?.sign ?? null;
   const tank = shown.filter((page) => page.tank).pop()?.tank ?? null;
   const photo = shown.filter((page) => 'photo' in page).pop()?.photo ?? null;
-  return { who, move, text, lit, sign, tank, photo, put: gather('put'), face: gather('face'), isLast: event.page >= all.length - 1 };
+  return { who, move, text, lit, sign, tank, photo, put: gather('put'), face: gather('face'), looks: gather('looks'), isLast: event.page >= all.length - 1 };
 }
 
 // 同じ能力は、二重に覚えない

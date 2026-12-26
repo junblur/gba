@@ -64,7 +64,7 @@ import {
 } from './ui.js';
 import { bestSide, BUNTS, SHIFTS } from './shift.js';
 import { autoField, commitSubstitution, needsDefense, openSubstitution, pickSubstitute } from './substitution.js';
-import { finishTalk, fitTalk, showTalk } from './ui_event.js';
+import { finishTalk, fitTalk, isSameTalk, showTalk } from './ui_event.js';
 import { DEPART_HINT, frontIndex } from './ui_map.js';
 import { isLineupTab, renderLineupScreen } from './ui_lineup.js';
 import { renderSubstitutionScreen } from './ui_substitution.js';
@@ -157,8 +157,8 @@ function render() {
   const app = document.getElementById('app');
   if (!app) return;
 
-  // 会話の途中は、画面を作り直さず、人物を動かす
-  if (state.screen === 'event' && document.querySelector('.tk-stage')) {
+  // 会話の途中は、画面を作り直さず、人物を動かす。続けて別の話が始まったときは、景色と人物が替わるので作り直す
+  if (state.screen === 'event' && isSameTalk(document, state)) {
     showTalk(document, state, cursorIndex);
     return;
   }
