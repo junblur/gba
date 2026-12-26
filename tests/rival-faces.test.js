@@ -12,6 +12,8 @@ import { applyMatchTactic, createRoyalMatchState } from '../js/royal_match.js';
 import { TEAM_NAMES } from '../js/team_colors.js';
 import { YUKIMURA_ART } from '../js/yukimura_art.js';
 import { HIMURO_ART } from '../js/himuro_art.js';
+import { AMAGI_ART } from '../js/amagi_art.js';
+import { SHISHIDOU_ART } from '../js/shishidou_art.js';
 import { MIKAGE_ART } from '../js/mikage_art.js';
 import { KITOU_ART, TODOROKI_ART } from '../js/tanker_art.js';
 
@@ -125,8 +127,8 @@ test('雪村だけがいつも専用の顔になり、打者でも捕手でも�
   }
 });
 
-test('轟・鬼頭・御影・氷室だけが専用の顔になり、野球帽をかぶらずに、本人の頭と手で描ける', () => {
-  const owned = { todoroki: { art: TODOROKI_ART, owner: ['鉄甲連隊', '轟'] }, kitou: { art: KITOU_ART, owner: ['鉄甲連隊', '鬼頭'] }, mikage: { art: MIKAGE_ART, owner: ['近衛独立隊', '御影'] }, himuro: { art: HIMURO_ART, owner: ['黒鉄大隊', '氷室'], back: ['near_head_back_himuro_rival', 'near_hand_right_himuro_rival'] } };
+test('轟・鬼頭・御影・氷室・獅子堂・天城だけが専用の顔になり、野球帽をかぶらずに、本人の頭と手で描ける', () => {
+  const owned = { todoroki: { art: TODOROKI_ART, owner: ['鉄甲連隊', '轟'] }, kitou: { art: KITOU_ART, owner: ['鉄甲連隊', '鬼頭'] }, mikage: { art: MIKAGE_ART, owner: ['近衛独立隊', '御影'] }, shishidou: { art: SHISHIDOU_ART, owner: ['帝国選抜隊', '獅子堂'] }, amagi: { art: AMAGI_ART, owner: ['帝国選抜隊', '天城'], back: ['near_head_back_amagi_rival', 'near_hand_right_amagi_rival'] }, himuro: { art: HIMURO_ART, owner: ['黒鉄大隊', '氷室'], back: ['near_head_back_himuro_rival', 'near_hand_right_himuro_rival'] } };
   const heads = ['base', 'smirk', 'kiai', 'shock', 'cry'];
   for (const [look, { art, owner, back = [] }] of Object.entries(owned)) {
     const owners = TEAM_NAMES.flatMap((enemyTeam) => rivalTeam(enemyTeam).players.filter((player) => player.look === look).map(({ name }) => [enemyTeam, name]));

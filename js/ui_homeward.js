@@ -1,0 +1,54 @@
+// 結末の画面。夕焼けの道を、隊の全員が後ろ姿で歩く（絵は img/back/。tools/art/back_parts.py で作る）。中身は homeward.js
+import { finalResult, homePageOf, homewardLines, isRosterPage, marchOrder } from './homeward.js';
+import { lookOf } from './player_looks.js';
+import { OWN_TEAM_NAME } from './team_colors.js';
+
+// 歩く場所。[左からの位置%, 足元の高さpx]。先に書いた所から埋める。TAIL は最後尾の人
+const SPOTS = [[37, 24], [63, 24], [13, 27], [87, 27], [25, 47], [75, 47], [50, 50], [37, 72], [63, 72], [13, 70], [87, 70], [2, 50], [98, 50]];
+const TAIL = [50, 3];
+const FRONT_LAYER = 90; // 手前の人ほど上に重ねる
+const STEP_MS = 640;
+
+const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const escapeText = (text) => String(text ?? '').replace(/[&<>"']/g, (letter) => ESCAPES[letter]); // 名前は、選手が自由に付けられる
+
+function renderWalker({ id, name }, [x, y], index) {
+  const style = `--x:${x}%;--y:${y}px;z-index:${FRONT_LAYER - y};--delay:${-((index * 170) % STEP_MS)}ms`;
+  return `<div class="hw-walker" style="${style}" role="img" aria-label="${escapeText(name)}の後ろ姿"><i class="hw-figure is-${lookOf(id)}"></i></div>`;
+}
+
+function renderMarch(state) {
+  const members = marchOrder(state);
+  const walkers = members.map((member, index) => {
+    const spot = index === members.length - 1 ? TAIL : SPOTS[index];
+    return spot ? renderWalker(member, spot, index) : ''; // 並びきらない人は、名簿だけに出す
+  }).join('');
+  return `<div class="tk-stage hw-stage${homePageOf(state) === 0 ? ' is-arriving' : ''}" data-action="home-next">${walkers}</div>`;
+}
+
+function renderRoster(state) {
+  const { team = [], rating, morale } = state;
+  const result = finalResult(state);
+  const rows = team.map(({ name }) => `<li><span>${escapeText(name)}</span><b>帰還</b></li>`).join('');
+  return `
+      <div class="hw-paper">
+        <h2>${OWN_TEAM_NAME} 帰還者名簿</h2>
+        <ul>${rows}</ul>
+        <p class="hw-total">総員 ${team.length}名　帰還 ${team.length}名</p>
+        <p class="hw-score">${result ? `御前大試合 ${result}<br>` : ''}最終評価 ${rating}　士気 ${morale}</p>
+      </div>`;
+}
+
+export function renderHomeward(state) {
+  const isRoster = isRosterPage(state);
+  const text = isRoster ? '<em>全員で</em>、帰ってきた。' : homewardLines(state)[homePageOf(state)];
+  const [action, label] = isRoster ? ['restart', '最初からやり直す'] : ['home-next', '次へ'];
+  return `
+    <section class="game-screen">
+      ${isRoster ? renderRoster(state) : renderMarch(state)}
+      <div class="msg-bar"><div class="msg-inner hw-text" role="status">${text}</div></div>
+      <div class="cmd-dock">
+        <button class="tile-btn tile-wide is-cursor" data-action="${action}"><span class="tile-char">${label}</span></button>
+      </div>
+    </section>`;
+}

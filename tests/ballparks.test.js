@@ -13,15 +13,16 @@ import { WEST_PARK_ART } from '../js/west_park_art.js';
 const SNOW_TEAM = '北嶺守備隊';
 const WEST_TEAM = '鉄甲連隊';
 const HQ_TEAM = '近衛独立隊';
+const FINAL_TEAM = '帝国選抜隊';
 const BRIDGE_TEAM = '黒鉄大隊';
 const WIDTH = 290;
 const pixelAt = ({ data, w }, x, y) => [...data.slice((y * w + x) * 4, (y * w + x) * 4 + 3)];
 const rowsOf = (image, from, to) => Buffer.from(image.data.slice(from * image.w * 4, to * image.w * 4));
 
-test('雪の球場は北嶺守備隊、西方の球場は鉄甲連隊、司令本部の球場は近衛独立隊、橋の球場は黒鉄大隊だけで、知らないチームはヤシの球場になる', () => {
+test('雪の球場は北嶺守備隊、西方の球場は鉄甲連隊、司令本部の球場は近衛独立隊と最終戦の帝国選抜隊、橋の球場は黒鉄大隊だけで、知らないチームはヤシの球場になる', () => {
   assert.deepEqual(TEAM_NAMES.filter((name) => parkOf(name).name === 'snow'), [SNOW_TEAM]);
   assert.deepEqual(TEAM_NAMES.filter((name) => parkOf(name).name === 'west'), [WEST_TEAM]);
-  assert.deepEqual(TEAM_NAMES.filter((name) => parkOf(name).name === 'hq'), [HQ_TEAM]);
+  assert.deepEqual(TEAM_NAMES.filter((name) => parkOf(name).name === 'hq').sort(), [HQ_TEAM, FINAL_TEAM].sort());
   assert.deepEqual(TEAM_NAMES.filter((name) => parkOf(name).name === 'bridge'), [BRIDGE_TEAM]);
   assert.deepEqual([SNOW_TEAM, WEST_TEAM, HQ_TEAM, BRIDGE_TEAM, TEAM_NAMES[0], undefined].map(stageClassOf), [' is-snow', ' is-west', ' is-hq', ' is-bridge', '', '']);
   [undefined, null, '未登録隊', 'toString'].forEach((name) => assert.equal(parkOf(name).name, 'palm'));

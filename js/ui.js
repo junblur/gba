@@ -25,6 +25,8 @@ import { previewFront, renderWarMap } from './ui_map.js';
 import { SHELTERS, renderBombFallStage, renderBombStage } from './ui_bomb.js';
 import { renderEventDock, renderEventStage, renderStageHero } from './ui_event.js';
 import { renderStatusHeader } from './ui_hud.js';
+import { isHomeward } from './homeward.js';
+import { renderHomeward } from './ui_homeward.js';
 import { renderResultStage } from './ui_result.js';
 import { renderScoreboard } from './ui_scoreboard.js';
 import { battingLabel, handLabel, pitchingLabel } from './player_forms.js';
@@ -578,6 +580,7 @@ export function renderMemberDetailScreen(state) {
 }
 
 export function renderEndScreen(state, isGameOver) {
+  if (!isGameOver && isHomeward(state)) return renderHomeward(state);
   return `
     <section class="game-screen">
       ${renderStatusHeader(state)}

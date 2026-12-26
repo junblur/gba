@@ -64,6 +64,7 @@ import {
 } from './ui.js';
 import { bestSide, BUNTS, SHIFTS } from './shift.js';
 import { autoField, commitSubstitution, needsDefense, openSubstitution, pickSubstitute } from './substitution.js';
+import { nextHomePage } from './homeward.js';
 import { finishTalk, fitTalk, isSameTalk, showTalk } from './ui_event.js';
 import { DEPART_HINT, frontIndex } from './ui_map.js';
 import { isLineupTab, renderLineupScreen } from './ui_lineup.js';
@@ -232,6 +233,7 @@ function render() {
     </div>
   `;
   if (state.screen === 'event') showTalk(document, state, cursorIndex);
+  else fitTalk(document); // 結末の景色も、会話と同じ大きさ合わせをする
   showIdleDuel();
   stopPreview();
   stopPreview = state.screen === 'forms' ? startFormPreview(document, state.team[0]) : () => {};
@@ -655,6 +657,10 @@ function handleAction(action, target) {
       if (state.screen !== 'match_reward') return;
       cursorIndex = 0;
       finishRoyalMatch();
+      break;
+    case 'home-next':
+      state.homePage = nextHomePage(state);
+      cursorIndex = 0;
       break;
     case 'restart':
       state = createBlankState();

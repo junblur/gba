@@ -1,5 +1,6 @@
 // 自動生成（tools/stamp_images.py）。手で直さない。会話の絵（img/talk/）の番号
 export const TALK_VERSIONS = {
+  amagi: '6153e98e',
   gaspar: 'ab0e0b47',
   hayase: 'd6037bfc',
   hayase_own: '348797ed',
@@ -15,6 +16,8 @@ export const TALK_VERSIONS = {
   photo: 'e75c9415',
   recruit: '158691ab',
   saeki: '7933174f',
+  shishidou: '90e8babb',
+  shishidou_calm: '5b92f94a',
   tank: '9a73c558',
   tank_wreck: '7ee41938',
   teim: '8726254e',

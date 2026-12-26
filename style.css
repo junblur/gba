@@ -1416,3 +1416,35 @@ body {
 .rm-field-stage.is-bridge { background: linear-gradient(180deg, #a5b8c2 0%, #ebe0c4 52%, #a4825a 53%, #866744 100%); }
 .rm-field-stage.is-bridge .sh-grass { fill: #6c9e50; }
 .rm-field-stage.is-bridge .sh-dirt { fill: #c29c68; }
+
+/* 結末の画面（js/ui_homeward.js）。夕焼けの道を、全員が後ろ姿で歩く */
+.hw-stage { height: calc(var(--s, 2) * 120px); background-image: url('img/fronts/homeward.png?v=bb4ecae1'); }
+.hw-walker { position: absolute; left: var(--x); bottom: var(--y); width: 76px; height: 84px; margin-left: -38px; }
+.hw-walker::before { content: ""; position: absolute; left: 13px; bottom: -20px; width: 50px; height: 27px; border-radius: 40% 40% 50% 50%; background: linear-gradient(180deg, #3a2230 30%, transparent); opacity: 0.55; } /* 夕日を背にした影。手前へ伸びる */
+.hw-figure { position: absolute; inset: 0; background-size: 200% 100%; background-repeat: no-repeat; image-rendering: pixelated; animation: hwWalk 0.64s step-end infinite; animation-delay: var(--delay, 0ms); }
+@keyframes hwWalk { 0% { background-position-x: 0; transform: none; } 25% { background-position-x: 0; transform: translateY(1px); } 50% { background-position-x: 100%; transform: none; } 75% { background-position-x: 100%; transform: translateY(1px); } }
+.hw-stage.is-arriving .hw-walker { animation: hwArrive 2.6s linear backwards; }
+@keyframes hwArrive { from { transform: translateY(150px); } }
+.hw-figure.is-own { background-image: url('img/back/own.png?v=6fde87c1'); }
+.hw-figure.is-recruit { background-image: url('img/back/recruit.png?v=6b8f4556'); }
+.hw-figure.is-hirata { background-image: url('img/back/hirata.png?v=af3f2b74'); }
+.hw-figure.is-kuroda { background-image: url('img/back/kuroda.png?v=7e6c30b5'); }
+.hw-figure.is-saeki { background-image: url('img/back/saeki.png?v=8e0b4e15'); }
+.hw-figure.is-gaspar { background-image: url('img/back/gaspar.png?v=28d70ae8'); }
+.hw-figure.is-washio { background-image: url('img/back/washio.png?v=21b725e1'); }
+.hw-figure.is-hayase { background-image: url('img/back/hayase.png?v=82e67b78'); }
+.hw-figure.is-teim { background-image: url('img/back/teim.png?v=80da03ec'); }
+.hw-figure.is-unique_pitcher { background-image: url('img/back/unique_pitcher.png?v=72178f0f'); }
+.hw-figure.is-unique_shortstop { background-image: url('img/back/unique_shortstop.png?v=add50a24'); }
+.hw-text { min-height: 3.2em; }
+.hw-text em { color: #ffd76a; font-style: normal; }
+.hw-paper { padding: 12px 14px 10px; border-bottom: 3px solid var(--border-dark); background: #f3ead0; color: #1b1a12; font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", serif; }
+.hw-paper h2 { margin: 0 0 8px; padding-bottom: 6px; border-bottom: 2px solid #3c3423; font-size: 16px; text-align: center; }
+.hw-paper ul { display: grid; grid-template-columns: 1fr 1fr; gap: 3px 16px; margin: 0; padding: 0; list-style: none; font-size: 14px; }
+.hw-paper li { display: flex; justify-content: space-between; gap: 6px; border-bottom: 1px dotted #8d8160; line-height: 1.55; }
+.hw-paper li span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hw-paper li b { flex: none; }
+.hw-paper p { margin: 8px 0 0; text-align: center; }
+.hw-total { font-size: 15px; font-weight: 900; }
+.hw-score { font-size: 12.5px; line-height: 1.6; }
+@media (prefers-reduced-motion: reduce) { .hw-figure, .hw-stage.is-arriving .hw-walker { animation: none; } }

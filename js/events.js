@@ -20,6 +20,7 @@ import { PAIR_SCENES } from './pair_scenes.js';
 import { CAPTAIN_SCENES } from './kuroda_scenes.js';
 import { ALARM_SCENES, CLOCK_SCENES, SIREN_SCENES } from './raid_scenes.js';
 import { BRIDGE_SCENES, MINUTES_SCENES, SUMMONS_SCENES } from './bridge_scenes.js';
+import { MUSTER_SCENES, RELEASE_SCENES, ROLLCALL_SCENES } from './final_scenes.js';
 import { FAMILY_SCENES } from './saeki_scenes.js';
 import { MARCH_SCENES, SNOW_SCENES, THAW_SCENES } from './snow_scenes.js';
 import { TANK_SCENES } from './tank_scenes.js';
@@ -74,6 +75,11 @@ const SUMMONS = 'summons'; // 黒鉄大隊との試合のため、南方への�
 export const SUMMONS_WEEKS = { from: 152, to: 155 }; // ふつうは152週。4週間の派遣が、第5戦（156週）でちょうど終わる
 const BRIDGE = 'bridge'; // 三分の橋。第5戦の直前
 const MINUTES = 'minutes'; // 氷室の手帳のわけを明かす。第5戦のすぐあと
+const RELEASE = 'release'; // 最後の命令。「試合を終えたら、任を解く」。最終戦の4週前
+export const RELEASE_WEEKS = { from: 196, to: 199 };
+const MUSTER = 'muster'; // これまでの宿敵が応援に来る。最終戦の直前
+export const ROLLCALL = 'rollcall'; // 全員、いるか。最終戦のすぐあと、終幕の前
+const IS_SELECT_DRAWN = ['shishidou', 'amagi'].every((id) => Object.hasOwn(TALK_VERSIONS, id)); // 獅子堂と天城の立ち絵ができるまでは、最終戦の話を起こさない
 export const HIMURO = 'himuro';
 const IS_HIMURO_DRAWN = Object.hasOwn(TALK_VERSIONS, HIMURO); // 会話の立ち絵（img/talk/himuro.png）ができるまでは、大空襲の前後の会話と、第5戦の話を起こさない
 const GAP_WEEKS = 4; // 途中のセーブで週を過ぎていても、続けては起こさない
@@ -542,7 +548,7 @@ export const MANZAI_SCENES = [
   },
 ];
 
-const SCENES = { [SUMMONS]: SUMMONS_SCENES, [BRIDGE]: BRIDGE_SCENES, [MINUTES]: MINUTES_SCENES, [ALARM]: ALARM_SCENES, [SIREN]: SIREN_SCENES, [CLOCK]: CLOCK_SCENES, [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [FEAST]: FEAST_SCENES, [MARCH]: MARCH_SCENES, [SNOW]: SNOW_SCENES, [INVITE]: INVITE_SCENES, [GLOVE]: GLOVE_SCENES, [BARE]: BARE_SCENES, [THAW]: THAW_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [TANK]: TANK_SCENES, [MUD]: MUD_SCENES, [SHIELD]: SHIELD_SCENES, [RIDE]: RIDE_SCENES, [ROAST]: ROAST_SCENES, [TRUTH]: TRUTH_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [PAIR]: PAIR_SCENES, [BUDDY]: BUDDY_SCENES, [POWER]: GASPAR_POWER_SCENES, [WINGS]: WINGS_SCENES, [FAMILY]: FAMILY_SCENES, [CAPTAIN]: CAPTAIN_SCENES, [TEIM]: TEIM_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES, [NICOTINE]: NICOTINE_SCENES };
+const SCENES = { [RELEASE]: RELEASE_SCENES, [MUSTER]: MUSTER_SCENES, [ROLLCALL]: ROLLCALL_SCENES, [SUMMONS]: SUMMONS_SCENES, [BRIDGE]: BRIDGE_SCENES, [MINUTES]: MINUTES_SCENES, [ALARM]: ALARM_SCENES, [SIREN]: SIREN_SCENES, [CLOCK]: CLOCK_SCENES, [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [FEAST]: FEAST_SCENES, [MARCH]: MARCH_SCENES, [SNOW]: SNOW_SCENES, [INVITE]: INVITE_SCENES, [GLOVE]: GLOVE_SCENES, [BARE]: BARE_SCENES, [THAW]: THAW_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [TANK]: TANK_SCENES, [MUD]: MUD_SCENES, [SHIELD]: SHIELD_SCENES, [RIDE]: RIDE_SCENES, [ROAST]: ROAST_SCENES, [TRUTH]: TRUTH_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [PAIR]: PAIR_SCENES, [BUDDY]: BUDDY_SCENES, [POWER]: GASPAR_POWER_SCENES, [WINGS]: WINGS_SCENES, [FAMILY]: FAMILY_SCENES, [CAPTAIN]: CAPTAIN_SCENES, [TEIM]: TEIM_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES, [NICOTINE]: NICOTINE_SCENES };
 
 // いまの出来事の場面。結果が分かれる話は、決まったほうの続きをつなげる
 function sceneOf({ id, step, outcome = 'hit' }) {
@@ -593,7 +599,7 @@ const leavingRecruit = ({ team = [] }) => ['mob_', 'bench_']
   .find(Boolean);
 
 // 結果で、試合後の会話が変わる試合。値は、結果を残す eventFlags の名前
-const MATCH_FLAGS = { [ROYAL_MATCH_SCHEDULE[0].week]: 'firstMatch', [ROYAL_MATCH_SCHEDULE[1].week]: 'secondMatch', [ROYAL_MATCH_SCHEDULE[2].week]: 'thirdMatch', [ROYAL_MATCH_SCHEDULE[3].week]: 'fourthMatch', [ROYAL_MATCH_SCHEDULE[4].week]: 'fifthMatch' };
+const MATCH_FLAGS = { [ROYAL_MATCH_SCHEDULE[0].week]: 'firstMatch', [ROYAL_MATCH_SCHEDULE[1].week]: 'secondMatch', [ROYAL_MATCH_SCHEDULE[2].week]: 'thirdMatch', [ROYAL_MATCH_SCHEDULE[3].week]: 'fourthMatch', [ROYAL_MATCH_SCHEDULE[4].week]: 'fifthMatch', [ROYAL_MATCH_SCHEDULE[5].week]: 'finalMatch' };
 
 // 試合の結果を残す。試合後の会話の、はじめのやりとりが変わる
 export function rememberMatch(state, { team = 0, enemy = 0 } = {}) {
@@ -631,6 +637,13 @@ const isMinutesDue = (state) => state.week === ROYAL_MATCH_SCHEDULE[4].week + 1 
   && Boolean(state.eventFlags?.fifthMatch) && areHere(state, ['hirata', KURODA]);
 // 第5戦の話で、いま起きるもの。なければ null
 export const dueBridge = (state) => (isMinutesDue(state) && MINUTES) || (isBridgeDue(state) && BRIDGE) || (isSummonsDue(state) && SUMMONS) || null;
+const isReleaseDue = (state) => state.week >= RELEASE_WEEKS.from && state.week <= RELEASE_WEEKS.to && countOf(state, RELEASE) === 0
+  && areHere(state, ['hirata', SAEKI, KURODA]);
+const isMusterDue = (state) => state.week === ROYAL_MATCH_SCHEDULE[5].week && countOf(state, MUSTER) === 0 && areHere(state, ['hirata', KURODA]);
+const isRollcallDue = (state) => state.week === ROYAL_MATCH_SCHEDULE[5].week + 1 && countOf(state, ROLLCALL) === 0
+  && Boolean(state.eventFlags?.finalMatch) && areHere(state, ['hirata', KURODA]);
+// 最終戦の話で、いま起きるもの。なければ null
+export const dueFinal = (state) => (isRollcallDue(state) && ROLLCALL) || (isMusterDue(state) && MUSTER) || (isReleaseDue(state) && RELEASE) || null;
 // 轟の5・6台目。轟は、呪い島には来ない
 const isConvoyDue = (state, id, { from, to }, ids) => state.front !== 'curse' && countOf(state, id) === 0
   && state.week >= from && state.week <= to && areHere(state, ids);
@@ -743,6 +756,8 @@ export function isTeimDue(state, rng = Math.random) {
 
 // いま起きる出来事の名前。なければ null
 export function dueEvent(state, rng = Math.random) {
+  const final = IS_SELECT_DRAWN && dueFinal(state); // 最後の話なので、逃さないよう、いちばん先に起こす
+  if (final) return final;
   const raidTalk = IS_HIMURO_DRAWN && dueRaidTalk(state);
   if (raidTalk || isRaidDue(state)) return raidTalk || null; // 大空襲が終わるまで、ほかの出来事は待つ
   if (isFeastDue(state)) return FEAST; // 試合の直後の話なので、いちばん先に起こす

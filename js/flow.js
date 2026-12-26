@@ -16,7 +16,7 @@ import {
 import { changeLine, missionToll, passHardWeek, restGain, returnHome, successRate } from './hardship.js';
 import { pitchName } from './pitch_types.js';
 import { createUniqueMembers } from './characters.js';
-import { advanceEvent, canSkipEvent, dueEvent, finishRaid, INTRO, isRaidDue, openEvent, skipToReward } from './events.js';
+import { ROLLCALL, advanceEvent, canSkipEvent, dueEvent, finishRaid, INTRO, isRaidDue, openEvent, skipToReward } from './events.js';
 
 export const TOUR_WEEKS = 4;
 export const RETURN_ALLOW_WEEK = 41;
@@ -520,13 +520,14 @@ export function resolveBomb(state, choiceIndex, rng = Math.random) {
 }
 
 export function closeMissionResult(state, rng = Math.random) {
-  if (state.week > TOTAL_WEEKS) {
+  const isOver = state.week > TOTAL_WEEKS;
+  const eventId = dueEvent(state, isOver ? () => 1 : rng); // 200週を終えたら、最後の点呼だけを起こす
+  if (isOver && eventId !== ROLLCALL) {
     state.screen = 'ending';
     state.message = '全200週を生き抜いた！';
     return state;
   }
 
-  const eventId = dueEvent(state, rng);
   if (eventId) return openEvent(state, eventId, rng);
   if (isRaidDue(state)) return startRaid(state);
 

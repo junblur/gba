@@ -10,6 +10,7 @@ import os
 
 from PIL import Image
 
+import amagi_parts
 import gaspar_parts
 import hayase_parts
 import himuro_parts
@@ -18,6 +19,7 @@ import kuroda_parts
 import mikage_parts
 import recruit_parts
 import saeki_parts
+import shishidou_parts
 import soldier_parts as base
 import summer_cap
 import tanker_parts
@@ -89,6 +91,9 @@ def main():
     write_sheet('himuro', himuro_parts.figures())              # 黒鉄大隊（青い襟章）。横へ向けると前髪が乱れるので、正面のまま
     write_sheet('himuro_watch', himuro_parts.watch_figures())  # 懐中時計を持った氷室
     write_sheet('himuro_note', himuro_parts.note_figures())    # 手帳を持った氷室
+    write_sheet('amagi', amagi_parts.figures())                    # 帝国選抜隊（青い襟章）。横へ向けると白い筋がゆがむので、正面のまま
+    write_sheet('shishidou', shishidou_parts.figures())            # 帝国選抜隊（青い襟章）
+    write_sheet('shishidou_calm', shishidou_parts.calm_figures())  # 静かな顔の獅子堂
     write_sheet('todoroki', tanker_parts.figures('todoroki'))     # 鉄甲連隊（青い襟章）。向きを変えるとゴーグルがゆがむので、正面のまま
     write_sheet('gaspar', gaspar_parts.figures())     # 帽子のつばが広いので、向きは変えず、幅も広い
     write_sheet('teim', teim_parts.figures())         # ガスパルと同じく、つばが広い

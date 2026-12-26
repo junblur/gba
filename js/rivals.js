@@ -111,14 +111,14 @@ const RIVAL_TEAMS = {
       { name: '一文字', rank: '曹長', pos: '遊', type: 'speed', abilities: ['kyokugei'] },
       { name: '如月', rank: '軍曹', pos: '二', type: 'contact', abilities: ['shiki_up'] },
       { name: '神代', rank: '曹長', pos: '外', type: 'contact', abilities: ['hitchu'] },
-      { name: '獅子堂', rank: '曹長', pos: '一', type: 'slugger', abilities: ['kessenya', 'taihou'], rival: {
+      { name: '獅子堂', look: 'shishidou', rank: '曹長', pos: '一', type: 'slugger', abilities: ['kessenya', 'taihou'], rival: {
         epithet: '軍神', profile: '全軍にその名を知られた、豪快な主砲。',
         line: '貴様らの二百週、この一振りで受けて立つ！' } },
       { name: '龍崎', rank: '曹長', pos: '三', type: 'pull' },
       { name: '国東', rank: '軍曹', pos: '外', type: 'contact' },
       { name: '宝生', rank: '准尉', pos: '捕', type: 'normal', abilities: ['meisanbo'] },
       { name: '八雲', rank: '軍曹', pos: '外', type: 'normal' },
-      { name: '天城', rank: '中尉', pos: '投', type: 'normal', staminaStat: 85, abilities: ['goudan', 'kiki'], rival: {
+      { name: '天城', look: 'amagi', rank: '中尉', pos: '投', type: 'normal', staminaStat: 85, abilities: ['goudan', 'kiki'], rival: {
         epithet: '不沈', profile: '負け知らずの大投手。相手への敬意を忘れない。',
         line: 'よくぞ生きて、ここまで来た。全力でお相手いたす。' } },
     ],

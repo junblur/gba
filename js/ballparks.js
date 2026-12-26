@@ -1,6 +1,6 @@
 // 球場の景色。対戦相手のチーム名で決まる。snow は北嶺守備隊の球場で、内野だけ雪かきしてある。
 // west は鉄甲連隊の球場で、夕焼けの密林を切り開いた、雨あがりのぬかるんだ球場。stageClass は試合画面の地の色（style.css）
-// hq は近衛独立隊の球場で、司令本部の前庭。芝は縦の縞に刈りそろえ（isMown）、砂には箒の掃き目を入れる（isRaked）
+// hq は近衛独立隊と帝国選抜隊（最終戦）の球場で、司令本部の前庭。芝は縦の縞に刈りそろえ（isMown）、砂には箒の掃き目を入れる（isRaked）
 // bridge は黒鉄大隊の球場で、大空襲のあとの南方。柵は継ぎ板で直し（fencePatch）、爆弾の穴は色の違う土で埋めてある（filled）
 // 白い球が見えるよう、足元の雪（snow の grass）は少し青くする
 const PARKS = {
@@ -80,7 +80,7 @@ const PARKS = {
     },
   },
 };
-const PARK_OF = { 北嶺守備隊: PARKS.snow, 鉄甲連隊: PARKS.west, 近衛独立隊: PARKS.hq, 黒鉄大隊: PARKS.bridge };
+const PARK_OF = { 北嶺守備隊: PARKS.snow, 鉄甲連隊: PARKS.west, 近衛独立隊: PARKS.hq, 帝国選抜隊: PARKS.hq, 黒鉄大隊: PARKS.bridge };
 
 // 雪から草がのぞく所。ふちを波打たせる。塁や本塁と見まちがえないよう、丸くそろえない
 export function barePatch(put, cx, cy, rx, ry, color) {
