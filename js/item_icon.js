@@ -3,7 +3,7 @@
 
 import { ITEM_DEFS } from './items.js';
 
-export const FOUND_THINGS = ['leaflet', 'grenade']; // 拾っても、道具袋には入らない物
+export const FOUND_THINGS = ['leaflet', 'grenade', 'candy']; // 拾ったり、もらったりしても、道具袋には入らない物
 const ORDER = [...Object.keys(ITEM_DEFS), ...FOUND_THINGS];
 
 export const iconIndex = (id) => ORDER.indexOf(id);

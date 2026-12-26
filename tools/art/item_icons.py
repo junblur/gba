@@ -263,6 +263,19 @@ def club(face, shade, light, is_cracked):
 
 
 # ===== 拾い物（道具袋には入らない物） =====
+def candy(d):
+    """両端をねじった、紙包みの飴。"""
+    d.polygon([(9, 16), (3, 10), (2, 14), (4, 16), (2, 19), (4, 22)], fill=PAPER)       # 左のねじり
+    d.polygon([(22, 16), (28, 10), (29, 14), (27, 16), (29, 19), (27, 22)], fill=GRAY)  # 右のねじり
+    d.line([(8, 16), (4, 13)], fill=GRAY)
+    d.line([(8, 17), (5, 19)], fill=GRAY)
+    d.ellipse([8, 9, 23, 24], fill=RED_DARK)
+    d.ellipse([8, 9, 22, 22], fill=RED)
+    d.line([(12, 21), (20, 11)], fill=PAPER, width=3)                                   # 包み紙の筋
+    d.line([(11, 13), (13, 11)], fill=RED_LIGHT, width=2)
+    dots(d, [(11, 12), (12, 11)], WHITE)
+
+
 def leaflet(d):
     d.polygon([(5, 5), (24, 2), (27, 26), (8, 29)], fill=PAPER)
     d.polygon([(22, 27), (27, 21), (27, 26)], fill=(196, 174, 130))          # めくれた角
@@ -314,6 +327,7 @@ ICONS = {
     'kikoku_bat_bad': club((158, 138, 116), (112, 94, 82), (194, 176, 150), True),
     'leaflet': leaflet,
     'grenade': grenade,
+    'candy': candy,
 }
 
 

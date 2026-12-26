@@ -33,6 +33,7 @@ export const TALK_VERSIONS = {
   scorpion_back: '57b1299c',
   scorpion_calm: '6ef7b2fe',
   scorpion_shadow: '7d0f98c3',
+  shimazaki: 'ad7f19b2',
   shishidou: '90e8babb',
   shishidou_calm: '5b92f94a',
   snowball: '0572f030',

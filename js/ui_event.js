@@ -35,6 +35,7 @@ const PEOPLE = {
   akai_3: { name: '赤井三', lean: 14, isRight: true },
   marco: { name: 'マルコ', lean: 14, isRight: true },
   kujo_gozo: { name: '九条剛', lean: 14, isRight: true },
+  shimazaki: { name: '島崎', lean: 14, isRight: true },
   pot: { name: '鍋', lean: 0 },
   noodles: { name: '干した麺', lean: 0 },
   hole: { name: '抜け穴', lean: 0 },
@@ -54,8 +55,8 @@ const PEOPLE = {
 // 立つ場所。[左からの位置%, 足元の高さpx, 向き（-1 で左右を返す。書かなければ、絵のまま）]。大きさは変えず、奥にいるほど上に立たせる
 // 4人のときは、左から hero の back・泉水の side・ほかの隊員の mid・堰口の edge に並べる
 const SPOTS = {
-  hero: { off: [-14, 16], back: [13, 24], leaving: [11, 26, -1], stand: [21, 16], near: [31, 10] },
-  hirata: { off: [-14, 20], back: [46, 34], side: [37, 30], leaving: [34, 32, -1], near: [45, 16], away: [114, 18], meet: [58, 16], close: [52, 12], mid: [62, 14], edge: [87, 24] },
+  hero: { off: [-14, 16], back: [13, 24], leaving: [11, 26, -1], fallen: [13, -10], stand: [21, 16], near: [31, 10] },
+  hirata: { off: [-14, 20], back: [46, 34], side: [37, 30], leaving: [34, 32, -1], fallen: [30, -6, -1], near: [45, 16], away: [114, 18], meet: [58, 16], close: [52, 12], mid: [62, 14], edge: [87, 24] },
   kuroda: { off: [114, 18], side: [37, 30, -1], far: [86, 38], stand: [79, 18], near: [70, 12], mid: [62, 14], facing: [61, 14, -1] }, // facing は、右の相手と向き合う
   saeki: { off: [114, 18], side: [37, 30], stand: [79, 18], near: [72, 12], edge: [87, 24] },
   gaspar: { off: [116, 18], side: [38, 26], far: [84, 36], stand: [79, 18], near: [70, 12], mid: [62, 14], edge: [85, 24] },
@@ -91,6 +92,7 @@ const SPOTS = {
   doll_3: { off: [114, 26], right: [72, 36] },
   marco: { off: [114, 18], middle: [62, 14], stand: [79, 18], edge: [87, 24], hole: [84, 22] }, // hole は、抜け穴の中
   kujo_gozo: { off: [114, 18], stand: [79, 18], near: [66, 12], edge: [87, 22], sunk: [79, -22], low: [79, 2], flat: [79, -26] }, // sunk は沼の中、low と flat は腕立て伏せ
+  shimazaki: { off: [114, 18], stand: [79, 18], near: [66, 12], edge: [87, 24] },
   pot: { off: [114, 8], stove: [59, 8], fire: [71, 6] },
   noodles: { off: [50, -90], rope: [50, 74] },
   hole: { off: [84, -50], ground: [84, 8] },
