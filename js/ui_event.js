@@ -57,9 +57,10 @@ const SPOTS = {
   amagi: { off: [114, 18], edge: [87, 20] },
   washio: { off: [114, 18], far: [87, 40], stand: [78, 18], near: [67, 12], mid: [62, 14], edge: [87, 24] },
   teim: { off: [116, 18], stand: [78, 18], edge: [87, 24] },
-  akai_1: { off: [116, 18], stand: [79, 18], left: [54, 20] },
-  akai_2: { off: [116, 18], stand: [79, 18], middle: [71, 12] },
-  akai_3: { off: [116, 18], stand: [79, 18], right: [88, 22] },
+  // 赤井三兄弟。away と lost は、話し相手に背を向けて右を見る
+  akai_1: { off: [116, 18], far: [87, 38], stand: [79, 18], near: [67, 12], away: [84, 28, -1], left: [54, 20], front: [54, 12], lost: [54, 20, -1] },
+  akai_2: { off: [116, 18], far: [87, 38], stand: [79, 18], near: [67, 12], middle: [71, 12] },
+  akai_3: { off: [116, 18], far: [87, 38], stand: [79, 18], near: [67, 12], away: [84, 28, -1], right: [88, 22] },
   karakuri: { off: [114, 18], stand: [80, 18], near: [66, 12], edge: [87, 20] },
   doll: { off: [114, 26], stand: [62, 24], serve: [57, 8], left: [52, 36] },
   doll_2: { off: [114, 26], middle: [62, 30] },

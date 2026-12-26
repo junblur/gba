@@ -68,13 +68,13 @@ test('主人公も赤井男なら、隊員のほうに一文字が付く', () =>
   assert.equal(syncRoster(JSON.parse(JSON.stringify(state))).team.find(({ id }) => id === 'akai_1').name, '赤井男長');
 });
 
-test('どのページにも文があり、話す人は画面の中にいて、三兄弟の顔は変わらない', () => {
+test('どのページにも文があり、話す人は画面の中にいて、三兄弟の寝癖の話が毎回出る', () => {
   AKAI_SCENES.forEach(({ pages }, step) => {
+    assert.ok(pages.some(({ text }) => text.includes('寝癖')), `${step + 1}回目`);
     for (let page = 0; page <= pages.length; page++) {
       const event = { id: 'akai', step, page };
-      const { who, text, put, face } = eventPage({ event });
+      const { who, text, put } = eventPage({ event });
       assert.ok(text && (!who || (put[who] && put[who] !== 'off')), `${step + 1}回目の${page + 1}ページ`);
-      assert.ok(IDS.every((id) => !Object.hasOwn(face, id)));
       assert.doesNotMatch(renderEventScreen(start({ screen: 'event', event })), /undefined|NaN/);
     }
   });

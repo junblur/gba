@@ -41,7 +41,7 @@ const LOOKS = [
   { id: 'hayase', name: '早瀬', look: 'hayase', art: HAYASE_OWN_ART, shared: SHARED_UNIFORM, mark: [86, 76, 68] }, // 帽子なしの髪。どの場面でも出る
   { id: 'teim', name: 'テイム', look: 'teim', art: TEIM_ART, shared: SHARED_WITH_TEIM, mark: [252, 198, 98] }, // 金髪。どの場面でも出る
   ...[['akai_1', '赤井男'], ['akai_2', '赤井次'], ['akai_3', '赤井三']].map(([id, name]) => ({
-    id, name, look: id, shared: SHARED_UNIFORM, mark: [168, 78, 46], // 赤茶の髪。三人とも同じ色
+    id, name, look: id, shared: SHARED_UNIFORM, mark: [176, 80, 46], // 赤茶の髪。三人とも同じ色
     art: Object.fromEntries(Object.entries(AKAI_ART).filter(([part]) => part.endsWith(id))),
   })),
 ];

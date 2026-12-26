@@ -1,8 +1,8 @@
 // 自動生成（tools/stamp_images.py）。手で直さない。会話の絵（img/talk/）の番号
 export const TALK_VERSIONS = {
-  akai_1: '256fd182',
-  akai_2: '6d4b1c58',
-  akai_3: '62e78a4f',
+  akai_1: '876f38ab',
+  akai_2: 'b323ac13',
+  akai_3: 'a323606c',
   amagi: '6153e98e',
   boat: 'b6405b01',
   doll: 'd937c872',

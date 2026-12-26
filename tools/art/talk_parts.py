@@ -35,6 +35,7 @@ OUT = os.path.normpath(os.path.join(base.HERE, '..', '..', 'img', 'talk'))
 FACES = summer_cap.FACES
 CELL_W, CELL_H = 64, 82
 FACE_ROWS = range(28, base.HEAD_BOTTOM - 1)
+AKAI_FACE_ROWS = range(FACE_ROWS.start + akai_parts.TOP, FACE_ROWS.stop + akai_parts.TOP)
 STAR_BOX = (24, 7, 41, 18)             # side_head が星をずらす範囲（左, 上, 右, 下）
 TURN = 11                              # 相手のほうへ顔を向ける角度
 
@@ -50,10 +51,10 @@ def capped(person):
     return {name: person.finish_face(summer_cap.cell(person, sheet, name)) for name in FACES}
 
 
-def turned(im, has_cap):
+def turned(im, has_cap, face_rows=FACE_ROWS):
     """顔を画面の左へ少し向ける。帽子の星も一緒にずらす。"""
     out = im.copy()
-    base.turn(im, out, FACE_ROWS, 14, 49, TURN)
+    base.turn(im, out, face_rows, 14, 49, TURN)
     if has_cap:
         out.paste(base.side_head(im).crop(STAR_BOX), STAR_BOX[:2])
     return out
@@ -101,7 +102,7 @@ def main():
     write_sheet('gaspar', gaspar_parts.figures())     # 帽子のつばが広いので、向きは変えず、幅も広い
     write_sheet('teim', teim_parts.figures())         # ガスパルと同じく、つばが広い
     for look in akai_parts.LOOKS:
-        write_sheet(look, akai_parts.figures(look))   # 三兄弟。寝癖の分、背が高い。向きを変えると半目がゆがむので、正面のまま
+        write_sheet(look, {name: turned(im, False, AKAI_FACE_ROWS) for name, im in akai_parts.figures(look).items()})   # 三兄弟。寝癖の分、背が高い
 
 
 if __name__ == '__main__':

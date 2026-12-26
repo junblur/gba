@@ -1,15 +1,14 @@
 #!/usr/bin/env python3
-"""赤井三兄弟の部品を、作者の絵（tools/art/source/akai.webp。左から男・次・三）から作り、js/akai_art.js に書く。
+"""赤井三兄弟の部品を、作者の絵（tools/art/source/akai.webp）から作り、js/akai_art.js に書く。
 
 使い方: python3 tools/art/akai_parts.py
 自軍の赤井男・赤井次・赤井三だけに使う。会話でも試合でも帽子なし（作者の指定）。
-- 見本は1ドット4画素で、ほかの隊員より背が高い。頭は幅をそろえて縮め、体は自軍の共通の軍服（早瀬の見本と同じもの）にする
-- 顔は三人とも長男のもの。違うのは寝癖の数だけ。見本の表情は1つなので、どの場面でも同じ顔のまま
+- 見本は長男（寝癖1本）の5つの表情。並びと大きさは soldier.webp と同じ。6番目「呆れ」は使っていない
+- 三人の違いは寝癖の数だけ。次男と三男の寝癖は、長男の寝癖を左右に返して足す
 - 後ろ姿の見本はないので、前から見た頭の顔を髪で埋めて作る
 """
 import json
 import os
-from collections import Counter
 from types import SimpleNamespace
 
 from PIL import Image
@@ -23,21 +22,30 @@ import summer_cap
 SOURCE = os.path.join(base.HERE, 'source', 'akai.webp')
 OUT_JS = os.path.normpath(os.path.join(base.HERE, '..', '..', 'js', 'akai_art.js'))
 LOOKS = ('akai_1', 'akai_2', 'akai_3')
-CENTER_X, BROTHER_GAP = 172, 340       # 見本での、長男の中心の列と、となりの兄弟までの画素数
-CHIN_Y = 368                           # 見本での、頭の下の端
-SCALE = 4 * 60 / 54                    # 60ドット幅の頭を、ほかの隊員と同じ54ドット幅にする
-SAMPLES = 4                            # 1ドットを決めるために、縦横に見る点の数
-INK_VOTES = 6                          # 輪郭線は細いので、これだけあれば残す
-W, H = 64, 98
-TOP = H - 82                           # 寝癖の分、ほかの隊員の絵より高い
+TOP = 3                                # 寝癖の分、ほかの隊員の絵より高い
+W, H = 64, 82 + TOP
 HEAD_ROWS = 51 + TOP                   # 頭の下の端
-TUFT_ROWS = 19                         # ここまでは寝癖。下は三人とも同じ
+TUFT_BOX = (26, 0, 40, 9)              # 見本の寝癖の範囲（左, 上, 右, 下）
+# 寝癖の置き方。[左右を返すか, 横へずらすドット, 下げるドット]
+TUFTS = {
+    'akai_1': ((False, 0, 0),),
+    'akai_2': ((True, -5, 0), (False, 4, 0)),
+    'akai_3': ((True, -11, 1), (False, 0, 0), (False, 8, 1)),
+}
+SWEAT_BOX = (58, 0, 64, 40 + TOP)      # 驚きの、飛んだ汗の範囲。縮めると黒い点になるので消す
 NECK = (hayase_parts.OWN_NECK[0], hayase_parts.OWN_NECK[1] + TOP)
 INK = summer_cap.INK
-HAIR, HAIR_DARK, HAIR_LIGHT = (168, 78, 46), (134, 50, 34), (212, 110, 72)
-SKIN, SKIN_SHADE = (254, 205, 158), (220, 148, 112)
-FACE_COLORS = (SKIN, SKIN_SHADE, (112, 56, 36), (228, 112, 100), (255, 255, 255), (206, 198, 212))     # 肌・影・瞳・口・白目・その影
-PALETTE = (INK, HAIR, HAIR_DARK, HAIR_LIGHT, *FACE_COLORS)
+HAIR, HAIR_DARK, HAIR_LIGHT = (176, 80, 46), (142, 58, 36), (214, 114, 76)
+SKIN, SKIN_SHADE = (254, 200, 150), (232, 152, 108)
+EYE, MOUTH = (132, 64, 32), (228, 96, 88)
+HEAD_COLORS = [
+    INK, HAIR, HAIR_DARK, HAIR_LIGHT, SKIN, SKIN_SHADE, EYE, MOUTH,
+    (255, 255, 255), (212, 212, 230),        # 白目と靴下・その影
+    (138, 200, 224), (186, 234, 246),        # 涙・その光
+]
+HEAD = SimpleNamespace(frame=INK, palette=HEAD_COLORS)     # 頭には服の色を入れない
+WHOLE = SimpleNamespace(frame=INK, palette=[*HEAD_COLORS, *hayase_parts.UNIFORM])
+HEAD_BOXES = ((0, 0, 64, 40), (13, 40, 51, 50))            # 頭だけがある範囲（左, 上, 右, 下）
 HAND_COLORS = {hayase_parts.SKIN: SKIN, hayase_parts.SKIN_SHADE: SKIN_SHADE}
 NAPE_ROW = 47 + TOP                    # 後ろ姿の、えり足のいちばん下（真ん中）。両はしへ行くほど短い
 FACE_COLUMNS = range(13, 52)           # 後ろ姿で、髪に変える範囲（耳は残す）
@@ -45,52 +53,83 @@ STRANDS = ((17, 26), (22, 22), (28, 27), (36, 24), (42, 27), (47, 23))     # 後
 SHADE_ROWS = 9                         # えり足から、この行数までは影の色
 
 
-def dot(sheet, left, top, x, y):
-    votes = Counter()
-    for j in range(SAMPLES):
-        for i in range(SAMPLES):
-            spot = [int(start + (v + (k + 0.5) / SAMPLES) * SCALE) for start, v, k in ((left, x, i), (top, y, j))]
-            pixel = sheet.getpixel(tuple(spot))
-            votes[None if base.is_background(pixel) else min(PALETTE, key=lambda c: base.distance(c, pixel))] += 1
-    if votes[None] > SAMPLES ** 2 / 2:
-        return None
-    del votes[None]
-    return INK if votes[INK] >= INK_VOTES else votes.most_common(1)[0][0]
-
-
-def sampled_head(sheet, index):
-    left, top = CENTER_X + BROTHER_GAP * index - W / 2 * SCALE, CHIN_Y - HEAD_ROWS * SCALE
+def tuft_of(sheet, name):
+    """長男の寝癖。細いので、輪郭を整える手順を通さずに取る。共通の切り出し範囲より、少し上へはみ出している。"""
+    left, top = base.FACES[name]
+    scale = sheet.width / summer_cap.BASE_WIDTH
+    edge = lambda start, i: max(0, round((start + i * base.DOT) * scale))
     out = Image.new('RGBA', (W, H))
-    for y in range(HEAD_ROWS):
-        for x in range(W):
-            color = dot(sheet, left, top, x, y)
+    x0, y0, x1, y1 = TUFT_BOX
+    for y in range(y0, y1):
+        for x in range(x0, x1):
+            block = [sheet.getpixel((i, j)) for j in range(edge(top, y - TOP), edge(top, y - TOP + 1)) for i in range(edge(left, x), edge(left, x + 1))]
+            color = summer_cap.dot_color(HEAD, block, x, y)
             if color:
                 out.putpixel((x, y), color + (255,))
-    return with_outline(out)
+    return out
 
 
-def with_outline(im):
-    """外周で、輪郭線が切れたドットを線の色にする。"""
-    is_empty = lambda x, y: not (0 <= x < W and 0 <= y < HEAD_ROWS) or not im.getpixel((x, y))[3]
-    is_edge = lambda x, y: any(is_empty(*spot) for spot in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)))
-    return summer_back.repaint(im, lambda x, y, color: INK if y >= TOP - 1 and is_edge(x, y) else None)
+def cell(sheet, name):
+    whole, head = (summer_cap.cell(person, sheet, name) for person in (WHOLE, HEAD))
+    head = base.take(head, lambda x, y: any(summer_cap.is_in(box, x, y) for box in HEAD_BOXES))
+    out = base.take(whole, lambda x, y: not any(summer_cap.is_in(box, x, y) for box in HEAD_BOXES))
+    out.alpha_composite(head)
+    return summer_back.without_fringe(out)
+
+
+def eldest():
+    """長男の、表情ごとの全身。"""
+    sheet = Image.open(SOURCE).convert('RGB')
+
+    def figure(name):
+        out = Image.new('RGBA', (W, H))
+        out.paste(cell(sheet, name), (0, TOP))
+        out.paste(tuft_of(sheet, name).crop(TUFT_BOX), TUFT_BOX[:2])
+        if name == 'shock':
+            out.paste((0, 0, 0, 0), SWEAT_BOX)
+        return out
+    return {name: figure(name) for name in summer_cap.FACES}
+
+
+def with_tufts(im, look, model):
+    """寝癖を、その人の数にする。髪の後ろへ重ねるので、根元は隠れる。"""
+    tuft = model.crop(TUFT_BOX)
+    bald = im.copy()
+    bald.paste((0, 0, 0, 0), TUFT_BOX)
+    out = Image.new('RGBA', im.size)
+    for is_flipped, dx, dy in TUFTS[look]:
+        out.alpha_composite(tuft.transpose(Image.FLIP_LEFT_RIGHT) if is_flipped else tuft, (TUFT_BOX[0] + dx, dy))
+    out.alpha_composite(bald)
+    return out
+
+
+def all_figures():
+    people = eldest()
+    return {look: {name: with_tufts(im, look, people['base']) for name, im in people.items()} for look in LOOKS}
+
+
+def figures(look):
+    """会話の画面の、表情ごとの全身。"""
+    return all_figures()[look]
+
+
+def bare_heads(people):
+    """手や服が重ならないように切り出した頭。"""
+    lowered = {name: im.crop((0, TOP, W, H)) for name, im in people.items()}
+    heads = {}
+    for name, im in lowered.items():
+        whole = base.without_fists(im, lowered['base']) if name in ('kiai', 'shock') else im
+        cut = base.take(whole, lambda x, y: y < rival.CHIN or y <= rival.CHIN + 1 and x in rival.JAW)
+        head = people[name].copy()
+        head.paste((0, 0, 0, 0), (0, TOP, W, H))
+        head.paste(cut, (0, TOP))
+        heads[name] = head
+    return heads
 
 
 def heads():
-    sheet = Image.open(SOURCE).convert('RGB')
-    sampled = [sampled_head(sheet, index) for index in range(len(LOOKS))]
-    result = {}
-    for look, im in zip(LOOKS, sampled):
-        out = sampled[0].copy()
-        out.paste(im.crop((0, 0, W, TUFT_ROWS)), (0, 0))
-        result[look] = out
-    return result
-
-
-def uniform():
-    """首から下。自軍の共通の軍服で、手だけ三兄弟の肌の色にする。"""
-    im = summer_back.repaint(hayase_parts.figures()['base'], lambda x, y, color: HAND_COLORS.get(color))
-    return base.take(im, lambda x, y: y >= rival.CHIN)
+    """後ろ姿（back_parts.py）にも使う、三人の基本の頭。"""
+    return {look: bare_heads(people)['base'] for look, people in all_figures().items()}
 
 
 def dressed(head, body):
@@ -98,12 +137,6 @@ def dressed(head, body):
     out.paste(body, (0, TOP))
     out.alpha_composite(head)
     return out
-
-
-def figures(look):
-    """会話の画面の全身。どの表情でも、同じ顔のまま。"""
-    figure = dressed(heads()[look], uniform())
-    return {name: figure for name in summer_cap.FACES}
 
 
 def side_head(head):
@@ -139,18 +172,17 @@ def is_outer_line(im, x, y):
     return any(not (0 <= i < W and 0 <= j < HEAD_ROWS) or not im.getpixel((i, j))[3] for i, j in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)))
 
 
-def parts_of(look, head, body):
+def parts_of(look, people):
     near = lambda im, anchor: base.encode(base.enlarge(im, base.NEAR_SCALE), [v * base.NEAR_SCALE for v in anchor])
-    person = SimpleNamespace(look=look, back_parts=lambda _, __: {f'near_head_back_{look}': near(back_head(head), NECK)})
-    plain = {name: dressed(head, body).crop((0, TOP, W, H)) for name in summer_cap.FACES}
-    parts = summer_cap.build_from(person, plain)
-    faces = {**{f'head_{name}_{look}': head for name in summer_cap.FACES}, **{f'head_side_{name}_{look}': side_head(head) for name in ('base', 'kiai')}}
-    return {**parts, **{name: base.encode(im, NECK) for name, im in faces.items()}}
+    faces = bare_heads(people)
+    person = SimpleNamespace(look=look, back_parts=lambda _, __: {f'near_head_back_{look}': near(back_head(faces['base']), NECK)})
+    parts = summer_cap.build_from(person, {name: im.crop((0, TOP, W, H)) for name, im in people.items()})
+    named = {**{f'head_{name}_{look}': im for name, im in faces.items()}, **{f'head_side_{name}_{look}': side_head(faces[name]) for name in ('base', 'kiai')}}
+    return {**parts, **{name: base.encode(im, NECK) for name, im in named.items()}}
 
 
 def main():
-    body = uniform()
-    parts = {name: part for look, head in heads().items() for name, part in parts_of(look, head, body).items()}
+    parts = {name: part for look, people in all_figures().items() for name, part in parts_of(look, people).items()}
     with open(OUT_JS, 'w', encoding='utf-8') as f:
         f.write('// 自動生成（tools/art/akai_parts.py）。手で直さない。自軍の赤井三兄弟だけに使う。\n')
         f.write('export const AKAI_ART = {\n')

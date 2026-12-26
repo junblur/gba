@@ -1468,11 +1468,11 @@ body {
 @media (prefers-reduced-motion: reduce) { .hw-figure, .hw-stage.is-arriving .hw-walker { animation: none; } }
 
 /* 赤井三兄弟。寝癖の分、背が高い（会話の立ち絵と、結末の後ろ姿） */
-.tk-actor[data-who^="akai_"] { height: 98px; }
-.hw-figure.is-akai_1, .hw-figure.is-akai_2, .hw-figure.is-akai_3 { top: auto; height: 98px; }
-.hw-figure.is-akai_1 { background-image: url('img/back/akai_1.png?v=50457004'); }
-.hw-figure.is-akai_2 { background-image: url('img/back/akai_2.png?v=3c545b2f'); }
-.hw-figure.is-akai_3 { background-image: url('img/back/akai_3.png?v=6d35322a'); }
+.tk-actor[data-who^="akai_"] { height: 85px; }
+.hw-figure.is-akai_1, .hw-figure.is-akai_2, .hw-figure.is-akai_3 { top: auto; height: 87px; }
+.hw-figure.is-akai_1 { background-image: url('img/back/akai_1.png?v=6f3526a8'); }
+.hw-figure.is-akai_2 { background-image: url('img/back/akai_2.png?v=3a9d8b0d'); }
+.hw-figure.is-akai_3 { background-image: url('img/back/akai_3.png?v=04f59a85'); }
 
 /* 戦線を選ぶ地図の、司令本部の印（押せない） */
 .map-base { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; z-index: 1; pointer-events: none; }
