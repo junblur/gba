@@ -1534,3 +1534,12 @@ body {
 .tk-actor[data-who="snowball"] .tk-figure { background-size: 100% 100%; }
 .tk-actor[data-who^="snow"] .tk-breath { display: none; }
 @media (prefers-reduced-motion: reduce) { .tk-actor[data-who="snowball"] { transition: none; } }
+
+/* テイムの話「黒サソリの果たし状」。黒サソリは、テイムと同じくつばが広い。球と的と封筒は人の手前に見せる */
+.tk-actor[data-who="scorpion"] { width: 76px; margin-left: -38px; }
+.tk-actor[data-who="ball"] { z-index: 62 !important; width: 14px; height: 14px; margin-left: -7px; transition: left 0.4s linear, bottom 0.4s ease-out; }
+.tk-actor[data-who="target"] { z-index: 60 !important; width: 30px; height: 30px; margin-left: -15px; }
+.tk-actor[data-who="letter"] { z-index: 60 !important; width: 30px; height: 21px; margin-left: -15px; }
+:is(.tk-actor[data-who="ball"], .tk-actor[data-who="target"], .tk-actor[data-who="letter"]) .tk-figure { background-size: 100% 100%; }
+:is(.tk-actor[data-who="ball"], .tk-actor[data-who="target"], .tk-actor[data-who="letter"]) .tk-breath { display: none; }
+@media (prefers-reduced-motion: reduce) { .tk-actor[data-who="ball"] { transition: none; } }

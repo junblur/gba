@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ABILITY_DEFS } from '../js/abilities.js';
-import { createHayase, createUniqueMembers, createWashio } from '../js/characters.js';
+import { createHayase, createTeim, createUniqueMembers, createWashio } from '../js/characters.js';
 import { SPECIAL_ABILITIES } from '../js/config.js';
 import { TRAININGS } from '../js/events.js';
 import { DASH_SCENES } from '../js/hayase_scenes.js';
@@ -28,12 +28,12 @@ const learnt = SERIES.flatMap((scenes) => [scenes.at(-1).reward.grows].flat());
 
 test('隊員が強くなる話の3回目で覚えるのは、その人だけの異名。ほかの誰も持っていない', () => {
   const ids = learnt.map(({ ability }) => ability);
-  assert.equal(ids.length, 8);
+  assert.equal(ids.length, 9);
   assert.equal(new Set(ids).size, ids.length);
   ids.forEach((id) => assert.equal(ABILITY_DEFS[id].type, 'gold'));
   const rivals = ROYAL_MATCH_SCHEDULE.flatMap(({ enemyTeam }) => rivalTeam(enemyTeam).players);
   assert.equal(rivals.length, 54);
-  const held = [...rivals, ...createUniqueMembers('前田'), createWashio('前田'), createHayase('前田')]
+  const held = [...rivals, ...createUniqueMembers('前田'), createWashio('前田'), createHayase('前田'), createTeim('前田')]
     .flatMap(({ abilities = [] }) => abilities.map((ability) => ability.id ?? ability));
   assert.deepEqual(ids.filter((id) => held.includes(id)), []);
 });

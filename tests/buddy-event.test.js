@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BUDDY_SCENES } from '../js/buddy_scenes.js';
-import { createWashio } from '../js/characters.js';
+import { createTeim, createWashio } from '../js/characters.js';
 import { dueEvent, eventPage, TRAINING_ABILITY_CHANCE, TRAININGS } from '../js/events.js';
 import { closeMissionResult, createHeroAndTeam, ensureNineMembers, nextEventPage, skipTalk } from '../js/flow.js';
 
@@ -39,9 +39,9 @@ test('3回目は低い確率で、1回だけ起きる', () => {
 
 test('隊員が強くなる話の時期が全部重なっても、どの1・2回目も起きる', () => {
   const { pair, family, captain, wings, ...rest } = DONE;
-  const state = start({ week: 129, team: [...structuredClone(TEAM), createWashio('前田')], eventCounts: rest });
+  const state = start({ week: 129, team: [...structuredClone(TEAM), createWashio('前田'), createTeim('前田')], eventCounts: rest });
   for (; state.week < 155; state.week += 1) finish(closeMissionResult(state, NEVER));
-  assert.deepEqual(Object.keys(TRAININGS).map((id) => state.eventCounts[id]), [2, 2, 2, 2, 2, 2]);
+  assert.deepEqual(Object.keys(TRAININGS).map((id) => state.eventCounts[id]), [2, 2, 2, 2, 2, 2, 2]);
 });
 
 test('平田だけが強くなる。1回目は巧打、2回目は長打力、3回目は「進軍喇叭」', () => {

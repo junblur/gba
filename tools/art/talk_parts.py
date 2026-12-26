@@ -21,6 +21,7 @@ import kuroda_parts
 import mikage_parts
 import recruit_parts
 import saeki_parts
+import scorpion_parts
 import shishidou_parts
 import soldier_parts as base
 import summer_cap
@@ -101,6 +102,8 @@ def main():
     write_sheet('karakuri', karakuri_parts.figures())             # 軍医の孤島の博士。横へ向けると片眼鏡がゆがむので、正面のまま
     write_sheet('gaspar', gaspar_parts.figures())     # 帽子のつばが広いので、向きは変えず、幅も広い
     write_sheet('teim', teim_parts.figures())         # ガスパルと同じく、つばが広い
+    for look, images in scorpion_parts.looks().items():     # 黒サソリ。テイムと同じく、つばが広い
+        write_sheet(look, images)
     for look in akai_parts.LOOKS:
         write_sheet(look, {name: turned(im, False, AKAI_FACE_ROWS) for name, im in akai_parts.figures(look).items()})   # 三兄弟。寝癖の分、背が高い
 

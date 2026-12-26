@@ -25,6 +25,10 @@ const PEOPLE = {
   amagi: { name: '天城', ruby: 'あまぎ', lean: 14, isRight: true },
   washio: { name: '鷲尾', ruby: 'わしお', lean: 14, isRight: true },
   teim: { name: 'テイム', lean: 14, isRight: true },
+  scorpion: { name: '黒サソリ', lean: 14, isRight: true },
+  ball: { name: '球', lean: 0 },
+  target: { name: '的', lean: 0 },
+  letter: { name: '黒い封筒', lean: 0 },
   akai_1: { name: '赤井男', lean: 14, isRight: true },
   akai_2: { name: '赤井次', lean: 14, isRight: true },
   akai_3: { name: '赤井三', lean: 14, isRight: true },
@@ -65,7 +69,12 @@ const SPOTS = {
   shishidou: { off: [114, 18], mid: [62, 14] },
   amagi: { off: [114, 18], edge: [87, 20] },
   washio: { off: [114, 18], far: [87, 40], stand: [78, 18], near: [67, 12], mid: [62, 14], edge: [87, 24] },
-  teim: { off: [116, 18], stand: [78, 18], edge: [87, 24] },
+  teim: { off: [116, 18], stand: [78, 18], edge: [87, 24], duel: [54, 12, -1] }, // duel は、右の奥の黒サソリと向き合う
+  scorpion: { off: [124, 46], far: [86, 44], duel: [83, 30] },
+  // テイムが手に持つときの場所は、ここではなく heldSpot で決める
+  ball: { off: [116, 60], over: [-12, 100], target: [46, 32], fallen: [57, 6], passed: [114, 76] },
+  target: { off: [46, -40], hirata: [46, 24] },
+  letter: { off: [116, 40], ground: [66, 10] },
   // 赤井三兄弟。away と lost は、話し相手に背を向けて右を見る
   akai_1: { off: [116, 18], far: [87, 38], stand: [79, 18], near: [67, 12], away: [84, 28, -1], left: [54, 20], front: [54, 12], lost: [54, 20, -1] },
   akai_2: { off: [116, 18], far: [87, 38], stand: [79, 18], near: [67, 12], middle: [71, 12] },
@@ -85,6 +94,19 @@ const FRONT_LAYER = 50; // 手前の人ほど上に重ねる
 let typing = null; // 文字を1つずつ出している途中の { timer, finish }
 
 const isCalm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// 手に持つ物。場所に 'hand' と書くと、テイムの手（画面の左側の手）に付いて動く
+const HOLDER = 'teim';
+const HAND = { low: [-18, 20], kiai: [-20, 27], shock: [-23, 31] }; // 体の中心と足の裏から、手の中心まで（px）。手の高さは表情で変わる
+const HELD = { ball: [-4, -4], letter: [-8, -8] };                  // 手の中心から、持つ物の中心と下の端まで（px）
+const isHeld = (id, put) => put[id] === 'hand';
+
+function heldStyle(id, put, face) {
+  const [x, y, turn = 1] = SPOTS[HOLDER][put[HOLDER]];
+  const [handX, handY] = HAND[face[HOLDER]] ?? HAND.low;
+  const [shiftX, shiftY] = HELD[id];
+  return `--x:calc(${x}% + ${(handX + shiftX) * turn}px);--y:${y + handY + shiftY}px;--face:0`;
+}
 
 function actorStyle(id, spot = 'off', face = 'base') {
   const [x, y, turn = 1] = SPOTS[id][spot];
@@ -157,11 +179,12 @@ function moveActors(stage, { who, move, put, face, lit, looks }) {
     const id = actor.dataset.who;
     actor.classList.remove('is-hop', 'is-jump', 'is-shiver');
     void actor.offsetWidth; // 前のページの動きを終わらせ、同じ人が続けて話しても跳ねるようにする
-    actor.style.cssText = actorStyle(id, put[id], face[id]);
+    const isInHand = isHeld(id, put);
+    actor.style.cssText = isInHand ? heldStyle(id, put, face) : actorStyle(id, put[id], face[id]);
     if (looks[id]) actor.querySelector('.tk-figure').style.backgroundImage = `url('${talkImage(looks[id])}')`;
     actor.classList.toggle('is-lit', lit.includes(id));
     actor.classList.toggle('is-talking', id === who);
-    if (id === who) actor.classList.add(`is-${move}`);
+    if (id === who || (isInHand && who === HOLDER)) actor.classList.add(`is-${move}`); // 持つ人が跳ねたら、手の物も一緒に跳ねる
   });
 }
 

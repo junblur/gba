@@ -298,6 +298,18 @@ export const ABILITY_DEFS = {
     bonus: { meet: 10, power: 10, enemyMeet: -10, enemyPower: -10 },
     warEffect: {},
   },
+  // テイムだけが、黒サソリとの一球勝負で覚える（scorpion_scenes.js）
+  ichigeki: {
+    id: 'ichigeki',
+    name: '一撃必中',
+    type: 'gold',
+    role: 'pitcher',
+    trigger: 'risp',
+    desc: '得点圏のピンチで制球力大幅UP',
+    warDesc: 'なし（試合特化）',
+    bonus: { control: 12, enemyMeet: -10 },
+    warEffect: {},
+  },
   juuhou: {
     id: 'juuhou',
     name: '暁ノ重砲',
