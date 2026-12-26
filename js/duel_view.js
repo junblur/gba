@@ -4,7 +4,7 @@ import { ART } from './art.js';
 import { batLine } from './batting_form.js';
 import { drawDust } from './dust.js';
 import { bendAt } from './pitch_types.js';
-import { RELEASE_POINT } from './pitching_form.js';
+import { ballOnFingers, releasePoint } from './pitching_form.js';
 import { decodeAsset } from './pixels.js';
 import { GASPAR_ART } from './gaspar_art.js';
 import { HAYASE_ART, HAYASE_OWN_ART } from './hayase_art.js';
@@ -124,14 +124,30 @@ function darkenEllipse(img, cx, cy, rx, ry) {
   }
 }
 
-function blit(img, name, x, y) {
+// lean は体の傾き。pivotY（腰の高さ）から上へ離れた行ほど、横へずらす
+function blit(img, name, x, y, lean = 0, pivotY = 0) {
   const sprite = part(name, img.rival);
   const left = Math.round(x) + sprite.ox;
   const top = Math.round(y) + sprite.oy;
   for (let j = 0; j < sprite.h; j++) {
+    const slide = lean ? Math.round((pivotY - top - j) * lean) : 0;
     for (let i = 0; i < sprite.w; i++) {
       const at = (j * sprite.w + i) * 4;
-      if (sprite.data[at + 3]) put(img, left + i, top + j, sprite.data.subarray(at, at + 3));
+      if (sprite.data[at + 3]) put(img, left + slide + i, top + j, sprite.data.subarray(at, at + 3));
+    }
+  }
+}
+
+// 傾けた足。tilt が正ならつま先（左）を軸にかかとを上げ、負ならかかとを軸につま先を上げる
+function blitFoot(img, name, x, y, tilt = 0) {
+  const sprite = part(name, img.rival);
+  const left = Math.round(x) + sprite.ox;
+  const top = Math.round(y) + sprite.oy;
+  const lift = (i) => Math.round(Math.max(0, tilt > 0 ? (i - 4) * tilt : (i - (sprite.w - 5)) * tilt));
+  for (let i = 0; i < sprite.w; i++) {
+    for (let j = 0; j < sprite.h; j++) {
+      const at = (j * sprite.w + i) * 4;
+      if (sprite.data[at + 3]) put(img, left + i, top + j - lift(i), sprite.data.subarray(at, at + 3));
     }
   }
 }
@@ -234,7 +250,7 @@ function drawBat(img, grip, form) {
   const at = (q) => ({ x: grip.x + line.x * q, y: grip.y + line.y * q });
   const shade = (side, radius) => (side < -radius * 0.4 ? COLORS.woodLight : COLORS.wood);
   const tip = 3.1 + line.depth * 0.9; // 手前へ向けた先は太く見える
-  drawRod(img, at(-0.1), at(0.42), { startRadius: 1.4, endRadius: 1.6, shade });
+  drawRod(img, at(-0.17), at(0.42), { startRadius: 1.4, endRadius: 1.6, shade });
   drawRod(img, at(0.42), at(1), { startRadius: 1.6, endRadius: tip, shade });
 }
 
@@ -257,7 +273,7 @@ function drawTrail(img, x, foot, trail) {
 
 function blendForm(a, b, q) {
   const mix = (name) => a[name] + (b[name] - a[name]) * q;
-  return { handX: mix('handX'), handY: mix('handY'), turn: mix('turn'), lift: mix('lift') };
+  return { handX: mix('handX'), handY: mix('handY'), turn: mix('turn'), lift: mix('lift'), length: a.length };
 }
 
 // rivalFace は相手の顔の種類（rival_faces.js）。その顔の絵がない表情は、共通の絵を使う
@@ -274,26 +290,43 @@ function handName(side, team, rivalFace) {
   return team === RIVAL_LOOK && hasPart(ownHand) ? ownHand : `hand_${side}_${team}`;
 }
 
+const LEFT_PITCHER_SHIFT = 14;
+const HAND_GAP = { lower: 3, upper: 6, least: 0.6 };
+
 function drawBatter(img, team, x, { face, hop, form }, rivalFace) {
   const foot = BATTER_FOOT - hop;
   const chest = { x: x + form.hipX, y: foot - WAIST + form.hipY };
+  const waistY = chest.y + 15;
   const grip = { x: x + form.handX, y: foot + form.handY };
-  const isBatBehind = batLine(form).depth < -0.15;
+  const areHandsBehind = form.handZ < 0; // 引いた手は捕手側にあるので、頭のうしろに隠れる
+  const isBatBehind = areHandsBehind || batLine(form).depth < -0.15;
+
+  // 両手は、バットの向きに沿って上下に並べる。バットが奥や手前を向いても、重なりきらない間を空ける。
+  // バントでは、片方の手をバットの先のほうへずらす
+  const drawHands = () => {
+    const top = batLine(form);
+    const slide = form.slide ?? 0;
+    const seen = Math.hypot(top.x, top.y);
+    const reach = Math.max(HAND_GAP.least, seen / form.length) / seen;
+    blit(img, handName('left', team, rivalFace), grip.x - top.x * reach * HAND_GAP.lower, grip.y - top.y * reach * HAND_GAP.lower);
+    blit(img, handName('right', team, rivalFace), grip.x + top.x * (reach * HAND_GAP.upper + slide), grip.y + top.y * (reach * HAND_GAP.upper + slide));
+  };
+
+  const drawFrontFoot = () => blitFoot(img, `foot_${form.isFacing ? 'right' : 'left'}_${team}`, x + form.frontX, foot + form.frontY - 1, form.frontTilt);
+  const isFrontBehind = form.frontZ < 0; // 捕手のほうへ引いた足は、うしろの足と体の奥になる
 
   shadow(img, x, BATTER_FOOT - 1, 28);
+  if (isFrontBehind) drawFrontFoot();
   blit(img, `foot_left_${team}`, x + form.backX, foot + form.backY - 1);
   if (isBatBehind) drawBat(img, grip, form);
-  blit(img, partName(`core_${form.chest}`, team), chest.x, chest.y);
+  if (areHandsBehind) drawHands();
+  blit(img, partName(`core_${form.chest}`, team), chest.x, chest.y, form.lean, waistY);
   // 投手へ正対したときは、左足のつま先が外（右）を向く
-  blit(img, `foot_${form.isFacing ? 'right' : 'left'}_${team}`, x + form.frontX, foot + form.frontY - 1);
-  blit(img, batterHead(team, face, form.isHeadSide, rivalFace), x + form.headX, foot - WAIST + form.headY);
+  if (!isFrontBehind) drawFrontFoot();
+  blit(img, batterHead(team, face, form.isHeadSide, rivalFace), x + form.headX, foot - WAIST + form.headY, form.lean, waistY);
   drawTrail(img, x, foot, form.trail);
   if (!isBatBehind) drawBat(img, grip, form);
-  // バントでは、片方の手をバットの先のほうへずらす
-  const top = batLine(form);
-  const slide = form.slide ?? 0;
-  blit(img, handName('right', team, rivalFace), grip.x + 1 + top.x * slide, grip.y - 4 * (1 - Math.min(1, slide * 2)) + top.y * slide);
-  blit(img, handName('left', team, rivalFace), grip.x, grip.y + 4);
+  if (!areHandsBehind) drawHands();
 }
 
 // 捕手のマスクの格子。縦は顔の中心から、横は首の付け根からの位置。堰口は、眼鏡のレンズの前を空ける
@@ -362,6 +395,34 @@ function partName(name, team) {
   return `${name}_${isShared ? OWN_LOOK : team}`;
 }
 
+// 手の絵から、肌の明るい色と影の色を取る
+const skinCache = new Map();
+function skinOf(img, name) {
+  const key = `${img.rival?.name}/${name}`;
+  if (!skinCache.has(key)) {
+    const { data } = part(name, img.rival);
+    const counts = new Map();
+    for (let i = 0; i < data.length; i += 4) if (data[i + 3]) { const color = [data[i], data[i + 1], data[i + 2]].join(); counts.set(color, (counts.get(color) ?? 0) + 1); }
+    const colors = [...counts].sort((a, b) => b[1] - a[1]).map(([color]) => color.split(',').map(Number)).filter((color) => color.reduce((sum, v) => sum + v, 0) > 180);
+    skinCache.set(key, { light: colors[0], dark: colors[1] ?? colors[0] });
+  }
+  return skinCache.get(key);
+}
+
+// 人差し指と中指。球を持つときは球のうしろに掛け、放したあとは伸ばす
+const FINGER = { spread: 3.1, radius: 2, held: 11, open: 14 };
+function drawFingers(img, palm, wrist, skin, hasBall) {
+  const around = (wrist * Math.PI) / 180;
+  const [ux, uy] = [Math.sin(around), -Math.cos(around)];
+  const length = hasBall ? FINGER.held : FINGER.open;
+  const shade = (side) => (side > 0.6 ? skin.dark : skin.light);
+  for (const side of [1, -1]) {
+    const root = { x: palm.x - uy * side * FINGER.spread * 0.7, y: palm.y + ux * side * FINGER.spread * 0.7 };
+    const tip = { x: palm.x + ux * length - uy * side * FINGER.spread, y: palm.y + uy * length + ux * side * FINGER.spread };
+    drawRod(img, root, tip, { startRadius: FINGER.radius, endRadius: FINGER.radius, shade });
+  }
+}
+
 function drawPitcher(img, team, x, { form }, dust) {
   const place = (name, dx, dy) => {
     const at = nearPoint(x, dx, dy);
@@ -369,10 +430,17 @@ function drawPitcher(img, team, x, { form }, dust) {
   };
   const ground = nearPoint(x, form.hipX + 2, form.groundY);
   shadow(img, Math.round(ground.x), Math.round(ground.y) - 2, 36);
+  const waist = nearPoint(x, 0, form.hipY - 10).y;
+  const placeBody = (name, dx, dy) => {
+    const at = nearPoint(x, dx, dy);
+    blit(img, partName(`near_${name}`, team), at.x, at.y, form.lean, waist);
+  };
   const drawThrowHand = () => {
     drawHandTrail(img, x, form.trail);
-    const ball = nearPoint(x, form.throwX, form.throwY - 7);
-    if (form.hasBall) drawBallDot(img, ball.x, ball.y, 4);
+    const ball = ballOnFingers(form);
+    const tip = nearPoint(x, ball.x, ball.y);
+    if (form.hasBall) drawBallDot(img, tip.x, tip.y, 4);
+    drawFingers(img, nearPoint(x, form.throwX, form.throwY), form.wrist, skinOf(img, partName('near_hand_right', team)), form.hasBall);
     place('hand_right', form.throwX, form.throwY);
   };
   const isPivotUp = form.pivotY < -5; // 浮いた軸足は、体より手前に見える
@@ -384,9 +452,9 @@ function drawPitcher(img, team, x, { form }, dust) {
   place('foot_right', form.frontX, form.frontY - 1);
   if (!isPivotUp) place('foot_right', form.pivotX, form.pivotY - 1);
   if (form.throwZ <= 0) drawThrowHand();
-  place(`core_back_${form.back}`, form.hipX, form.hipY - WAIST);
+  placeBody(`core_back_${form.back}`, form.hipX, form.hipY - WAIST);
   if (isPivotUp) place('foot_sole', form.pivotX, form.pivotY - 1);
-  place('head_back', form.headX, form.headY - WAIST);
+  placeBody('head_back', form.headX, form.headY - WAIST);
   if (form.throwZ > 0) drawThrowHand();
   place('glove', form.gloveX, form.gloveY);
 }
@@ -398,7 +466,7 @@ function drawBallDot(img, x, y, size) {
 }
 
 function ballPoint(spot, at, width) {
-  if (spot === 'pitcher') return nearPoint(at.pitcher, RELEASE_POINT.x, RELEASE_POINT.y);
+  if (spot === 'pitcher') return nearPoint(at.pitcher, at.release.x, at.release.y);
   if (spot === 'plate') return { x: at.plate + 2, y: BATTER_FOOT - BALL_HEIGHT };
   if (spot === 'mitt') return at.mitt;
   return { x: spot.x * width, y: spot.y };
@@ -439,6 +507,19 @@ function drawBall(img, ball, at) {
   drawBallDot(img, point.x, point.y - lift, ball.size);
 }
 
+function flipImage(img) {
+  const pixels = new Uint32Array(img.data.buffer, img.data.byteOffset, img.w * img.h);
+  for (let y = 0; y < img.h; y += 1) pixels.subarray(y * img.w, (y + 1) * img.w).reverse();
+}
+
+// 左打ち・左投げは、画面を左右に返して右の人と同じように描き、元に戻す
+function drawSide(img, x, isLeft, draw) {
+  if (!isLeft) { draw(x); return; }
+  flipImage(img);
+  draw(img.w - 1 - x);
+  flipImage(img);
+}
+
 // enemyTeam は対戦相手のチーム名。相手のユニフォームの色とマークが決まる。windMs は風の時刻（ミリ秒）
 export function composeDuel(pose, width, enemyTeam, windMs = 0) {
   const base = background(width);
@@ -447,7 +528,16 @@ export function composeDuel(pose, width, enemyTeam, windMs = 0) {
   const spots = layoutFor(width);
   // pose.mitt は、捕手がミットを動かした量
   const mitt = { x: spots.catcher + MITT.x + (pose.mitt?.x ?? 0), y: CATCHER_FOOT + MITT.y + (pose.mitt?.y ?? 0) };
-  const at = { ...spots, mitt };
+  const isLeftBatter = Boolean(pose.batter.isLeft);
+  const isLeftPitcher = Boolean(pose.pitcher.isLeft);
+  const release = releasePoint(pose.pitcher.arm);
+  const at = {
+    ...spots, mitt,
+    // 左投げの手が画面の左から出ないよう、少し右に立つ。左打者のときは、顔を隠さないように動かさない
+    pitcher: spots.pitcher + (isLeftPitcher && !isLeftBatter ? LEFT_PITCHER_SHIFT : 0),
+    batter: isLeftBatter ? 2 * spots.plate - spots.batter : spots.batter,
+    release: isLeftPitcher ? { ...release, x: -release.x } : release,
+  };
   // pose.ownLook は自軍の打者か投手、pose.catcherLook は自軍の捕手の絵（player_looks.js）。相手には使わない。pose.rivalFace は相手の打者か捕手の顔
   const { ownLook = OWN_LOOK, catcherLook = OWN_LOOK, rivalFace } = pose;
   const [batter, pitcher, catcher] = pose.isOwnBatting ? [ownLook, RIVAL_LOOK, RIVAL_LOOK] : [RIVAL_LOOK, ownLook, catcherLook];
@@ -455,8 +545,8 @@ export function composeDuel(pose, width, enemyTeam, windMs = 0) {
   drawCatcher(img, catcher, at.catcher, at.mitt, rivalFace);
   if (pose.ball && !isHit) drawBall(img, pose.ball, at);
   if (pose.dust) drawDust(img, 'mitt', at.mitt.x, at.mitt.y, pose.dust.mittMs);
-  drawBatter(img, batter, at.batter, pose.batter, rivalFace);
-  drawPitcher(img, pitcher, at.pitcher, pose.pitcher, pose.dust);
+  drawSide(img, at.batter, isLeftBatter, (x) => drawBatter(img, batter, x, pose.batter, rivalFace));
+  drawSide(img, at.pitcher, isLeftPitcher, (x) => drawPitcher(img, pitcher, x, pose.pitcher, pose.dust));
   if (isHit) drawBall(img, pose.ball, at);
   return img;
 }

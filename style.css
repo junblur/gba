@@ -1201,3 +1201,77 @@ body {
 .tk-photo { position: absolute; z-index: 60; width: 22px; height: 16px; margin-left: -11px; image-rendering: pixelated; transition: left 0.4s ease-out, bottom 0.4s ease-out; }
 .tk-photo[hidden] { display: none; }
 @media (prefers-reduced-motion: reduce) { .tk-photo { transition: none; } }
+
+/* 利き手とフォーム（js/ui_forms.js） */
+.is-flipped { transform: scaleX(-1); }
+.sh-text > span.sh-form { color: #1e3a8a; }
+.fm-hands { display: grid; grid-template-columns: 2fr 3fr; gap: 10px; }
+.fm-chips { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: 4px; }
+.fm-chips .pos-chip { min-height: 38px; }
+.fm-panel { padding: 8px 10px; background: #f5efd6; border-bottom: 3px solid var(--border-dark); }
+.fm-stage { display: flex; flex-direction: column; align-items: center; gap: 4px; margin-bottom: 6px; font-size: 14px; }
+.fm-preview { width: 210px; overflow: hidden; border: 3px solid var(--border-dark); border-radius: 4px; background: #58b244; }
+.fm-preview canvas { display: block; width: 100%; image-rendering: pixelated; }
+.fm-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; width: 210px; }
+.fm-group { margin-bottom: 7px; }
+.fm-group .create-label small { margin-left: 6px; color: #6b5a2a; font-size: 10px; }
+.fm-note { margin: 3px 0 0; font-size: 11px; font-weight: 900; color: #1e3a8a; }
+.fm-open { margin-left: 8px; padding: 5px 9px; border: 2px solid var(--border-dark); border-radius: 4px; background: #ffea66; color: #111; font-size: 12px; font-weight: 900; -webkit-appearance: none; appearance: none; }
+.od-form { color: #1e3a8a; }
+.fm-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; }
+
+/* 得点ボードの画面（js/board_view.js）。指示のない打席を、球場の得点板で見せる */
+.game-screen { position: relative; }
+.bd-screen { position: absolute; inset: 0; z-index: 30; display: flex; flex-direction: column; overflow: hidden; background: linear-gradient(180deg, #7fb2d6 0%, #cfe3e6 46%, #e9dcb0 70%); animation: bd-in 0.22s ease-out; cursor: pointer; }
+.bd-frame { margin: 14px 6px 0; padding: 7px; border: 3px solid #111; border-radius: 3px; background: repeating-linear-gradient(90deg, #5a3f24 0 21px, #4d351e 21px 22px); box-shadow: inset 0 0 0 2px #8a6438, 0 5px 0 rgba(0, 0, 0, 0.35); color: #f7f3e2; }
+.bd-frame table { width: 100%; border-spacing: 2px; border-collapse: separate; table-layout: fixed; background: #0f1712; border: 2px solid #111; text-align: center; }
+.bd-frame tr:first-child th { height: 16px; color: #cbd8c2; font-size: 11px; }
+.bd-frame th { padding: 0; }
+.bd-frame tr > :first-child { width: 64px; overflow: hidden; font-size: 10.5px; letter-spacing: -0.5px; text-align: left; white-space: nowrap; }
+.bd-frame th i { display: inline-block; width: 7px; height: 14px; margin-right: 3px; border: 1px solid #fff; vertical-align: middle; }
+.bd-frame td { height: 38px; padding: 0; background: linear-gradient(180deg, #44574a 0 49%, #0b110d 49% 52%, #35463b 52%); box-shadow: inset 0 0 0 1px #5d7363; }
+.bd-frame td b { display: block; font: 900 21px/38px "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", serif; }
+.bd-frame td.is-now { outline: 2px solid #ffe27a; outline-offset: -1px; }
+.bd-frame .bd-total b { color: #ffe27a; font-size: 24px; }
+.bd-frame .bd-hits b { color: #cbd8c2; font-size: 17px; }
+.bd-frame td b.is-turned { animation: bd-flip 0.38s ease-out; }
+.bd-status { display: flex; align-items: center; gap: 10px; height: 40px; margin-top: 7px; padding: 0 10px; border: 2px solid #111; background: #16211a; font-weight: 900; }
+.bd-status strong { font: 900 19px/1 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", serif; }
+.bd-side { padding: 3px 7px; border-radius: 2px; font-size: 12px; }
+.bd-side.is-atk { background: var(--neg-badge); }
+.bd-side.is-def { background: var(--pos-badge); }
+.bd-bases { position: relative; width: 34px; height: 28px; margin-left: auto; }
+.bd-bases i { position: absolute; width: 11px; height: 11px; border: 1px solid #cbd8c2; background: #2c3a30; transform: rotate(45deg); }
+.bd-bases i.is-on { background: #ffe27a; }
+.bd-bases .bd-base1 { right: 1px; bottom: 3px; }
+.bd-bases .bd-base2 { top: 3px; left: 11px; }
+.bd-bases .bd-base3 { bottom: 3px; left: 1px; }
+.bd-outs { display: flex; align-items: center; gap: 4px; font-size: 14px; }
+.bd-outs i { width: 13px; height: 13px; border: 1px solid #cbd8c2; border-radius: 50%; background: #3a1512; }
+.bd-outs i.is-on { background: #ff5a47; box-shadow: 0 0 6px #ff5a47; }
+.bd-log { height: 142px; margin: 7px 0 0; padding: 6px 10px; border: 2px solid #111; background: #16211a; list-style: none; }
+.bd-log li { display: grid; grid-template-columns: 6.5em 1fr auto; align-items: center; height: 25px; border-bottom: 1px dashed #37483c; color: #b9c5b2; font-size: 14px; }
+.bd-log li b { color: inherit; }
+.bd-log li em { padding: 1px 7px; font-style: normal; font-weight: 900; }
+.bd-log li.is-hit { color: #fff; }
+.bd-log li.is-good { color: #ffe27a; }
+.bd-log li.is-bad { color: #ff9d8f; }
+.bd-log li.is-new { animation: bd-line 0.25s ease-out; }
+.bd-result { display: grid; place-items: center; height: 142px; margin: 7px 0 0; border: 2px solid #111; background: #16211a; color: #ffe27a; font: 900 21px/1.4 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", serif; }
+.bd-stand { display: flex; flex: 1; align-items: flex-end; min-height: 0; margin-top: 8px; background: linear-gradient(180deg, transparent 22%, #5c4a30 22%); }
+.bd-stand canvas { width: 50%; image-rendering: pixelated; }
+.bd-stand canvas.is-cheering { animation: bd-cheer 0.24s steps(2) infinite alternate; }
+.bd-hint { margin: 0; padding: 7px 0; background: #16211a; color: #f7f3e2; font-size: 12px; text-align: center; }
+@keyframes bd-in { from { transform: translateY(-14px); opacity: 0; } }
+@keyframes bd-flip { 0% { transform: scaleY(1); color: transparent; } 45% { transform: scaleY(0.05); color: #fff; } 100% { transform: scaleY(1); } }
+@keyframes bd-line { from { transform: translateX(-10px); opacity: 0; } }
+@keyframes bd-cheer { to { transform: translateY(-9px); } }
+@media (max-width: 360px) {
+  .bd-frame { margin: 8px 3px 0; padding: 5px; }
+  .bd-frame tr > :first-child { width: 58px; font-size: 9.5px; }
+  .bd-frame td b { font-size: 18px; }
+  .bd-frame .bd-total b { font-size: 20px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bd-screen, .bd-screen * { animation: none !important; }
+}

@@ -1,7 +1,8 @@
 // 試合画面の、守備シフトの図と、シフト選び・バントの方向選び
-import { MOVES, SPOTS } from './field_positions.js';
-import { aimBonus, BUNTS, rateAim, SHIFTS, SIDES, suggestShifts } from './shift.js';
-import { enemyBatterOf } from './rivals.js';
+import { movesOf, SPOTS } from './field_positions.js';
+import { battingLabel, isLeftBatter, pitchingLabel } from './player_forms.js';
+import { aimBonus, BUNTS, rateAim, shiftName, SHIFTS, SIDES, suggestShifts } from './shift.js';
+import { enemyBatterOf, enemyPitcherOf } from './rivals.js';
 import { SHIFT_GLOSS, SIDE_GLOSS } from './words.js';
 
 const gloss = (word) => (word ? `<i class="gloss">${word}</i>` : '');
@@ -22,8 +23,8 @@ const NOTES = {
   five: { attack: '外野が2人だけ。強振で外野へ！', defend: 'ゴロに強く1点を防ぐ。外野へ飛ぶと長打。' },
 };
 
-function renderField(shiftId, side, isOwn) {
-  const moves = MOVES[shiftId];
+function renderField(shiftId, side, isOwn, isLeft) {
+  const moves = movesOf(shiftId, isLeft);
   const players = Object.entries({ ...SPOTS, ...moves }).map(([name, [x, y]]) =>
     `<circle cx="${x}" cy="${y}" r="7" class="${moves[name] ? 'is-moved' : ''}"/><text x="${x}" y="${y + 3.2}">${name}</text>`).join('');
   const [x, y] = AIM_ENDS[side] ?? HOME;
@@ -35,25 +36,30 @@ function renderField(shiftId, side, isOwn) {
   `;
 }
 
-export function renderShiftPanel(m) {
+// own は、画面に出ている自軍の隊員（攻撃中は打者、守備中は投手）
+export function renderShiftPanel(m, own) {
   if (m.half === 'top') {
     const shiftId = m.enemyShift ?? 'normal';
+    const pitcher = enemyPitcherOf(m);
+    const isLeft = isLeftBatter(own, pitcher);
     return `
       <div class="sh-panel">
-        ${renderField(shiftId, m.aim?.side, false)}
-        <div class="sh-text"><span>相手の守備</span><b>${SHIFTS[shiftId].name}${gloss(SHIFT_GLOSS[shiftId])}</b><small>${NOTES[shiftId].attack}</small></div>
+        ${renderField(shiftId, m.aim?.side, false, isLeft)}
+        <div class="sh-text"><span>投手は<strong>${pitchingLabel(pitcher)}投げ</strong></span><b>${shiftName(shiftId, isLeft)}${gloss(SHIFT_GLOSS[shiftId])}</b><small>${NOTES[shiftId].attack}</small></div>
       </div>
     `;
   }
   const shiftId = m.ownShift ?? 'normal';
   const batter = enemyBatterOf(m);
+  const isLeft = isLeftBatter(batter, own);
   return `
     <div class="sh-panel">
-      ${renderField(shiftId, null, true)}
+      ${renderField(shiftId, null, true, isLeft)}
       <div class="sh-text">
         <span>${batter.spot}番 <strong>${batter.name}</strong>（${batter.typeName}）</span>
+        <span class="sh-form">${isLeft ? '左' : '右'}打ち・${battingLabel(batter)}</span>
         ${m.enemyPlan?.hasSign ? '<span class="is-alert">打棒を短く持った…！</span>' : ''}
-        <b>${SHIFTS[shiftId].name}${gloss(SHIFT_GLOSS[shiftId])}</b><small>${NOTES[shiftId].defend}</small>
+        <b>${shiftName(shiftId, isLeft)}${gloss(SHIFT_GLOSS[shiftId])}</b><small>${NOTES[shiftId].defend}</small>
       </div>
       <button type="button" class="sh-change" data-action="match-shift-open" aria-expanded="${Boolean(m.isChoosingShift)}">${m.isChoosingShift ? '決定' : '布陣<br>変更'}</button>
     </div>

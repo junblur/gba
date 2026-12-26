@@ -3,6 +3,7 @@
 // 1打席/場面単位で進行し、戦術カード・伝令・選手交代・特能/一服バフを反映する
 
 import { rollPitchCalls } from './pitch_sequence.js';
+import { formEffects, formsFor, isLeftBatter } from './player_forms.js';
 import { rivalPitches, stuffBonus, throwPitch } from './pitch_types.js';
 import { STATUS_DEFAULT } from './config.js';
 import { battingBonus, LINEUP_SIZE, pitchingBonus, rollConditions } from './match_abilities.js';
@@ -11,8 +12,9 @@ import { hasItem } from './items.js';
 import { lineupTeam, misfitHitRate } from './lineup.js';
 import { battedBallOdds, ADVANCE_LABEL, BUNTS, DEFAULT_TRAJECTORY, pickEnemyPlan, pickEnemyShift, resolveOut, tendencyOf } from './shift.js';
 import { fatigueOf, staminaSupport, tire } from './pitcher_stamina.js';
-import { enemyBatterOf, enemyBatting, enemyPitching } from './rivals.js';
+import { enemyPitcherOf, enemyBatterOf, enemyBatting, enemyPitching } from './rivals.js';
 import { rivalFaceOnField, rollRivalFaces } from './rival_faces.js';
+import { addRecap, startRecap } from './recap.js';
 import { createLine, recordPlay } from './scoreboard.js';
 import { needsDefense } from './substitution.js';
 import { isTacticUsable, placeRunners, playSmallBall } from './small_ball.js';
@@ -200,6 +202,7 @@ export function createRoyalMatchState(state, preset = null, prep = null) {
     outs: 0,
     runners: 'なし',
     score: { team: 0, enemy: 0 },
+    pitchRoll: rollPitch(), // 次の打席の決め球を決める乱数
     line: createLine(), // 回ごとの得点と安打（scoreboard.js）
     pitchCount: { team: 0, enemy: 0 },
     stamina: { team: 100, enemy: 100 },
@@ -237,6 +240,18 @@ export function getOwnMemberOnField(state, m) {
   const team = getMatchTeam(state, m);
   if (m.half === 'top') return team[(m.batterIndex ?? 0) % team.length] ?? null;
   return findActivePitcher(team, m);
+}
+
+// 画面に出ている打者と投手のフォーム
+export function getFormsOnField(state, m) {
+  const own = getOwnMemberOnField(state, m);
+  return m.half === 'top' ? formsFor(own, enemyPitcherOf(m)) : formsFor(enemyBatterOf(m), own);
+}
+
+// 打っている人が左の打席にいるか
+export function isLeftOnField(state, m) {
+  const own = getOwnMemberOnField(state, m);
+  return m.half === 'top' ? isLeftBatter(own, enemyPitcherOf(m)) : isLeftBatter(enemyBatterOf(m), own);
 }
 
 // 画面に出ている自軍の捕手（絵を選ぶためだけに使う）。攻撃中は null。
@@ -317,6 +332,8 @@ function hasSuppressRed(m) {
 // 伝令と固有戦術の効き目。巧打・長打力は攻撃、制球は守備で効く。duration は続く打席の数
 export const DENREI = { effect: { meet: 10, power: 10, control: 10 }, duration: 2 };
 export const UNIQUE_TACTIC = { effect: { meet: 14, power: 14, control: 12 }, duration: 2 };
+
+const rollPitch = () => [Math.random(), Math.random()];
 
 function getBuffBonus(m, targetSide, statKey) {
   let sum = 0;
@@ -451,7 +468,20 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     m.stamina.enemy = tire(m.stamina.enemy, enemyPit.pitcher.staminaStat);
   }
 
-  hrProb = Math.min(MAX_HOMER_RATE, hrProb * odds.homer);
+  // 決め球と、利き手・フォームの得意不得意
+  const isOwnAttack = m.half === 'top';
+  const [hitter, thrower] = isOwnAttack ? [activeBatter, { ...enemyPit.pitcher, ...rivalPitches(m.enemyTeam) }] : [enemyBatter, activePitcher];
+  const throwing = { tacticId: chosenTactic?.id, freshness: (isOwnAttack ? enemyFatigue : ownFatigue).rate };
+  const rolls = [...(m.pitchRoll ?? [0.1, 0.5])];
+  const lastPitch = throwPitch(thrower, throwing, () => rolls.shift() ?? 0.5);
+  const forms = formsFor(hitter, thrower, isOwnAttack ? chosenTactic?.id : null);
+  const edge = formEffects({ batter: hitter, pitcher: thrower, pitch: lastPitch, tacticId: isOwnAttack ? chosenTactic?.id : null, course: isOwnAttack ? null : chosenTactic?.id });
+  kProb = clamp(kProb + edge.k, 0.03, 0.5);
+  hitProb = clamp(hitProb + edge.hit, 0.07, 0.62);
+  walkProb = Math.max(0.02, walkProb + edge.walk);
+  odds.dp *= edge.dp;
+
+  hrProb = Math.min(MAX_HOMER_RATE, hrProb * odds.homer * edge.homer);
   hitProb = Math.max(0.05, hitProb - walkProb * WALK_HIT_TRADE);
   if (!(chosenTactic?.id in BUNTS)) hitProb = Math.max(0.05, hitProb + odds.hit);
 
@@ -550,10 +580,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   }
   recordPlay(m, runsScored, kind);
 
-  const thrower = isOwnBatting ? { ...enemyPit.pitcher, ...rivalPitches(m.enemyTeam) } : activePitcher;
-  const throwing = { tacticId: chosenTactic?.id, freshness: (isOwnBatting ? enemyFatigue : ownFatigue).rate };
   const pitches = (special?.keepsBatter ? [] : dropThreeBuntFouls(rollPitchCalls(kind), special?.bunt)).map((pitch) => ({ ...pitch, ...throwPitch(thrower, throwing) }));
-  const lastPitch = throwPitch(thrower, throwing);
   const pitchingSide = isOwnBatting ? 'enemy' : 'team';
   const pitchesBefore = m.pitchCount[pitchingSide];
   m.pitchCount[pitchingSide] += pitches.length + 1;
@@ -561,6 +588,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   // その場面で働いた能力を、結果の文章に添える
   m.logs.push(outcomeText + abilityLabels.map((label) => `【${label}】`).join(''));
   tickBuffsOnTurn(m);
+  m.pitchRoll = rollPitch();
 
   const outsAfterPlay = m.outs;
   // 打ったあとの映像（fielding.js）の材料。before・after は、塁に走者がいるか
@@ -569,6 +597,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     tendency: isOwnBatting ? tendencyOf(chosenTactic?.id) : enemyBatter.tendency,
     trajectory: isOwnBatting ? ownStats.trajectory : enemyBatter.trajectory,
     before: bases, after: getRunnerList(m.runners), outsBefore, outs: outsAfterPlay - outsBefore,
+    isLeft: forms.batter.isLeft,
     outAt: special?.outAt ?? (label === '併殺打' ? 0 : null),
     roll: [Math.random(), Math.random(), Math.random()],
   };
@@ -599,6 +628,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     rivalFace,
     pitches,
     lastPitch,
+    forms,
     pitchesBefore,
     field,
     ...(special ? { label: special.label, isGood: special.isGood, bunt: special.bunt } : label ? { label, isGood: runsScored > 0 || label === ADVANCE_LABEL } : {}),
@@ -626,10 +656,12 @@ function readyOpponent(state, m) {
   m.enemyPlan = m.half === 'bottom' ? pickEnemyPlan(scene) : null;
 }
 
-export function advanceUntilInterventionOrEnd(state, m) {
+export function advanceUntilInterventionOrEnd(state, m, sinceInning = m.inningNum) {
   let guard = 0;
+  startRecap(m, sinceInning);
   while (!m.done && !needsDefense(m) && !shouldStopForIntervention(state, m) && guard < 120) {
-    simulateOnePlateAppearance(state, m, null);
+    const play = simulateOnePlateAppearance(state, m, null);
+    addRecap(m, play, getRunnerList(m.runners));
     guard += 1;
   }
 
@@ -659,8 +691,9 @@ export function applyMatchTactic(state, m, tacticId, side = null) {
   const tactic = (m.tactics || []).find((t) => t.id === tacticId) || { id: tacticId, name: '指示', lv: 4 };
   m.logs.push(`【指示】${tactic.name}（Lv.${tactic.lv}）`);
   m.aim = null;
+  const { inningNum } = m;
   m.instructedPlay = simulateOnePlateAppearance(state, m, tactic, 0, 0, side);
-  return advanceUntilInterventionOrEnd(state, m);
+  return advanceUntilInterventionOrEnd(state, m, inningNum);
 }
 
 /**

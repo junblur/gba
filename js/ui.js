@@ -1,6 +1,6 @@
 import { ACTIONS, FRONTS, MISSIONS, STATUS_DEFAULT } from './config.js';
 import { ITEM_DEFS } from './items.js';
-import { battingStatsOf, getMatchTeam, getRunnerNames, pitchingStatsOf, ROYAL_MATCH_SCHEDULE } from './royal_match.js';
+import { battingStatsOf, getMatchTeam, isLeftOnField, getRunnerNames, pitchingStatsOf, ROYAL_MATCH_SCHEDULE } from './royal_match.js';
 import { canSubstitute, needsDefense } from './substitution.js';
 import { aimConfirm, aimPrompt, renderAimCards, renderShiftCards, renderShiftPanel, SHIFT_PROMPT } from './ui_shift.js';
 import {
@@ -21,6 +21,8 @@ import { previewFront, renderWarMap } from './ui_map.js';
 import { SHELTERS, renderBombFallStage, renderBombStage } from './ui_bomb.js';
 import { renderEventDock, renderEventStage, renderStageHero } from './ui_event.js';
 import { renderScoreboard } from './ui_scoreboard.js';
+import { battingLabel, handLabel, pitchingLabel } from './player_forms.js';
+import { renderFormScreen, renderHandFields } from './ui_forms.js';
 import { renderBatterPlate, renderPitcherPlate } from './ui_nameplate.js';
 
 function renderHearts(stamina) {
@@ -125,7 +127,7 @@ export function renderHandheldControls() {
   `;
 }
 
-export function renderCreateHeroScreen(draftName = '前田', draftPos = '投') {
+export function renderCreateHeroScreen(draftName = '前田', draftPos = '投', hands = { throws: 'R', bats: 'R' }) {
   const positions = ['投', '捕', '一', '二', '三', '遊', '外'];
   const posBtns = positions
     .map(
@@ -147,8 +149,9 @@ export function renderCreateHeroScreen(draftName = '前田', draftPos = '投') {
           <div class="create-label">ポジション</div>
           <div class="pos-grid">${posBtns}</div>
         </div>
+        ${renderHandFields(hands)}
       </div>
-      ${renderMessageBox('名前と守備位置を決めて入隊せよ！')}
+      ${renderMessageBox('名前・守備位置・利き手を決めて入隊せよ！')}
       <div class="cmd-dock">
         <button class="tile-btn tile-wide is-cursor" data-action="start-game">
           <span class="tile-char">この内容で入隊する</span>
@@ -522,6 +525,9 @@ export function renderRosterScreen(state) {
   `;
 }
 
+export const renderHeroFormScreen = (state, view) =>
+  renderFormScreen(state.team[0], view, renderStatusHeader(state), renderMessageBox('フォームを選べ。下の青い字が、得意と不得意だ。'));
+
 export function renderMemberDetailScreen(state) {
   const idx = state.selectedMemberIndex ?? 0;
   const p = (state.team || [])[idx];
@@ -577,6 +583,7 @@ export function renderMemberDetailScreen(state) {
         </div>
         ${p.personality ? `<div class="detail-bio">${p.personality}</div>` : ''}
         ${statsDetail}
+        <div class="detail-sub fm-row">利き手：${handLabel(p)}　構え：${p.pos === '投' ? `${pitchingLabel(p)}投げ` : battingLabel(p)}${idx === 0 ? '<button type="button" class="fm-open" data-action="open-forms">フォームを変える</button>' : ''}</div>
         ${p.subPos?.length ? `<div class="detail-sub">サブ守備：${p.subPos.join('・')}</div>` : ''}
         <div class="detail-ab-box">
           <div class="detail-sub" style="margin-bottom:4px;">特殊能力</div>
@@ -699,6 +706,7 @@ export function renderRoyalMatchScreen(state) {
   const isWaitingDefense = needsDefense(m);
   const cards = !m.done && m.needsIntervention ? (m.tactics || []) : [];
 
+  const isLeft = isLeftOnField(state, m);
   const isAiming = Boolean(m.aim) && cards.length > 0;
   const isChoosingShift = Boolean(m.isChoosingShift) && m.half === 'bottom' && cards.length > 0;
   const isConfirming = Boolean(m.confirm) && !m.done && !isWaitingDefense;
@@ -714,7 +722,7 @@ export function renderRoyalMatchScreen(state) {
         ${cards.map((t) => `
           <button type="button" class="rm-tactic-card ${isAtk ? 'is-atk' : 'is-def'}" data-action="match-tactic" data-tactic-id="${t.id}">
             <span class="rm-card-cost">${t.lv ?? 1}</span>
-            <span class="rm-card-art">${renderCardArt(t.id)}</span>
+            <span class="rm-card-art">${renderCardArt(t.id, isLeft)}</span>
             <span class="rm-card-name">${t.name}${TACTIC_GLOSS[t.id] ? `<i class="gloss">${TACTIC_GLOSS[t.id]}</i>` : ''}</span>
           </button>
         `).join('')}
@@ -764,7 +772,7 @@ export function renderRoyalMatchScreen(state) {
           ${renderPitcherPlate(isWaitingDefense ? null : activePitcher, (isAtk ? m.pitchCount?.enemy : m.pitchCount?.team) ?? 0, isAtk ? enemyPitchingStats(m) : pitchingStatsOf(activePitcher), isAtk ? m.stamina.enemy : m.stamina.team)}
         </div>
 
-        ${cards.length ? renderShiftPanel(m) : ''}
+        ${cards.length ? renderShiftPanel(m, isAtk ? currentBatter : activePitcher) : ''}
         <div class="rm-deck-panel">
           <div class="rm-sub-controls">
             <button type="button" class="rm-mini-btn" data-action="match-denrei" ${denreiCount <= 0 || m.done ? 'disabled' : ''}>伝令(${denreiCount})</button>

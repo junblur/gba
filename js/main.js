@@ -5,6 +5,7 @@ import {
   createRoyalMatchState,
   getRunnerNames,
   getOwnCatcherOnField,
+  getFormsOnField,
   getOwnMemberOnField,
   advanceUntilInterventionOrEnd,
   useDenrei,
@@ -17,8 +18,12 @@ import { migrateState } from './migrate.js';
 import { rivalFaceOnField } from './rival_faces.js';
 import { replacePlaceholders, syncRoster } from './roster.js';
 import { classifyPlay, HOLD_MS, showMatchEffect, showChange } from './match_effects.js';
+import { startBoard } from './board_view.js';
+import { beforeRecap, hasBoard } from './recap.js';
 import { describeChange } from './scoreboard.js';
+import { startFormPreview } from './form_preview.js';
 import { startDuel, startIdle } from './match_scene.js';
+import { FORM_CHOICES } from './player_forms.js';
 import { showPitchCall, showPitchTag } from './pitch_call.js';
 import {
   closeMissionResult,
@@ -44,6 +49,7 @@ import {
   renderEndScreen,
   renderEventScreen,
   renderHandheldControls,
+  renderHeroFormScreen,
   renderMemberDetailScreen,
   renderMissionResultScreen,
   renderRosterScreen,
@@ -112,8 +118,13 @@ let state = loadState();
 let soundEnabled = false;
 let draftName = '前田';
 let draftPos = '投';
+let draftHands = { throws: 'R', bats: 'R' };
+let formView = 'bat'; // フォームの見本に出す動き
+let stopPreview = () => {};
 let cursorIndex = 0;
 let activeDuel = null;
+let activeBoard = null; // 得点ボードを出している間だけ入る
+let isBoardWaiting = false; // 打席の結果のあとに、得点ボードを出す
 let stopIdle = () => {};
 
 function renderMatchIntroScreen(s) {
@@ -151,7 +162,7 @@ function render() {
   let body = '';
   switch (state.screen) {
     case 'create_hero':
-      body = renderCreateHeroScreen(draftName, draftPos);
+      body = renderCreateHeroScreen(draftName, draftPos, draftHands);
       break;
     case 'command':
       body = renderCommandScreen(state, cursorIndex);
@@ -177,6 +188,9 @@ function render() {
     case 'smoke_insert':
       body = renderSmokeInsertScreen(state);
       break;
+    case 'forms':
+      body = renderHeroFormScreen(state, formView);
+      break;
     case 'member_detail':
       body = renderMemberDetailScreen(state);
       break;
@@ -184,7 +198,7 @@ function render() {
       body = renderLineupScreen(state);
       break;
     case 'royal_match':
-      body = state.royalMatch?.sub ? renderSubstitutionScreen(state) : renderRoyalMatchScreen(state);
+      body = state.royalMatch?.sub ? renderSubstitutionScreen(state) : renderRoyalMatchScreen(isBoardWaiting ? { ...state, royalMatch: beforeRecap(state.royalMatch) } : state);
       break;
     case 'gameover':
       body = renderEndScreen(state, true);
@@ -212,6 +226,8 @@ function render() {
   `;
   if (state.screen === 'event') showTalk(document, state, cursorIndex);
   showIdleDuel();
+  stopPreview();
+  stopPreview = state.screen === 'forms' ? startFormPreview(document, state.team[0]) : () => {};
 }
 
 function showIdleDuel() {
@@ -224,6 +240,23 @@ function showIdleDuel() {
     ownMemberId: getOwnMemberOnField(state, match)?.id,
     ownCatcherId: getOwnCatcherOnField(state, match)?.id,
     rivalFace: rivalFaceOnField(match),
+    forms: getFormsOnField(state, match),
+  });
+}
+
+// 指示のない打席を、得点ボードで見せてから、次の出番に進む
+function presentBoard() {
+  isBoardWaiting = true; // ボードのうしろの試合画面は、進める前のまま
+  render();
+  stopIdle();
+  activeBoard = startBoard({
+    screen: document.querySelector('.game-screen'),
+    match: state.royalMatch,
+    onDone: () => {
+      activeBoard = null;
+      isBoardWaiting = false;
+      render();
+    },
   });
 }
 
@@ -234,6 +267,7 @@ function presentPlay(play) {
     showMatchEffect(document.querySelector('.rm-field-stage'), play);
   };
   stopIdle();
+  isBoardWaiting = hasBoard(state.royalMatch);
   document.querySelector('.rm-field-stage')?.classList.add('is-playing');
   activeDuel = startDuel({
     root: document,
@@ -244,6 +278,10 @@ function presentPlay(play) {
     onResult: showResult,
     onDone: () => {
       activeDuel = null;
+      if (isBoardWaiting) {
+        presentBoard();
+        return;
+      }
       showIdleDuel();
       showChange(document.querySelector('.rm-scene'), describeChange(play, state.royalMatch));
     },
@@ -265,14 +303,23 @@ function setDetail(detailId) {
 }
 
 function handleAction(action, target) {
+  if (activeBoard) {
+    activeBoard.tap();
+    return;
+  }
   if (activeDuel && !activeDuel.hasResult()) {
     activeDuel.skipToResult(); // 結果が出る前の操作は、結果まで進めるだけにする
     return;
   }
   activeDuel?.stop();
   activeDuel = null;
+  if (isBoardWaiting) {
+    presentBoard(); // 結果の札を見ている間に押したら、すぐ得点ボードへ進む
+    return;
+  }
 
   let playToShow = null;
+  let hasSkipped = false; // 映像なしで試合が進んだ
   switch (action) {
     case 'toggle-sound':
       soundEnabled = !soundEnabled;
@@ -320,6 +367,8 @@ function handleAction(action, target) {
       } else if (state.screen === 'mission_select') {
         state.screen = 'base';
         cursorIndex = 0;
+      } else if (state.screen === 'forms') {
+        state.screen = 'member_detail';
       } else if (state.screen === 'member_detail') {
         state.screen = 'roster';
       } else if (state.screen === 'roster' || state.screen === 'upgrade') {
@@ -327,6 +376,27 @@ function handleAction(action, target) {
       }
       break;
     }
+    case 'pick-hand': {
+      const input = document.getElementById('hero-name-input');
+      if (input) draftName = input.value.trim() || '前田';
+      draftHands = { ...draftHands, [target.dataset.hand]: target.dataset.value };
+      break;
+    }
+    case 'open-forms':
+      state.screen = 'forms';
+      formView = state.team[0].pos === '投' ? 'pitch' : 'bat';
+      break;
+    case 'form-view':
+      formView = target.dataset.value;
+      break;
+    case 'set-form': {
+      const { form, value } = target.dataset;
+      if (Object.hasOwn(FORM_CHOICES[form] ?? {}, value)) state.team[0][form] = value;
+      break;
+    }
+    case 'close-forms':
+      state.screen = 'member_detail';
+      break;
     case 'pick-pos': {
       const input = document.getElementById('hero-name-input');
       if (input) draftName = input.value.trim() || '前田';
@@ -337,7 +407,7 @@ function handleAction(action, target) {
       const input = document.getElementById('hero-name-input');
       const finalName = (input ? input.value.trim() : draftName) || '前田';
       state = createBlankState();
-      state.team = createHeroAndTeam(finalName, draftPos);
+      state.team = createHeroAndTeam(finalName, draftPos, draftHands);
       startStory(state);
       cursorIndex = 0;
       break;
@@ -479,6 +549,7 @@ function handleAction(action, target) {
       state.savedLineup = state.matchPrep.lineup;
       state.matchPrep = null;
       state.screen = 'royal_match';
+      hasSkipped = true;
       cursorIndex = 0;
       break;
     }
@@ -549,7 +620,10 @@ function handleAction(action, target) {
     case 'sub-commit': {
       const wasWaiting = needsDefense(state.royalMatch);
       // 守備位置が決まったら、止めていた試合を進める
-      if (commitSubstitution(state, state.royalMatch) && wasWaiting) advanceUntilInterventionOrEnd(state, state.royalMatch);
+      if (commitSubstitution(state, state.royalMatch) && wasWaiting) {
+        advanceUntilInterventionOrEnd(state, state.royalMatch);
+        hasSkipped = true;
+      }
       break;
     }
     case 'finish-royal-match': {
@@ -573,6 +647,7 @@ function handleAction(action, target) {
   prepareMatch();
   saveState(state);
   if (playToShow) presentPlay(playToShow);
+  else if (hasSkipped && hasBoard(state.royalMatch)) presentBoard();
   else render();
 }
 
