@@ -2,6 +2,7 @@ import { stageClassOf } from './ballparks.js';
 import { FRONTS, MISSIONS, STATUS_DEFAULT } from './config.js';
 import { canRest, restGain, successRate } from './hardship.js';
 import { ITEM_DEFS } from './items.js';
+import { renderItemIcon } from './item_icon.js';
 import { canPitch } from './lineup.js';
 import { statsOf } from './member_stats.js';
 import { battingStatsOf, getMatchTeam, isLeftOnField, getRunnerNames, pitchingStatsOf, ROYAL_MATCH_SCHEDULE } from './royal_match.js';
@@ -372,6 +373,7 @@ function renderItemsTabHtml(state) {
           : '';
       return `
         <div class="item-row ${rowClass}">
+          ${renderItemIcon(def.id)}
           <div class="item-info">
             <div class="item-name">${def.name}${qtyHtml}</div>
             <div class="item-desc">${def.desc}</div>

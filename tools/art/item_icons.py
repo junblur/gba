@@ -1,0 +1,301 @@
+#!/usr/bin/env python3
+"""道具袋に並べる、道具の絵（img/items.png）を描く。1つ32ドット四方で、横に1列。1ドットを1pxで見せる。
+
+使い方: python3 tools/art/item_icons.py   （描き直したら、python3 tools/stamp_images.py も実行する）
+- 並びは ICONS の順で、js/items.js の ITEM_DEFS と同じにする（tests/item-icon.test.js が確かめる）
+- 影と光は左上から。輪郭線は、描いた形の外側に自動で付ける
+- 煙草の箱は架空の図柄。実在の銘柄・紋章・旗に見える絵は描かない
+"""
+import os
+
+from PIL import Image, ImageDraw
+
+import summer_cap
+
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'img', 'items.png')
+SIZE = 32
+INK = summer_cap.INK
+WHITE, PAPER, GRAY = (255, 252, 240), (238, 226, 196), (200, 190, 176)
+RED, RED_DARK, RED_LIGHT = (204, 56, 46), (150, 34, 38), (240, 122, 98)
+GOLD, GOLD_DARK, GOLD_LIGHT = (240, 184, 56), (180, 118, 34), (255, 232, 146)
+
+
+def outlined(draw_shape):
+    """形を描き、まわりに1ドットの輪郭線を付ける。"""
+    im = Image.new('RGBA', (SIZE, SIZE))
+    draw_shape(ImageDraw.Draw(im))
+    out = im.copy()
+    for y in range(SIZE):
+        for x in range(SIZE):
+            around = [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
+            if not im.getpixel((x, y))[3] and any(0 <= i < SIZE and 0 <= j < SIZE and im.getpixel((i, j))[3] for i, j in around):
+                out.putpixel((x, y), INK + (255,))
+    return out
+
+
+def dots(d, points, color):
+    d.point(points, fill=color)
+
+
+# ===== 煙草 =====
+def pack(face, shade, light, mark):
+    def shape(d):
+        for x, top in ((13, 3), (18, 5)):                       # 箱から出た煙草
+            d.rectangle([x, top, x + 3, 12], fill=WHITE)
+            d.line([(x + 3, top), (x + 3, 12)], fill=GRAY)
+            d.rectangle([x, top, x + 3, top + 1], fill=(214, 160, 92))
+        d.rectangle([7, 10, 24, 29], fill=face)
+        d.rectangle([22, 10, 24, 29], fill=shade)
+        d.line([(7, 10), (21, 10)], fill=light)
+        d.line([(7, 11), (7, 29)], fill=light)
+        d.line([(8, 26), (21, 26)], fill=light)
+        mark(d)
+    return shape
+
+
+def bat_mark(d):
+    d.ellipse([10, 13, 19, 22], fill=GOLD_LIGHT)                # 月
+    d.polygon([(9, 17), (12, 15), (14, 17), (15, 16), (17, 15), (20, 17), (17, 18), (15, 21), (12, 18)], fill=(34, 36, 52))
+    dots(d, [(13, 15), (16, 14)], (34, 36, 52))
+
+
+def laurel_mark(d):
+    d.line([(14, 23), (14, 14)], fill=(110, 82, 40))
+    for y in (14, 17, 20):
+        d.polygon([(13, y + 2), (10, y), (10, y + 1)], fill=(96, 122, 58))
+        d.polygon([(15, y + 2), (18, y), (18, y + 1)], fill=(96, 122, 58))
+    d.rectangle([12, 22, 16, 23], fill=RED)
+
+
+def glint_mark(d):
+    d.polygon([(14, 12), (15, 17), (20, 18), (15, 19), (14, 24), (13, 19), (9, 18), (13, 17)], fill=GOLD_LIGHT)
+    d.rectangle([13, 17, 15, 19], fill=WHITE)
+
+
+# ===== 食べ物 =====
+def onigiri(d):
+    d.polygon([(14, 5), (18, 5), (22, 10), (27, 20), (28, 25), (25, 28), (6, 28), (3, 25), (4, 20), (10, 9)], fill=WHITE)
+    d.polygon([(22, 12), (27, 20), (28, 25), (25, 28), (17, 28), (23, 24), (24, 19)], fill=(220, 212, 194))
+    d.rectangle([11, 18, 20, 28], fill=(40, 54, 42))
+    d.line([(12, 19), (12, 27)], fill=(78, 98, 70))
+    dots(d, [(14, 8), (12, 12), (15, 13), (8, 19), (7, 23), (18, 10), (23, 20)], (220, 212, 194))
+
+
+def ration(d):
+    d.rectangle([6, 11, 25, 27], fill=(150, 156, 130))
+    d.ellipse([6, 23, 25, 30], fill=(150, 156, 130))
+    d.rectangle([21, 12, 25, 27], fill=(104, 110, 92))
+    d.rectangle([8, 12, 10, 28], fill=(196, 202, 176))
+    d.rectangle([6, 16, 25, 23], fill=PAPER)
+    d.rectangle([21, 16, 25, 23], fill=(204, 186, 146))
+    d.line([(10, 19), (18, 19)], fill=(146, 104, 62))
+    d.line([(10, 21), (15, 21)], fill=(146, 104, 62))
+    d.ellipse([6, 7, 25, 14], fill=(206, 210, 192))
+    d.ellipse([8, 8, 23, 13], fill=(150, 84, 48))               # 中身
+    dots(d, [(12, 10), (13, 10), (17, 11), (18, 11)], (206, 134, 80))
+    d.polygon([(21, 8), (24, 9), (28, 3), (24, 2)], fill=(226, 230, 214))   # 開けたふた
+    d.line([(24, 8), (27, 4)], fill=(170, 176, 156))
+
+
+def fruit(d):
+    d.line([(17, 8), (18, 4)], fill=(120, 80, 44), width=2)
+    d.polygon([(18, 6), (22, 2), (28, 3), (25, 7), (20, 8)], fill=(92, 150, 62))
+    d.line([(20, 7), (26, 4)], fill=(156, 200, 100))
+    d.ellipse([5, 8, 27, 29], fill=(240, 160, 48))
+    d.pieslice([5, 8, 27, 29], -40, 100, fill=(214, 96, 50))
+    d.ellipse([5, 8, 22, 26], fill=(240, 160, 48))
+    d.ellipse([9, 11, 14, 16], fill=(255, 214, 118))
+
+
+def crop(d):
+    skin, dark, light = (172, 72, 98), (122, 44, 74), (214, 122, 138)
+    for shift, tip in ((0, 0), (9, 5)):
+        d.polygon([(3 + shift, 14 + tip), (8 + shift, 9 + tip), (15 + shift, 10 + tip), (20 + shift, 15 + tip), (22 + shift, 22 + tip), (16 + shift, 20 + tip), (8 + shift, 19 + tip)], fill=skin)
+        d.line([(9 + shift, 19 + tip), (20 + shift, 21 + tip)], fill=dark)
+        d.line([(16 + shift, 20 + tip), (8 + shift, 18 + tip), (4 + shift, 15 + tip)], fill=dark)
+        d.line([(8 + shift, 11 + tip), (14 + shift, 12 + tip)], fill=light)
+        dots(d, [(11 + shift, 15 + tip), (12 + shift, 15 + tip), (16 + shift, 17 + tip)], dark)
+        if not shift:
+            d.line([(12, 21), (17, 21)], fill=INK)
+    d.line([(7, 9), (6, 5), (9, 3)], fill=(92, 150, 62))
+    d.polygon([(9, 2), (14, 3), (11, 6)], fill=(92, 150, 62))
+
+
+def lizard(d):
+    body, dark, light = (110, 154, 74), (66, 104, 54), (172, 204, 112)
+    d.line([(14, 19), (19, 24), (25, 25), (29, 21), (28, 17)], fill=body, width=2)      # しっぽ
+    for leg in ([(16, 10), (21, 8), (23, 5)], [(10, 11), (5, 12), (3, 9)], [(17, 18), (22, 17), (24, 14)], [(11, 19), (7, 22), (4, 20)]):
+        d.line(leg, fill=dark, width=2)
+    d.polygon([(11, 8), (16, 8), (18, 13), (18, 19), (15, 22), (11, 19), (10, 13)], fill=body)
+    d.ellipse([9, 1, 17, 9], fill=body)
+    d.line([(13, 9), (14, 19)], fill=dark)
+    d.line([(11, 11), (12, 17)], fill=light)
+    dots(d, [(10, 4), (16, 4)], INK)
+    dots(d, [(12, 3), (13, 3)], light)
+
+
+def rat(d):
+    fur, dark, light, pink = (140, 128, 124), (98, 86, 88), (182, 170, 162), (232, 160, 150)
+    d.line([(22, 27), (28, 27), (30, 24), (30, 13), (28, 10), (25, 10)], fill=pink)      # しっぽは、背中から離して立てる
+    d.ellipse([10, 11, 26, 28], fill=fur)
+    d.polygon([(2, 21), (9, 13), (16, 14), (16, 26), (7, 26)], fill=fur)
+    d.chord([10, 11, 26, 28], 10, 110, fill=dark)
+    d.arc([13, 13, 25, 25], 190, 280, fill=light)
+    d.ellipse([10, 8, 17, 15], fill=dark)
+    d.ellipse([12, 10, 16, 14], fill=pink)
+    dots(d, [(7, 19), (8, 19), (7, 20), (8, 20)], INK)
+    dots(d, [(7, 19)], WHITE)
+    dots(d, [(2, 21), (2, 22), (3, 22)], pink)
+    for x in (8, 19):
+        d.rectangle([x, 27, x + 4, 28], fill=pink)
+
+
+def slug(d):
+    body, dark, light = (190, 166, 118), (142, 114, 80), (226, 210, 164)
+    d.polygon([(2, 26), (8, 21), (15, 15), (19, 14), (22, 9), (27, 9), (29, 13), (27, 20), (25, 26), (20, 28), (4, 28)], fill=body)
+    d.line([(4, 28), (24, 27)], fill=dark)
+    d.line([(9, 21), (16, 16), (21, 15)], fill=light)
+    d.line([(8, 24), (15, 20)], fill=dark)
+    d.line([(13, 25), (19, 21)], fill=dark)
+    for x, tip in ((23, 21), (27, 28)):                          # 目の柄
+        d.line([(x, 9), (tip, 4)], fill=body)
+        d.rectangle([tip - 1, 3, tip, 4], fill=dark)
+    dots(d, [(24, 12), (25, 12)], dark)
+
+
+# ===== 勲章 =====
+def medal(metal, dark, light, ribbon, stripe):
+    def shape(d):
+        d.polygon([(8, 2), (23, 2), (23, 11), (16, 17), (15, 17), (8, 11)], fill=ribbon)
+        d.rectangle([14, 2, 17, 15], fill=stripe)
+        d.ellipse([8, 14, 23, 29], fill=metal)
+        d.arc([8, 14, 23, 29], -30, 130, fill=dark)
+        d.arc([9, 15, 22, 28], 170, 290, fill=light)
+        d.polygon([(16, 17), (17, 20), (20, 21), (18, 23), (18, 26), (15, 25), (13, 26), (13, 23), (11, 21), (14, 20)], fill=light)
+        dots(d, [(18, 23), (18, 24), (18, 25), (17, 25)], dark)
+    return shape
+
+
+# ===== 鬼哭島の道具（良い物と悪い物の2つずつ） =====
+def ball(face, shade, light, seam):
+    def shape(d):
+        d.ellipse([4, 4, 27, 27], fill=shade)
+        d.ellipse([4, 4, 24, 24], fill=face)
+        d.ellipse([8, 7, 12, 11], fill=light)
+        d.arc([-6, 4, 12, 27], -52, 52, fill=seam)
+        d.arc([19, 4, 37, 27], 128, 232, fill=seam)
+        for y in (9, 13, 17, 21):
+            dots(d, [(13 - abs(y - 15) // 4, y), (18 + abs(y - 15) // 4, y)], seam)
+    return shape
+
+
+def glove(face, shade, light, spots=()):
+    def shape(d):
+        for box in ([5, 5, 10, 18], [10, 2, 15, 17], [15, 2, 20, 17], [20, 5, 25, 18]):     # 指
+            d.rounded_rectangle(box, 2, fill=face)
+        d.polygon([(5, 14), (25, 14), (26, 21), (22, 28), (10, 28), (5, 22)], fill=face)
+        d.polygon([(24, 15), (29, 13), (30, 18), (27, 24), (22, 26)], fill=face)              # 親指
+        d.polygon([(26, 21), (22, 28), (12, 28), (20, 25)], fill=shade)
+        for x in (10, 15, 20):
+            d.line([(x, 5), (x, 15)], fill=shade)
+        d.ellipse([10, 16, 20, 25], fill=shade)
+        d.arc([10, 16, 20, 25], 180, 300, fill=INK)
+        d.line([(6, 8), (6, 15)], fill=light)
+        d.line([(12, 4), (12, 12)], fill=light)
+        d.rectangle([11, 27, 21, 29], fill=light)
+        for x, y in spots:
+            d.rectangle([x, y, x + 1, y + 1], fill=(122, 158, 104))
+            dots(d, [(x + 2, y), (x, y + 2)], (164, 192, 136))
+    return shape
+
+
+def boots(face, shade, light, is_broken):
+    def shape(d):
+        d.polygon([(10, 2), (21, 2), (21, 15), (28, 19), (29, 24), (8, 24), (9, 14)], fill=face)
+        d.polygon([(18, 3), (21, 3), (21, 15), (28, 19), (29, 24), (20, 24), (24, 21), (18, 17)], fill=shade)
+        d.line([(11, 4), (11, 14)], fill=light)
+        d.rectangle([10, 2, 21, 4], fill=light)
+        for y in (8, 11, 14):
+            d.line([(16, y), (20, y)], fill=PAPER)
+        if is_broken:
+            d.polygon([(8, 25), (15, 25), (29, 29), (28, 30), (8, 29)], fill=(196, 160, 112))      # はがれた底
+            dots(d, [(19, 24), (22, 24), (25, 24)], PAPER)
+            d.polygon([(23, 21), (26, 20), (27, 23), (24, 23)], fill=(232, 176, 140))              # 穴から見える指
+        else:
+            d.rectangle([8, 25, 29, 27], fill=(120, 80, 48))
+            d.rectangle([8, 27, 14, 29], fill=(120, 80, 48))
+            d.line([(3, 11), (7, 11)], fill=WHITE)                                                  # 軽さの線
+            d.line([(1, 16), (6, 16)], fill=WHITE)
+            d.line([(3, 21), (6, 21)], fill=WHITE)
+    return shape
+
+
+def band(face, shade, light):
+    def shape(d):
+        d.polygon([(20, 15), (30, 18), (28, 21), (30, 24), (20, 19)], fill=shade)                 # 結んだ先
+        d.polygon([(19, 17), (26, 26), (22, 26), (21, 30), (16, 19)], fill=face)
+        d.ellipse([2, 5, 23, 21], fill=face)
+        d.ellipse([5, 8, 20, 15], fill=shade)
+        d.ellipse([6, 9, 19, 14], fill=(0, 0, 0, 0))
+        d.line([(4, 14), (8, 18), (13, 19)], fill=light)
+        d.line([(20, 21), (23, 25)], fill=shade)
+        d.rectangle([18, 14, 22, 19], fill=light)
+        d.rectangle([20, 16, 22, 19], fill=shade)
+    return shape
+
+
+def club(face, shade, light, is_cracked):
+    def shape(d):
+        d.line([(5, 26), (15, 16)], fill=face, width=3)
+        d.polygon([(12, 16), (21, 4), (25, 2), (29, 6), (27, 10), (15, 19)], fill=face)
+        d.polygon([(29, 6), (27, 10), (15, 19), (14, 18), (25, 9)], fill=shade)
+        d.line([(15, 14), (22, 5)], fill=light)
+        d.line([(7, 25), (11, 21)], fill=shade)
+        d.ellipse([2, 25, 7, 30], fill=shade)
+        dots(d, [(3, 26), (4, 26)], light)
+        if is_cracked:
+            d.line([(19, 5), (21, 8), (20, 11), (23, 13)], fill=INK, width=2)      # 芯まで割れたひび
+            d.line([(15, 13), (17, 15), (16, 17)], fill=INK)
+        else:
+            d.line([(9, 21), (12, 24)], fill=RED)                 # 握りの巻き
+            d.line([(7, 23), (10, 26)], fill=RED)
+    return shape
+
+
+LEATHER = ((184, 112, 58), (134, 74, 42), (226, 160, 96))
+ICONS = {
+    'tobacco_bat': pack((58, 104, 84), (36, 70, 62), (112, 158, 126), bat_mark),
+    'tobacco_homare': pack(PAPER, (196, 174, 130), WHITE, laurel_mark),
+    'tobacco_hikari': pack((198, 74, 52), (146, 46, 42), (236, 130, 92), glint_mark),
+    'onigiri': onigiri,
+    'enemy_ration': ration,
+    'fruit': fruit,
+    'field_crop': crop,
+    'lizard': lizard,
+    'rat': rat,
+    'slug': slug,
+    'medal_silver': medal((190, 196, 204), (124, 130, 146), (240, 244, 248), (72, 98, 156), WHITE),
+    'medal_gold': medal(GOLD, GOLD_DARK, GOLD_LIGHT, (134, 62, 130), GOLD_LIGHT),
+    'kikoku_ball_good': ball(WHITE, (216, 206, 188), (255, 255, 255), RED),
+    'kikoku_glove_good': glove(*LEATHER),
+    'kikoku_boots_good': boots((130, 88, 54), (92, 56, 40), (180, 130, 82), False),
+    'kikoku_band_good': band(RED, RED_DARK, RED_LIGHT),
+    'kikoku_bat_good': club((222, 170, 102), (170, 114, 62), (250, 214, 150), False),
+    'kikoku_ball_bad': ball((66, 60, 72), (42, 36, 48), (112, 104, 118), (146, 62, 62)),
+    'kikoku_glove_bad': glove((124, 100, 74), (86, 68, 54), (156, 134, 102), ((7, 10), (17, 6), (22, 17), (13, 25), (7, 19))),
+    'kikoku_boots_bad': boots((108, 98, 88), (76, 66, 62), (148, 138, 122), True),
+    'kikoku_band_bad': band((150, 146, 142), (104, 98, 100), (192, 188, 182)),
+    'kikoku_bat_bad': club((158, 138, 116), (112, 94, 82), (194, 176, 150), True),
+}
+
+
+def main():
+    sheet = Image.new('RGBA', (SIZE * len(ICONS), SIZE))
+    for i, shape in enumerate(ICONS.values()):
+        sheet.paste(outlined(shape), (i * SIZE, 0))
+    sheet.save(OUT, optimize=True)
+    print('items', sheet.size, os.path.getsize(OUT))
+
+
+if __name__ == '__main__':
+    main()

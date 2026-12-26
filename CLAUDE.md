@@ -30,10 +30,12 @@
 ├─ img/bomb/        # 爆撃の画面の敵機・爆弾・爆発・防空壕（自動生成。手で直さない）
 ├─ img/hud/         # 画面の上の、体力・ツキ・食糧・士気の絵（自動生成。手で直さない）
 ├─ img/talk/        # 会話の画面の立ち絵と小物（自動生成。手で直さない）
+├─ img/items.png    # 道具袋に並べる道具の絵（自動生成。手で直さない）
 ├─ tools/stamp_images.py # 絵の番号を付ける。img/ の絵を作り直したら、最後に必ず実行する
 └─ js/
    ├─ config.js     # 定数定義（戦線・任務・病気・勲章・定期イベント・最大週数等）
    ├─ items.js      # 道具・配給タバコ・食べ物・鬼哭島アイテム定義（ITEM_DEFS, createInitialItems, useItem）
+   ├─ item_icon.js  # 道具袋の一覧に出す、道具の絵
    ├─ characters.js # 主要登場人物・初期部隊員（ユニーク枠）定義
    ├─ roster.js     # 途中のセーブの隊員を、いまのキャラクター設定に合わせる
    ├─ player.js     # 選手・チーム管理（createHeroAndTeam, ensureNineMembers, upgradeHero, toRank, getUpgradeCost, ALL_BREAKING_BALLS）
@@ -163,7 +165,7 @@
 ---
 
 ## 4. 道具・配給タバコ・食べ物・勲章・鬼哭島アイテム（`js/items.js`）
-「見」画面の **`道具袋` タブ** から参照・使用する。
+「見」画面の **`道具袋` タブ** から参照・使用する。一覧には、道具ごとのドット絵（32ドット四方）を出す。絵は `python3 tools/art/item_icons.py` で `img/items.png` に作る。道具を足したら、同じ順で絵も足す（抜けは `tests/item-icon.test.js` が見つける）。煙草の箱は架空の図柄にする。
 
 ### カテゴリ（`category`）
 - `consumable`: 使い切り（配給タバコ・食べ物。数量 `qty` 表示、`使う` / `一服` ボタン）
