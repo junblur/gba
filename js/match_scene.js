@@ -3,6 +3,7 @@
 import { idlePose, PITCH_TIMING, pitchPose, playPose, resetPose, TIMING } from './duel_motion.js';
 import { composeDuel } from './duel_view.js';
 import { planField } from './fielding.js';
+import { cuesOf } from './match_cues.js';
 import { composeField } from './fielding_view.js';
 import { bendOf, extraFlightMs } from './pitch_types.js';
 import { upscale } from './pixels.js';
@@ -121,13 +122,14 @@ export function startIdle(root, isOwnBatting, ids = {}) {
   return () => clearInterval(timerId);
 }
 
-// 1打席を再生する。turn は勝負どころ（turning_point.js）で、打つ少し前に onTurn を呼び、そこからゆっくり動かす。onCall は1球の判定ごとに（球の情報と、何球目か）、onLastPitch は最後の球が本塁に着いたときに、onResult は結果が出た瞬間に、onDone は再生の終わりに、1回ずつ呼ぶ。
+// 1打席を再生する。turn は勝負どころ（turning_point.js）で、打つ少し前に onTurn を呼び、そこからゆっくり動かす。onCall は1球の判定ごとに（球の情報と、何球目か）、onLastPitch は最後の球が本塁に着いたときに、onResult は結果が出た瞬間に、onDone は再生の終わりに、1回ずつ呼ぶ。onSound は、音を鳴らす瞬間ごとに（match_cues.js）。
 // 画面は途中で描き直されるので、描く先は毎回 root から探す。
-export function startDuel({ root, play, holdMs, turn = null, onTurn, onCall, onLastPitch, onResult, onDone }) {
+export function startDuel({ root, play, holdMs, turn = null, onTurn, onSound = () => {}, onCall, onLastPitch, onResult, onDone }) {
   const timeline = createPlayTimeline(play, holdMs);
   const resultMs = timeline.resultMs + waitMsOf(turn);
   const endMs = timeline.durationMs + (turn ? LINGER_MS : 0);
   const looks = looksOf(play);
+  let sounds = cuesOf(play, timeline, turn, resultMs);
   let elapsedMs = 0;
   let lastMs = null;
   let nextCall = 0;
@@ -140,6 +142,10 @@ export function startDuel({ root, play, holdMs, turn = null, onTurn, onCall, onL
     const speed = turn ? speedAt(elapsedMs, timeline.contactMs) : 1;
     elapsedMs += lastMs === null ? 0 : Math.min(nowMs - lastMs, MAX_STEP_MS) * speed;
     lastMs = nowMs;
+    while (sounds.length > 0 && elapsedMs >= sounds[0].atMs) {
+      const { name, volume } = sounds.shift();
+      onSound(name, volume);
+    }
     if (nextCall < timeline.calls.length && elapsedMs >= timeline.calls[nextCall].atMs) {
       nextCall += 1;
       onCall(timeline.calls[nextCall - 1].pitch, nextCall);
@@ -169,6 +175,7 @@ export function startDuel({ root, play, holdMs, turn = null, onTurn, onCall, onL
     hasResult: () => hasResult,
     skipToResult() {
       nextCall = timeline.calls.length; // 飛ばした球の判定は出さない
+      sounds = sounds.filter(({ atMs }) => atMs >= resultMs); // 飛ばした場面の音は鳴らさない
       elapsedMs = Math.max(elapsedMs, resultMs);
     },
     stop() {
