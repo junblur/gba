@@ -463,7 +463,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     const skill = fieldingSkill(team, enemyDef);
     hitProb = Math.max(0.05, hitProb + skill.hit);
     for (const key of ['score', 'sac', 'dp']) odds[key] *= skill[key];
-    const stuff = stuffBonus(activePitcher);
+    const stuff = stuffBonus(activePitcher, stamFactor);
     kProb = clamp(kProb + stuff.strikeout, 0.04, 0.5);
     hitProb = clamp(hitProb + stuff.hit, 0.08, 0.62);
     m.stamina.team = tire(m.stamina.team, pitchingStatsOf(activePitcher).stamina + staminaSupport(team, activePitcher, { suppressRed }));

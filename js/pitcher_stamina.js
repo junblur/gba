@@ -1,4 +1,4 @@
-// 投手の疲れ。持久力の値が高いほど、打者1人ごとの疲れが少ない。疲れるほど制球が落ちる
+// 投手の疲れ。持久力の値が高いほど、打者1人ごとの疲れが少ない。疲れるほど、制球・球速・変化球のキレが落ちる
 import { calcAbilityBonus } from './abilities.js';
 import { abilitiesOf, LINEUP_SIZE } from './match_abilities.js';
 

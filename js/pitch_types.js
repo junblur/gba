@@ -33,6 +33,9 @@ const CHANGEUP_TACTIC = 2.2; // 緩急重視で、変化球を増やす倍率
 const KMH_SPREAD = 3;
 const TIRED_LOSS = 0.08; // 疲れ切ったときに落ちる速さの割合
 
+// 疲れると、いちばん速い球も遅くなる
+const topSpeedOf = (speedKmh, freshness) => speedKmh * (1 - TIRED_LOSS * (1 - freshness));
+
 // 1球の球種と速さ。freshness は残りの元気（1 が満タン）
 export function throwPitch(pitcher, { tacticId, freshness = 1 } = {}, random = Math.random) {
   const balls = pitcher?.breakingBalls ?? [];
@@ -40,17 +43,18 @@ export function throwPitch(pitcher, { tacticId, freshness = 1 } = {}, random = M
   const choices = [[null, STRAIGHT_WEIGHT], ...balls.map((ball) => [ball, (2 + levelOf(ball) * 0.4) * share])];
   let rest = random() * choices.reduce((sum, [, weight]) => sum + weight, 0);
   const [ball] = choices.find(([, weight]) => (rest -= weight) < 0) ?? choices[0];
-  const top = (pitcher?.speedKmh ?? UNTRAINED.speedKmh) * (1 - TIRED_LOSS * (1 - freshness));
+  const top = topSpeedOf(pitcher?.speedKmh ?? UNTRAINED.speedKmh, freshness);
   const kmh = Math.round(top * pitchTypeOf(ball?.name).speed - random() * KMH_SPREAD);
   return { type: ball?.name ?? null, lv: ball ? levelOf(ball) : 0, kmh };
 }
 
-// 球速と変化球が、三振と安打の確率に効く分。始めたばかりの投手（132キロ・変化球の合計1）を 0 とする
+// 球速と変化球が、三振と安打の確率に効く分。始めたばかりの投手（132キロ・変化球の合計1）が疲れていないときを 0 とする。
+// 疲れると（freshness が下がると）、球速が落ち、変化球のキレも残りの元気と同じ割合になる
 const BASE = { kmh: 132, levels: 1 };
-export function stuffBonus(pitcher) {
+export function stuffBonus(pitcher, freshness = 1) {
   if (!pitcher?.speedKmh) return { strikeout: 0, hit: 0 };
-  const fast = pitcher.speedKmh - BASE.kmh;
-  const levels = (pitcher.breakingBalls ?? []).reduce((sum, ball) => sum + levelOf(ball), 0) - BASE.levels;
+  const fast = topSpeedOf(pitcher.speedKmh, freshness) - BASE.kmh;
+  const levels = (pitcher.breakingBalls ?? []).reduce((sum, ball) => sum + levelOf(ball), 0) * freshness - BASE.levels;
   return {
     strikeout: Math.min(0.14, fast * 0.003 + levels * 0.005),
     hit: Math.max(-0.07, -(fast * 0.0012 + levels * 0.0025)),

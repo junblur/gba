@@ -68,6 +68,14 @@ test('球速と変化球を上げるほど、三振が増えて打たれにく�
   assert.deepEqual(stuffBonus({}), { strikeout: 0, hit: 0 });
 });
 
+test('疲れると、球速と変化球の効き目が落ち、三振が減って安打が増える', () => {
+  const ace = { speedKmh: 150, breakingBalls: [{ name: 'カーブ', lv: 5 }, { name: 'フォーク', lv: 4 }] };
+  const [fresh, tired, spent] = [1, 0.75, 0.5].map((freshness) => stuffBonus(ace, freshness));
+  assert.ok(fresh.strikeout > tired.strikeout && tired.strikeout > spent.strikeout);
+  assert.ok(fresh.hit < tired.hit && tired.hit < spent.hit);
+  assert.deepEqual(stuffBonus(ace), fresh);
+});
+
 test('試合の1球ごとに、球種と速さが付く', () => {
   const state = ensureNineMembers({ week: 16, morale: 50, items: [], eventFlags: {}, team: createHeroAndTeam('前田', '遊') });
   const match = createRoyalMatchState(state);
