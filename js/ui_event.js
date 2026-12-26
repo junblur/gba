@@ -1,5 +1,5 @@
 // 会話の画面。戦線の景色の前で、立ち絵が近づいたり離れたりしながら話す。中身は events.js
-import { canSkipEvent, castOf, eventPage, hasPhoto, hasWreck, placeOf } from './events.js';
+import { canSkipEvent, castOf, eventPage, hasPhoto, hasTank, hasWreck, placeOf } from './events.js';
 import { TALK_VERSIONS } from './talk_versions.js';
 
 const STAGE_FRONTS = ['north', 'west', 'south', 'curse'];
@@ -17,6 +17,7 @@ const PEOPLE = {
   hayase_own: { name: '早瀬', ruby: 'はやせ', lean: 14, isRight: true },
   hayase: { name: '早瀬', ruby: 'はやせ', lean: 14, isRight: true },
   yukimura: { name: '雪村', ruby: 'ゆきむら', lean: 14, isRight: true },
+  todoroki: { name: '轟', ruby: 'とどろき', lean: 14, isRight: true },
   washio: { name: '鷲尾', ruby: 'わしお', lean: 14, isRight: true },
   unique_pitcher: { name: '泉水', lean: 0 },
   unique_shortstop: { name: '堰口', lean: 14, isRight: true },
@@ -35,12 +36,14 @@ const SPOTS = {
   hayase_own: { off: [114, 18], stand: [79, 18], near: [70, 12] },
   hayase: { off: [114, 18], stand: [69, 18], near: [67, 10] }, // 右の端は看板の場所
   yukimura: { off: [114, 18], edge: [87, 20] },
+  todoroki: { off: [114, 18], far: [85, 38], stand: [78, 18], near: [67, 12], edge: [87, 24] },
   washio: { off: [114, 18], far: [87, 40], stand: [78, 18], near: [67, 12], mid: [62, 14], edge: [87, 24] },
   unique_pitcher: { off: [114, 30], stand: [53, 32], side: [37, 30] },
   unique_shortstop: { off: [114, 18], stand: [82, 18], edge: [87, 24] },
 };
 // 佐伯の写真がある所。[左からの位置%, そこからのずれpx, 下からの高さpx]。持っているときは、その人の手の上
 const PHOTO_SPOTS = { ground: [62, 0, 8], hero: [SPOTS.hero.near[0], 25, 26], saeki: [SPOTS.saeki.near[0], -26, 28] };
+const TANKS = { whole: { image: 'tank', label: '轟の戦車' }, wreck: { image: 'tank_wreck', label: '壊れた戦車' } }; // events.js の tank に書く名前と、その絵
 const FRONT_LAYER = 50; // 手前の人ほど上に重ねる
 
 let typing = null; // 文字を1つずつ出している途中の { timer, finish }
@@ -76,11 +79,13 @@ export function renderEventStage(state) {
   const wreck = hasWreck(state) ? `
       <i class="tk-smoke"></i><i class="tk-smoke tk-smoke--2"></i><i class="tk-smoke tk-smoke--3"></i>
       <img class="tk-wreck" src="${talkImage('wreck')}" alt="墜落した戦闘機">` : '';
+  const tank = hasTank(state) ? Object.entries(TANKS).map(([look, { image, label }]) => `
+      <img class="tk-tank is-${look}" data-tank="${look}" src="${talkImage(image)}" alt="${label}" hidden>`).join('') : '';
   const photo = hasPhoto(state) ? `
       <img class="tk-photo" src="${talkImage('photo')}" alt="母と子の写真" hidden>` : '';
   const snow = isCold ? '<i class="tk-snow"></i><i class="tk-snow tk-snow--near"></i>' : '';
   return `
-    <div class="tk-stage ${stageClass}" data-action="event-next">${snow}${wreck}${actors}${photo}
+    <div class="tk-stage ${stageClass}" data-action="event-next">${snow}${wreck}${tank}${actors}${photo}
       <div class="tk-sign" hidden></div>
       <div class="tk-bubble is-plain"><div class="tk-name"></div><div class="tk-text" role="status"></div><i class="tk-more" hidden></i></div>
     </div>`;
@@ -127,6 +132,11 @@ function showSign(stage, { sign }) {
   const board = stage.querySelector('.tk-sign');
   board.hidden = !sign;
   board.textContent = sign ?? '';
+}
+
+// 轟の戦車。無事な絵と壊れた絵を、入れ替えて見せる
+function showTank(stage, { tank }) {
+  stage.querySelectorAll('.tk-tank').forEach((picture) => { picture.hidden = picture.dataset.tank !== tank; });
 }
 
 // 佐伯の写真
@@ -207,6 +217,7 @@ export function showTalk(root, state, cursorIndex = 0) {
   const page = eventPage(state);
   moveActors(stage, page);
   showSign(stage, page);
+  showTank(stage, page);
   showPhoto(stage, page);
   showName(stage, page, state.team?.[0]?.name ?? PEOPLE.hero.name);
   typeText(stage, page.text);

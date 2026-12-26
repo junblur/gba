@@ -1,5 +1,5 @@
 // 会話の出来事。始まりの「平田との出会い」と、決まった週に起きる「黒田軍曹との初対面」・「ガスパルとの初対面」・「佐伯の写真」・「撃墜された鷲尾を助ける」・「泉水・堰口と一服」・「平田と握り飯」・「早瀬の申し込み」・「同じ釜の飯」・「早瀬の着任」・「北方への転戦命令」・「春に届いた冬服」・「泉水と堰口の稽古」・「平田の稽古」・「ガスパルの特訓」・「鷲尾、四度目の空」・「佐伯の約束」・「黒田軍曹の背中」と、
-// たまに起きる「鷲尾と九死一生」・「早瀬と神速」・「平田と漫才」・「食べ物だ！」・「拾い物はなんですか？」・「ヒルがついてるよ」・「煙草欠乏ス」。
+// たまに起きる「鷲尾と九死一生」・「早瀬と神速」・「平田と漫才」・「食べ物だ！」・「拾い物はなんですか？」・「ヒルがついてるよ」・「煙草欠乏ス」。西方を選ぶと起きる「戦車隊参上！」。
 // 任務や休養の結果を閉じたとき（flow.js の closeMissionResult）に、dueEvent が起きるものを選ぶ。
 // 途中の出来事は state.event = { id, step, page }。起きた回数は state.eventCounts に、出来事ごとに残す。
 import { ABILITY_DEFS } from './abilities.js';
@@ -18,6 +18,7 @@ import { PAIR_SCENES } from './pair_scenes.js';
 import { CAPTAIN_SCENES } from './kuroda_scenes.js';
 import { FAMILY_SCENES } from './saeki_scenes.js';
 import { MARCH_SCENES, SNOW_SCENES, THAW_SCENES } from './snow_scenes.js';
+import { TANK_SCENES } from './tank_scenes.js';
 import { WINGS_SCENES } from './washio_scenes.js';
 import { ROYAL_MATCH_SCHEDULE } from './royal_match.js';
 
@@ -41,6 +42,8 @@ export const TRADE_WEEKS = { from: 20, to: 39 }; // 第1戦（16週）の少し�
 const WASHIO = 'washio';
 // 1〜3回目が起きる週。最初の試合（16週）に間に合い、まだ呪い島へ渡れない12週までに収める
 export const WASHIO_WEEKS = [4, 8, 12];
+const TANK = 'tank'; // 戦車隊参上！ 序盤に西方を選んだ人だけが見られる、3回続きの話
+export const TANK_WEEKS = { from: 7, to: 35 }; // 出会いの話が終わってから、北方への転戦命令（36週）の前まで。見なかった分は、そのまま終わる
 const GAP_WEEKS = 4; // 途中のセーブで週を過ぎていても、続けては起こさない
 const MAX_FOOD = 100;
 const MAX_MORALE = 100;
@@ -93,7 +96,7 @@ const REPEATABLES = {
 };
 const REPEAT_FROM_WEEK = 7;
 // 終わったあと、次の話まで4週以上あける出来事。値は、あける相手
-const GAP_BEFORE = { [WASHIO]: WASHIO, [SMOKE]: SMOKE, [TRADE]: DASH, [DASH]: DASH, [MANZAI]: MANZAI, [PAIR]: PAIR, [BUDDY]: BUDDY, [POWER]: POWER, [WINGS]: WINGS, [FAMILY]: FAMILY, [CAPTAIN]: CAPTAIN, [FOOD]: FOOD, [FIND]: FIND, [LEECH]: LEECH, [NICOTINE]: NICOTINE };
+const GAP_BEFORE = { [WASHIO]: WASHIO, [TANK]: TANK, [SMOKE]: SMOKE, [TRADE]: DASH, [DASH]: DASH, [MANZAI]: MANZAI, [PAIR]: PAIR, [BUDDY]: BUDDY, [POWER]: POWER, [WINGS]: WINGS, [FAMILY]: FAMILY, [CAPTAIN]: CAPTAIN, [FOOD]: FOOD, [FIND]: FIND, [LEECH]: LEECH, [NICOTINE]: NICOTINE };
 const MAX_STAMINA = 100;
 const MAX_STAT = 100; // 隊員の能力値の上限
 const MIN_STAMINA = 1; // 会話で体力が減っても、力尽きることはない
@@ -102,6 +105,7 @@ const MIN_STAMINA = 1; // 会話で体力が減っても、力尽きることは
 // who: 話す人（なければ地の文）／put: 立つ場所／face: 表情／move: 'jump' は大きく跳ねる
 // lit: 煙草をくわえている人（変わるページにだけ、全員分を書く）
 // sign: 出したままにする部隊の看板の文字／place: 戦線とは別の景色の名前（場面ごと）
+// tank: 奥に見える轟の戦車（変わるページにだけ書く。whole は無事、wreck は壊れた姿）
 // photo: 佐伯の写真がある所（変わるページにだけ書く。null でしまう）
 // outcomes: 結果が2つに分かれる話（hit と miss）。pages のあとに続けて見せる。どちらになるかは hitChance で始めに決める
 // put と face は、変わる人だけを書く。場所と表情の名前は ui_event.js の SPOTS と FACES
@@ -499,7 +503,7 @@ export const MANZAI_SCENES = [
   },
 ];
 
-const SCENES = { [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [FEAST]: FEAST_SCENES, [MARCH]: MARCH_SCENES, [SNOW]: SNOW_SCENES, [THAW]: THAW_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [PAIR]: PAIR_SCENES, [BUDDY]: BUDDY_SCENES, [POWER]: GASPAR_POWER_SCENES, [WINGS]: WINGS_SCENES, [FAMILY]: FAMILY_SCENES, [CAPTAIN]: CAPTAIN_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES, [NICOTINE]: NICOTINE_SCENES };
+const SCENES = { [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [FEAST]: FEAST_SCENES, [MARCH]: MARCH_SCENES, [SNOW]: SNOW_SCENES, [THAW]: THAW_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [TANK]: TANK_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [PAIR]: PAIR_SCENES, [BUDDY]: BUDDY_SCENES, [POWER]: GASPAR_POWER_SCENES, [WINGS]: WINGS_SCENES, [FAMILY]: FAMILY_SCENES, [CAPTAIN]: CAPTAIN_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES, [NICOTINE]: NICOTINE_SCENES };
 
 // いまの出来事の場面。結果が分かれる話は、決まったほうの続きをつなげる
 function sceneOf({ id, step, outcome = 'hit' }) {
@@ -516,6 +520,9 @@ export const placeOf = ({ event }) => sceneOf(event).place;
 
 // 写真が出てくる話か
 export const hasPhoto = ({ event }) => sceneOf(event).pages.some(({ photo }) => photo);
+
+// 戦車が出てくる話か
+export const hasTank = ({ event }) => sceneOf(event).pages.some(({ tank }) => tank);
 
 // 出来事に出てくる人
 export const castOf = ({ event }) => [...new Set(sceneOf(event).pages.flatMap(({ put = {} }) => Object.keys(put)))];
@@ -595,6 +602,15 @@ function canPlayManzai(state) {
     && ['hirata', MANZAI_AUDIENCE[met]].every((id) => state.team?.some((member) => member.id === id));
 }
 
+// 西方にいるあいだに起きる。4週以上あけるので、1回の派遣（4週間）で1台ずつになる
+function isTankDue(state) {
+  const { week, front, eventFlags } = state;
+  const met = countOf(state, TANK);
+  if (front !== 'west' || met >= TANK_SCENES.length || week > TANK_WEEKS.to) return false;
+  if (week < Math.max(TANK_WEEKS.from, eventFlags?.tankNextWeek ?? 0)) return false;
+  return areHere(state, castOf({ event: { id: TANK, step: met } }).filter((id) => id !== 'todoroki'));
+}
+
 // 何度でも起きる出来事の、いま選べる話の番号。前と同じ話、済んだ1回きりの話、いない隊員が出る話は選ばない
 const stepsOf = ({ week, front, team = [], eventFlags = {} }, id) => REPEATABLES[id].scenes
   .map((scene, step) => ({ ...scene, step }))
@@ -657,6 +673,7 @@ export function dueEvent(state, rng = Math.random) {
   if (isTradeDue(state)) return TRADE;
   if (isDashDue(state, rng)) return DASH;
   if (isMarchDue(state)) return MARCH; // 早瀬の話（39週まで）を逃さないよう、そのあとに起こす
+  if (isTankDue(state)) return TANK;
   const training = Object.keys(TRAININGS).find((id) => isTrainingDue(state, id, rng));
   if (training) return training;
   if (isSmokeDue(state, rng)) return SMOKE;
@@ -695,8 +712,9 @@ export function eventPage({ event }) {
   const gather = (key) => Object.assign({}, ...shown.map((page) => page[key]));
   const lit = shown.filter((page) => page.lit).pop()?.lit ?? [];
   const sign = shown.find((page) => page.sign)?.sign ?? null;
+  const tank = shown.filter((page) => page.tank).pop()?.tank ?? null;
   const photo = shown.filter((page) => 'photo' in page).pop()?.photo ?? null;
-  return { who, move, text, lit, sign, photo, put: gather('put'), face: gather('face'), isLast: event.page >= all.length - 1 };
+  return { who, move, text, lit, sign, tank, photo, put: gather('put'), face: gather('face'), isLast: event.page >= all.length - 1 };
 }
 
 // 同じ能力は、二重に覚えない
