@@ -21,6 +21,8 @@ import { rememberMatch } from './events.js';
 import { replacePlaceholders, syncRoster } from './roster.js';
 import { classifyPlay, HOLD_MS, showMatchEffect, showChange } from './match_effects.js';
 import { startBoard } from './board_view.js';
+import { boardCues } from './match_cues.js';
+import { createMatchSound } from './match_sound.js';
 import { giveMatchReward, rewardOf } from './match_reward.js';
 import { beforeRecap, hasBoard } from './recap.js';
 import { renderRewardScreen } from './ui_reward.js';
@@ -124,6 +126,7 @@ function saveState(state) {
 
 let state = loadState();
 let soundEnabled = false;
+const matchSound = createMatchSound();
 let draftName = '前田';
 let draftPos = '投';
 let draftHands = { throws: 'R', bats: 'R' };
@@ -241,6 +244,7 @@ function render() {
   if (state.screen === 'event') showTalk(document, state, cursorIndex);
   else fitTalk(document); // 結末の景色も、会話と同じ大きさ合わせをする
   showIdleDuel();
+  matchSound.setMurmur(state.screen === 'royal_match');
   stopPreview();
   stopPreview = state.screen === 'forms' ? startFormPreview(document, state.team[0]) : () => {};
 }
@@ -267,6 +271,7 @@ function presentBoard() {
   activeBoard = startBoard({
     screen: document.querySelector('.game-screen'),
     match: state.royalMatch,
+    onScene: (scene) => boardCues(scene).forEach(([name, volume]) => matchSound.play(name, volume)),
     onDone: () => {
       activeBoard = null;
       isBoardWaiting = false;
@@ -292,7 +297,12 @@ function presentPlay(play) {
     play,
     holdMs: HOLD_MS[classifyPlay(play)],
     turn,
-    onTurn: () => openTurn(document.querySelector('.rm-field-stage')),
+    onTurn: () => {
+      openTurn(document.querySelector('.rm-field-stage'));
+      matchSound.play('heart', 0.9);
+      matchSound.play('heart', 0.9, 750);
+    },
+    onSound: (name, volume) => matchSound.play(name, volume),
     onCall: (pitch, number) => showPitchCall(document, pitch, number, play.pitchesBefore),
     onLastPitch: () => showPitchTag(document, play.lastPitch),
     onResult: showResult,
@@ -334,7 +344,20 @@ function finishRoyalMatch() {
   state.message = `${won ? '御前試合に勝利！士気が上がった！' : '御前試合を終えた。'}${state.message}`;
 }
 
+// 音の入／切。打席や得点ボードの途中でも、画面を描き直さずに切り替える
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  matchSound.setOn(soundEnabled);
+  const bezel = document.createElement('div');
+  bezel.innerHTML = renderTopBar(soundEnabled);
+  document.querySelector('.handheld-top-bezel').replaceWith(bezel.firstElementChild);
+}
+
 function handleAction(action, target) {
+  if (action === 'toggle-sound') {
+    toggleSound();
+    return;
+  }
   if (activeBoard) {
     activeBoard.tap();
     return;
@@ -353,9 +376,6 @@ function handleAction(action, target) {
   let playToShow = null;
   let hasSkipped = false; // 映像なしで試合が進んだ
   switch (action) {
-    case 'toggle-sound':
-      soundEnabled = !soundEnabled;
-      break;
     case 'pad-dir': {
       const dir = target.dataset.dir;
       const buttons = document.querySelectorAll('.cmd-dock .tile-btn');
@@ -704,6 +724,8 @@ document.addEventListener('click', (e) => {
   if (!btn || btn.disabled) return;
   handleAction(btn.dataset.action, btn);
 });
+
+document.addEventListener('visibilitychange', () => matchSound.setVisible(!document.hidden));
 
 window.addEventListener('resize', () => {
   fitTalk(document);
