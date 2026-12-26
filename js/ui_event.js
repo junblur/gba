@@ -30,7 +30,7 @@ const SPOTS = {
   kuroda: { off: [114, 18], far: [86, 38], stand: [79, 18], near: [70, 12], mid: [62, 14] },
   saeki: { off: [114, 18], stand: [79, 18], near: [72, 12], edge: [87, 24] },
   gaspar: { off: [116, 18], far: [84, 36], stand: [79, 18], near: [70, 12], mid: [62, 14], edge: [85, 24] },
-  recruit: { off: [114, 18], stand: [79, 18] },
+  recruit: { off: [114, 18], stand: [79, 18], edge: [88, 24] },
   hayase_own: { off: [114, 18], stand: [79, 18], near: [70, 12] },
   hayase: { off: [114, 18], stand: [69, 18], near: [67, 10] }, // 右の端は看板の場所
   washio: { off: [114, 18], far: [87, 40], stand: [78, 18], near: [67, 12], mid: [62, 14], edge: [87, 24] },

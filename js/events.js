@@ -1,10 +1,11 @@
-// 会話の出来事。始まりの「平田との出会い」と、決まった週に起きる「黒田軍曹との初対面」・「ガスパルとの初対面」・「佐伯の写真」・「撃墜された鷲尾を助ける」・「泉水・堰口と一服」・「平田と握り飯」・「早瀬の申し込み」・「早瀬の着任」・「泉水と堰口の稽古」・「平田の稽古」・「ガスパルの特訓」・「鷲尾、四度目の空」・「佐伯の約束」・「黒田軍曹の背中」と、
+// 会話の出来事。始まりの「平田との出会い」と、決まった週に起きる「黒田軍曹との初対面」・「ガスパルとの初対面」・「佐伯の写真」・「撃墜された鷲尾を助ける」・「泉水・堰口と一服」・「平田と握り飯」・「早瀬の申し込み」・「同じ釜の飯」・「早瀬の着任」・「泉水と堰口の稽古」・「平田の稽古」・「ガスパルの特訓」・「鷲尾、四度目の空」・「佐伯の約束」・「黒田軍曹の背中」と、
 // たまに起きる「鷲尾と九死一生」・「早瀬と神速」・「平田と漫才」・「食べ物だ！」・「拾い物はなんですか？」・「ヒルがついてるよ」・「煙草欠乏ス」。
 // 任務や休養の結果を閉じたとき（flow.js の closeMissionResult）に、dueEvent が起きるものを選ぶ。
 // 途中の出来事は state.event = { id, step, page }。起きた回数は state.eventCounts に、出来事ごとに残す。
 import { ABILITY_DEFS } from './abilities.js';
 import { FULL_LUCK } from './config.js';
 import { createHayase, createWashio } from './characters.js';
+import { FEAST_SCENES } from './feast_scenes.js';
 import { FIND_SCENES } from './find_scenes.js';
 import { FOOD_SCENES } from './food_scenes.js';
 import { GASPAR_POWER_SCENES } from './gaspar_scenes.js';
@@ -30,6 +31,7 @@ const BOND = 'bond'; // 平田と握り飯を分け合い、仲を深める
 export const BOND_WEEKS = { from: 10, to: 15 }; // 最初の試合（16週）までに、必ず起きる
 const HAYASE = 'hayase'; // 補給先で早瀬に申し込まれ、最初の試合になる
 const TRADE = 'trade'; // 補充兵と入れ替わりで、早瀬が自軍に入る
+const FEAST = 'feast'; // 同じ釜の飯。第1戦のすぐあと
 export const TRADE_WEEKS = { from: 20, to: 39 }; // 第1戦（16週）の少しあとから、第2戦（40週）の前まで。必ず起きる
 const WASHIO = 'washio';
 // 1〜3回目が起きる週。最初の試合（16週）に間に合い、まだ呪い島へ渡れない12週までに収める
@@ -285,7 +287,7 @@ export const TRADE_SCENES = [
     place: 'depot',
     pages: [
       { put: { hero: 'stand', hirata: 'near', recruit: 'stand' }, text: 'あの試合からしばらくして、部隊に<em>一枚の辞令</em>が届いた。' },
-      { who: 'hirata', text: '人員の入れ替えッス。うちの<em>補充兵</em>が、第二遊撃隊に移るッスよ。' },
+      { who: 'hirata', text: 'うちの<em>補充兵</em>が、飯炊きの腕を見こまれて第二遊撃隊に移るッス。' },
       { who: 'recruit', face: { recruit: 'kiai' }, text: '向こうでも、腹いっぱい<em>米</em>を食わせてやります！' },
       { who: 'hero', text: '頼もしいな。……<em>達者</em>でな。' },
       { who: 'recruit', face: { recruit: 'cry' }, text: '<em>お世話</em>になりました……！' },
@@ -492,7 +494,7 @@ export const MANZAI_SCENES = [
   },
 ];
 
-const SCENES = { [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [PAIR]: PAIR_SCENES, [BUDDY]: BUDDY_SCENES, [POWER]: GASPAR_POWER_SCENES, [WINGS]: WINGS_SCENES, [FAMILY]: FAMILY_SCENES, [CAPTAIN]: CAPTAIN_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES, [NICOTINE]: NICOTINE_SCENES };
+const SCENES = { [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [FEAST]: FEAST_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [PAIR]: PAIR_SCENES, [BUDDY]: BUDDY_SCENES, [POWER]: GASPAR_POWER_SCENES, [WINGS]: WINGS_SCENES, [FAMILY]: FAMILY_SCENES, [CAPTAIN]: CAPTAIN_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES, [NICOTINE]: NICOTINE_SCENES };
 
 // いまの出来事の場面。結果が分かれる話は、決まったほうの続きをつなげる
 function sceneOf({ id, step, outcome = 'hit' }) {
@@ -535,6 +537,17 @@ const isHayaseDue = (state) => state.week === ROYAL_MATCH_SCHEDULE[0].week && co
 const leavingRecruit = ({ team = [] }) => ['mob_', 'bench_']
   .map((prefix) => team.find(({ id }) => String(id).startsWith(prefix)))
   .find(Boolean);
+
+// 第1戦の結果を残す。同じ釜の飯の、はじめのやりとりが変わる
+export function rememberFirstMatch(state, { team = 0, enemy = 0 } = {}) {
+  if (state.week !== ROYAL_MATCH_SCHEDULE[0].week) return state;
+  const firstMatch = team === enemy ? 'draw' : team > enemy ? 'win' : 'lose';
+  return { ...state, eventFlags: { ...state.eventFlags, firstMatch } };
+}
+
+// 第1戦を終えた、その足で起きる。結果を残していない途中のセーブでは起きない
+const isFeastDue = (state) => state.week === ROYAL_MATCH_SCHEDULE[0].week + 1 && countOf(state, FEAST) === 0
+  && Boolean(state.eventFlags?.firstMatch) && Boolean(leavingRecruit(state)) && state.team.some(({ id }) => id === 'hirata');
 
 function isTradeDue(state) {
   const { week, team = [] } = state;
@@ -614,6 +627,7 @@ function isTrainingDue(state, id, rng) {
 
 // いま起きる出来事の名前。なければ null
 export function dueEvent(state, rng = Math.random) {
+  if (isFeastDue(state)) return FEAST; // 試合の直後の話なので、いちばん先に起こす
   if (isEventDue(state)) return WASHIO;
   if (isHayaseDue(state)) return HAYASE; // 試合の直前なので、同じ週にほかの出来事があっても起こす
   if (state.eventFlags?.lastEventWeek === state.week) return null; // 同じ週に、続けては起こさない
@@ -636,8 +650,8 @@ export function openEvent(state, id = WASHIO, rng = Math.random) {
   const step = REPEATABLES[id] ? pickStep(state, id, rng) : Math.min(countOf(state, id), SCENES[id].length - 1);
   const isLearnt = state.team?.some(({ abilities }) => abilities?.some((ability) => ability.id === SMOKE_BONUS.ability));
   const isBonus = id === SMOKE && !isLearnt && rng() < SMOKE_ABILITY_CHANCE;
-  const { hitChance, riskyFrom = 0, randomItems } = SCENES[id][step];
-  const outcome = hitChance && (state.week < riskyFrom || rng() < hitChance ? 'hit' : 'miss');
+  const { hitChance, riskyFrom = 0, randomItems, outcomeFlag } = SCENES[id][step];
+  const outcome = outcomeFlag ? state.eventFlags?.[outcomeFlag] : hitChance && (state.week < riskyFrom || rng() < hitChance ? 'hit' : 'miss');
   const item = randomItems?.[Math.floor(rng() * randomItems.length)];
   state.event = { id, step, page: 0, ...(isBonus && { isBonus }), ...(outcome && { outcome }), ...(item && { item }) };
   state.screen = 'event';
