@@ -31,7 +31,7 @@ const SPOTS = {
   hirata: { off: [-14, 20], back: [46, 34], side: [37, 30], near: [45, 16], away: [114, 18], meet: [58, 16], close: [52, 12], mid: [62, 14] },
   kuroda: { off: [114, 18], far: [86, 38], stand: [79, 18], near: [70, 12], mid: [62, 14], facing: [61, 14, -1] }, // facing は、右の相手と向き合う
   saeki: { off: [114, 18], side: [37, 30], stand: [79, 18], near: [72, 12], edge: [87, 24] },
-  gaspar: { off: [116, 18], far: [84, 36], stand: [79, 18], near: [70, 12], mid: [62, 14], edge: [85, 24] },
+  gaspar: { off: [116, 18], side: [38, 26], far: [84, 36], stand: [79, 18], near: [70, 12], mid: [62, 14], edge: [85, 24] },
   recruit: { off: [114, 18], stand: [79, 18], edge: [88, 24] },
   hayase_own: { off: [114, 18], stand: [79, 18], near: [70, 12] },
   hayase: { off: [114, 18], stand: [69, 18], near: [67, 10] }, // 右の端は看板の場所
@@ -43,7 +43,7 @@ const SPOTS = {
 };
 // 佐伯の写真がある所。[左からの位置%, そこからのずれpx, 下からの高さpx]。持っているときは、その人の手の上
 const PHOTO_SPOTS = { ground: [62, 0, 8], hero: [SPOTS.hero.near[0], 25, 26], saeki: [SPOTS.saeki.near[0], -26, 28] };
-const TANKS = { whole: { image: 'tank', label: '轟の戦車' }, wreck: { image: 'tank_wreck', label: '壊れた戦車' } }; // events.js の tank に書く名前と、その絵
+const TANKS = { whole: { image: 'tank', label: '轟の戦車' }, mud: { image: 'tank', label: '泥に沈んだ戦車' }, wreck: { image: 'tank_wreck', label: '壊れた戦車' } }; // events.js の tank に書く名前と、その絵
 const FRONT_LAYER = 50; // 手前の人ほど上に重ねる
 
 let typing = null; // 文字を1つずつ出している途中の { timer, finish }
@@ -80,7 +80,7 @@ export function renderEventStage(state) {
       <i class="tk-smoke"></i><i class="tk-smoke tk-smoke--2"></i><i class="tk-smoke tk-smoke--3"></i>
       <img class="tk-wreck" src="${talkImage('wreck')}" alt="墜落した戦闘機">` : '';
   const tank = hasTank(state) ? Object.entries(TANKS).map(([look, { image, label }]) => `
-      <img class="tk-tank is-${look}" data-tank="${look}" src="${talkImage(image)}" alt="${label}" hidden>`).join('') : '';
+      <img class="tk-tank is-${look}" data-tank="${look}" src="${talkImage(image)}" alt="${label}" hidden>${look === 'mud' ? '<i class="tk-mud"></i>' : ''}`).join('') : '';
   const photo = hasPhoto(state) ? `
       <img class="tk-photo" src="${talkImage('photo')}" alt="母と子の写真" hidden>` : '';
   const snow = isCold ? '<i class="tk-snow"></i><i class="tk-snow tk-snow--near"></i>' : '';

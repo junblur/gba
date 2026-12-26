@@ -5,7 +5,7 @@ import { closeMissionResult, createHeroAndTeam, ensureNineMembers, nextEventPage
 import { LEECH_SCENES } from '../js/leech_scenes.js';
 
 const NEVER = () => 0.99;
-const DONE = { kuroda: 1, gaspar: 1, saeki: 1, bond: 1, hayase: 1, washio: 3, smoke: 2, trade: 1, dash: 3, resolve: 1, manzai: 3, power: 3, pair: 3, buddy: 3, family: 3, captain: 3, wings: 3 };
+const DONE = { kuroda: 1, gaspar: 1, saeki: 1, bond: 1, hayase: 1, washio: 3, smoke: 2, trade: 1, dash: 3, resolve: 1, manzai: 3, power: 3, pair: 3, buddy: 3, family: 3, captain: 3, wings: 3, mud: 1, shield: 1, ride: 1 };
 // 補充兵の番号には作った時刻が入るので、9人そろえた部隊を1回だけ作って写す
 const { team: TEAM } = ensureNineMembers({ team: createHeroAndTeam('前田', '遊') });
 const start = (scene = {}) => ({
