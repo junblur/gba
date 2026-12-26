@@ -243,7 +243,7 @@ test('2回目の一服は、4週以上あけて、たまに起きる。3回目�
   assert.deepEqual([again.event.id, again.event.step], ['smoke', 1]);
   finish(again);
   assert.equal(again.eventCounts.smoke, 2);
-  assert.equal(dueEvent({ ...again, week: 40 }, LUCKY), null);
+  assert.equal(dueEvent({ ...again, week: 35 }, LUCKY), null);
 });
 
 test('「紫煙一服」を覚えていれば、2回目の一服では能力の話は出ない', () => {
@@ -341,7 +341,8 @@ test('最初の試合の直前に、補給先の早瀬に申し込まれ、士�
   finish(state);
   assert.deepEqual([state.screen, state.morale], ['match_intro', 55]);
   assert.equal(dueEvent(state, LUCKY), null); // 1回だけ
-  [week - 1, week + 1, ROYAL_MATCH_SCHEDULE[1].week].forEach((other) => assert.equal(dueEvent(at({ week: other }), NEVER), null));
+  [week - 1, week + 1].forEach((other) => assert.equal(dueEvent(at({ week: other }), NEVER), null));
+  assert.notEqual(dueEvent(at({ week: ROYAL_MATCH_SCHEDULE[1].week }), NEVER), 'hayase');
   const skipped = skipTalk(meet(at()));
   assert.equal(finish(skipped).screen, 'match_intro');
 });
@@ -372,7 +373,7 @@ test('第1戦と第2戦の間に、補充兵1人と入れ替わりで早瀬が�
 
 test('早瀬の着任は、決まった週のあいだに必ず起き、早すぎたり、第2戦を過ぎたりしたら起きない', () => {
   const dueAt = (week, extra) => dueEvent(afterFirstMatch({ week, ...extra }), NEVER);
-  assert.deepEqual([TRADE_WEEKS.from - 1, TRADE_WEEKS.from, TRADE_WEEKS.to, TRADE_WEEKS.to + 1].map((week) => dueAt(week)), [null, 'trade', 'trade', null]);
+  assert.deepEqual([TRADE_WEEKS.from - 1, TRADE_WEEKS.from, TRADE_WEEKS.to, TRADE_WEEKS.to + 1].map((week) => dueAt(week) === 'trade'), [false, true, true, false]);
   const heroHayase = afterFirstMatch({ team: createHeroAndTeam('早瀬', '遊') });
   finish(meet(heroHayase));
   assert.equal(heroHayase.team.find(({ id }) => id === 'hayase').name, '早瀬駿');

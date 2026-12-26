@@ -13,4 +13,5 @@ export const TALK_VERSIONS = {
   unique_shortstop: 'f898a6d5',
   washio: 'd9503536',
   wreck: '86d843a9',
+  yukimura: '8dcf86a9',
 };

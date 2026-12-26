@@ -1275,3 +1275,6 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .bd-screen, .bd-screen * { animation: none !important; }
 }
+
+/* 会話の立ち絵の向き（js/ui_event.js の SPOTS）。--turn が -1 なら左右を返す */
+.tk-figure { scale: var(--turn, 1) 1; }

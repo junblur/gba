@@ -21,6 +21,7 @@ import summer_cap
 import unique_pitcher_parts
 import unique_shortstop_parts
 import washio_parts
+import yukimura_parts
 
 OUT = os.path.normpath(os.path.join(base.HERE, '..', '..', 'img', 'talk'))
 FACES = summer_cap.FACES
@@ -77,6 +78,7 @@ def main():
     write('recruit', capped(recruit_parts.RECRUIT), has_cap=True, faces_right=False)
     write('hayase', hayase_parts.rival_figures(), has_cap=False, faces_right=False)     # 第二遊撃隊のとき（青い襟章）
     write('hayase_own', hayase_parts.figures(), has_cap=False, faces_right=False)       # 自軍に入ったあと（赤い襟章）
+    write('yukimura', yukimura_parts.figures(), has_cap=False, faces_right=False)       # 帽子の星は小さく動かすと欠けるので、顔だけを向ける
     write_sheet('gaspar', gaspar_parts.figures())     # 帽子のつばが広いので、向きは変えず、幅も広い
 
 

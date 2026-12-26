@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { dueEvent, eventPage, rememberFirstMatch, TRADE_WEEKS } from '../js/events.js';
+import { dueEvent, eventPage, rememberMatch, TRADE_WEEKS } from '../js/events.js';
 import { FEAST_SCENES } from '../js/feast_scenes.js';
 import { closeMissionResult, createHeroAndTeam, ensureNineMembers, nextEventPage, skipTalk } from '../js/flow.js';
 
@@ -12,7 +12,7 @@ const atMatch = (scene = {}) => ({
   week: 16, food: 50, stamina: 50, luck: 5, morale: 50, rating: 0, points: 0, tourWeeksLeft: 2, items: [], front: 'south', screen: 'royal_match', visitedFronts: [],
   team: structuredClone(TEAM), eventFlags: { lastEventWeek: 16 }, eventCounts: { kuroda: 1, gaspar: 1, saeki: 1, bond: 1, washio: 3, smoke: 2, hayase: 1 }, ...scene,
 });
-const afterMatch = (score, scene) => ({ ...rememberFirstMatch(atMatch(scene), score), week: 17 });
+const afterMatch = (score, scene) => ({ ...rememberMatch(atMatch(scene), score), week: 17 });
 const finish = (state) => {
   while (state.screen === 'event') nextEventPage(state, NEVER);
   return state;
@@ -29,7 +29,7 @@ test('第1戦のすぐあとに、ほかの出来事より先に、1回だけ起
 
 test('結果を残していない途中のセーブでは起きず、第1戦のほかの試合では結果を残さない', () => {
   assert.notEqual(dueEvent(atMatch({ week: 17 }), ALWAYS), 'feast');
-  assert.equal(rememberFirstMatch(atMatch({ week: 40 }), RESULTS.win).eventFlags.firstMatch, undefined);
+  assert.equal(rememberMatch(atMatch({ week: 40 }), RESULTS.win).eventFlags.firstMatch, undefined);
 });
 
 test('はじめのやりとりだけが、勝ち・負け・引き分けで変わる', () => {

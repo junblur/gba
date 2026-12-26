@@ -16,7 +16,7 @@ import { autoLineup, createMatchPrep, pickMember } from './lineup.js';
 import { listenLongPress } from './long_press.js';
 import { migrateState } from './migrate.js';
 import { rivalFaceOnField } from './rival_faces.js';
-import { rememberFirstMatch } from './events.js';
+import { rememberMatch } from './events.js';
 import { replacePlaceholders, syncRoster } from './roster.js';
 import { classifyPlay, HOLD_MS, showMatchEffect, showChange } from './match_effects.js';
 import { startBoard } from './board_view.js';
@@ -629,7 +629,7 @@ function handleAction(action, target) {
     }
     case 'finish-royal-match': {
       const won = (state.royalMatch?.score?.team ?? 0) > (state.royalMatch?.score?.enemy ?? 0);
-      state = replacePlaceholders({ ...rememberFirstMatch(state, state.royalMatch?.score), royalMatch: null });
+      state = replacePlaceholders({ ...rememberMatch(state, state.royalMatch?.score), royalMatch: null });
       state.week += 1;
       state.morale = Math.max(0, Math.min(100, (state.morale ?? 50) + (won ? 10 : -4)));
       closeMissionResult(state); // 帰還の回復や、200週を終えたときのエンディングは、任務のあとと同じにする

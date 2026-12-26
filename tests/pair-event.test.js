@@ -25,7 +25,7 @@ const abilityIds = ({ abilities }) => abilities.map(({ id }) => id);
 
 test('第2戦のあと、1・2回目は運に関係なく、4週あけて必ず起きる', () => {
   assert.equal(TRAININGS.pair.fromWeek, ROYAL_MATCH_SCHEDULE[1].week + 1);
-  assert.equal(dueEvent(start({ week: 40 }), NEVER), null);
+  assert.notEqual(dueEvent(start({ week: 40 }), NEVER), 'pair');
   const first = finish(closeMissionResult(start(), NEVER));
   assert.equal(first.eventCounts.pair, 1);
   assert.deepEqual([44, 45].map((week) => dueEvent({ ...first, week }, NEVER)), [null, 'pair']);
