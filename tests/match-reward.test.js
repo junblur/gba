@@ -43,12 +43,12 @@ test('受け取ると、経験点・道具・士気が増える', () => {
 
 test('試合に出た仲間だけが育つ。主人公、ベンチの隊員、最後の試合は変わらない', () => {
   const member = (id, stats) => ({ id, ...stats });
-  const newTeam = () => [member('hero', { meet: 50 }), member('a', { meet: 50, power: 98, trajectory: 2 }), member('p', { control: 60, staminaStat: 40, speedKmh: 140 }), member('b', { meet: 50 })];
+  const newTeam = () => [member('hero', { meet: 50 }), member('a', { meet: 50, power: 98, arm: 40, errorAvoid: 30, trajectory: 2 }), member('p', { control: 60, staminaStat: 40, speedKmh: 140 }), member('b', { meet: 50 })];
   const state = { items: [], team: newTeam() };
   giveMatchReward(state, match(1, 2, { bench: ['b'] }));
   assert.deepEqual(state.team, [
     member('hero', { meet: 50 }),
-    member('a', { meet: 50 + MATE_GROWTH, power: 100, trajectory: 2 }),
+    member('a', { meet: 50 + MATE_GROWTH, power: 100, arm: 40 + MATE_GROWTH, errorAvoid: 30 + MATE_GROWTH, trajectory: 2 }),
     member('p', { control: 60 + MATE_GROWTH, staminaStat: 40 + MATE_GROWTH, speedKmh: 140 }),
     member('b', { meet: 50 }),
   ]);

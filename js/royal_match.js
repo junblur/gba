@@ -23,13 +23,15 @@ import { createLine, recordPlay } from './scoreboard.js';
 import { needsDefense } from './substitution.js';
 import { isTacticUsable, placeRunners, playSmallBall } from './small_ball.js';
 
+// enemyPower は試合での強さ。shownPower は画面に出す戦力で、文字が F・E・D・C・B・A になる（team_power.js）。
+// 投手が疲れると打ちやすくなる分、終盤ほど enemyPower を高くしてある。勝率を見て直すときは、enemyPower だけを変える
 export const ROYAL_MATCH_SCHEDULE = [
-  { week: 16, title: '親善試合', enemyTeam: '第二遊撃隊', enemyPower: 42 },
-  { week: 40, title: '駐屯地対抗戦', enemyTeam: '北嶺守備隊', enemyPower: 48 },
-  { week: 76, title: '地区予選・御前試合', enemyTeam: '鉄甲連隊', enemyPower: 53 },
-  { week: 104, title: '百年記念・御前試合', enemyTeam: '近衛独立隊', enemyPower: 56 },
-  { week: 156, title: '決戦前夜・御前試合', enemyTeam: '黒鉄大隊', enemyPower: 58 },
-  { week: 200, title: '御前大試合', enemyTeam: '帝国選抜隊', enemyPower: 60 },
+  { week: 16, title: '親善試合', enemyTeam: '第二遊撃隊', enemyPower: 42, shownPower: 42 },
+  { week: 40, title: '駐屯地対抗戦', enemyTeam: '北嶺守備隊', enemyPower: 53, shownPower: 48 },
+  { week: 76, title: '地区予選・御前試合', enemyTeam: '鉄甲連隊', enemyPower: 61, shownPower: 53 },
+  { week: 104, title: '百年記念・御前試合', enemyTeam: '近衛独立隊', enemyPower: 72, shownPower: 56 },
+  { week: 156, title: '決戦前夜・御前試合', enemyTeam: '黒鉄大隊', enemyPower: 75, shownPower: 58 },
+  { week: 200, title: '御前大試合', enemyTeam: '帝国選抜隊', enemyPower: 78, shownPower: 60 },
 ];
 
 export const ATK_TACTICS = [
