@@ -172,6 +172,7 @@ const MIN_STAMINA = 1; // 会話で体力が減っても、力尽きることは
 // looks: 途中で姿が変わる人と、その絵（img/talk/ の名前）
 // sign: 出したままにする部隊の看板の文字／place: 戦線とは別の景色の名前（場面ごと）
 // tank: 奥に見える轟の戦車（変わるページにだけ書く。whole は無事、mud は泥に沈んだ姿、wreck は壊れた姿、boat は浜の舟）
+// gift: 吹き出しに出す物の絵（js/item_icon.js の名前。変わるページにだけ書く。null でしまう）。もらえるものに item があれば、書かなくても出る
 // photo: 佐伯の写真がある所（変わるページにだけ書く。null でしまう）
 // outcomes: 結果が2つに分かれる話（hit と miss）。pages のあとに続けて見せる。どちらになるかは hitChance で始めに決める
 // outcomeOf: それまでの進み方（state）で結果を選ぶ話
@@ -490,7 +491,9 @@ export function eventPage({ event }) {
   const sign = shown.find((page) => page.sign)?.sign ?? null;
   const tank = shown.filter((page) => page.tank).pop()?.tank ?? null;
   const photo = shown.filter((page) => 'photo' in page).pop()?.photo ?? null;
-  return { who, move, text, lit, sign, tank, photo, put: gather('put'), face: gather('face'), looks: gather('looks'), isLast: event.page >= all.length - 1 };
+  const giver = shown.filter((page) => 'gift' in page || page.item).pop();
+  const gift = giver?.item?.id ?? giver?.gift ?? null;
+  return { who, move, text, lit, sign, tank, photo, gift, put: gather('put'), face: gather('face'), looks: gather('looks'), isLast: event.page >= all.length - 1 };
 }
 
 // 同じ能力は、二重に覚えない

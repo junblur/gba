@@ -1,23 +1,55 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import test from 'node:test';
+import { eventPage } from '../js/events.js';
+import { FIND_SCENES } from '../js/find_scenes.js';
+import { FOUND_THINGS, iconIndex } from '../js/item_icon.js';
 import { ITEM_DEFS } from '../js/items.js';
 import { renderRosterScreen } from '../js/ui.js';
+import { renderResultStage } from '../js/ui_result.js';
+import { renderRewardScreen } from '../js/ui_reward.js';
 
 const ICON_SIZE = 32;
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url));
 const ids = Object.keys(ITEM_DEFS);
 
-test('道具の絵は、ITEM_DEFS と同じ順で、全部の道具の分がある', () => {
+const all = [...ids, ...FOUND_THINGS];
+const iconsIn = (html) => [...html.matchAll(/class="item-icon" style="--item:(\d+)"/g)].map(([, index]) => all[index]);
+
+test('道具の絵は、ITEM_DEFS・FOUND_THINGS と同じ順で、全部の分がある', () => {
   const source = read('tools/art/item_icons.py').toString();
   const drawn = [...source.slice(source.indexOf('ICONS = {')).matchAll(/^ {4}'(\w+)':/gm)].map(([, id]) => id);
-  assert.deepEqual(drawn, ids);
+  assert.deepEqual(drawn, all);
   const png = read('img/items.png');
-  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [ICON_SIZE * ids.length, ICON_SIZE]);
+  assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [ICON_SIZE * all.length, ICON_SIZE]);
 });
 
 test('道具袋の一覧には、持っている道具ごとに、その道具の絵が出る', () => {
   const html = renderRosterScreen({ week: 5, stamina: 80, luck: 3, morale: 50, team: [], viewTab: 'items', items: ids.map((id) => ({ id, qty: 1 })) });
-  const shown = [...html.matchAll(/class="item-icon" style="--item:(\d+)"/g)].map(([, index]) => Number(index));
-  assert.deepEqual(shown, ids.map((_, index) => index));
+  assert.deepEqual(iconsIn(html), ids);
+});
+
+test('ごほうびの道具の行に、その道具の絵が出る', () => {
+  const royalMatch = { title: '親善試合', enemyTeam: '第二遊撃隊', score: { team: 3, enemy: 2 } };
+  assert.deepEqual(iconsIn(renderRewardScreen({ points: 0, royalMatch })), ['fruit']);
+});
+
+test('鬼哭島で見つけた道具の行にだけ、その道具の絵が出る', () => {
+  const html = renderResultStage({ logs: ['任務に成功した！', '「陽光の白球」を見つけた！', '前田 が特殊能力「俊足駆け」を取得！'] });
+  assert.deepEqual(iconsIn(html), ['kikoku_ball_good']);
+});
+
+test('会話では、道具をもらうページに、もらう道具の絵が出る', () => {
+  const giftAt = (event) => eventPage({ event }).gift;
+  assert.equal(giftAt({ id: 'food', step: 0, page: 0 }), null);
+  assert.equal(giftAt({ id: 'food', step: 0, page: 5 }), 'enemy_ration');
+});
+
+test('拾い物は、何かわかるまで絵を出さない。描いていない物の名前は書かない', () => {
+  FIND_SCENES.forEach(({ pages }, step) => {
+    [0, 1].forEach((page) => assert.equal(eventPage({ event: { id: 'find', step, page } }).gift, null));
+    const gifts = pages.map(({ gift }) => gift).filter(Boolean);
+    assert.ok(gifts.length > 0);
+    gifts.forEach((gift) => assert.ok(iconIndex(gift) >= 0, gift));
+  });
 });

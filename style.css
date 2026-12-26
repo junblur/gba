@@ -1545,5 +1545,13 @@ body {
 @media (prefers-reduced-motion: reduce) { .tk-actor[data-who="ball"] { transition: none; } }
 
 /* ===== 道具袋の絵（1つ32ドット四方・横に1列） ===== */
-.item-icon { flex: none; width: 32px; height: 32px; background: url("img/items.png?v=5c23bd27") calc(var(--item) * -32px) 0 no-repeat; image-rendering: pixelated; }
+.item-icon { flex: none; width: 32px; height: 32px; background: url("img/items.png?v=4eeacdd8") calc(var(--item) * -32px) 0 no-repeat; image-rendering: pixelated; }
 .item-icon + .item-info .item-desc { text-wrap: balance; } /* 最後の1文字だけが、次の行に落ちないようにする */
+
+/* ごほうび・会話・帰還の画面に出す、道具の絵 */
+.rw-paper .item-icon + span { flex: 1; }
+.result-paper .has-item { display: flex; align-items: center; gap: 5px; padding-left: 0; text-indent: 0; }
+.tk-gift { position: absolute; top: 12px; right: 12px; animation: tkGift 0.35s ease-out; }
+.tk-text:has(+ .tk-gift:not([hidden])) { padding-right: 42px; }
+@keyframes tkGift { from { transform: translateY(10px); opacity: 0; } 60% { transform: translateY(-4px); opacity: 1; } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .tk-gift { animation: none; } }

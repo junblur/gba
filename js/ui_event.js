@@ -1,4 +1,5 @@
 // 会話の画面。戦線の景色の前で、立ち絵が近づいたり離れたりしながら話す。中身は events.js
+import { iconIndex } from './item_icon.js';
 import { canSkipEvent, castOf, eventPage, hasPhoto, hasTank, hasWreck, looksIn, placeOf } from './events.js';
 import { TALK_VERSIONS } from './talk_versions.js';
 
@@ -146,7 +147,7 @@ export function renderEventStage(state) {
   return `
     <div class="tk-stage ${stageClass}" data-action="event-next">${snow}${wreck}${tank}${actors}${photo}${spares}
       <div class="tk-sign" hidden></div>
-      <div class="tk-bubble is-plain"><div class="tk-name"></div><div class="tk-text" role="status"></div><i class="tk-more" hidden></i></div>
+      <div class="tk-bubble is-plain"><div class="tk-name"></div><div class="tk-text" role="status"></div><i class="item-icon tk-gift" aria-hidden="true" hidden></i><i class="tk-more" hidden></i></div>
     </div>`;
 }
 
@@ -208,6 +209,13 @@ function showPhoto(stage, { photo }) {
   if (!photo) return;
   const [x, shift, y] = PHOTO_SPOTS[photo];
   picture.style.cssText = `left:calc(${x}% + ${shift}px);bottom:${y}px`;
+}
+
+// 見つけた物・もらった物の絵。吹き出しの右に出す
+function showGift(stage, { gift }) {
+  const picture = stage.querySelector('.tk-gift');
+  picture.hidden = !gift;
+  if (gift) picture.style.setProperty('--item', iconIndex(gift));
 }
 
 function showName(stage, { who, put }, heroName) {
@@ -285,6 +293,7 @@ export function showTalk(root, state, cursorIndex = 0) {
   showSign(stage, page);
   showTank(stage, page);
   showPhoto(stage, page);
+  showGift(stage, page);
   showName(stage, page, state.team?.[0]?.name ?? PEOPLE.hero.name);
   typeText(stage, page.text);
 }

@@ -2,7 +2,7 @@
 """道具袋に並べる、道具の絵（img/items.png）を描く。1つ32ドット四方で、横に1列。1ドットを1pxで見せる。
 
 使い方: python3 tools/art/item_icons.py   （描き直したら、python3 tools/stamp_images.py も実行する）
-- 並びは ICONS の順で、js/items.js の ITEM_DEFS と同じにする（tests/item-icon.test.js が確かめる）
+- 並びは ICONS の順で、js/items.js の ITEM_DEFS と、js/item_icon.js の FOUND_THINGS を続けた順と同じにする（tests/item-icon.test.js が確かめる）
 - 影と光は左上から。輪郭線は、描いた形の外側に自動で付ける
 - 煙草の箱は架空の図柄。実在の銘柄・紋章・旗に見える絵は描かない
 """
@@ -262,6 +262,32 @@ def club(face, shade, light, is_cracked):
     return shape
 
 
+# ===== 拾い物（道具袋には入らない物） =====
+def leaflet(d):
+    d.polygon([(5, 5), (24, 2), (27, 26), (8, 29)], fill=PAPER)
+    d.polygon([(22, 27), (27, 21), (27, 26)], fill=(196, 174, 130))          # めくれた角
+    d.line([(9, 8), (21, 6)], fill=RED, width=2)                              # 見出し
+    d.pieslice([10, 10, 22, 20], 0, 180, fill=(96, 122, 150))                 # 温かい飯の絵
+    d.rectangle([11, 13, 21, 14], fill=WHITE)
+    dots(d, [(14, 11), (18, 11), (15, 10), (19, 10)], GRAY)
+    for y in (22, 25):
+        d.line([(11, y + 1), (20, y)], fill=(146, 104, 62))
+
+
+def grenade(d):
+    body, dark, light = (92, 108, 70), (62, 74, 52), (142, 158, 106)
+    d.ellipse([6, 10, 25, 29], fill=dark)
+    d.ellipse([6, 10, 23, 27], fill=body)
+    d.ellipse([9, 13, 12, 16], fill=light)
+    d.arc([1, 8, 16, 31], -60, 60, fill=dark)                                 # 溝
+    d.line([(7, 20), (24, 20)], fill=dark)
+    d.rectangle([13, 5, 18, 10], fill=(150, 156, 160))
+    d.rectangle([17, 5, 18, 10], fill=(104, 110, 118))
+    d.line([(18, 5), (23, 7), (25, 12)], fill=(150, 156, 160), width=2)       # レバー
+    d.ellipse([5, 2, 11, 8], outline=GOLD)                                    # 安全の輪
+    d.line([(11, 6), (13, 6)], fill=GOLD)
+
+
 LEATHER = ((184, 112, 58), (134, 74, 42), (226, 160, 96))
 ICONS = {
     'tobacco_bat': pack((58, 104, 84), (36, 70, 62), (112, 158, 126), bat_mark),
@@ -286,6 +312,8 @@ ICONS = {
     'kikoku_boots_bad': boots((108, 98, 88), (76, 66, 62), (148, 138, 122), True),
     'kikoku_band_bad': band((150, 146, 142), (104, 98, 100), (192, 188, 182)),
     'kikoku_bat_bad': club((158, 138, 116), (112, 94, 82), (194, 176, 150), True),
+    'leaflet': leaflet,
+    'grenade': grenade,
 }
 
 
