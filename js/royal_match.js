@@ -8,7 +8,7 @@ import { rivalPitches, stuffBonus, throwPitch } from './pitch_types.js';
 import { STATUS_DEFAULT } from './config.js';
 import { battingBonus, LINEUP_SIZE, pitchingBonus, rollConditions } from './match_abilities.js';
 import { getPositionFitRate } from './characters.js';
-import { hasItem } from './items.js';
+import { toolBuffs } from './island.js';
 import { lineupTeam, misfitHitRate } from './lineup.js';
 import { UNTRAINED } from './member_stats.js';
 import { battedBallOdds, ADVANCE_LABEL, BUNTS, DEFAULT_TRAJECTORY, pickEnemyPlan, pickEnemyShift, resolveOut, tendencyOf } from './shift.js';
@@ -157,19 +157,7 @@ function buildInitialBuffs(state) {
       label: '一服（赤特抑止）',
     });
   }
-  if (hasItem(state, 'kikoku_band_good')) {
-    buffs.push({ target: 'team', effect: { power: 8, meet: 6 }, duration: 99, label: '紅の布巻き' });
-  }
-  if (hasItem(state, 'kikoku_band_bad')) {
-    buffs.push({ target: 'team', effect: { power: -8, meet: -6 }, duration: 99, label: '灰の布巻き' });
-  }
-  if (hasItem(state, 'kikoku_bat_good')) {
-    buffs.push({ target: 'team', effect: { power: 10 }, duration: 99, label: '業物の樫木棒' });
-  }
-  if (hasItem(state, 'kikoku_bat_bad')) {
-    buffs.push({ target: 'team', effect: { power: -10 }, duration: 99, label: 'ひび割れた木棒' });
-  }
-  return buffs;
+  return [...buffs, ...toolBuffs(state)];
 }
 
 /**
@@ -461,11 +449,11 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   if (m.half === 'bottom') {
     const pitCtrl = pitchingStatsOf(activePitcher).control + (pitAbBonus.control || 0) + getBuffBonus(m, 'team', 'control') + (chosenTactic?.controlMod || 0);
     const stamFactor = ownFatigue.rate;
-    const enemyMeet = enemyBat.meet + (pitAbBonus.enemyMeet || 0) + (chosenTactic?.contactMod || 0);
+    const enemyMeet = enemyBat.meet + (pitAbBonus.enemyMeet || 0) + getBuffBonus(m, 'team', 'enemyMeet') + (chosenTactic?.contactMod || 0);
     const enemyPower = enemyBat.power + (pitAbBonus.enemyPower || 0) + (chosenTactic?.powerMod || 0);
     m.enemyBatterIndex = (m.enemyBatterIndex ?? 0) + 1;
     if (m.faced) m.faced = { pitcher: m.activePitcherName, count: scene.facedCount + 1 };
-    const fielding = (pitAbBonus.defense || 0) * DEFENSE_HIT_RATE - misfitHitRate(team);
+    const fielding = ((pitAbBonus.defense || 0) + getBuffBonus(m, 'team', 'defense')) * DEFENSE_HIT_RATE - misfitHitRate(team);
     hitProb = clamp(0.28 + (enemyMeet - pitCtrl * stamFactor) * 0.003 - moraleFactor - lvFactor - fielding, 0.08, 0.62);
     hrProb = clamp(0.04 + (enemyPower - 50 * stamFactor) * 0.002 + (chosenTactic?.hrMod || 0) - lvFactor * 0.4, 0.01, 0.25);
     kProb = clamp(0.16 + (pitCtrl * stamFactor - enemyMeet) * 0.002 + (chosenTactic?.kMod || 0), 0.04, 0.42);

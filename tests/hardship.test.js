@@ -7,7 +7,7 @@ import { renderBaseScreen } from '../js/ui.js';
 import { resultFace } from '../js/ui_result.js';
 
 const start = (scene = {}) => ({
-  week: 17, food: 60, stamina: 80, luck: 4, morale: 50, rating: 0, points: 0, tourWeeksLeft: 3, eventCounts: {}, eventFlags: {},
+  week: 17, food: 60, stamina: 80, luck: 4, morale: 50, rating: 0, points: 0, tourWeeksLeft: 3, eventCounts: { island: 3 }, eventFlags: {},
   front: 'curse', screen: 'base', visitedFronts: [], team: createHeroAndTeam('前田', '遊'), ...scene,
 });
 const FAIL = () => 0.99;

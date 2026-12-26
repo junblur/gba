@@ -14,9 +14,10 @@ import {
   TOTAL_WEEKS,
 } from './config.js';
 import { changeLine, missionToll, passHardWeek, restGain, returnHome, successRate } from './hardship.js';
+import { searchTool, toolWarBonus } from './island.js';
 import { pitchName } from './pitch_types.js';
 import { createUniqueMembers } from './characters.js';
-import { ROLLCALL, advanceEvent, canSkipEvent, dueEvent, finishRaid, INTRO, isRaidDue, openEvent, skipToReward } from './events.js';
+import { ROLLCALL, advanceEvent, canSkipEvent, dueEvent, finishRaid, INTRO, ISLAND, isIslandDue, isRaidDue, openEvent, skipToReward } from './events.js';
 
 export const TOUR_WEEKS = 4;
 export const RETURN_ALLOW_WEEK = 41;
@@ -59,6 +60,10 @@ export function isCurseIslandUnlocked(state) {
   const v = Array.isArray(state.visitedFronts) ? state.visitedFronts : [];
   return v.includes('north') && v.includes('west') && v.includes('south');
 }
+
+// 鬼哭島が現れたことを、まだ知らせていないか。知らせるのは1回だけ。もう上陸した人にも知らせない
+const isIslandNews = (state) => isCurseIslandUnlocked(state)
+  && !state.eventFlags?.hasSeenIsland && !state.visitedFronts.includes('curse');
 
 /**
  * 能力アップに必要な経験点を計算（高くなるほど重い）
@@ -182,18 +187,13 @@ export function selectFront(state, frontId) {
   state.tourWeeksLeft = TOUR_WEEKS;
   state.hasRested = false;
   state.visitedFronts = Array.isArray(state.visitedFronts) ? state.visitedFronts : [];
-  if (
-    (frontId === 'north' || frontId === 'west' || frontId === 'south') &&
-    !state.visitedFronts.includes(frontId)
-  ) {
-    state.visitedFronts.push(frontId);
-  }
+  if (!state.visitedFronts.includes(frontId)) state.visitedFronts.push(frontId);
   state.screen = 'base';
   state.message =
     frontId === 'curse'
       ? '鬼哭島に上陸した。爆撃は来ないが油断するな！'
       : `戦線へ到着。${TOUR_WEEKS}週間の任務を生き残れ！`;
-  return state;
+  return isIslandDue(state) ? openEvent(state, ISLAND) : state;
 }
 
 export function doEarlyReturn(state) {
@@ -352,6 +352,9 @@ export function doMission(state, riskId, rng = Math.random) {
     }
   }
 
+  const found = isCurse && searchTool(state, rng);
+  if (found) logs.push(found);
+
   state.lastMission = {
     riskId: m.id,
     label: m.label,
@@ -435,7 +438,7 @@ const canEndureBomb = (state) =>
 
 // 爆弾が落ちる壕。当たらないときは、隠れていない3つのどれかに落ちる
 function pickBombTarget(state, choice, rng) {
-  if (rng() < bombHitRate(state.luck, heroWarEffect(state).bombAvoidAdd)) return choice;
+  if (rng() < bombHitRate(state.luck, heroWarEffect(state).bombAvoidAdd + toolWarBonus(state, 'bombAvoid'))) return choice;
   return (choice + randInt(rng, 1, 3)) % 4;
 }
 
@@ -553,7 +556,8 @@ export function closeMissionResult(state, rng = Math.random) {
         }
       });
     }
-    const unlockedNow = isCurseIslandUnlocked(state);
+    const unlockedNow = isIslandNews(state);
+    if (unlockedNow) state.eventFlags = { ...state.eventFlags, hasSeenIsland: true };
     state.screen = 'command';
     state.message = unlockedNow
       ? '司令本部に帰還！ 地図の右に「鬼哭島」が現れた！'

@@ -96,31 +96,31 @@ export const ITEM_DEFS = {
     id: 'kikoku_ball_good',
     name: '陽光の白球',
     category: 'passive',
-    desc: '鬼哭島で見つけた白球。球威・調子が上向きやすい',
+    desc: '日に干した匂いの球。試合で、相手の巧打 -6',
   },
   kikoku_glove_good: {
     id: 'kikoku_glove_good',
     name: '馴染みの革手袋',
     category: 'passive',
-    desc: 'よく手に馴染む革手袋。守備・捕球が安定する',
+    desc: 'よく手に馴染む革手袋。試合で、守備 +10',
   },
   kikoku_boots_good: {
     id: 'kikoku_boots_good',
     name: '韋駄天の軍靴',
     category: 'passive',
-    desc: '異様に軽い軍靴。走力・退却率が上がる',
+    desc: '異様に軽い軍靴。任務の成功率 +5%。爆弾もよけやすい',
   },
   kikoku_band_good: {
     id: 'kikoku_band_good',
     name: '紅の布巻き',
     category: 'passive',
-    desc: '気合が宿る布巻き。打撃・士気が上がる',
+    desc: '気合が宿る布巻き。試合で、味方の巧打 +6・長打力 +8',
   },
   kikoku_bat_good: {
     id: 'kikoku_bat_good',
     name: '業物の樫木棒',
     category: 'passive',
-    desc: 'よく飛ぶ樫の木棒。長打率・長打力が上がる',
+    desc: 'よく飛ぶ樫の木棒。試合で、味方の長打力 +10',
   },
 
   // ===== 鬼哭島（きこくじま）マイナス系（curse）=====
@@ -128,31 +128,31 @@ export const ITEM_DEFS = {
     id: 'kikoku_ball_bad',
     name: '黒塗りの白球',
     category: 'curse',
-    desc: '不吉な黒塗りの球。失投が増えやすい',
+    desc: '不吉な黒塗りの球。試合で、相手の巧打 +6',
   },
   kikoku_glove_bad: {
     id: 'kikoku_glove_bad',
     name: '黴びた革手袋',
     category: 'curse',
-    desc: '湿気で黴びた手袋。落球・エラーが増えやすい',
+    desc: '湿気で黴びた手袋。試合で、守備 -10',
   },
   kikoku_boots_bad: {
     id: 'kikoku_boots_bad',
     name: '底抜けの軍靴',
     category: 'curse',
-    desc: '底の抜けた軍靴。走力・回避率が下がる',
+    desc: '底の抜けた軍靴。任務の成功率 -5%。爆弾もよけにくい',
   },
   kikoku_band_bad: {
     id: 'kikoku_band_bad',
     name: '灰の布巻き',
     category: 'curse',
-    desc: '気力が抜ける灰色の布巻き。士気・打撃が下がる',
+    desc: '気力が抜ける灰色の布巻き。試合で、味方の巧打 -6・長打力 -8',
   },
   kikoku_bat_bad: {
     id: 'kikoku_bat_bad',
     name: 'ひび割れた木棒',
     category: 'curse',
-    desc: '芯の割れた木棒。打球が飛びにくくなる',
+    desc: '芯の割れた木棒。試合で、味方の長打力 -10',
   },
 };
 

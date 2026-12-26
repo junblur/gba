@@ -74,6 +74,17 @@ const OPENINGS = {
   ],
 };
 
+// 鬼哭島の「九つの棚」を3回目まで見た人だけの、続きのやりとり。伝令として一人だけ島を出たのが、獅子堂
+const ISLAND_PARTS = 3;
+const NINTH_SHELF = [
+  { who: SHISHIDOU, looks: { shishidou: 'shishidou_calm' }, face: { shishidou: 'base', hero: 'base' }, text: '……貴様。その道具は、<em>鬼哭島の棚</em>のものだな。' },
+  { who: SHISHIDOU, face: { hero: 'shock' }, text: 'あの島の風は……<em>まだ、哭いているか</em>。' },
+  { who: 'hero', face: { hero: 'base' }, text: 'いいえ。道具を磨いたら、<em>止みました</em>。' },
+  { who: 'hero', text: '……九つ目の棚は、<em>空けてあります</em>。' },
+  { who: SHISHIDOU, looks: { shishidou: 'shishidou' }, face: { shishidou: 'cry' }, text: '……そうか。……<em>そうか</em>。' },
+];
+const islandKey = (result) => `${result}Island`;
+
 const ROLLCALL = [
   { who: SHISHIDOU, looks: { shishidou: 'shishidou_calm' }, face: { hero: 'base' }, text: '……いいな、貴様らは。<em>帰る隊</em>がある。' },
   { who: 'hirata', text: '選抜隊にも、<em>元の隊</em>があるッスよね？' },
@@ -94,6 +105,9 @@ const ROLLCALL = [
   { text: '一人、また一人。声が<em>九つ</em>になるまで、軍曹は待った。' },
   { who: AMAGI, face: { amagi: 'cry' }, text: '……天城。……<em>おります</em>。' },
   { who: KURODA, face: { kuroda: 'cry' }, text: '……よし。<em>全員、いる</em>。' },
+];
+
+const PROMISE = [
   { who: AMAGI, face: { amagi: 'smirk', shishidou: 'smirk', hero: 'smirk' }, text: '軍曹。その点呼……<em>また</em>、聞きに行ってもよいか。' },
   { who: KURODA, face: { kuroda: 'smirk' }, text: '<em>飯の時刻</em>に来てください。九人分、多めに炊きます。' },
 ];
@@ -101,11 +115,18 @@ const ROLLCALL = [
 export const ROLLCALL_SCENES = [
   {
     place: 'hq',
-    outcomeFlag: 'finalMatch', // eventFlags に残した最終戦の結果で、会話を選ぶ
+    // eventFlags に残した最終戦の結果と、鬼哭島の話を最後まで見たかで、会話を選ぶ
+    outcomeOf: ({ eventFlags, eventCounts }) => {
+      const result = eventFlags.finalMatch;
+      return (eventCounts?.island ?? 0) >= ISLAND_PARTS ? islandKey(result) : result;
+    },
     pages: [
       { put: { hero: 'back', hirata: 'side', shishidou: 'mid', amagi: 'edge' }, face: { shishidou: 'smirk' }, text: '御前大試合が、終わった。<em>最後の整列</em>だ。' },
     ],
-    outcomes: Object.fromEntries(Object.entries(OPENINGS).map(([result, opening]) => [result, { pages: [...opening, ...ROLLCALL] }])),
+    outcomes: Object.fromEntries(Object.entries(OPENINGS).flatMap(([result, opening]) => [
+      [result, { pages: [...opening, ...ROLLCALL, ...PROMISE] }],
+      [islandKey(result), { pages: [...opening, ...ROLLCALL, ...NINTH_SHELF, ...PROMISE] }],
+    ])),
     reward: { text: '<em>第一補給隊</em>、任務完了。……全員で、<em>帰ろう</em>！' }, // 終幕へ続くので、もらえるものはない
   },
 ];

@@ -13,7 +13,7 @@ const RESULTS = { win: { team: 3, enemy: 1 }, lose: { team: 0, enemy: 2 }, draw:
 const { team: TEAM } = ensureNineMembers({ team: createHeroAndTeam('前田', '遊') });
 const start = (scene = {}) => ({
   week: MATCH_WEEK, food: 50, stamina: 50, luck: 5, morale: 50, rating: 0, points: 0, tourWeeksLeft: 2, items: [], front: 'south', screen: 'mission_result', visitedFronts: [],
-  team: structuredClone(TEAM), eventFlags: { lastEventWeek: MATCH_WEEK }, eventCounts: { kuroda: 1, gaspar: 1, saeki: 1, bond: 1, washio: 3, smoke: 2, hayase: 1, trade: 1 }, ...scene,
+  team: structuredClone(TEAM), eventFlags: { lastEventWeek: MATCH_WEEK }, eventCounts: { island: 3, kuroda: 1, gaspar: 1, saeki: 1, bond: 1, washio: 3, smoke: 2, hayase: 1, trade: 1 }, ...scene,
 });
 const afterMatch = (score) => ({ ...rememberMatch(start({ screen: 'royal_match' }), score), week: MATCH_WEEK + 1 });
 // 最後まで見て、出たせりふを返す。話す人は、必ず画面にいる

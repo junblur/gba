@@ -14,6 +14,8 @@ import { FIND_SCENES } from './find_scenes.js';
 import { FOOD_SCENES } from './food_scenes.js';
 import { GASPAR_POWER_SCENES } from './gaspar_scenes.js';
 import { addItem, ITEM_DEFS } from './items.js';
+import { countTools, mendTools } from './island.js';
+import { ISLAND_SCENES } from './island_scenes.js';
 import { LEECH_SCENES } from './leech_scenes.js';
 import { bringIn } from './lineup.js';
 import { NICOTINE_SCENES } from './nicotine_scenes.js';
@@ -132,6 +134,8 @@ const AKAI_FROM_WEEK = ROYAL_MATCH_SCHEDULE[0].week + 1; // ベンチの補充�
 export const AKAI_CHANCE = 0.1; // 任務や休養が1回終わるごとの確率
 const AKAI_BROTHERS = ['akai_1', 'akai_2', 'akai_3'];
 const IS_AKAI_DRAWN = AKAI_BROTHERS.every((id) => Object.hasOwn(TALK_VERSIONS, id));
+export const ISLAND = 'island'; // 九つの棚。鬼哭島だけで起きる
+const ISLAND_TOOLS = [0, 3, 5]; // 1〜3回目が起きる、見つけた道具の種類の数
 const FOOD = 'food'; // 食べ物だ！ 何度でも起き、見つかるものは毎回変わる
 export const FOOD_CHANCE = 0.1; // 任務や休養が1回終わるごとの確率
 const FIND = 'find'; // 拾い物はなんですか？ これも何度でも起きる
@@ -164,7 +168,7 @@ const MIN_STAMINA = 1; // 会話で体力が減っても、力尽きることは
 // outcomes: 結果が2つに分かれる話（hit と miss）。pages のあとに続けて見せる。どちらになるかは hitChance で始めに決める
 // outcomeOf: それまでの進み方（state）で結果を選ぶ話
 // put と face は、変わる人だけを書く。場所と表情の名前は ui_event.js の SPOTS と FACES
-const SCENES = { [AKAI]: AKAI_SCENES, [RELEASE]: RELEASE_SCENES, [MUSTER]: MUSTER_SCENES, [ROLLCALL]: ROLLCALL_SCENES, [SUMMONS]: SUMMONS_SCENES, [BRIDGE]: BRIDGE_SCENES, [MINUTES]: MINUTES_SCENES, [ALARM]: ALARM_SCENES, [SIREN]: SIREN_SCENES, [CLOCK]: CLOCK_SCENES, [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [FEAST]: FEAST_SCENES, [MARCH]: MARCH_SCENES, [SNOW]: SNOW_SCENES, [INVITE]: INVITE_SCENES, [GLOVE]: GLOVE_SCENES, [BARE]: BARE_SCENES, [THAW]: THAW_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [TANK]: TANK_SCENES, [MUD]: MUD_SCENES, [SHIELD]: SHIELD_SCENES, [RIDE]: RIDE_SCENES, [ROAST]: ROAST_SCENES, [TRUTH]: TRUTH_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [PAIR]: PAIR_SCENES, [BUDDY]: BUDDY_SCENES, [POWER]: GASPAR_POWER_SCENES, [WINGS]: WINGS_SCENES, [FAMILY]: FAMILY_SCENES, [CAPTAIN]: CAPTAIN_SCENES, [TEIM]: TEIM_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES, [NICOTINE]: NICOTINE_SCENES };
+const SCENES = { [AKAI]: AKAI_SCENES, [RELEASE]: RELEASE_SCENES, [MUSTER]: MUSTER_SCENES, [ROLLCALL]: ROLLCALL_SCENES, [SUMMONS]: SUMMONS_SCENES, [BRIDGE]: BRIDGE_SCENES, [MINUTES]: MINUTES_SCENES, [ALARM]: ALARM_SCENES, [SIREN]: SIREN_SCENES, [CLOCK]: CLOCK_SCENES, [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [FEAST]: FEAST_SCENES, [MARCH]: MARCH_SCENES, [SNOW]: SNOW_SCENES, [INVITE]: INVITE_SCENES, [GLOVE]: GLOVE_SCENES, [BARE]: BARE_SCENES, [THAW]: THAW_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [TANK]: TANK_SCENES, [MUD]: MUD_SCENES, [SHIELD]: SHIELD_SCENES, [RIDE]: RIDE_SCENES, [ROAST]: ROAST_SCENES, [TRUTH]: TRUTH_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [PAIR]: PAIR_SCENES, [BUDDY]: BUDDY_SCENES, [POWER]: GASPAR_POWER_SCENES, [WINGS]: WINGS_SCENES, [FAMILY]: FAMILY_SCENES, [CAPTAIN]: CAPTAIN_SCENES, [TEIM]: TEIM_SCENES, [ISLAND]: ISLAND_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES, [NICOTINE]: NICOTINE_SCENES };
 
 // いまの出来事の場面。結果が分かれる話は、決まったほうの続きをつなげる
 function sceneOf({ id, step, outcome = 'hit' }) {
@@ -376,6 +380,13 @@ export function isTeimDue(state, rng = Math.random) {
   return areHere(state, mates) && rng() < TEIM_CHANCE;
 }
 
+// 鬼哭島の話。1回目は上陸してすぐ、2・3回目は道具がそろった任務のあとに、必ず起きる
+export function isIslandDue(state) {
+  const met = countOf(state, ISLAND);
+  return state.front === 'curse' && met < ISLAND_SCENES.length && countTools(state) >= ISLAND_TOOLS[met]
+    && areHere(state, castOf({ event: { id: ISLAND, step: met, outcome: 'shiny' } }));
+}
+
 // 赤井三兄弟。替わる補充兵がいて、前の回から4週以上たっているとき。鬼哭島には来ない
 export function isAkaiDue(state, rng) {
   const met = countOf(state, AKAI);
@@ -402,6 +413,7 @@ export function dueEvent(state, rng = Math.random) {
   if (guard) return guard;
   const bridge = IS_HIMURO_DRAWN && dueBridge(state); // 命令も、待たずに届く
   if (bridge) return bridge;
+  if (isIslandDue(state)) return ISLAND; // 島を離れると見られないので、待たせない
   if (state.eventFlags?.lastEventWeek === state.week) return dueOrder(state); // 同じ週に、続けては起こさない。命令だけは待たずに届く
   if (isMeetingDue(state, KURODA, KURODA_WEEKS)) return KURODA;
   if (isMeetingDue(state, GASPAR, GASPAR_WEEKS)) return GASPAR;
@@ -482,7 +494,7 @@ function marchTo(state, front, until = ROYAL_MATCH_SCHEDULE.find(({ week }) => w
 }
 
 // ability は主人公が覚える能力、grows は強くなるほかの隊員（{ id, stats, ability, loses }。2人以上なら配列）
-function giveReward(state, { food = 0, stamina = 0, luck = 0, points = 0, morale = 0, joins = null, trades = false, swaps = null, marchesTo = null, until, item = null, ability = null, grows = [] }) {
+function giveReward(state, { food = 0, stamina = 0, luck = 0, points = 0, morale = 0, joins = null, trades = false, swaps = null, mendsTools = false, marchesTo = null, until, item = null, ability = null, grows = [] }) {
   state.food = Math.max(0, Math.min(MAX_FOOD, (state.food ?? 0) + food));
   if (stamina) state.stamina = Math.max(MIN_STAMINA, Math.min(MAX_STAMINA, state.stamina + stamina));
   if (luck > 0) state.luck = Math.max(state.luck ?? 0, Math.min(FULL_LUCK, (state.luck ?? 0) + luck));
@@ -492,6 +504,7 @@ function giveReward(state, { food = 0, stamina = 0, luck = 0, points = 0, morale
   if (joins) state.team = [...state.team, JOINERS[joins](state.team[0]?.name)];
   if (trades) tradeForHayase(state);
   if (swaps) swapForAkai(state, swaps);
+  if (mendsTools) state.items = mendTools(state.items);
   if (marchesTo) marchTo(state, marchesTo, until);
   if (item) addItem(state, item.id, item.count);
   if (ability) state.team = state.team.map((member) => (member.id === 'hero' ? learn(member, ability) : member));

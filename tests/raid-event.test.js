@@ -34,7 +34,7 @@ const enterRaid = (state) => {
 
 test('149週に1回だけ、どの戦線からも南方へ移る。いつもの帰還（152週）は変わらない', () => {
   ['north', 'west', 'south', 'curse'].forEach((front) => {
-    const state = start({ week: RAID_WEEK - 1, front, eventCounts: { washio: 3 }, eventFlags: { lastEventWeek: RAID_WEEK - 1 }, tourWeeksLeft: 0, hasRested: true });
+    const state = start({ week: RAID_WEEK - 1, front, eventCounts: { island: 3, washio: 3 }, eventFlags: { lastEventWeek: RAID_WEEK - 1 }, tourWeeksLeft: 0, hasRested: true });
     assert.equal(dueEvent(state, MISS), 'alarm');
     readAll(state, 'alarm');
     assert.deepEqual([state.front, state.tourWeeksLeft, state.stamina, state.hasRested, dueEvent(state, MISS)], ['south', 3, 90, false, null]);
