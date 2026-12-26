@@ -66,10 +66,14 @@ def head(im, model):
     return shared.with_few_colors(out)
 
 
+BACK_JAW = {45: 43, 46: 40}     # 後ろ姿の、あごの下の行と、線の右端の列。この右は肩と腕
+
+
 def pitcher_parts():
     """投手の頭と右手。頭は、右の本塁を見ている「構え」を使う。"""
     sheet = Image.open(PITCHER_SOURCE).convert('RGB')
     back = own.dots(sheet, 'set', (0, 0, BACK_WIDTH, own.HEAD_ROWS), HEAD_COLORS)
+    back = own.without_shoulder(back, BACK_JAW)
     hanging = own.dots(sheet, 'set', BACK_TAIL_BOX, [*HEAD_COLORS, COAT])
     hanging = base.take(hanging, lambda x, y: is_hair(hanging.getpixel((x, y))[:3]))
     back.paste(hanging, (0, 0), hanging)

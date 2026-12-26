@@ -105,12 +105,16 @@ def head(im, model):
     return shared.with_few_colors(base.take(whole, lambda x, y: y < rival.CHIN or y <= rival.CHIN + 1 and x in rival.JAW))
 
 
+BACK_JAW = {47: 43, 48: 40}     # 後ろ姿の、あごの下の行と、線の右端の列。この右は肩と腕
+
+
 def pitcher_parts():
     """投手の頭と右手。頭は、右の本塁を見ている「構え」を使う。"""
     sheet = Image.open(PITCHER_SOURCE).convert('RGB')
     lowered = Image.new('RGB', (sheet.width, sheet.height + own.PITCH))     # 髪の先が切り出し範囲の1行上から始まるので、1行下げて読む
     lowered.paste(sheet, (0, own.PITCH))
     back = own.dots(lowered, 'set', (0, 0, HEAD_WIDTH, own.HEAD_ROWS + 2), HEAD_COLORS)
+    back = own.without_shoulder(back, BACK_JAW)
     return {
         f'near_head_back_{LOOK}_rival': own.near(back, (own.NECK[0], own.NECK[1] + 1)),
         f'near_hand_right_{LOOK}_rival': own.near(own.hand(sheet, (SKIN, SKIN_SHADE)), own.HAND),

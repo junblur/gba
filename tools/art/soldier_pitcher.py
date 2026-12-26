@@ -120,6 +120,11 @@ def head(sheet, skin):
     return out
 
 
+def without_shoulder(im, jaw):
+    """あごの下に写った、肩と腕の線を消す。jaw は {行: あごの線の右端の列}。"""
+    return base.take(im, lambda x, y: x <= jaw.get(y, im.width))
+
+
 def in_circle(im, center, radius):
     """手やグラブにつながった袖を切り離し、切り口に輪郭線を引く。"""
     out = base.take(im, lambda x, y: (x - center[0]) ** 2 + (y - center[1]) ** 2 <= radius ** 2)

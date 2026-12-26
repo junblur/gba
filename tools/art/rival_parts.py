@@ -163,6 +163,7 @@ def limbs(im):
 # ---- 投手の後ろ姿 ----
 CAP_ROWS = 26                       # ここまでは帽子。つばだけは BRIM_BOX の下まで続く
 BRIM_BOX = (45, 22, 57, 28)
+BACK_JAW = {46: 44, 47: 40}         # あごの下の行と、線の右端の列。この右は肩と腕
 CAP_COLORS = [INK, BLUE, BLUE_SHADE, BLUE_LIGHT, NAVY, NAVY_SHADE, HAIR, HAIR_SHADE]
 NAPE_COLORS = [INK, HAIR, HAIR_SHADE, SKIN, SKIN_SHADE]
 COAT_COLORS = [INK, CLOTH, CLOTH_SHADE, BLUE, NAVY]
@@ -176,7 +177,7 @@ def back_head(sheet):
     for box in ((0, 0, 57, CAP_ROWS), BRIM_BOX):
         cap = own.dots(sheet, 'set', box, CAP_COLORS)
         out.paste(cap, (0, 0), cap)
-    return with_roles(out, BACK_CAP_ROLES)
+    return with_roles(own.without_shoulder(out, BACK_JAW), BACK_CAP_ROLES)
 
 
 def back_coat(sheet, view):
