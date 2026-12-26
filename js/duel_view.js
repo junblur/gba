@@ -1,7 +1,7 @@
 // 投手の後ろから打者を見る画面を、1枚の画像（RGBA）に組み立てる。
 // 人物は自作キャラの部品（soldier_art.js、専用の絵がある人は gaspar_art.js・unique_shortstop_art.js・unique_pitcher_art.js・hirata_art.js・kuroda_art.js・saeki_art.js・washio_art.js・teim_art.js、補充兵は recruit_art.js、対戦相手は rival_art.js、早瀬は相手でも自軍でも hayase_art.js、相手の雪村は yukimura_art.js、相手の轟と鬼頭は tanker_art.js）、木は art.js の球場を使い、ほかは下の関数で描く。
 import { ART } from './art.js';
-import { barePatch, parkOf } from './ballparks.js';
+import { barePatch, parkOf, puddle } from './ballparks.js';
 import { batLine } from './batting_form.js';
 import { drawDust } from './dust.js';
 import { bendAt } from './pitch_types.js';
@@ -20,6 +20,7 @@ import { UNIQUE_PITCHER_ART } from './unique_pitcher_art.js';
 import { OWN_LOOK } from './player_looks.js';
 import { UNIQUE_SHORTSTOP_ART } from './unique_shortstop_art.js';
 import { WASHIO_ART } from './washio_art.js';
+import { WEST_PARK_ART } from './west_park_art.js';
 import { YUKIMURA_ART } from './yukimura_art.js';
 import { hazeColor, swayTrees } from './scene_air.js';
 import { SNOW_PARK_ART } from './snow_park_art.js';
@@ -38,7 +39,11 @@ const TREES = { left: 26, right: 214, top: 18, bottom: 87 }; // 球場の絵か�
 const FENCE_Y = 67;
 const GRASS_Y = 84;
 const POST_TOP = FENCE_Y - 4;
-const SNOW_SWAY = 1.5; // 針葉樹は、ヤシより揺れが小さい
+// 遠景の絵がある球場。sway は木の揺れる幅で、針葉樹や密林はヤシより小さい。lift は、柵の上に積もった雪の分
+const PARK_ART = {
+  snow: { art: SNOW_PARK_ART, sway: 1.5, lift: 2 },
+  west: { art: WEST_PARK_ART, sway: 1.8, lift: 0 },
+};
 // 影は外から順に重ね、足が触れる中心ほど濃くする。光は左上なので、右へ少しずらす
 const SHADOW_RINGS = [{ size: 1, ry: 4 }, { size: 0.8, ry: 3 }, { size: 0.55, ry: 2 }];
 const SHADOW_KEEP = [0.78, 0.8, 0.88]; // 1枚重ねるごとに残る赤・緑・青。青を多く残し、色をにごらせない
@@ -218,13 +223,17 @@ function drawFieldSnow(img, at, dirtY, bare, { light, shade }) {
   ellipse(img, at.plate, dirtY, 262 + BANK.lit + 3, 97 + 4, light);
 }
 
-function drawGround(img, at, { duel: colors, snow }) {
+// 草の上に残った水たまり（横の割合・縦・大きさ）
+const PUDDLES = [[0.04, 101, 13, 2], [0.31, 93, 12, 2], [0.95, 112, 13, 2]];
+
+function drawGround(img, at, { duel: colors, snow, puddle: water }) {
   for (let y = GRASS_Y; y < img.h; y++) {
     rect(img, 0, y, img.w, y + 1, colors.grass[Math.floor((y - GRASS_Y) / 9) % 2]);
   }
   // 本塁のまわりから手前の投手まで続く土
   const dirtY = 214;
   if (snow) drawFieldSnow(img, at, dirtY, colors.bare, snow);
+  if (water) for (const [x, y, rx, ry] of PUDDLES) puddle((px, py, color) => put(img, px, py, color), Math.round(img.w * x), y, rx, ry, water);
   ellipse(img, at.plate, dirtY, 262, 97, colors.dirtEdge);
   ellipse(img, at.plate, dirtY, 258, 94, colors.dirt);
   for (let i = 0; i < 70; i++) {
@@ -254,17 +263,18 @@ function drawBatterBoxes(img, plate) {
   ellipse(img, plate, 153, 9, 3, COLORS.chalk);
 }
 
-// trees は風で揺れる木。雪の球場では、空と山を動かさないよう分けておく
+// trees は風で揺れる木。遠景の絵がある球場では、空と山を動かさないよう分けておく
 const backgrounds = new Map();
 function background(width, park) {
   const key = `${park.name}/${width}`;
   if (!backgrounds.has(key)) {
     const newLayer = () => ({ w: width, h: VIEW_H, data: new Uint8ClampedArray(width * VIEW_H * 4) });
     const img = newLayer();
-    const trees = park.snow ? newLayer() : img;
-    if (park.snow) {
-      drawStrip(img, SNOW_PARK_ART.sky);
-      drawStrip(trees, SNOW_PARK_ART.trees);
+    const scenery = PARK_ART[park.name]?.art;
+    const trees = scenery ? newLayer() : img;
+    if (scenery) {
+      drawStrip(img, scenery.sky);
+      drawStrip(trees, scenery.trees);
     } else {
       drawPalms(img);
     }
@@ -576,7 +586,8 @@ export function composeDuel(pose, width, enemyTeam, windMs = 0) {
   const park = parkOf(enemyTeam);
   const base = background(width, park);
   const img = { w: base.w, h: base.h, data: base.data.slice(), rival: teamStyle(enemyTeam) };
-  swayTrees(img, base.trees, POST_TOP - (park.snow ? 2 : 0), windMs, park.snow ? SNOW_SWAY : undefined);
+  const { sway, lift = 0 } = PARK_ART[park.name] ?? {};
+  swayTrees(img, base.trees, POST_TOP - lift, windMs, sway);
   const spots = layoutFor(width);
   // pose.mitt は、捕手がミットを動かした量
   const mitt = { x: spots.catcher + MITT.x + (pose.mitt?.x ?? 0), y: CATCHER_FOOT + MITT.y + (pose.mitt?.y ?? 0) };

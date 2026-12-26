@@ -1,4 +1,5 @@
-// 球場の景色。対戦相手のチーム名で決まる。snow は北嶺守備隊の球場で、内野だけ雪かきしてある
+// 球場の景色。対戦相手のチーム名で決まる。snow は北嶺守備隊の球場で、内野だけ雪かきしてある。
+// west は鉄甲連隊の球場で、夕焼けの密林を切り開いた、雨あがりのぬかるんだ球場。stageClass は試合画面の地の色（style.css）
 // 白い球が見えるよう、足元の雪（snow の grass）は少し青くする
 const PARKS = {
   palm: {
@@ -15,7 +16,7 @@ const PARKS = {
     },
   },
   snow: {
-    name: 'snow',
+    name: 'snow', stageClass: 'is-snow',
     snow: { light: [246, 250, 252], base: [226, 236, 243], shade: [186, 204, 220] },
     duel: {
       grass: [[222, 233, 241], [211, 224, 235]], bare: [160, 174, 138],
@@ -29,8 +30,24 @@ const PARKS = {
       tree: { k: [84, 118, 124], g: [122, 158, 156], s: [240, 247, 248] },
     },
   },
+  west: {
+    name: 'west', stageClass: 'is-west',
+    puddle: { edge: [116, 94, 78], base: [206, 158, 136], light: [240, 200, 158] },
+    duel: {
+      grass: [[112, 146, 72], [101, 134, 66]],
+      mound: [184, 142, 98], dirt: [170, 128, 86], dirtEdge: [140, 102, 70], dirtMark: [128, 92, 62],
+      fence: [172, 144, 84], fenceDark: [116, 92, 54],
+    },
+    field: {
+      grass: [[112, 146, 72], [101, 134, 66]],
+      dirt: [170, 128, 86], dirtEdge: [140, 102, 70], mound: [184, 142, 98],
+      fence: [172, 144, 84], fenceTop: [222, 194, 122],
+      ground: { base: [52, 74, 48], shade: [44, 64, 44] },
+      tree: { k: [40, 58, 42], g: [66, 94, 52], m: [92, 118, 60], s: [142, 144, 76] },
+    },
+  },
 };
-const PARK_OF = { 北嶺守備隊: PARKS.snow };
+const PARK_OF = { 北嶺守備隊: PARKS.snow, 鉄甲連隊: PARKS.west };
 
 // 雪から草がのぞく所。ふちを波打たせる。塁や本塁と見まちがえないよう、丸くそろえない
 export function barePatch(put, cx, cy, rx, ry, color) {
@@ -42,4 +59,23 @@ export function barePatch(put, cx, cy, rx, ry, color) {
   }
 }
 
+// 水たまり。白い塁や球と見まちがえないよう、平たくして、夕空の色を映す
+export function puddle(put, cx, cy, rx, ry, { edge, base, light }) {
+  const fill = (x0, y0, a, b, color) => {
+    for (let y = Math.ceil(y0 - b); y <= y0 + b; y++) {
+      const half = Math.round(a * Math.sqrt(Math.max(0, 1 - ((y - y0) / (b + 0.5)) ** 2)));
+      for (let x = Math.round(x0) - half; x <= Math.round(x0) + half; x++) put(x, y, color);
+    }
+  };
+  fill(cx, cy, rx + 1, ry + 1, edge);
+  fill(cx, cy, rx, ry, base);
+  fill(cx - rx * 0.2, cy, rx * 0.5, Math.max(0, ry - 2), light);
+}
+
 export const parkOf = (enemyTeam) => (Object.hasOwn(PARK_OF, enemyTeam ?? '') ? PARK_OF[enemyTeam] : PARKS.palm);
+
+// 試合画面の枠に付けるクラス。ヤシの球場では付けない
+export const stageClassOf = (enemyTeam) => {
+  const { stageClass } = parkOf(enemyTeam);
+  return stageClass ? ` ${stageClass}` : '';
+};

@@ -1,4 +1,4 @@
-import { parkOf } from './ballparks.js';
+import { stageClassOf } from './ballparks.js';
 import { FRONTS, MISSIONS, STATUS_DEFAULT } from './config.js';
 import { canRest, restGain, successRate } from './hardship.js';
 import { ITEM_DEFS } from './items.js';
@@ -642,7 +642,7 @@ export function renderRoyalMatchScreen(state) {
     return `
       <section class="game-screen">
         ${renderStatusHeader(state)}
-        <div class="rm-field-stage${parkOf(sched.enemyTeam).snow ? ' is-snow' : ''}">
+        <div class="rm-field-stage${stageClassOf(sched.enemyTeam)}">
           <div class="rm-score-board">
             <div class="rm-inning-box">
               <div class="rm-inning-main">${sched.week}週</div>
@@ -723,7 +723,7 @@ export function renderRoyalMatchScreen(state) {
   return `
     <section class="game-screen">
       ${renderScoreboard(m)}
-      <div class="rm-field-stage${parkOf(m.enemyTeam).snow ? ' is-snow' : ''}">
+      <div class="rm-field-stage${stageClassOf(m.enemyTeam)}">
         <div class="rm-hud-top">
           <div class="rm-score-board">
             <div class="rm-inning-box">

@@ -1394,3 +1394,8 @@ body {
   .od-cell { padding: 4px 3px; font-size: 10px; }
 }
 .tk-actor[data-who="teim"] { width: 76px; height: 83px; margin-left: -38px; } /* カウボーイハットのつばが広い */
+
+/* 西方の球場（js/ballparks.js の west）。試合画面の地の色と、布陣の図 */
+.rm-field-stage.is-west { background: linear-gradient(180deg, #a596b8 0%, #f0b98c 52%, #96704c 53%, #785639 100%); }
+.rm-field-stage.is-west .sh-grass { fill: #709248; }
+.rm-field-stage.is-west .sh-dirt { fill: #aa8056; }
