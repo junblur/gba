@@ -10,7 +10,7 @@ const DONE = { island: 3, kuroda: 1, gaspar: 1, invite: 1, glove: 1, saeki: 1, b
 // 補充兵の番号には作った時刻が入るので、9人そろえた部隊を1回だけ作って写す
 const { team: TEAM } = ensureNineMembers({ team: createHeroAndTeam('前田', '遊') });
 const start = (scene = {}) => ({
-  week: 50, food: 50, stamina: 50, luck: 5, morale: 50, rating: 0, points: 0, tourWeeksLeft: 4, items: [], eventFlags: { findNextWeek: 999, leechNextWeek: 999, nicotineNextWeek: 999 },
+  week: 50, food: 50, stamina: 50, luck: 5, morale: 50, rating: 0, points: 0, tourWeeksLeft: 4, items: [], eventFlags: { findNextWeek: 999, leechNextWeek: 999, nicotineNextWeek: 999, watchNextWeek: 999 },
   front: 'south', screen: 'base', visitedFronts: [], team: structuredClone(TEAM), eventCounts: DONE, ...scene,
 });
 const finish = (state) => {

@@ -127,7 +127,7 @@ const renderFigure = (id) => `<i class="tk-figure" style="background-image:url('
 export const renderStageHero = (face = 'base', id = 'hero') => `<div class="stage-hero${id === 'hero' ? '' : ` is-${id}`}" style="--face:${FACES.indexOf(face)}" role="img" aria-label="${PEOPLE[id].name}">${renderFigure(id)}</div>`;
 
 // 北方では、奥と手前に雪を降らせ、全員に白い息をはかせる（style.css の .tk-snow と .tk-breath）
-const isColdStage = (stageClass) => stageClass === 'stage-north';
+const isColdStage = (stageClass) => ['stage-north', 'stage-north_night'].includes(stageClass);
 
 export function renderEventStage(state) {
   const place = placeOf(state);

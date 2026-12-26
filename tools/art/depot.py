@@ -129,11 +129,11 @@ HAZE, HAZE_BLUE = rgb('#2b3d6b'), 16  # 遠くの山は、夜空の色に沈め�
 LIGHT_STEPS = 3
 
 
-def night_sky(b: Brush) -> None:
+def night_sky(b: Brush, moon: tuple = MOON) -> None:
     b.gradient(0, 130, ramp('#0f1734', '#141f44', '#1c2b56', '#263a68', '#34507c'))
     for _ in range(70):
         b.put(b.random.randint(0, W), b.random.randint(0, 92), b.random.choice(ramp('#5a6ea4', '#8fa4d0', '#dfe8fa')))
-    x, y, r = MOON
+    x, y, r = moon
     b.draw.ellipse([x - r - 3, y - r - 3, x + r + 3, y + r + 3], fill=rgb('#2c3f70'))
     b.draw.ellipse([x - r, y - r, x + r, y + r], fill=rgb('#e9e6c8'))
     b.draw.ellipse([x - r + 1, y - r + 1, x + r - 3, y + r - 3], fill=rgb('#fbf8e2'))

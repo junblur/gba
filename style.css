@@ -1568,3 +1568,6 @@ body {
 .upgrade-who { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 8px 0; min-width: 0; }
 .upgrade-hero-name { flex: 0 0 100%; font-size: 15px; }
 .upgrade-who .upgrade-off { margin: 0 0 0 6px; }
+
+/* 北方の夜（雪の夜の見張り） */
+.stage-north_night { background-image: url('img/fronts/north_night.png?v=48969a44'); }

@@ -12,7 +12,7 @@ import sys
 from PIL import Image
 
 from clinic_isle import clinic_isle
-from depot import depot, depot_night
+from depot import GLOW, depot, depot_night, night_sky
 from headquarters import headquarters
 from homeward import homeward
 from tent_inside import tent_inside
@@ -20,7 +20,7 @@ from front_brush import H, W, Brush, mix, ramp, rgb
 
 OUT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'img', 'fronts'))
 COLORS = 64
-RICH = {'depot_night': {'colors': 96, 'kmeans': 3}, 'homeward': {'colors': 96, 'kmeans': 3}}  # 灯りの色がにじまないよう、色を多めに残す絵
+RICH = {'north_night': {'colors': 96, 'kmeans': 3}, 'depot_night': {'colors': 96, 'kmeans': 3}, 'homeward': {'colors': 96, 'kmeans': 3}}  # 灯りの色がにじまないよう、色を多めに残す絵
 
 
 def south():
@@ -109,8 +109,8 @@ def birch(b, x, y, height, lean, width, bark, seed):
     b.branches(*top, -1.57, height * .16, max(1.2, width * .5), twig, seed + 9, depth=2)
 
 
-def north():
-    """北方: 雪の平原。凍った山、針葉樹、白樺、監視塔。"""
+def north(over_sky=None):
+    """北方: 雪の平原。凍った山、針葉樹、白樺、監視塔。over_sky を渡すと、空だけを描きかえる。"""
     b = Brush(21)
     r = b.random
     snow = ramp('#c3d3e4', '#f7fbfd')
@@ -118,6 +118,8 @@ def north():
     b.gradient(0, 128, ramp('#8fb4d2', '#a4c4dc', '#bad3e4', '#d0e0ea', '#e4e9ea', '#f3ece0'))
     for cloud in ((84, 42, 1.3), (236, 30, 1.1), (178, 70, .7)):
         b.cloud(*cloud, tones=('#b9cddd', '#e0eaf0', '#f4f8f9'))
+    if over_sky:
+        over_sky(b)
     b.ridge(122, 40, *ramp('#9db8cb', '#b1c8d6'), 14, snow=ramp('#cfdeea', '#f8fbfc'))
     b.ridge(130, 14, *ramp('#a9c2ce', '#c0d4db'), 8)
     for i, x in enumerate(range(-4, W + 10, 9)):
@@ -165,6 +167,40 @@ def north():
     birch(b, 304, 222, 214, -8, 5.6, bark_near, 130)
     for i, (x, y, h) in enumerate(((-8, 206, 92), (330, 204, 98), (44, 176, 34), (278, 178, 36))):
         b.conifer(x, y, h, near, snow, i + 70)
+    return b.image
+
+
+SNOW_MOON = (104, 88, 9)  # 中心と半径。吹き出しに隠れず、山にも沈まない所
+SNOW_NIGHT = ramp('#101a38', '#22335e', '#40588e', '#6f8cc2', '#a9c2e8')  # 昼の明るさ0〜1を、この5色の間に置きかえる
+
+
+def snow_moonlight(color):
+    """昼の雪景色の色を、月明かりの色にする。雪がいちばん明るく残る。"""
+    place = ((color[0] * .3 + color[1] * .59 + color[2] * .11) / 255) ** 1.7 * (len(SNOW_NIGHT) - 1)
+    step = min(int(place), len(SNOW_NIGHT) - 2)
+    return mix(SNOW_NIGHT[step], SNOW_NIGHT[step + 1], place - step)
+
+
+def north_night():
+    """北方の夜: 木も柵も昼と同じ並びのまま、月が出て、監視塔に灯りがともる。"""
+    snapshot = {}
+
+    def sky(b):
+        state = b.random.getstate()
+        night_sky(b, SNOW_MOON)
+        b.random.setstate(state)  # このあとの木や草の並びを、昼と同じにする
+        snapshot['sky'] = b.image.copy()
+
+    image = north(sky)
+    before, px = snapshot['sky'].load(), image.load()
+    for y in range(H):
+        for x in range(W):
+            if px[x, y] != before[x, y]:
+                px[x, y] = snow_moonlight(px[x, y])
+    b = Brush(22)
+    b.image.paste(image)
+    b.draw.rectangle([217, 99, 235, 102], fill=GLOW)
+    b.draw.rectangle([221, 100, 231, 101], fill=rgb('#fff6d2'))
     return b.image
 
 
@@ -371,7 +407,7 @@ def curse():
     return b.image
 
 
-SCENES = {'south': south, 'north': north, 'west': west, 'curse': curse, 'depot': depot, 'depot_night': depot_night, 'tent': tent_inside, 'hq': headquarters, 'homeward': homeward, 'karakuri': clinic_isle}
+SCENES = {'south': south, 'north': north, 'north_night': north_night, 'west': west, 'curse': curse, 'depot': depot, 'depot_night': depot_night, 'tent': tent_inside, 'hq': headquarters, 'homeward': homeward, 'karakuri': clinic_isle}
 
 
 def main():
