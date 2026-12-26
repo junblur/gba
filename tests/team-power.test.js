@@ -14,7 +14,7 @@ const raise = (team, keys, amount) => team.map((member) => ({
 const ranksIn = (html) => [...html.matchAll(/tp-rank rank-(\w)/g)].map(([, rank]) => rank);
 
 test('相手の6部隊は、第1戦から順に F・E・D・C・B・A になる', () => {
-  assert.deepEqual(ROYAL_MATCH_SCHEDULE.map(({ enemyPower }) => teamRankOf(enemyPower)), ['F', 'E', 'D', 'C', 'B', 'A']);
+  assert.deepEqual(ROYAL_MATCH_SCHEDULE.map(({ shownPower }) => teamRankOf(shownPower)), ['F', 'E', 'D', 'C', 'B', 'A']);
   assert.deepEqual([39, 64].map(teamRankOf), ['G', 'S']);
 });
 
