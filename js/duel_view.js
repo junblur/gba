@@ -1,7 +1,7 @@
 // 投手の後ろから打者を見る画面を、1枚の画像（RGBA）に組み立てる。
 // 人物は自作キャラの部品（soldier_art.js、専用の絵がある人は gaspar_art.js・unique_shortstop_art.js・unique_pitcher_art.js・hirata_art.js・kuroda_art.js・saeki_art.js・washio_art.js・teim_art.js、補充兵は recruit_art.js、対戦相手は rival_art.js、早瀬は相手でも自軍でも hayase_art.js、相手の雪村は yukimura_art.js、相手の轟と鬼頭は tanker_art.js、相手の御影は mikage_art.js、相手の氷室は himuro_art.js）、木は art.js の球場を使い、ほかは下の関数で描く。
 import { ART } from './art.js';
-import { barePatch, parkOf, puddle } from './ballparks.js';
+import { barePatch, filledHole, parkOf, puddle } from './ballparks.js';
 import { batLine } from './batting_form.js';
 import { drawDust } from './dust.js';
 import { bendAt } from './pitch_types.js';
@@ -22,6 +22,7 @@ import { UNIQUE_PITCHER_ART } from './unique_pitcher_art.js';
 import { OWN_LOOK } from './player_looks.js';
 import { UNIQUE_SHORTSTOP_ART } from './unique_shortstop_art.js';
 import { WASHIO_ART } from './washio_art.js';
+import { BRIDGE_PARK_ART } from './bridge_park_art.js';
 import { HQ_PARK_ART } from './hq_park_art.js';
 import { WEST_PARK_ART } from './west_park_art.js';
 import { YUKIMURA_ART } from './yukimura_art.js';
@@ -48,6 +49,7 @@ const PARK_ART = {
   snow: { art: SNOW_PARK_ART, sway: 1.5, lift: 2 },
   west: { art: WEST_PARK_ART, sway: 1.8, lift: 0 },
   hq: { art: HQ_PARK_ART, sway: 1.8, lift: 0 },
+  bridge: { art: BRIDGE_PARK_ART, sway: 1.8, lift: 0 },
 };
 // 影は外から順に重ね、足が触れる中心ほど濃くする。光は左上なので、右へ少しずらす
 const SHADOW_RINGS = [{ size: 1, ry: 4 }, { size: 0.8, ry: 3 }, { size: 0.55, ry: 2 }];
@@ -195,6 +197,19 @@ function drawStrip(img, asset) {
   }
 }
 
+// 継ぎ板で直した所（横の割合・幅・上の板か下の板か）
+const FENCE_PATCHES = [[0.04, 19, 0], [0.24, 24, 1], [0.47, 15, 0], [0.71, 26, 1], [0.86, 17, 0]];
+function drawFencePatches(img, color) {
+  for (const [x, w, row] of FENCE_PATCHES) {
+    const left = Math.round(img.w * x);
+    const top = row ? FENCE_Y + 8 : FENCE_Y;
+    const bottom = row ? GRASS_Y : FENCE_Y + 9;
+    rect(img, left, top, left + w, bottom, INK);
+    rect(img, left + 1, top + 1, left + w - 1, bottom - 1, color);
+    for (const nail of [left + 3, left + w - 4]) rect(img, nail, top + 3, nail + 1, top + 4, INK);
+  }
+}
+
 function drawFence(img, { duel: colors, snow }) {
   rect(img, 0, FENCE_Y, img.w, GRASS_Y, colors.fence);
   for (const y of [FENCE_Y, FENCE_Y + 8, GRASS_Y - 1]) rect(img, 0, y, img.w, y + 1, INK);
@@ -202,6 +217,7 @@ function drawFence(img, { duel: colors, snow }) {
     rect(img, x, FENCE_Y - 3, x + 4, GRASS_Y, colors.fenceDark);
     rect(img, x, POST_TOP, x + 4, FENCE_Y - 3, INK);
   }
+  if (colors.fencePatch) drawFencePatches(img, colors.fencePatch);
   if (snow) drawFenceSnow(img, snow);
 }
 
@@ -228,6 +244,9 @@ function drawFieldSnow(img, at, dirtY, bare, { light, shade }) {
   ellipse(img, at.plate, dirtY, 262 + BANK.lit + 3, 97 + 4, light);
 }
 
+// 埋めた爆弾の穴（横の割合・縦・大きさ）
+const FILLED = [[0.07, 103, 17, 3], [0.36, 94, 11, 2], [0.93, 101, 16, 3]];
+
 // 草の上に残った水たまり（横の割合・縦・大きさ）
 const PUDDLES = [[0.04, 101, 13, 2], [0.31, 93, 12, 2], [0.95, 112, 13, 2]];
 
@@ -251,7 +270,7 @@ function drawRakeMarks(img, plate, dirtY, color) {
   }
 }
 
-function drawGround(img, at, { duel: colors, snow, puddle: water, isMown, isRaked }) {
+function drawGround(img, at, { duel: colors, snow, puddle: water, filled, isMown, isRaked }) {
   for (let y = GRASS_Y; y < img.h; y++) {
     rect(img, 0, y, img.w, y + 1, colors.grass[Math.floor((y - GRASS_Y) / 9) % 2]);
   }
@@ -260,6 +279,7 @@ function drawGround(img, at, { duel: colors, snow, puddle: water, isMown, isRake
   const dirtY = 214;
   if (snow) drawFieldSnow(img, at, dirtY, colors.bare, snow);
   if (water) for (const [x, y, rx, ry] of PUDDLES) puddle((px, py, color) => put(img, px, py, color), Math.round(img.w * x), y, rx, ry, water);
+  if (filled) for (const [x, y, rx, ry] of FILLED) filledHole((px, py, color) => put(img, px, py, color), Math.round(img.w * x), y, rx, ry, filled);
   ellipse(img, at.plate, dirtY, 262, 97, colors.dirtEdge);
   ellipse(img, at.plate, dirtY, 258, 94, colors.dirt);
   if (isRaked) drawRakeMarks(img, at.plate, dirtY, colors.dirtMark);

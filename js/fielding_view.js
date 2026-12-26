@@ -1,5 +1,5 @@
 // 打ったあとの、上から見たグラウンドの絵。動きは fielding.js が決める
-import { barePatch, parkOf, puddle } from './ballparks.js';
+import { barePatch, filledHole, parkOf, puddle } from './ballparks.js';
 import { fieldPose } from './fielding.js';
 import { teamStyle } from './team_colors.js';
 
@@ -101,9 +101,15 @@ const JUNGLE_TREES = [
 ];
 // 上から見た、司令本部の丸く刈った木。k 影, g 葉, m 明るい葉, s 日の当たる葉
 const CLIPPED_TREES = [['...mmmmm...', '..mssmmmg..', '.msssmmmgg.', '.mssmmmmggk', '.mmmmmmgggk', '.mmmmmggggk', '.gmmmgggggk', '..gggggggk.', '...kgggkk..']];
+// 上から見た、大空襲のあとの椰子林。元気な椰子・折れた幹（b 幹, w 割れた木肌）・新しい芽
+const SCARRED_TREES = [
+  ['....m..s....', '.mm.gm.sm...', '...mgmsm.mm.', 'ss..mggmmg..', '.mmmgbbgg.k.', '...ggbbgmmm.', '.gmg.gkg..gk', 'gg..gk.kg...', '....k...kk..'],
+  ['...........', '.ww........', 'wbbbbbbbb..', '.wbbbbbbbk.', '...kkkkkk..', '........s.s', '.........s.'],
+];
 const WOODS = {
   snow: { shapes: TREES, stepX: 17, stepY: 12 },
   west: { shapes: JUNGLE_TREES, stepX: 12, stepY: 8 }, // すき間なく茂らせる
+  bridge: { shapes: SCARRED_TREES, stepX: 14, stepY: 10 },
   hq: { shapes: CLIPPED_TREES, stepX: 16, stepY: 12, isNeat: true }, // 同じ形の木を、まっすぐ並べる
 };
 
@@ -125,6 +131,10 @@ const BARE_SPOTS = [[0.3, 82, 9, 1], [0.72, 80, 10, 1], [0.1, 128, 8, 1], [0.93,
 // 外野の草に残った水たまり（横の割合・縦・大きさ）
 const PUDDLES = [[0.28, 84, 8, 1], [0.76, 88, 9, 1], [0.09, 140, 8, 1]];
 
+// 埋めた爆弾の穴（横の割合・縦・大きさ）
+const FILLED = [[0.27, 83, 9, 2], [0.7, 79, 8, 2], [0.08, 138, 8, 2]];
+const PATCH_EVERY = 5; // 柵の板の、何枚に1枚が継ぎ板か
+
 const MOWN_WIDTH = 16; // 縦の縞に刈った芝の、縞の幅
 
 const backgrounds = new Map();
@@ -134,7 +144,7 @@ function background(width, park) {
   return backgrounds.get(key);
 }
 
-function paintBackground(width, { name, field: colors, snow, puddle: water, isMown }) {
+function paintBackground(width, { name, field: colors, snow, puddle: water, filled, isMown }) {
   const img = { w: width, h: FIELD_H, data: new Uint8ClampedArray(width * FIELD_H * 4) };
   const home = project(width, [56, 87]);
   if (WOODS[name]) drawWoods(img, WOODS[name], colors.tree, snow ?? colors.ground);
@@ -151,7 +161,7 @@ function paintBackground(width, { name, field: colors, snow, puddle: water, isMo
       const radius = Math.hypot((x - home[0]) * 0.8, (y - home[1]) * 1.25);
       put(img, x, y, colors.grass[Math.floor(isMown ? Math.abs(x - home[0] + MOWN_WIDTH / 2) / MOWN_WIDTH : radius / 15) % 2]);
     }
-    for (let y = edge - FENCE_H; y <= edge; y++) put(img, x, y, y === edge - FENCE_H || y === edge ? INK : y === edge - FENCE_H + 1 ? colors.fenceTop : x % 18 < 2 ? INK : colors.fence);
+    for (let y = edge - FENCE_H; y <= edge; y++) put(img, x, y, y === edge - FENCE_H || y === edge ? INK : y === edge - FENCE_H + 1 ? colors.fenceTop : x % 18 < 2 ? INK : colors.fencePatch && Math.floor(x / 18) % PATCH_EVERY === 1 ? colors.fencePatch : colors.fence);
   });
   if (snow) {
     // 柵の内側へ寄せた雪
@@ -162,6 +172,7 @@ function paintBackground(width, { name, field: colors, snow, puddle: water, isMo
     for (const [x, y, rx, ry] of BARE_SPOTS) barePatch((px, py) => put(img, px, py, colors.bare), width * x, y, rx, ry);
   }
   if (water) for (const [x, y, rx, ry] of PUDDLES) puddle((px, py, color) => put(img, px, py, color), Math.round(width * x), y, rx, ry, water);
+  if (filled) for (const [x, y, rx, ry] of FILLED) filledHole((px, py, color) => put(img, px, py, color), Math.round(width * x), y, rx, ry, filled);
   const [cx, cy] = project(width, [56, 60]);
   const wide = width / 118;
   if (snow) { // 内野から寄せた雪

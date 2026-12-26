@@ -1411,3 +1411,8 @@ body {
 
 /* 試合の名前が途中で切れないよう、「・」の所で2行に分ける（js/ui.js の breakTitle） */
 .rm-inning-sub { white-space: normal; word-break: keep-all; overflow: visible; line-height: 1.2; text-align: center; }
+
+/* 黒鉄大隊との試合の球場（大空襲のあとの南方。js/ballparks.js の bridge） */
+.rm-field-stage.is-bridge { background: linear-gradient(180deg, #a5b8c2 0%, #ebe0c4 52%, #a4825a 53%, #866744 100%); }
+.rm-field-stage.is-bridge .sh-grass { fill: #6c9e50; }
+.rm-field-stage.is-bridge .sh-dirt { fill: #c29c68; }

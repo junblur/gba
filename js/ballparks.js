@@ -1,6 +1,7 @@
 // 球場の景色。対戦相手のチーム名で決まる。snow は北嶺守備隊の球場で、内野だけ雪かきしてある。
 // west は鉄甲連隊の球場で、夕焼けの密林を切り開いた、雨あがりのぬかるんだ球場。stageClass は試合画面の地の色（style.css）
 // hq は近衛独立隊の球場で、司令本部の前庭。芝は縦の縞に刈りそろえ（isMown）、砂には箒の掃き目を入れる（isRaked）
+// bridge は黒鉄大隊の球場で、大空襲のあとの南方。柵は継ぎ板で直し（fencePatch）、爆弾の穴は色の違う土で埋めてある（filled）
 // 白い球が見えるよう、足元の雪（snow の grass）は少し青くする
 const PARKS = {
   palm: {
@@ -62,8 +63,24 @@ const PARKS = {
       tree: { k: [47, 82, 64], g: [79, 129, 89], m: [105, 154, 98], s: [141, 181, 116] },
     },
   },
+  bridge: {
+    name: 'bridge', stageClass: 'is-bridge',
+    filled: { edge: [112, 100, 62], base: [152, 120, 80] },
+    duel: {
+      grass: [[108, 158, 80], [97, 146, 72]],
+      mound: [206, 170, 118], dirt: [194, 156, 104], dirtEdge: [160, 124, 82], dirtMark: [158, 122, 80],
+      fence: [134, 104, 70], fenceDark: [94, 70, 48], fencePatch: [186, 152, 102],
+    },
+    field: {
+      grass: [[108, 158, 80], [97, 146, 72]],
+      dirt: [194, 156, 104], dirtEdge: [160, 124, 82], mound: [206, 170, 118],
+      fence: [134, 104, 70], fenceTop: [198, 168, 118], fencePatch: [186, 152, 102],
+      ground: { base: [86, 116, 70], shade: [76, 103, 63] },
+      tree: { k: [44, 76, 54], g: [70, 112, 68], m: [100, 142, 80], s: [140, 172, 98], b: [92, 74, 52], w: [207, 168, 105] },
+    },
+  },
 };
-const PARK_OF = { 北嶺守備隊: PARKS.snow, 鉄甲連隊: PARKS.west, 近衛独立隊: PARKS.hq };
+const PARK_OF = { 北嶺守備隊: PARKS.snow, 鉄甲連隊: PARKS.west, 近衛独立隊: PARKS.hq, 黒鉄大隊: PARKS.bridge };
 
 // 雪から草がのぞく所。ふちを波打たせる。塁や本塁と見まちがえないよう、丸くそろえない
 export function barePatch(put, cx, cy, rx, ry, color) {
@@ -86,6 +103,20 @@ export function puddle(put, cx, cy, rx, ry, { edge, base, light }) {
   fill(cx, cy, rx + 1, ry + 1, edge);
   fill(cx, cy, rx, ry, base);
   fill(cx - rx * 0.2, cy, rx * 0.5, Math.max(0, ry - 2), light);
+}
+
+// 埋めた爆弾の穴。塁や水たまりと見まちがえないよう、土の色にして、ふちを少しくずす
+export function filledHole(put, cx, cy, rx, ry, { edge, base }) {
+  const fill = (a, b, color) => {
+    for (let x = Math.round(cx - a); x <= cx + a; x++) {
+      const round = b * Math.sqrt(Math.max(0, 1 - ((x - cx) / (a + 0.5)) ** 2));
+      const top = Math.round(cy - round + 0.6 * Math.sin(x * 1.3));
+      const bottom = Math.round(cy + round + 0.6 * Math.sin(x * 0.9 + 2));
+      for (let y = top; y <= bottom; y++) put(x, y, color);
+    }
+  };
+  fill(rx + 1, ry + 1, edge);
+  fill(rx, ry, base);
 }
 
 export const parkOf = (enemyTeam) => (Object.hasOwn(PARK_OF, enemyTeam ?? '') ? PARK_OF[enemyTeam] : PARKS.palm);
