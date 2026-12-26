@@ -1,5 +1,5 @@
 // 会話の出来事。始まりの「平田との出会い」と、決まった週に起きる「黒田軍曹との初対面」・「ガスパルとの初対面」・「佐伯の写真」・「撃墜された鷲尾を助ける」・「泉水・堰口と一服」・「平田と握り飯」・「早瀬の申し込み」・「同じ釜の飯」・「早瀬の着任」・「北方への転戦命令」・「春に届いた冬服」・「泉水と堰口の稽古」・「平田の稽古」・「ガスパルの特訓」・「鷲尾、四度目の空」・「佐伯の約束」・「黒田軍曹の背中」と、
-// たまに起きる「鷲尾と九死一生」・「早瀬と神速」・「平田と漫才」・「食べ物だ！」・「拾い物はなんですか？」・「ヒルがついてるよ」・「煙草欠乏ス」・「雪の夜の見張り」・「またお世話になります」（マルコ）・「気合ガ足ラン」（九条剛）・「顔が怖い」（島崎）・「お茶を一杯」（九条司）・「火の番」（樺山）・「夜明けの決闘」「煙草と口笛」「今日のエース」（泉水とテイム）・「隊長には内緒で」（桐谷と松下）。西方を選ぶと起きる「戦車隊参上！」と、その続きの49・65・72週の話、その結びになる第3戦の前後の話。第4戦の前後の「白手袋のわけ」。
+// たまに起きる「鷲尾と九死一生」・「早瀬と神速」・「平田と漫才」・「食べ物だ！」・「拾い物はなんですか？」・「ヒルがついてるよ」・「煙草欠乏ス」・「雪の夜の見張り」・「またお世話になります」（マルコ）・「気合ガ足ラン」（九条剛）・「顔が怖い」（島崎）・「お茶を一杯」（九条司）・「火の番」（樺山）・「島の夜」「肝試し」「十個目の棚」（鬼哭島）・「夜明けの決闘」「煙草と口笛」「今日のエース」（泉水とテイム）・「隊長には内緒で」（桐谷と松下）。西方を選ぶと起きる「戦車隊参上！」と、その続きの49・65・72週の話、その結びになる第3戦の前後の話。第4戦の前後の「白手袋のわけ」。
 // 任務や休養の結果を閉じたとき（flow.js の closeMissionResult）に、dueEvent が起きるものを選ぶ。
 // 途中の出来事は state.event = { id, step, page }。起きた回数は state.eventCounts に、出来事ごとに残す。
 import { ABILITY_DEFS } from './abilities.js';
@@ -16,6 +16,7 @@ import { GASPAR_POWER_SCENES } from './gaspar_scenes.js';
 import { addItem, ITEM_DEFS } from './items.js';
 import { countTools, mendTools } from './island.js';
 import { ISLAND_SCENES } from './island_scenes.js';
+import { DARE_SCENES, ISLE_NIGHT_SCENES, SHELF_SCENES } from './isle_night_scenes.js';
 import { CLINIC_SCENES } from './clinic_scenes.js';
 import { LEECH_SCENES } from './leech_scenes.js';
 import { WATCH_SCENES } from './watch_scenes.js';
@@ -154,6 +155,10 @@ export const AKAI_CHANCE = 0.1; // 任務や休養が1回終わるごとの確�
 const AKAI_BROTHERS = ['akai_1', 'akai_2', 'akai_3'];
 const IS_AKAI_DRAWN = AKAI_BROTHERS.every((id) => Object.hasOwn(TALK_VERSIONS, id));
 export const ISLAND = 'island'; // 九つの棚。鬼哭島だけで起きる
+export const ISLE_NIGHT = 'isle_night'; // 島の夜。鬼哭島にいるあいだ、何度でも起きる
+export const ISLE_NIGHT_CHANCE = 0.2; // 任務や休養が1回終わるごとの確率
+export const DARE = 'dare'; // 肝試し。九つの棚の1回目のあと、哭き声の正体がわかる2回目の前に、1回だけ
+export const SHELF = 'shelf'; // 十個目の棚。九つの棚の3回目のあとに、1回だけ
 const ISLAND_TOOLS = [0, 3, 5]; // 1〜3回目が起きる、見つけた道具の種類の数
 export const DOLLS = 'dolls'; // 人形の名前。軍医の孤島を訪れるたびに、手術の前に1回ずつ進む
 const FOOD = 'food'; // 食べ物だ！ 何度でも起き、見つかるものは毎回変わる
@@ -197,12 +202,13 @@ const REPEATABLES = {
   [MARCO]: { scenes: MARCO_SCENES, chance: MARCO_CHANCE, lastFlag: 'lastMarco', fromWeek: MARCO_FROM_WEEK, guests: MARCO_GUESTS },
   [KIAI]: { scenes: KIAI_SCENES, chance: KIAI_CHANCE, lastFlag: 'lastKiai', guests: KIAI_GUESTS },
   [SHIMAZAKI]: { scenes: SHIMAZAKI_SCENES, chance: SHIMAZAKI_CHANCE, lastFlag: 'lastShimazaki', front: 'south', guests: SHIMAZAKI_GUESTS },
+  [ISLE_NIGHT]: { scenes: ISLE_NIGHT_SCENES, chance: ISLE_NIGHT_CHANCE, lastFlag: 'lastIsleNight', front: 'curse' },
   [ACE]: { scenes: ACE_SCENES, chance: ACE_CHANCE, lastFlag: 'lastAce', after: DUEL },
   [TEA]: { scenes: TEA_SCENES, chance: TEA_CHANCE, lastFlag: 'lastTea', front: HOME, guests: TEA_GUESTS },
 };
 const REPEAT_FROM_WEEK = 7;
 // 終わったあと、次の話まで4週以上あける出来事。値は、あける相手
-const GAP_BEFORE = { [WASHIO]: WASHIO, [TANK]: TANK, [SNOWMAN]: SNOWMAN, [BONFIRE]: BONFIRE, [SMOKE]: SMOKE, [TRADE]: DASH, [DASH]: DASH, [MANZAI]: MANZAI, [PAIR]: PAIR, [BUDDY]: BUDDY, [POWER]: POWER, [WINGS]: WINGS, [FAMILY]: FAMILY, [CAPTAIN]: CAPTAIN, [SCORPION]: SCORPION, [TEIM]: TEIM, [AKAI]: AKAI, [FOOD]: FOOD, [FIND]: FIND, [LEECH]: LEECH, [NICOTINE]: NICOTINE, [WATCH]: WATCH, [MARCO]: MARCO, [KIAI]: KIAI, [SHIMAZAKI]: SHIMAZAKI, [TEA]: TEA, [DUEL]: WHISTLE, [WHISTLE]: ACE, [ACE]: ACE };
+const GAP_BEFORE = { [WASHIO]: WASHIO, [TANK]: TANK, [SNOWMAN]: SNOWMAN, [BONFIRE]: BONFIRE, [SMOKE]: SMOKE, [TRADE]: DASH, [DASH]: DASH, [MANZAI]: MANZAI, [PAIR]: PAIR, [BUDDY]: BUDDY, [POWER]: POWER, [WINGS]: WINGS, [FAMILY]: FAMILY, [CAPTAIN]: CAPTAIN, [SCORPION]: SCORPION, [TEIM]: TEIM, [AKAI]: AKAI, [FOOD]: FOOD, [FIND]: FIND, [LEECH]: LEECH, [NICOTINE]: NICOTINE, [WATCH]: WATCH, [MARCO]: MARCO, [KIAI]: KIAI, [SHIMAZAKI]: SHIMAZAKI, [TEA]: TEA, [DUEL]: WHISTLE, [WHISTLE]: ACE, [ACE]: ACE, [ISLE_NIGHT]: ISLE_NIGHT, [DARE]: DARE, [SHELF]: SHELF };
 const MAX_STAMINA = 100;
 const MAX_STAT = 100; // 隊員の能力値の上限
 const MIN_STAMINA = 1; // 会話で体力が減っても、力尽きることはない
@@ -218,7 +224,7 @@ const MIN_STAMINA = 1; // 会話で体力が減っても、力尽きることは
 // outcomes: 結果が2つに分かれる話（hit と miss）。pages のあとに続けて見せる。どちらになるかは hitChance で始めに決める
 // outcomeOf: それまでの進み方（state）で結果を選ぶ話
 // put と face は、変わる人だけを書く。場所と表情の名前は ui_event.js の SPOTS と FACES
-const SCENES = { [SNOWMAN]: SNOWMAN_SCENES, [AKAI]: AKAI_SCENES, [RELEASE]: RELEASE_SCENES, [MUSTER]: MUSTER_SCENES, [ROLLCALL]: ROLLCALL_SCENES, [SUMMONS]: SUMMONS_SCENES, [BRIDGE]: BRIDGE_SCENES, [MINUTES]: MINUTES_SCENES, [ALARM]: ALARM_SCENES, [SIREN]: SIREN_SCENES, [CLOCK]: CLOCK_SCENES, [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [FEAST]: FEAST_SCENES, [MARCH]: MARCH_SCENES, [SNOW]: SNOW_SCENES, [INVITE]: INVITE_SCENES, [GLOVE]: GLOVE_SCENES, [BARE]: BARE_SCENES, [THAW]: THAW_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [TANK]: TANK_SCENES, [MUD]: MUD_SCENES, [SHIELD]: SHIELD_SCENES, [RIDE]: RIDE_SCENES, [ROAST]: ROAST_SCENES, [TRUTH]: TRUTH_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [PAIR]: PAIR_SCENES, [BUDDY]: BUDDY_SCENES, [POWER]: GASPAR_POWER_SCENES, [WINGS]: WINGS_SCENES, [FAMILY]: FAMILY_SCENES, [CAPTAIN]: CAPTAIN_SCENES, [SCORPION]: SCORPION_SCENES, [TEIM]: TEIM_SCENES, [ISLAND]: ISLAND_SCENES, [DOLLS]: CLINIC_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES, [NICOTINE]: NICOTINE_SCENES, [WATCH]: WATCH_SCENES, [MARCO]: MARCO_SCENES, [KIAI]: KIAI_SCENES, [SHIMAZAKI]: SHIMAZAKI_SCENES, [TEA]: TEA_SCENES, [BONFIRE]: BONFIRE_SCENES, [CAT]: CAT_SCENES, [DUEL]: DUEL_SCENES, [WHISTLE]: WHISTLE_SCENES, [ACE]: ACE_SCENES };
+const SCENES = { [SNOWMAN]: SNOWMAN_SCENES, [AKAI]: AKAI_SCENES, [RELEASE]: RELEASE_SCENES, [MUSTER]: MUSTER_SCENES, [ROLLCALL]: ROLLCALL_SCENES, [SUMMONS]: SUMMONS_SCENES, [BRIDGE]: BRIDGE_SCENES, [MINUTES]: MINUTES_SCENES, [ALARM]: ALARM_SCENES, [SIREN]: SIREN_SCENES, [CLOCK]: CLOCK_SCENES, [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [FEAST]: FEAST_SCENES, [MARCH]: MARCH_SCENES, [SNOW]: SNOW_SCENES, [INVITE]: INVITE_SCENES, [GLOVE]: GLOVE_SCENES, [BARE]: BARE_SCENES, [THAW]: THAW_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [TANK]: TANK_SCENES, [MUD]: MUD_SCENES, [SHIELD]: SHIELD_SCENES, [RIDE]: RIDE_SCENES, [ROAST]: ROAST_SCENES, [TRUTH]: TRUTH_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [PAIR]: PAIR_SCENES, [BUDDY]: BUDDY_SCENES, [POWER]: GASPAR_POWER_SCENES, [WINGS]: WINGS_SCENES, [FAMILY]: FAMILY_SCENES, [CAPTAIN]: CAPTAIN_SCENES, [SCORPION]: SCORPION_SCENES, [TEIM]: TEIM_SCENES, [ISLAND]: ISLAND_SCENES, [DOLLS]: CLINIC_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES, [NICOTINE]: NICOTINE_SCENES, [WATCH]: WATCH_SCENES, [MARCO]: MARCO_SCENES, [KIAI]: KIAI_SCENES, [SHIMAZAKI]: SHIMAZAKI_SCENES, [TEA]: TEA_SCENES, [BONFIRE]: BONFIRE_SCENES, [CAT]: CAT_SCENES, [DUEL]: DUEL_SCENES, [WHISTLE]: WHISTLE_SCENES, [ACE]: ACE_SCENES, [ISLE_NIGHT]: ISLE_NIGHT_SCENES, [DARE]: DARE_SCENES, [SHELF]: SHELF_SCENES };
 
 // いまの出来事の場面。結果が分かれる話は、決まったほうの続きをつなげる
 function sceneOf({ id, step, outcome = 'hit' }) {
@@ -406,6 +412,13 @@ export function canPitchersMeet(state, id) {
   return areHere(state, castOf({ event: { id, step: 0 } }));
 }
 
+// 鬼哭島で1回だけ起きる話。九つの棚（ISLAND）の進み具合で決まる
+export function dueIsleTale(state) {
+  if (state.front !== 'curse') return null;
+  const id = { 1: DARE, [ISLAND_SCENES.length]: SHELF }[countOf(state, ISLAND)];
+  return id && countOf(state, id) === 0 && areHere(state, castOf({ event: { id, step: 0 } })) ? id : null;
+}
+
 // 何度でも起きる出来事の、いま選べる話の番号。前と同じ話、済んだ1回きりの話、いない隊員が出る話は選ばない
 const stepsOf = ({ week, front, team = [], eventFlags = {}, eventCounts }, id) => REPEATABLES[id].scenes
   .map((scene, step) => ({ ...scene, step }))
@@ -416,7 +429,7 @@ const stepsOf = ({ week, front, team = [], eventFlags = {}, eventCounts }, id) =
   .filter(({ step }) => castOf({ event: { id, step } }).every((person) => REPEATABLES[id].guests?.includes(person) || team.some((member) => member.id === person)))
   .map(({ step }) => step);
 
-const canRepeat = (state, id) => state.front !== 'curse' // 鬼哭島では起きない
+const canRepeat = (state, id) => (state.front !== 'curse' || REPEATABLES[id].front === 'curse') // 鬼哭島では、島の夜だけが起きる
   && (REPEATABLES[id].front ?? state.front) === state.front
   && (!REPEATABLES[id].after || countOf(state, REPEATABLES[id].after) > 0)
   && state.week >= Math.max(REPEATABLES[id].fromWeek ?? REPEAT_FROM_WEEK, state.eventFlags?.[`${id}NextWeek`] ?? 0)
@@ -531,6 +544,8 @@ export function dueEvent(state, rng = Math.random) {
   if (isSnowmanDue(state)) return SNOWMAN;
   if (isConvoyDue(state, MUD, MUD_WEEKS, ['hirata', 'gaspar'])) return MUD;
   if (isConvoyDue(state, SHIELD, SHIELD_WEEKS, ['hirata', KURODA])) return SHIELD;
+  const isle = dueIsleTale(state);
+  if (isle) return isle;
   if (isBonfireDue(state)) return BONFIRE; // 期限のある轟の話を先にする
   if (isCatDue(state)) return CAT;
   const training = Object.keys(TRAININGS).find((id) => isTrainingDue(state, id, rng));

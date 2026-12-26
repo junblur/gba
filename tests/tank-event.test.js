@@ -6,7 +6,7 @@ import { TANK_SCENES } from '../js/tank_scenes.js';
 import { renderEventScreen } from '../js/ui.js';
 
 const NEVER = () => 0.99;
-const DONE = { island: 3, kuroda: 1, gaspar: 1, saeki: 1, bond: 1, hayase: 1, washio: 3, smoke: 2, trade: 1, dash: 3, resolve: 1, manzai: 3 };
+const DONE = { island: 3, shelf: 1, kuroda: 1, gaspar: 1, saeki: 1, bond: 1, hayase: 1, washio: 3, smoke: 2, trade: 1, dash: 3, resolve: 1, manzai: 3 };
 const { team: TEAM } = ensureNineMembers({ team: createHeroAndTeam('前田', '遊') });
 const start = (scene = {}) => ({
   week: 7, food: 50, stamina: 50, luck: 5, morale: 50, rating: 0, points: 0, tourWeeksLeft: 4, items: [], eventFlags: {},

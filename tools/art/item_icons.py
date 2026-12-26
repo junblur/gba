@@ -299,6 +299,49 @@ def ledger(d):
         d.line([(6 + y // 8, y), (9 + y // 8, y)], fill=WHITE)                                      # とじひも
 
 
+def crab(d):
+    """ヤシガニ。丸い体に、大きさのちがうハサミ。"""
+    shell, dark, light = (92, 106, 160), (60, 68, 118), (152, 168, 212)
+    for side in (-1, 1):
+        for x, y in ((9, 29), (12, 26), (13, 22)):
+            d.line([(16 + side * 6, 20), (16 + side * x, y - 4), (16 + side * (x + 1), y)], fill=dark, width=2)
+    d.line([(9, 16), (6, 11)], fill=dark, width=3)
+    d.line([(23, 16), (26, 13)], fill=dark, width=3)
+    d.ellipse([1, 2, 11, 12], fill=shell)
+    d.ellipse([22, 6, 30, 14], fill=shell)
+    d.polygon([(5, 1), (8, 1), (7, 7)], fill=(0, 0, 0, 0))
+    d.polygon([(26, 5), (28, 5), (27, 9)], fill=(0, 0, 0, 0))
+    d.line([(3, 5), (3, 8)], fill=light)
+    d.line([(24, 9), (24, 11)], fill=light)
+    d.ellipse([7, 13, 25, 28], fill=shell)
+    d.chord([7, 13, 25, 28], 10, 170, fill=dark)
+    d.line([(10, 17), (14, 15), (18, 15)], fill=light)
+    for x in (13, 18):
+        d.rectangle([x, 11, x + 1, 15], fill=WHITE)
+        d.point((x + 1, 12), fill=INK)
+    d.line([(14, 20), (18, 20)], fill=INK)
+
+
+def monkey(d):
+    """握り飯を抱えたサル。"""
+    fur, dark, skin = (150, 98, 58), (110, 68, 44), (244, 196, 150)
+    d.arc([20, 12, 31, 28], -90, 110, fill=dark, width=2)
+    d.ellipse([7, 15, 24, 30], fill=fur)
+    d.ellipse([3, 6, 9, 12], fill=skin)
+    d.ellipse([22, 6, 28, 12], fill=skin)
+    d.ellipse([6, 1, 25, 18], fill=fur)
+    d.ellipse([8, 6, 16, 14], fill=skin)
+    d.ellipse([15, 6, 23, 14], fill=skin)
+    d.ellipse([10, 10, 21, 17], fill=skin)
+    for x in (12, 18):
+        d.rectangle([x, 8, x + 1, 10], fill=INK)
+    d.line([(12, 14), (15, 15), (19, 14)], fill=(150, 70, 60))
+    d.polygon([(16, 18), (22, 27), (10, 27)], fill=WHITE)
+    d.rectangle([14, 24, 18, 27], fill=(52, 60, 52))
+    d.ellipse([6, 21, 11, 26], fill=dark)
+    d.ellipse([21, 21, 26, 26], fill=dark)
+
+
 def leaflet(d):
     d.polygon([(5, 5), (24, 2), (27, 26), (8, 29)], fill=PAPER)
     d.polygon([(22, 27), (27, 21), (27, 26)], fill=(196, 174, 130))          # めくれた角
@@ -353,6 +396,8 @@ ICONS = {
     'candy': candy,
     'yokan': yokan,
     'ledger': ledger,
+    'crab': crab,
+    'monkey': monkey,
 }
 
 
