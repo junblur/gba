@@ -39,7 +39,7 @@ test('3回目は低い確率で、1回だけ起きる', () => {
 
 test('隊員が強くなる話の時期が全部重なっても、どの1・2回目も起きる', () => {
   const { pair, family, captain, wings, ...rest } = DONE;
-  const state = start({ week: 129, team: [...structuredClone(TEAM), createWashio('前田'), createTeim('前田')], eventCounts: rest });
+  const state = start({ week: 129, front: 'west', team: [...structuredClone(TEAM), createWashio('前田'), createTeim('前田')], eventCounts: rest });
   for (; state.week < 155; state.week += 1) finish(closeMissionResult(state, NEVER));
   assert.deepEqual(Object.keys(TRAININGS).map((id) => state.eventCounts[id]), [2, 2, 2, 2, 2, 2, 2]);
 });

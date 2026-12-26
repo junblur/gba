@@ -2,18 +2,18 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ABILITY_DEFS } from '../js/abilities.js';
 import { createTeim } from '../js/characters.js';
-import { dueEvent, eventPage, placeOf, TRAINING_ABILITY_CHANCE } from '../js/events.js';
+import { dueEvent, eventPage, TRAINING_ABILITY_CHANCE } from '../js/events.js';
 import { closeMissionResult, createHeroAndTeam, ensureNineMembers, nextEventPage, skipTalk } from '../js/flow.js';
 import { pitchingBonus } from '../js/match_abilities.js';
 import { SCORPION_SCENES } from '../js/scorpion_scenes.js';
 
 const NEVER = () => 0.99;
-const DONE = { island: 3, kuroda: 1, gaspar: 1, saeki: 1, bond: 1, hayase: 1, washio: 3, smoke: 2, trade: 1, dash: 3, resolve: 1, manzai: 3, teim: 3 };
+const DONE = { island: 3, kuroda: 1, gaspar: 1, saeki: 1, bond: 1, hayase: 1, washio: 3, smoke: 2, trade: 1, dash: 3, resolve: 1, manzai: 3, teim: 3, tank: 3 };
 // 補充兵の番号には作った時刻が入るので、9人そろえた部隊を1回だけ作って写す
 const { team: TEAM } = ensureNineMembers({ team: [...createHeroAndTeam('前田', '遊'), createTeim('前田')] });
 const start = (scene = {}) => ({
   week: 22, food: 50, stamina: 50, luck: 5, morale: 50, rating: 0, points: 0, tourWeeksLeft: 4, items: [], eventFlags: {},
-  front: 'south', screen: 'base', visitedFronts: [], team: structuredClone(TEAM), eventCounts: DONE, ...scene,
+  front: 'west', screen: 'base', visitedFronts: [], team: structuredClone(TEAM), eventCounts: DONE, ...scene,
 });
 const finish = (state) => {
   while (state.screen === 'event') nextEventPage(state, NEVER);
@@ -34,6 +34,11 @@ test('テイムが入って4週たつと、1・2回目は運に関係なく、4�
   assert.equal(dueEvent({ ...second, week: 30 }, NEVER), null); // 3回目は、必ずではない
 });
 
+test('西方にいるときだけ起きる', () => {
+  assert.equal(dueEvent(start(), NEVER), 'scorpion');
+  ['north', 'south', 'curse'].forEach((front) => assert.notEqual(dueEvent(start({ front }), NEVER), 'scorpion'));
+});
+
 test('テイムが部隊にいなければ起きない。3回目は低い確率で、1回だけ起きる', () => {
   assert.equal(dueEvent(start({ team: TEAM.filter(({ id }) => id !== 'teim') }), NEVER), null);
   assert.deepEqual([TRAINING_ABILITY_CHANCE - 0.01, TRAINING_ABILITY_CHANCE].map((roll) => dueEvent(at(2), () => roll) === 'scorpion'), [true, false]);
@@ -50,7 +55,7 @@ test('テイムだけが強くなる。1回目は制球、2回目は持久力、
   [first, second, third].forEach((state) => assert.deepEqual(others(state), others(start())));
 });
 
-test('どの話も、話す人が画面にいて、飛ばしても同じ結果になる。決闘の景色は、いつも西方', () => {
+test('どの話も、話す人が画面にいて、飛ばしても同じ結果になる', () => {
   SCORPION_SCENES.forEach((_, step) => {
     const state = open(step);
     while (state.screen === 'event') {
@@ -60,7 +65,6 @@ test('どの話も、話す人が画面にいて、飛ばしても同じ結果�
     }
     assert.deepEqual(finish(skipTalk(open(step))), state);
   });
-  assert.equal(placeOf(open(2)), 'west');
 });
 
 test('「一撃必中」は、登板中の得点圏のピンチだけで効く', () => {

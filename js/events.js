@@ -119,7 +119,7 @@ const FAMILY = 'family'; // 佐伯の約束
 const CAPTAIN = 'captain'; // 黒田軍曹の背中
 const SCORPION = 'scorpion'; // 黒サソリの果たし状。テイムが入った人だけ
 // 隊員が強くなる、3回続きの話。1・2回目は必ず起きて能力値が上がり、3回目に能力を覚える
-// guests: 隊員ではない登場人物と小物／after: この話が終わってから4週以上あける
+// front: この戦線にいるときだけ起きる／guests: 隊員ではない登場人物と小物／after: この話が終わってから4週以上あける
 export const TRAININGS = {
   [PAIR]: { scenes: PAIR_SCENES, fromWeek: 41 }, // 第2戦（40週）のあと
   [BUDDY]: { scenes: BUDDY_SCENES, fromWeek: 57 }, // 第2戦と第3戦（76週）の、まん中あたり
@@ -127,7 +127,7 @@ export const TRAININGS = {
   [WINGS]: { scenes: WINGS_SCENES, fromWeek: 90 }, // 第3戦と第4戦（104週）の、まん中あたり
   [FAMILY]: { scenes: FAMILY_SCENES, fromWeek: 105 }, // 第4戦（104週）のあと
   [CAPTAIN]: { scenes: CAPTAIN_SCENES, fromWeek: 129 }, // 第4戦と第5戦（156週）の、まん中あたり
-  [SCORPION]: { scenes: SCORPION_SCENES, fromWeek: 17, guests: SCORPION_GUESTS, after: 'teim' }, // 第1戦（16週）のあと
+  [SCORPION]: { scenes: SCORPION_SCENES, fromWeek: 17, front: 'west', guests: SCORPION_GUESTS, after: 'teim' }, // 第1戦（16週）のあと。テイムと会うのと同じ西方だけ
 };
 const TRAINING_SURE_TIMES = 2;
 export const TRAINING_ABILITY_CHANCE = 0.05; // 3回目。任務や休養が1回終わるごとの確率
@@ -380,7 +380,8 @@ function isDashDue(state, rng) {
 // 隊員が強くなる、続きものの話。4週以上ずつあけて起きる。1・2回目は必ず、3回目はたまに
 function isTrainingDue(state, id, rng) {
   const { week, eventFlags } = state;
-  const { scenes, fromWeek, guests = [], after = id } = TRAININGS[id];
+  const { scenes, fromWeek, front, guests = [], after = id } = TRAININGS[id];
+  if (front && front !== state.front) return false;
   const met = countOf(state, id);
   if (met >= scenes.length || week < Math.max(fromWeek, eventFlags?.[`${id}NextWeek`] ?? 0, eventFlags?.[`${after}NextWeek`] ?? 0)) return false;
   const isCastHere = areHere(state, castOf({ event: { id, step: met } }).filter((person) => !guests.includes(person)));

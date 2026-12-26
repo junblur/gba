@@ -42,7 +42,6 @@ export const SCORPION_SCENES = [
     reward: { grows: { id: TEIM, stats: { staminaStat: 6 } }, face: { hero: 'smirk', hirata: 'cry', teim: 'smirk' }, text: '<em>テイム</em>が強くなった！ 持久力 +6' },
   },
   {
-    place: 'west', // 夕日の谷。いまの戦線に関係なく、いつも同じ景色
     pages: [
       { put: { hero: 'back', hirata: 'side', scorpion: 'far' }, looks: { scorpion: 'scorpion_shadow' }, text: '夕日の谷に、<em>黒い影</em>が一つ、立っていた。' },
       { who: TEIM, put: { teim: 'duel' }, face: { teim: 'kiai' }, text: '会いたかったよ、<em>黒サソリ</em>。' },
