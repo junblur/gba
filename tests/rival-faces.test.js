@@ -10,6 +10,7 @@ import { RIVAL_FACES, rivalFaceOnField, rollRivalFaces } from '../js/rival_faces
 import { rivalTeam } from '../js/rivals.js';
 import { applyMatchTactic, createRoyalMatchState } from '../js/royal_match.js';
 import { TEAM_NAMES } from '../js/team_colors.js';
+import { YUKIMURA_ART } from '../js/yukimura_art.js';
 
 const WIDTH = 290;
 const KINDS = ['homerun', 'double', 'single', 'out', 'strikeout', 'walk'];
@@ -36,7 +37,7 @@ test('顔は選手ごとに決まり、攻撃中は捕手、守備中は打者�
   for (const enemyTeam of TEAM_NAMES) {
     const { players } = rivalTeam(enemyTeam);
     const catcher = players.findIndex(({ pos }) => pos === '捕');
-    assert.equal(rivalFaceOnField({ enemyTeam, enemyFaces, half: 'top' }), enemyFaces[catcher]);
+    assert.equal(rivalFaceOnField({ enemyTeam, enemyFaces, half: 'top' }), players[catcher].look ?? enemyFaces[catcher]);
     enemyFaces.forEach((face, enemyBatterIndex) => {
       assert.equal(rivalFaceOnField({ enemyTeam, enemyFaces, half: 'bottom', enemyBatterIndex }), players[enemyBatterIndex].look ?? face);
     });
@@ -94,6 +95,29 @@ test('早瀬だけがいつも専用の顔になり、どの場面でも、帽�
       const image = draw(pose, 'hayase');
       assert.ok(has(image, hair) && has(image, skin));
       for (const face of RIVAL_FACES) assert.ok(!has(draw(pose, face), hair));
+    }
+  }
+});
+
+test('雪村だけがいつも専用の顔になり、打者でも捕手でも、防寒帽と本人の手で描ける', () => {
+  const owners = TEAM_NAMES.flatMap((enemyTeam) => rivalTeam(enemyTeam).players.filter(({ look }) => look === 'yukimura').map(({ name, pos }) => [enemyTeam, name, pos]));
+  assert.deepEqual(owners, [['北嶺守備隊', '雪村', '捕']]);
+  assert.equal(rivalFaceOnField({ enemyTeam: '北嶺守備隊', half: 'top' }), 'yukimura');
+  Object.values(YUKIMURA_ART).forEach(decodeAsset);
+  const fur = [218, 196, 158];
+  const skin = [253, 206, 170];
+  const has = ({ data }, color) => {
+    for (let i = 0; i < data.length; i += 4) if (color.every((v, c) => data[i + c] === v)) return true;
+    return false;
+  };
+  for (const isOwnBatting of [true, false]) {
+    for (const kind of KINDS) {
+      for (let ms = 0; ms <= 2900; ms += 290) {
+        const pose = playPose({ isOwnBatting, kind, runs: 0 }, ms);
+        const image = draw(pose, 'yukimura', '北嶺守備隊');
+        assert.ok(has(image, fur) && has(image, skin));
+        for (const face of RIVAL_FACES) assert.ok(!has(draw(pose, face, '北嶺守備隊'), fur));
+      }
     }
   }
 });

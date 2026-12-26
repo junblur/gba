@@ -84,6 +84,7 @@
    ├─ ui_event.js    # 会話の画面（景色の前で、立ち絵が近づいたり離れたりしながら話す）
    ├─ rival_art.js # 対戦相手の部品（自動生成。手で直さない）
    ├─ hayase_art.js # 早瀬専用の部品（自動生成。手で直さない）
+   ├─ yukimura_art.js # 雪村専用の部品（自動生成。手で直さない）
    ├─ rival_faces.js # 対戦相手の2種類の顔を、試合ごとにランダムに振り分ける
    ├─ recruit_art.js # 補充兵の全員が使う部品（自動生成。手で直さない）
    ├─ player_looks.js # 自軍の隊員が使う絵（専用・補充兵・共通）を、id で決める
@@ -537,7 +538,7 @@
 14. **補充兵の絵**: 元の絵は `tools/art/source/recruit.webp`、投手の後ろ姿は `recruit_back.webp`（どちらも作者の自作）。後ろ姿の見本からは、「基本」の頭だけを使う。`python3 tools/art/recruit_parts.py` で `js/recruit_art.js` を作り直す。自軍の補充兵の全員（id が `mob_` か `bench_` で始まる隊員）が打者・投手・捕手のときに使い、主人公と他部隊には使わない。
 15. **対戦相手の絵**: 元の絵は `tools/art/source/rival.webp`（打者と捕手）と `rival_pitcher.webp`（投手の後ろ姿。どちらも作者の自作）。`python3 tools/art/rival_parts.py` で `js/rival_art.js` を作り直す。青い所は目印の色に変え、`js/team_colors.js` で6チームの色に染める。顔は、眠そうな目（`rival.webp`）と丸い目（`helmet.webp` の「他部隊の兵」の目とまゆを、同じ頭に移したもの）の2種類。試合の初めに9人へランダムに振り分け（`js/rival_faces.js`、`royalMatch.enemyFaces`）、その試合のあいだは変えない。驚きと男泣きは2種類で同じ絵。グラブは自軍の投手と同じ絵を使う。
    - **早瀬専用の絵**: 元の絵は `tools/art/source/hayase.webp`（作者の自作）。`python3 tools/art/hayase_parts.py` で `js/hayase_art.js` を作り直す。早瀬だけに使い、相手のときも自軍に入ったあとも、**いつも帽子なし**にする（作者の指定）。相手のとき（`js/rivals.js` の `look`）は、会話では軍服（襟章は他部隊の青）、試合では第二遊撃隊のユニフォーム。自軍に入ったあと（id が `hayase`）は、会話でも試合でも自軍の軍服（襟章は赤）で、投手の後ろ姿は `hayase_back.webp` の「基本」の頭を使う。
-   - **雪村専用の絵**: 元の絵は `tools/art/source/yukimura.webp`（作者の自作）。会話の画面だけで使う軍服と防寒帽で、襟章は他部隊の青にする（`tools/art/yukimura_parts.py`）。試合中は、北嶺守備隊の共通の絵のまま。後ろ姿の `yukimura_back.webp` は、まだ使っていない。
+   - **雪村専用の絵**: 元の絵は `tools/art/source/yukimura.webp`（作者の自作）。会話では軍服（襟章は他部隊の青）、試合では北嶺守備隊のユニフォームで、どちらも**いつも防寒帽**にする（作者の指定。チームのマークは入れない）。`python3 tools/art/yukimura_parts.py` で `js/yukimura_art.js` を作り直す。雪村（`js/rivals.js` の `look`）だけに使う。目とまゆは、縮めるとつぶれるので、見本の比率で引き直す（同じファイルの `EYES` と `BROWS`）。捕手のマスクは、瞳の前を空ける。後ろ姿の `yukimura_back.webp` は、まだ使っていない。
 16. **戦線の景色**: `python3 tools/art/fronts.py` で `img/fronts/` の5枚（南方・北方・西方・呪い島と、導入の補給基地 `depot`）を作り直す。筆は `tools/art/front_brush.py`、補給基地の中身は `tools/art/depot.py`。5枚とも同じ描き方でそろえる（作者の指定）。拠点・戦線選びの写真・会話の画面が、同じ絵を使う。拠点の主人公は、会話の画面と同じ絵を1.5倍にし、腰から上を見せる（`style.css` の `.stage-hero`）。
 17. **会話の画面**: 立ち絵は `python3 tools/art/talk_parts.py`（作者の絵から作り、`img/talk/` に人ごとの1枚。素材のドットのまま、1ドットを1pxで見せる。なめらかにしたり、縮尺を変えたりしない。ガスパルだけは帽子のつばの分、幅が76px）、墜落した戦闘機は `tools/art/talk_wreck.py`（仮の絵。素材が届いたら差し替える）で作る。佐伯の写真は `tools/art/talk_photo.py` で作り、置く所は `events.js` の `photo` に書く。左に主人公と仲間、右に相手を立たせる。せりふ・立つ場所・表情は `js/events.js` の表に、場所の数字は `js/ui_event.js` の `SPOTS` に書く。主人公も話す。「次へ」の右の「飛ばす」で、どの会話も残りを飛ばせる（`js/flow.js` の `skipTalk`）。飛ばした先は、もらえるもののページ（導入だけは地図）で、もらえるものは最後まで見たときと同じ。くわえ煙草と煙は `style.css` の `.tk-cig` で描き、くわえる人は `events.js` の `lit` に書く。
 18. **爆撃の画面**: 4つの防空壕から1つを選ぶ（`bomb`。空には遠くの大編隊）→ 敵機が1機だけ大きく来て、1つに爆弾が当たる（`bomb_fall`）→ 結果。当たる壕は選んだときに `chooseShelter` が決めて `state.bomb` に残す。敵機・爆弾・爆発・防空壕の絵は `python3 tools/art/bomb_parts.py` で `img/bomb/` に作る（仮の絵。素材が届いたら差し替える。国や部隊の印は付けない）。当たりは運なので、選ぶ画面の絵は毎回同じにし、手がかりに見えないようにする。

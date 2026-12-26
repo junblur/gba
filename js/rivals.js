@@ -38,7 +38,7 @@ const RIVAL_TEAMS = {
     players: [
       { name: '笹森', rank: '上等兵', pos: '外', type: 'speed' },
       { name: '白戸', rank: '兵長', pos: '二', type: 'contact' },
-      { name: '雪村', rank: '曹長', pos: '捕', type: 'contact', power: 6, abilities: ['meisanbo'], rival: {
+      { name: '雪村', look: 'yukimura', rank: '曹長', pos: '捕', type: 'contact', power: 6, abilities: ['meisanbo'], rival: {
         epithet: '氷壁', profile: '吹雪の陣地を守り抜いた、寡黙な女房役。',
         line: '北の冬は長い。待つことなら、我々は負けん。' } },
       { name: '大沼', rank: '軍曹', pos: '一', type: 'slugger' },

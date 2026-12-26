@@ -1,5 +1,5 @@
 // 投手の後ろから打者を見る画面を、1枚の画像（RGBA）に組み立てる。
-// 人物は自作キャラの部品（soldier_art.js、専用の絵がある人は gaspar_art.js・unique_shortstop_art.js・unique_pitcher_art.js・hirata_art.js・kuroda_art.js・saeki_art.js、補充兵は recruit_art.js、対戦相手は rival_art.js、早瀬は相手でも自軍でも hayase_art.js）、木は art.js の球場を使い、ほかは下の関数で描く。
+// 人物は自作キャラの部品（soldier_art.js、専用の絵がある人は gaspar_art.js・unique_shortstop_art.js・unique_pitcher_art.js・hirata_art.js・kuroda_art.js・saeki_art.js、補充兵は recruit_art.js、対戦相手は rival_art.js、早瀬は相手でも自軍でも hayase_art.js、相手の雪村は yukimura_art.js）、木は art.js の球場を使い、ほかは下の関数で描く。
 import { ART } from './art.js';
 import { batLine } from './batting_form.js';
 import { drawDust } from './dust.js';
@@ -17,6 +17,7 @@ import { UNIQUE_PITCHER_ART } from './unique_pitcher_art.js';
 import { OWN_LOOK } from './player_looks.js';
 import { UNIQUE_SHORTSTOP_ART } from './unique_shortstop_art.js';
 import { WASHIO_ART } from './washio_art.js';
+import { YUKIMURA_ART } from './yukimura_art.js';
 import { hazeColor, swayTrees } from './scene_air.js';
 import { NEAR_SCALE, SOLDIER_ART } from './soldier_art.js';
 import { dyeAsset, teamStyle } from './team_colors.js';
@@ -52,10 +53,10 @@ const COLORS = {
 // 帽子のマークの中心（首の付け根から見た位置）
 const CAP_MARK = { x: 0, y: -40 };
 const SIDE_CAP_MARK = { x: -5, y: -40 };
-const isBareHead = (name) => Object.hasOwn(HAYASE_ART, name); // 帽子をかぶらない人には、マークを入れない
-const capMarkOf = (name) => (isBareHead(name) ? null : name.startsWith('head_side_') ? SIDE_CAP_MARK : name.startsWith('head_') ? CAP_MARK : null);
+const hasNoMark = (name) => Object.hasOwn(HAYASE_ART, name) || Object.hasOwn(YUKIMURA_ART, name); // 帽子なしの早瀬と、防寒帽の雪村には、チームのマークを入れない
+const capMarkOf = (name) => (hasNoMark(name) ? null : name.startsWith('head_side_') ? SIDE_CAP_MARK : name.startsWith('head_') ? CAP_MARK : null);
 
-const PARTS = { ...SOLDIER_ART, ...GASPAR_ART, ...UNIQUE_SHORTSTOP_ART, ...UNIQUE_PITCHER_ART, ...HIRATA_ART, ...KURODA_ART, ...SAEKI_ART, ...WASHIO_ART, ...RECRUIT_ART, ...RIVAL_ART, ...HAYASE_ART, ...HAYASE_OWN_ART };
+const PARTS = { ...SOLDIER_ART, ...GASPAR_ART, ...UNIQUE_SHORTSTOP_ART, ...UNIQUE_PITCHER_ART, ...HIRATA_ART, ...KURODA_ART, ...SAEKI_ART, ...WASHIO_ART, ...RECRUIT_ART, ...RIVAL_ART, ...HAYASE_ART, ...HAYASE_OWN_ART, ...YUKIMURA_ART };
 
 const RIVAL_LOOK = 'rival';
 
@@ -329,10 +330,11 @@ function drawBatter(img, team, x, { face, hop, form }, rivalFace) {
   if (!areHandsBehind) drawHands();
 }
 
-// 捕手のマスクの格子。縦は顔の中心から、横は首の付け根からの位置。堰口は、眼鏡のレンズの前を空ける
+// 捕手のマスクの格子。縦は顔の中心から、横は首の付け根からの位置。堰口は眼鏡のレンズの前を、相手の雪村は瞳の前を空ける
 const MASKS = {
   own: { bars: [-18, -9, 0, 9, 18], rails: [-25, -10, -3] },
   unique_shortstop: { bars: [-18, 0, 18], rails: [-25, -4] },
+  yukimura: { bars: [-18, 0, 18], rails: [-25, -10, -3] },
 };
 
 const BARE_HAND = { x: -17, y: -11 }; // ミットと逆の手。胴の横に浮かせる（足元の中心から）
@@ -345,9 +347,9 @@ function drawCatcher(img, team, x, mitt, rivalFace) {
   blit(img, partName(isRival ? 'core_front' : 'core_catch', team), x, waist);
   blit(img, `foot_left_${team}`, x - 17, CATCHER_FOOT - 1);
   blit(img, `foot_right_${team}`, x + 17, CATCHER_FOOT - 1);
-  blit(img, `hand_left_${team}`, x + BARE_HAND.x, CATCHER_FOOT + BARE_HAND.y);
+  blit(img, handName('left', team, rivalFace), x + BARE_HAND.x, CATCHER_FOOT + BARE_HAND.y);
   blit(img, batterHead(team, 'base', false, rivalFace), x, waist);
-  const mask = MASKS[team] ?? MASKS.own;
+  const mask = MASKS[isRival ? rivalFace : team] ?? MASKS.own;
   for (const i of mask.bars) {
     line(img, x + i, waist - 24, x + i, waist - 3, COLORS.mask);
     line(img, x + i + 1, waist - 24, x + i + 1, waist - 3, COLORS.maskLight);
