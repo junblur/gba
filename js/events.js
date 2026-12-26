@@ -471,7 +471,7 @@ export const MANZAI_SCENES = [
           { who: 'gaspar', put: { gaspar: 'near' }, face: { gaspar: 'cry', hero: 'shock', hirata: 'shock' }, move: 'jump', text: '<em>シショウ</em>！ ワタシヲ、デシニ シテ クダサイ！' },
           { who: 'hero', text: '急に<em>低く</em>なったな！？' },
         ],
-        reward: { ability: 'imon', face: { hero: 'smirk', hirata: 'smirk', gaspar: 'smirk' }, text: '「<em>慰問の華</em>」を覚えた！ 試合で投手が疲れにくくなる' },
+        reward: { ability: 'imon', face: { hero: 'smirk', hirata: 'smirk', gaspar: 'smirk' }, text: '「<em>慰問ノ華</em>」を覚えた！ 試合で投手が疲れにくくなる' },
       },
       miss: {
         pages: [

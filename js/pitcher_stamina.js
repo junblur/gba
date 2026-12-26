@@ -8,7 +8,7 @@ const AVERAGE_STAT = 45;
 const BASE_DRAIN = 4;
 const DRAIN_PER_STAT = 0.05;
 const MIN_DRAIN = 1;
-// 疲れ切っても残る力の割合。粘り腰・九死一生があると、能力の数字1につき2%ずつ上がる
+// 疲れ切っても残る力の割合。粘リ腰・九死一生があると、能力の数字1につき2%ずつ上がる
 export const TIRED_FLOOR = 0.5;
 const FLOOR_PER_BONUS = 0.02;
 
@@ -17,7 +17,7 @@ const drainOf = (stat) => Math.max(MIN_DRAIN, BASE_DRAIN - (stat - AVERAGE_STAT)
 // 打者1人と対戦したあとの、残りの体力（0〜100）
 export const tire = (stamina, stat) => Math.max(0, stamina - drainOf(stat));
 
-// 味方の励まし（慰問の華）で、登板中の投手の持久力に足す値。先頭9人にいるあいだだけ効く
+// 味方の励まし（慰問ノ華）で、登板中の投手の持久力に足す値。先頭9人にいるあいだだけ効く
 export function staminaSupport(team) {
   const abilities = team.slice(0, LINEUP_SIZE).flatMap(abilitiesOf).filter(({ trigger }) => trigger === 'team_stamina');
   return calcAbilityBonus({ abilities }, 'team_stamina').staminaStat ?? 0;

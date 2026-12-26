@@ -101,11 +101,11 @@ test('進軍喇叭は、7回から負けているときだけ、味方全員の�
   assert.deepEqual([at({}, bench).bonus.meet, at({}, bench).labels], [0, []]);
 });
 
-test('暁の重砲は、3回から相手の打撃を下げる', () => {
+test('暁ノ重砲は、3回から相手の打撃を下げる', () => {
   const pitcher = player('投', '投', 'juuhou');
   assert.equal(pitch(pitcher, { inning: 2 }).bonus.enemyPower, undefined);
   const { bonus, labels } = pitch(pitcher, { inning: 3 });
-  assert.deepEqual([bonus.enemyMeet, bonus.enemyPower, labels], [-8, -12, ['暁の重砲']]);
+  assert.deepEqual([bonus.enemyMeet, bonus.enemyPower, labels], [-8, -12, ['暁ノ重砲']]);
 });
 
 test('冷汗三斗は、得点圏の打席と、得点圏のピンチの守りで効く', () => {

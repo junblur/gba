@@ -9,9 +9,10 @@ import { syncRoster } from '../js/roster.js';
 import { ROYAL_MATCH_SCHEDULE } from '../js/royal_match.js';
 
 const SERIES = [DASH_SCENES, ...Object.values(TRAININGS).map(({ scenes }) => scenes)];
-test('特殊能力の名前は、どれも4文字まで。同じ名前はない', () => {
+test('特殊能力の名前は、どれも4文字までで、ひらがなを使わない。同じ名前はない', () => {
   const names = [ABILITY_DEFS, ...Object.values(SPECIAL_ABILITIES)].flatMap(Object.values).map(({ name }) => name);
   assert.deepEqual(names.filter((name) => [...name].length > 4), []);
+  assert.deepEqual(names.filter((name) => /\p{Script=Hiragana}/u.test(name)), []);
   assert.equal(new Set(names).size, names.length);
 });
 

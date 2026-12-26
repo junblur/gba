@@ -18,13 +18,13 @@ test('疲れるほど出せる力が減り、半分で止まる', () => {
   assert.equal(fatigueOf(null).rate, 1);
 });
 
-test('粘り腰と九死一生は、疲れ切ってから効き、そのときだけ名前が出る', () => {
+test('粘リ腰と九死一生は、疲れ切ってから効き、そのときだけ名前が出る', () => {
   assert.deepEqual(fatigueOf(pitcherWith('nebarigoshi'), 90), { rate: 0.9, labels: [] });
-  assert.deepEqual(fatigueOf(pitcherWith('nebarigoshi'), 20), { rate: 0.66, labels: ['粘り腰'] });
+  assert.deepEqual(fatigueOf(pitcherWith('nebarigoshi'), 20), { rate: 0.66, labels: ['粘リ腰'] });
   assert.deepEqual(fatigueOf(pitcherWith('shihei'), 20), { rate: 0.8, labels: ['九死一生'] });
 });
 
-test('試合でも、持久力の差が残りの体力に出て、粘り腰が結果の文章に付く', () => {
+test('試合でも、持久力の差が残りの体力に出て、粘リ腰が結果の文章に付く', () => {
   const play = (staminaStat, stamina) => {
     const state = ensureNineMembers({ week: 16, morale: 50, items: [], eventFlags: {}, team: createHeroAndTeam('前田', '投') });
     state.team[0] = { ...state.team[0], staminaStat, abilities: [ABILITY_DEFS.nebarigoshi] };
@@ -36,10 +36,10 @@ test('試合でも、持久力の差が残りの体力に出て、粘り腰が�
     return match;
   };
   assert.ok(play(85, 100).stamina.team > play(30, 100).stamina.team);
-  assert.ok(play(45, 30).logs[1].includes('【粘り腰】'));
+  assert.ok(play(45, 30).logs[1].includes('【粘リ腰】'));
 });
 
-test('慰問の華は、先頭9人の誰かが持っていれば、投げている投手の疲れを減らす', () => {
+test('慰問ノ華は、先頭9人の誰かが持っていれば、投げている投手の疲れを減らす', () => {
   const others = Array.from({ length: 8 }, () => pitcherWith());
   assert.equal(staminaSupport([...others, pitcherWith('imon')]), 20);
   assert.equal(staminaSupport([...others, pitcherWith(), pitcherWith('imon')]), 0);

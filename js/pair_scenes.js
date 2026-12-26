@@ -59,7 +59,7 @@ export const PAIR_SCENES = [
     reward: {
       grows: [{ id: PITCHER, ability: 'juuhou', loses: 'keidan' }, { id: SHORTSTOP, ability: 'reikan', loses: 'kouki_weak_e' }],
       face: HAPPY,
-      text: '<em>泉水</em>は「<em>暁の重砲</em>」を覚えた！<br><em>堰口</em>は「<em>冷汗三斗</em>」を覚えた！',
+      text: '<em>泉水</em>は「<em>暁ノ重砲</em>」を覚えた！<br><em>堰口</em>は「<em>冷汗三斗</em>」を覚えた！',
     },
   },
 ];

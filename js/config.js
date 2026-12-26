@@ -95,7 +95,7 @@ export const MISSIONS = {
   },
 };
 
-// 任務でたまに付く、特殊能力（プラス・マイナス特能）の仮リスト。名前は旧日本軍風で、4文字まで（作者の指定）
+// 任務でたまに付く、特殊能力（プラス・マイナス特能）の仮リスト。名前は旧日本軍風で、4文字まで。ひらがなは使わず、カタカナで書く（作者の指定）
 export const SPECIAL_ABILITIES = {
   positive: [
     { id: 'intimidate', name: '威圧感', kind: 'pos' },

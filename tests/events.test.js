@@ -507,7 +507,7 @@ test('2回目の漫才は、4週以上あけて佐伯に見せる。すべって
   assert.deepEqual([staminaAndLuck(hit), staminaAndLuck(miss)], [[60, 4], [45, 3]]);
 });
 
-test('3回目の漫才は、4週以上あけてガスパルに挑む。大ウケなら主人公だけが「慰問の華」を覚える。4回目はない', () => {
+test('3回目の漫才は、4週以上あけてガスパルに挑む。大ウケなら主人公だけが「慰問ノ華」を覚える。4回目はない', () => {
   const learners = ({ team }) => team.filter(({ abilities }) => abilities.some(({ id }) => id === 'imon')).map(({ id }) => id);
   ['投', '遊'].forEach((pos) => {
     const third = () => manzaiAt({ week: 15, team: createHeroAndTeam('前田', pos), eventCounts: { ...manzaiAt().eventCounts, manzai: 2 }, eventFlags: { manzaiNextWeek: 15 } });
@@ -532,5 +532,5 @@ test('漫才は、どちらの結果でも、話す人が画面にいて、飛�
     }
     assert.deepEqual(finish(skipTalk(open())), state);
   }));
-  [/大ウケ/, /だだすべり/, /大笑い/, /気を遣われた/, /慰問の華/, /完敗/].forEach((ending, i) => assert.match(endings[i], ending));
+  [/大ウケ/, /だだすべり/, /大笑い/, /気を遣われた/, /慰問ノ華/, /完敗/].forEach((ending, i) => assert.match(endings[i], ending));
 });

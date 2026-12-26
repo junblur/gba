@@ -1,7 +1,7 @@
 // js/abilities.js
 // 特殊能力（異名・特技・弱点/病癖）定義と判定ヘルパー（MVP版）
 
-// 名前は旧日本軍風で、4文字まで（作者の指定）
+// 名前は旧日本軍風で、4文字まで。ひらがなは使わず、カタカナで書く（作者の指定）
 export const ABILITY_DEFS = {
   // ===== 異名（gold：最高位）=====
   kessenya: {
@@ -129,7 +129,7 @@ export const ABILITY_DEFS = {
   // ===== 特技（blue：上位）=====
   kouki_up: {
     id: 'kouki_up',
-    name: '好機強し',
+    name: '好機強シ',
     type: 'blue',
     role: 'batter',
     trigger: 'risp',
@@ -162,7 +162,7 @@ export const ABILITY_DEFS = {
   },
   nebarigoshi: {
     id: 'nebarigoshi',
-    name: '粘り腰',
+    name: '粘リ腰',
     type: 'blue',
     role: 'pitcher',
     trigger: 'fatigue',
@@ -231,7 +231,7 @@ export const ABILITY_DEFS = {
   // ガスパルに漫才で挑む出来事（events.js）でだけ、主人公が覚える
   imon: {
     id: 'imon',
-    name: '慰問の華',
+    name: '慰問ノ華',
     type: 'blue',
     role: 'both',
     trigger: 'team_stamina',
@@ -254,7 +254,7 @@ export const ABILITY_DEFS = {
   },
   juuhou: {
     id: 'juuhou',
-    name: '暁の重砲',
+    name: '暁ノ重砲',
     type: 'gold',
     role: 'pitcher',
     trigger: 'awake',
@@ -311,7 +311,7 @@ export const ABILITY_DEFS = {
   // ===== 弱点・病癖（red：マイナス効果。一服バフ中は一時抑止）=====
   kouki_weak_e: {
     id: 'kouki_weak_e',
-    name: '好機弱し',
+    name: '好機弱シ',
     type: 'red',
     role: 'batter',
     trigger: 'risp',
@@ -322,7 +322,7 @@ export const ABILITY_DEFS = {
   },
   kaifuku_slow_e: {
     id: 'kaifuku_slow_e',
-    name: '恢復遅し',
+    name: '恢復遅シ',
     type: 'red',
     role: 'both',
     trigger: 'always',
