@@ -1,0 +1,92 @@
+// 試合の音を鳴らす。入にしたときに、はじめて音のデータを読む。
+// どこかが失敗しても、音が鳴らないだけで、試合は止めない
+const MASTER_VOLUME = 0.9;
+const MURMUR_VOLUME = 0.13;
+const FADE_SEC = 0.6;
+
+const toBytes = (base64) => Uint8Array.from(atob(base64), (char) => char.charCodeAt(0)).buffer;
+const loadData = async () => (await import('./match_sound_data.js')).MATCH_SOUNDS;
+
+export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ?? globalThis.webkitAudioContext, load = loadData } = {}) {
+  let isOn = false;
+  let context = null;
+  let master = null;
+  let murmur = null; // 流しているざわめき
+  let wantsMurmur = false;
+  let loading = null;
+  const buffers = new Map();
+
+  const loadAll = async () => {
+    const sounds = await load();
+    await Promise.all(Object.entries(sounds).map(async ([name, base64]) => buffers.set(name, await context.decodeAudioData(toBytes(base64)))));
+    updateMurmur();
+  };
+
+  const createSource = (name, volume, isLoop = false) => {
+    const source = context.createBufferSource();
+    const gain = context.createGain();
+    source.buffer = buffers.get(name);
+    source.loop = isLoop;
+    gain.gain.value = volume;
+    source.connect(gain);
+    gain.connect(master);
+    return { source, gain };
+  };
+
+  function updateMurmur() {
+    const isPlaying = isOn && wantsMurmur && buffers.has('murmur');
+    if (isPlaying && !murmur) {
+      murmur = createSource('murmur', 0, true);
+      murmur.gain.gain.linearRampToValueAtTime(MURMUR_VOLUME, context.currentTime + FADE_SEC);
+      murmur.source.start();
+    } else if (!isPlaying && murmur) {
+      murmur.source.stop();
+      murmur = null;
+    }
+  }
+
+  return {
+    isOn: () => isOn,
+
+    // 端末の決まりで、必ず画面を押した操作の中で呼ぶ。戻り値は、準備が終わるのを待つ Promise
+    async setOn(next) {
+      isOn = next;
+      try {
+        if (!isOn) {
+          updateMurmur();
+          await context?.suspend(); // 鳴っている途中の音も止める
+          return;
+        }
+        if (!context) {
+          context = new AudioContextCtor();
+          master = context.createGain();
+          master.gain.value = MASTER_VOLUME;
+          master.connect(context.destination);
+        }
+        const resumed = context.resume();
+        loading ??= loadAll();
+        await Promise.all([resumed, loading]);
+        updateMurmur();
+      } catch (error) {
+        loading = null; // 次に入にしたとき、もう一度読む
+        console.error('試合の音を準備できませんでした', error);
+      }
+    },
+
+    play(name, volume = 1, delayMs = 0) {
+      if (!isOn || !buffers.has(name)) return;
+      createSource(name, volume).source.start(context.currentTime + delayMs / 1000);
+    },
+
+    setMurmur(next) {
+      wantsMurmur = next;
+      updateMurmur();
+    },
+
+    // 画面を閉じたり、ほかのアプリに移ったりしたときは止め、戻ったら続ける
+    setVisible(isVisible) {
+      if (!isOn || !context) return;
+      (isVisible ? context.resume() : context.suspend()).catch(() => {});
+    },
+  };
+}

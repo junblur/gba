@@ -87,8 +87,8 @@ export function renderBoardFace(scene, before = null) {
   `;
 }
 
-// 試合画面の上に得点ボードを重ねて、最後まで進める。押すと最後の場面へ飛び、もう1度押すと閉じる
-export function startBoard({ screen, match, onDone, timer = globalThis }) {
+// 試合画面の上に得点ボードを重ねて、最後まで進める。押すと最後の場面へ飛び、もう1度押すと閉じる。onScene は場面が変わるたびに呼ぶ
+export function startBoard({ screen, match, onDone, onScene = () => {}, timer = globalThis }) {
   const scenes = boardScenes(match);
   const times = sceneTimes(scenes);
   const doc = screen.ownerDocument;
@@ -121,6 +121,7 @@ export function startBoard({ screen, match, onDone, timer = globalThis }) {
     index = next;
     const scene = scenes[index];
     face.innerHTML = renderBoardFace(scene, before);
+    onScene(scene);
     crowds.forEach((canvas) => canvas.classList.toggle('is-cheering', canvas.dataset.side === scene.scoredSide));
     if (isLast()) timerId = timer.setTimeout(close, times[index] + (scene.done ? END_MS.done : END_MS.normal));
     else timerId = timer.setTimeout(() => show(index + 1), times[index]);
