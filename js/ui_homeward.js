@@ -53,6 +53,7 @@ export function renderHomeward(state) {
       ${isRoster ? renderRoster(state) : renderMarch(state)}
       <div class="msg-bar"><div class="msg-inner hw-text" role="status">${text}</div></div>
       <div class="cmd-dock">
+        ${isRoster ? '<button class="tile-btn tile-wide vs-open" data-action="versus-open"><span class="tile-char">部隊を残して対戦する</span></button>' : ''}
         <button class="tile-btn tile-wide is-cursor" data-action="${action}"><span class="tile-char">${label}</span></button>
       </div>
     </section>`;

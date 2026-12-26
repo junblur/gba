@@ -127,6 +127,7 @@ export function renderCreateHeroScreen(draftName = '前田', draftPos = '投', h
         <button class="tile-btn tile-wide is-cursor" data-action="start-game">
           <span class="tile-char">この内容で入隊する</span>
         </button>
+        <button class="tile-btn tile-wide vs-open" data-action="versus-open"><span class="tile-char">他部隊と対戦する</span></button>
       </div>
     </section>
   `;
@@ -413,12 +414,14 @@ export function renderSmokeInsertScreen(state) {
   `;
 }
 
-export function renderRosterScreen(state) {
+// canVersus は、残した部隊があって、対戦の画面を開けるとき true
+export function renderRosterScreen(state, canVersus = false) {
   const viewTab = state.viewTab === 'items' ? 'items' : 'team';
   const tabBar = `
     <div class="roster-tabs">
       <button type="button" class="roster-tab-btn ${viewTab === 'team' ? 'is-active' : ''}" data-action="switch-view-tab" data-tab="team">隊員</button>
       <button type="button" class="roster-tab-btn ${viewTab === 'items' ? 'is-active' : ''}" data-action="switch-view-tab" data-tab="items">道具袋</button>
+      ${canVersus ? '<button type="button" class="roster-tab-btn" data-action="versus-open">対戦</button>' : ''}
     </div>
   `;
 
@@ -569,6 +572,7 @@ export function renderEndScreen(state, isGameOver) {
       </div>
       ${renderMessageBox(isGameOver ? 'また挑戦してくれ。' : 'よく生き抜いた！')}
       <div class="cmd-dock">
+        ${isGameOver ? '' : '<button class="tile-btn tile-wide vs-open" data-action="versus-open"><span class="tile-char">部隊を残して対戦する</span></button>'}
         <button class="tile-btn tile-wide is-cursor" data-action="restart"><span class="tile-char">最初からやり直す</span></button>
       </div>
     </section>

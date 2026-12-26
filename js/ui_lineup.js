@@ -170,23 +170,24 @@ function guideText(prep, team) {
 
 export function renderLineupScreen(state) {
   const prep = state.matchPrep;
-  const match = ROYAL_MATCH_SCHEDULE.find(({ week }) => week === state.week) ?? { title: '御前試合', enemyTeam: '第二遊撃隊', enemyPower: 45 };
+  const match = state.versus?.match ?? ROYAL_MATCH_SCHEDULE.find(({ week }) => week === state.week) ?? { title: '御前試合', enemyTeam: '第二遊撃隊', enemyPower: 45 };
   const view = { ...prep, action: 'lineup-pick' };
   const reserves = state.team.filter(({ id }) => !prep.lineup.order.includes(id));
   const isScouting = prep.tab === 'scout';
   const enemy = rivalTeam(match.enemyTeam);
-  const rows = isScouting ? renderScout(enemy) : renderRows(state.team, view) + renderBench(reserves, view);
+  const rows = isScouting ? renderScout(enemy, prep.enemyConditions && ((player) => conditionIcon(conditionOf(player, prep.enemyConditions)))) : renderRows(state.team, view) + renderBench(reserves, view);
   const tabs = TABS.map(({ id, name }) =>
     `<button type="button" class="od-tab ${prep.tab === id ? 'is-active' : ''}" data-action="lineup-tab" data-tab="${id}">${name}</button>`).join('');
   const detail = state.team.find(({ id }) => id === prep.detailId);
   return `
     <section class="game-screen od-screen">
-      <div class="od-head"><span>${state.week}週</span><span>${match.title}</span></div>
+      <div class="od-head"><span>${state.versus ? '対戦' : `${state.week}週`}</span><span>${match.title}</span></div>
       ${renderVersus(state.team, prep, match)}
       <div class="od-tabs">${tabs}</div>
       <div class="od-list">${rows}</div>
       <div class="msg-bar"><div class="msg-inner">${isScouting ? scoutGuide(enemy) : guideText(prep, state.team)}</div></div>
       <div class="cmd-dock cmd-dock-6 od-dock">
+        ${state.versus ? '<button class="tile-btn" data-action="versus-back"><span class="tile-char">戻る</span></button>' : ''}
         <button class="tile-btn" data-action="lineup-auto"><span class="tile-char">おまかせ</span></button>
         <button class="tile-btn" data-action="lineup-reset"><span class="tile-char">元に戻す</span></button>
         <button class="tile-btn is-cursor od-start" data-action="start-royal-match"><span class="tile-char">これで試合</span></button>

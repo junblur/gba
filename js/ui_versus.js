@@ -1,0 +1,73 @@
+// ほかの人の部隊との対戦の画面（部隊と合言葉）。進み方は versus.js
+import { decodeTeam } from './team_code.js';
+import { lineupPower, teamRankOf } from './team_power.js';
+import { closeVersus, openVersus, savedTeams, sayVersus, versusAction } from './versus.js';
+
+const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' };
+const escapeText = (text) => String(text ?? '').replace(/[&<>"]/g, (letter) => ESCAPES[letter]);
+
+function renderTeam(title, code, emptyText, extra = '') {
+  const team = decodeTeam(code);
+  if (!team.ok) return `<div class="vs-team is-empty"><i>${title}</i><span>${emptyText}</span></div>`;
+  const rank = teamRankOf(lineupPower(team.team, team.lineup));
+  return `<div class="vs-team"><i>${title}</i><b class="rank-badge tp-rank rank-${rank}">${rank}</b><span>${escapeText(team.name)}</span>${extra}</div>`;
+}
+
+export function renderVersusScreen({ versus }) {
+  const { ownCode, rivalCode, draft, message } = versus;
+  const swap = savedTeams().length > 1 ? '<button type="button" class="vs-btn" data-action="versus-next-own">替える</button>' : '';
+  const isReady = Boolean(ownCode && rivalCode);
+  return `
+    <section class="game-screen">
+      <div class="create-panel vs-panel">
+        <div class="create-title">他部隊との対戦</div>
+        ${renderTeam('自分', ownCode, 'まだいない', swap)}
+        <button type="button" class="vs-btn vs-copy" data-action="versus-copy" ${ownCode ? '' : 'disabled'}>自分の合言葉をコピー</button>
+        ${renderTeam('相手', rivalCode, '合言葉を待っている')}
+        <label class="vs-label" for="versus-code">もらった合言葉を貼り付ける</label>
+        <textarea id="versus-code" class="vs-code" rows="3" maxlength="2000" placeholder="HK1." autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false">${escapeText(draft)}</textarea>
+        <div class="vs-row">
+          <button type="button" class="vs-btn is-main" data-action="versus-rival">相手にする</button>
+          <button type="button" class="vs-btn" data-action="versus-own">自分の部隊にする</button>
+        </div>
+      </div>
+      <div class="msg-bar"><div class="msg-inner" role="status">${escapeText(message)}</div></div>
+      <div class="cmd-dock cmd-dock-6">
+        <button class="tile-btn" data-action="versus-close"><span class="tile-char">戻る</span></button>
+        <button class="tile-btn is-cursor" data-action="versus-prepare" ${isReady ? '' : 'disabled'}><span class="tile-char">試合へ</span></button>
+      </div>
+    </section>`;
+}
+
+// 合言葉をコピーして、結果の文を返す。コピーが許されない環境では、欄に出して選んでおく
+async function copyCode(code) {
+  try {
+    await navigator.clipboard.writeText(code);
+    return { message: '合言葉をコピーした。相手に送れ。' };
+  } catch {
+    return { message: '自動でコピーできない。下の欄の合言葉を、長押しでコピーしろ。', draft: code };
+  }
+}
+
+// data-action が versus- で始まるボタンの操作。物語のセーブは、開く前のまま残っている
+export function createVersusHandler({ getState, setState, saveState, loadState }) {
+  return async function handleVersus(action) {
+    const state = getState();
+    if (action === 'versus-copy') {
+      const result = await copyCode(state.versus.ownCode);
+      if (getState().screen === 'versus') setState(sayVersus(getState(), result));
+      return;
+    }
+    if (action === 'versus-close') {
+      closeVersus();
+      setState(loadState());
+      return;
+    }
+    if (action === 'versus-open') {
+      saveState(state);
+      setState(openVersus(state));
+      return;
+    }
+    setState(versusAction(state, action, { draft: document.getElementById('versus-code')?.value }));
+  };
+}

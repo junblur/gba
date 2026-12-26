@@ -14,7 +14,8 @@ import { lineupTeam, misfitHitRate } from './lineup.js';
 import { UNTRAINED } from './member_stats.js';
 import { battedBallOdds, ADVANCE_LABEL, BUNTS, DEFAULT_TRAJECTORY, pickEnemyPlan, pickEnemyShift, resolveOut, tendencyOf } from './shift.js';
 import { fatigueOf, staminaSupport, tire } from './pitcher_stamina.js';
-import { enemyPitcherOf, enemyBatterOf, enemyBatting, enemyPitching } from './rivals.js';
+import { enemyPitcherOf, enemyBatterOf, enemyBatting, enemyPitching, guestTeamOf } from './rivals.js';
+import { guestDefense } from './guest_defense.js';
 import { rivalFaceOnField, rollRivalFaces } from './rival_faces.js';
 import { addRecap, startRecap } from './recap.js';
 import { countDeed } from './match_deeds.js';
@@ -187,6 +188,7 @@ export function createRoyalMatchState(state, preset = null, prep = null) {
     title: sched.title,
     enemyTeam: sched.enemyTeam,
     enemyPower: sched.enemyPower,
+    ...(sched.isGuest ? { isGuest: true, ownPower: sched.ownPower, enemyConditions: prep?.enemyConditions ?? {} } : {}), // ほかの人の部隊との対戦（versus.js）
     inningNum: 1,
     half: 'top', // 'top' = 自部隊攻撃, 'bottom' = 自部隊守備
     inning: '1回表',
@@ -217,7 +219,7 @@ export function createRoyalMatchState(state, preset = null, prep = null) {
     aim: null, // バントの方向を選んでいるあいだの { tacticId, side }
     conditions: prep?.conditions ?? rollConditions(team),
     activeBuffs: buildInitialBuffs(state),
-    logs: [`【御前試合】${state.teamName || '第一補給隊'} vs ${sched.enemyTeam}（${sched.title}）開始！`],
+    logs: [`【${sched.isGuest ? '対戦' : '御前試合'}】${state.teamName || '第一補給隊'} vs ${sched.enemyTeam}（${sched.title}）開始！`],
     done: false,
     resultText: '',
     needsIntervention: false,
@@ -468,13 +470,21 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     hitProb = clamp(hitProb + stuff.hit, 0.08, 0.62);
     m.stamina.team = tire(m.stamina.team, pitchingStatsOf(activePitcher).stamina + staminaSupport(team, activePitcher, { suppressRed }));
   } else {
+    const guest = guestTeamOf(m);
+    if (guest) {
+      const defense = guestDefense(guest, { control: enemyPit.control, fatigue: enemyFatigue.rate, ownPower: m.ownPower });
+      hitProb = clamp(0.27 + (teamMeet - defense.control) * 0.003 + moraleFactor + lvFactor - enemyPit.defense * DEFENSE_HIT_RATE + defense.hit, 0.08, 0.62);
+      hrProb = clamp(0.04 + defense.homer(teamPower) + (chosenTactic?.hrMod || 0) + lvFactor * 0.5, 0.01, 0.25);
+      kProb = clamp(0.18 - (teamMeet - defense.control) * 0.002 + (chosenTactic?.kMod || 0) + defense.strikeout, 0.04, 0.5);
+      for (const key of Object.keys(defense.odds)) odds[key] *= defense.odds[key];
+    }
     m.batterIndex += 1;
-    m.stamina.enemy = tire(m.stamina.enemy, enemyPit.pitcher.staminaStat);
+    m.stamina.enemy = tire(m.stamina.enemy, enemyPit.pitcher.staminaStat + (guest ? staminaSupport(guest.nine, enemyPit.pitcher, {}) : 0));
   }
 
   // 決め球と、利き手・フォームの得意不得意
   const isOwnAttack = m.half === 'top';
-  const [hitter, thrower] = isOwnAttack ? [activeBatter, { ...enemyPit.pitcher, ...rivalPitches(m.enemyTeam) }] : [enemyBatter, activePitcher];
+  const [hitter, thrower] = isOwnAttack ? [activeBatter, m.isGuest ? enemyPit.pitcher : { ...enemyPit.pitcher, ...rivalPitches(m.enemyTeam) }] : [enemyBatter, activePitcher];
   const throwing = { tacticId: chosenTactic?.id, freshness: (isOwnAttack ? enemyFatigue : ownFatigue).rate };
   const rolls = [...(m.pitchRoll ?? [0.1, 0.5])];
   const lastPitch = throwPitch(thrower, throwing, () => rolls.shift() ?? 0.5);

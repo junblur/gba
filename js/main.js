@@ -78,6 +78,8 @@ import { leaveClinic, operate } from './clinic.js';
 import { renderClinicScreen } from './ui_clinic.js';
 import { isLineupTab, renderLineupScreen } from './ui_lineup.js';
 import { renderSubstitutionScreen } from './ui_substitution.js';
+import { keepClearedTeam, loadVersus, savedTeams, versusMatch, VERSUS_KEY } from './versus.js';
+import { createVersusHandler, renderVersusScreen } from './ui_versus.js';
 
 const STORAGE_KEY = 'quietfront.save.v1';
 
@@ -123,14 +125,14 @@ function loadState() {
 
 function saveState(state) {
   try {
-    window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    window.localStorage.setItem(state.versus ? VERSUS_KEY : STORAGE_KEY, JSON.stringify(state));
     return true;
   } catch {
     return false;
   }
 }
 
-let state = loadState();
+let state = loadVersus() ?? loadState();
 let soundEnabled = loadSoundSwitch();
 const matchSound = createMatchSound();
 let ambienceName = null; // いまの場面の環境音
@@ -183,6 +185,9 @@ function render() {
     case 'create_hero':
       body = renderCreateHeroScreen(draftName, draftPos, draftHands, hasMedal(state));
       break;
+    case 'versus':
+      body = renderVersusScreen(state);
+      break;
     case 'command':
       body = renderCommandScreen(state, cursorIndex);
       break;
@@ -205,7 +210,7 @@ function render() {
       body = renderClinicScreen(state, cursorIndex);
       break;
     case 'roster':
-      body = renderRosterScreen(state);
+      body = renderRosterScreen(state, savedTeams().length > 0);
       break;
     case 'smoke_insert':
       body = renderSmokeInsertScreen(state);
@@ -386,6 +391,13 @@ function toggleSound() {
   document.querySelector('.handheld-top-bezel').replaceWith(bezel.firstElementChild);
 }
 
+// 対戦の画面の操作（ui_versus.js）
+const handleVersus = createVersusHandler({
+  getState: () => state,
+  setState(next) { state = next; cursorIndex = 0; saveState(state); render(); },
+  saveState, loadState,
+});
+
 function handleAction(action, target) {
   if (action === 'toggle-sound') {
     toggleSound();
@@ -407,6 +419,11 @@ function handleAction(action, target) {
   activeDuel = null;
   if (isBoardWaiting) {
     presentBoard(); // 結果の札を見ている間に押したら、すぐ得点ボードへ進む
+    return;
+  }
+
+  if (action.startsWith('versus-')) {
+    handleVersus(action);
     return;
   }
 
@@ -646,7 +663,7 @@ function handleAction(action, target) {
       state.matchPrep = { ...state.matchPrep, lineup: state.matchPrep.initial, selectedId: null, refusedId: null };
       break;
     case 'start-royal-match': {
-      state.royalMatch = createRoyalMatchState(state, null, state.matchPrep);
+      state.royalMatch = createRoyalMatchState(state, versusMatch(state), state.matchPrep);
       state.savedLineup = state.matchPrep.lineup;
       state.matchPrep = null;
       state.screen = 'royal_match';
@@ -729,6 +746,7 @@ function handleAction(action, target) {
     }
     case 'finish-royal-match':
       if (!state.royalMatch?.done) return;
+      if (state.versus) return void handleVersus('versus-finish');
       cursorIndex = 0;
       state.royalMatch.awards ??= rollMatchAwards(state, state.royalMatch); // 開き直しても変わらないよう、1回だけ決めて残す
       if (rewardOf(state.royalMatch)) state.screen = 'match_reward';
@@ -744,6 +762,7 @@ function handleAction(action, target) {
       cursorIndex = 0;
       break;
     case 'restart':
+      keepClearedTeam(state); // 残さずにやり直しても、クリアした部隊はあとで対戦に使える
       state = createBlankState(hasMedal(state));
       cursorIndex = 0;
       break;

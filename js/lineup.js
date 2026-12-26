@@ -149,7 +149,8 @@ export function arrangeField(team, lineup, reserveIds, conditions = {}) {
   return { ...next, positions: assignPositions(next.order.map(find), conditions, next.positions) };
 }
 
-function isUsable(lineup, team) {
+// このオーダーが、いまの隊員で組めるか
+export function isUsableLineup(lineup, team) {
   if (!Array.isArray(lineup?.order) || lineup.order.length !== SLOTS.length || new Set(lineup.order).size !== SLOTS.length) return false;
   if (!lineup.order.every((id) => team.some((member) => member.id === id))) return false;
   if (team.some(canPitch) && !canPitch(team.find(({ id }) => id === pitcherIdOf(lineup)))) return false;
@@ -159,7 +160,7 @@ function isUsable(lineup, team) {
 // 試合前の準備。前の試合のオーダーがいまの隊員で組めるなら、それを使う
 export function createMatchPrep(state, random = Math.random) {
   const conditions = rollTeamConditions(state.team, state.morale ?? AVERAGE_MORALE, random);
-  const lineup = isUsable(state.savedLineup, state.team) ? state.savedLineup : autoLineup(state.team, conditions);
+  const lineup = isUsableLineup(state.savedLineup, state.team) ? state.savedLineup : autoLineup(state.team, conditions);
   return { week: state.week, conditions, lineup, initial: lineup, tab: 'order', selectedId: null, detailId: null };
 }
 

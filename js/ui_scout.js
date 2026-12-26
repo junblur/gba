@@ -13,18 +13,20 @@ const renderRival = ({ title, abilities, rival }) => `
   </div>
 `;
 
-const renderPlayer = ({ spot, pos, title, typeName, abilities, rival }) => `
-  <div class="sc-row ${rival ? 'is-rival' : ''}">
+const renderPlayer = ({ spot, pos, title, typeName, abilities, rival }, mood) => `
+  <div class="sc-row ${rival ? 'is-rival' : ''} ${mood ? 'has-mood' : ''}">
     <span class="od-no">${spot}</span>
     <span class="od-pos ${POSITION_CLASSES[pos] ?? ''}">${pos}</span>
     <span class="sc-name">${title}</span>
     <span class="sc-type">${pos === '投' ? '' : typeName}</span>
     <span class="sc-badges">${abilities.map(renderAbilityBadge).join('')}</span>
+    ${mood}
   </div>
 `;
 
-export function renderScout({ players }) {
-  return players.filter(({ rival }) => rival).map(renderRival).join('') + players.map(renderPlayer).join('');
+// moodOf は、相手の調子の印。物語の相手には調子がないので、出さない
+export function renderScout({ players }, moodOf = () => '') {
+  return players.filter(({ rival }) => rival).map(renderRival).join('') + players.map((player) => renderPlayer(player, moodOf(player))).join('');
 }
 
-export const scoutGuide = ({ name, branch, trait }) => `${name}は${branch}の隊。${trait}`;
+export const scoutGuide = ({ name, branch, trait, guide = `${name}は${branch}の隊。${trait}` }) => guide;

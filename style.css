@@ -1707,3 +1707,30 @@ body {
   .od-row { gap: 3px; padding: 0 3px; }
   .od-row .od-status { margin-left: 2px; padding: 1px 2px; font-size: 8px; }
 }
+
+/* 他部隊との対戦（js/ui_versus.js） */
+.vs-panel { display: flex; flex-direction: column; gap: 6px; }
+.vs-panel .create-title { margin-bottom: 2px; }
+.vs-team { display: flex; align-items: center; gap: 7px; min-height: 42px; padding: 3px 7px; border: 2px solid var(--border-dark); border-radius: 4px; background: #fff; color: #111; font-size: 15px; font-weight: 900; }
+.vs-team i { flex: none; padding: 2px 6px; border-radius: 3px; background: #33421c; color: #fff; font-size: 11px; font-style: normal; }
+.vs-team span { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; }
+.vs-team.is-empty span { color: #6b5a2a; font-size: 12px; }
+.vs-label { margin-top: 2px; color: #4a3b12; font-size: 12px; font-weight: 900; }
+.vs-code { width: 100%; box-sizing: border-box; padding: 5px 7px; border: 2px solid var(--border-dark); border-radius: 4px; background: #fff; color: #111; font: 16px/1.25 ui-monospace, Menlo, monospace; resize: none; word-break: break-all; user-select: text; -webkit-user-select: text; -webkit-appearance: none; appearance: none; }
+.vs-row { display: flex; gap: 6px; }
+.vs-row .vs-btn { flex: 1; }
+.vs-btn { min-height: 40px; padding: 0 8px; border: 2px solid var(--border-dark); border-radius: 4px; background: linear-gradient(180deg, #f8f3b0 0%, #e1d368 100%); color: #111; font-size: 13px; font-weight: 900; white-space: nowrap; cursor: pointer; -webkit-appearance: none; appearance: none; }
+.vs-btn.is-main { background: linear-gradient(180deg, #d6ecff 0%, #86bdf0 100%); }
+.vs-btn:disabled, .cmd-dock .tile-btn:disabled { opacity: 0.45; }
+.vs-team .vs-btn { flex: none; min-height: 34px; }
+.cmd-dock:has(.vs-open) { flex-wrap: wrap; }
+.vs-open .tile-char { font-size: 15px; }
+.sc-row.has-mood { flex-wrap: wrap; row-gap: 3px; }
+.sc-row.has-mood .sc-name { width: auto; min-width: 74px; }
+.sc-row.has-mood .sc-badges { flex: 0 0 100%; order: 1; justify-content: flex-start; padding-left: 26px; }
+.sc-row.has-mood .sc-badges:empty { display: none; }
+.sc-row > .od-condition { flex: none; width: 22px; height: 22px; margin-left: auto; border: 0; border-radius: 0; background: url("img/condition.png?v=fcfd6f88") 0 0 no-repeat; image-rendering: pixelated; }
+.sc-row > .od-condition.is-good { background-position-x: -22px; }
+.sc-row > .od-condition.is-normal { background-position-x: -44px; }
+.sc-row > .od-condition.is-poor { background-position-x: -66px; }
+.sc-row > .od-condition.is-worst { background-position-x: -88px; }

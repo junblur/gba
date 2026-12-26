@@ -147,8 +147,16 @@ function toPlayer(player, index, { smallBall, adjust }) {
 const TEAMS = Object.fromEntries(Object.entries(RIVAL_TEAMS).map(([name, team]) =>
   [name, { ...team, name, players: team.players.map((player, i) => toPlayer(player, i, team)) }]));
 
+// 対戦（versus.js）で相手になる、ほかの人の部隊。物語の試合では null
+let guestTeam = null;
+export const setGuestTeam = (team) => { guestTeam = team; };
+export const guestTeamOf = ({ isGuest }) => (isGuest ? guestTeam : null);
+
 // 知らないチーム名でも試合を続けられるよう、既定の名簿を返す（team_colors.js と同じ）
-export const rivalTeam = (name) => (Object.hasOwn(TEAMS, name) ? TEAMS[name] : TEAMS[DEFAULT_TEAM]);
+export function rivalTeam(name) {
+  if (guestTeam && guestTeam.name === name) return guestTeam;
+  return Object.hasOwn(TEAMS, name) ? TEAMS[name] : TEAMS[DEFAULT_TEAM];
+}
 
 export function enemyBatterOf({ enemyTeam, enemyBatterIndex = 0 }) {
   const { players } = rivalTeam(enemyTeam);
@@ -173,7 +181,7 @@ export function enemyBatting(m, scene) {
   const { players: team } = rivalTeam(m.enemyTeam);
   const { bonus, labels } = battingBonus({
     team, batter, pitcher: enemyPitcherOf(m),
-    scene: { ...scene, lead: -scene.lead, tacticId: TYPE_TACTICS[batter.type], conditions: {}, suppressRed: false },
+    scene: { ...scene, lead: -scene.lead, tacticId: TYPE_TACTICS[batter.type], conditions: m.enemyConditions ?? {}, suppressRed: false },
   });
   const stats = enemyBattingStats(m, batter);
   return {
@@ -188,7 +196,7 @@ export function enemyBatting(m, scene) {
 export function enemyPitching(m, scene) {
   const pitcher = enemyPitcherOf(m);
   const { players: team } = rivalTeam(m.enemyTeam);
-  const { bonus, labels } = pitchingBonus({ team, pitcher, scene: { ...scene, conditions: {}, suppressRed: false } });
+  const { bonus, labels } = pitchingBonus({ team, pitcher, scene: { ...scene, conditions: m.enemyConditions ?? {}, suppressRed: false } });
   return {
     pitcher, labels,
     control: (m.enemyPower ?? DEFAULT_POWER) + pitcher.control + (bonus.control ?? 0),

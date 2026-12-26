@@ -13,10 +13,10 @@ export const renderTeamPower = (team) => (team?.length
   : '');
 
 // オーダー画面に出す、両チームの戦力。自軍は、いまのオーダーと調子で変わる
-export const renderVersus = (team, { lineup, conditions }, { enemyTeam, enemyPower }) => `
+export const renderVersus = (team, { lineup, conditions }, { enemyTeam, enemyPower, shownPower = enemyPower }) => `
   <div class="tp-versus">
     <span>${OWN_TEAM_NAME}</span>${renderRank(lineupPower(team, lineup, conditions))}
     <i>対</i>
-    ${renderRank(enemyPower)}<span>${enemyTeam}</span>
+    ${renderRank(shownPower)}<span>${enemyTeam}</span>
   </div>
 `;
