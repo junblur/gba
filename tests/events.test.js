@@ -130,7 +130,7 @@ test('主人公も鷲尾なら、隊員のほうに名前の一文字が付き�
 
 test('「不死身」の隊員は負傷しにくい', () => {
   const tough = { id: 'washio', name: '鷲尾', pos: '外', status: STATUS_DEFAULT };
-  const rolls = [0, 0, 0, 0, 0, 0.99, 0.2, 0.99, 0.99, 0.99]; // 報酬4つ・隊員・成長なし・負傷の判定
+  const rolls = [0, 0, 0, 0, 0, 0, 0, 0.99, 0.2, 0.99, 0.99, 0.99]; // 任務の成否・ツキ・報酬4つ・隊員・成長なし・負傷の判定
   const injured = (abilities) => {
     const queue = [...rolls];
     const state = start({ team: [{ ...tough, abilities }] });

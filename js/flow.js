@@ -5,13 +5,14 @@ import {
   FULL_LUCK,
   ACTIONS,
   MISSIONS,
+  RETURN_HOME,
   SPECIAL_ABILITIES,
   STATUS_DEFAULT,
   STATUS_INJURED,
   STATUS_SICK,
   TOTAL_WEEKS,
-  WEEKLY_RATION,
 } from './config.js';
+import { changeLine, missionToll, passHardWeek, restGain, returnHome, successRate } from './hardship.js';
 import { pitchName } from './pitch_types.js';
 import { createUniqueMembers } from './characters.js';
 import { advanceEvent, canSkipEvent, dueEvent, INTRO, openEvent, skipToReward } from './events.js';
@@ -178,6 +179,7 @@ export function ensureNineMembers(state) {
 export function selectFront(state, frontId) {
   state.front = frontId;
   state.tourWeeksLeft = TOUR_WEEKS;
+  state.hasRested = false;
   state.visitedFronts = Array.isArray(state.visitedFronts) ? state.visitedFronts : [];
   if (
     (frontId === 'north' || frontId === 'west' || frontId === 'south') &&
@@ -280,34 +282,32 @@ const injuryRate = ({ abilities }) => (abilities ?? []).reduce((rate, ability) =
 export function doMission(state, riskId, rng = Math.random) {
   const m = MISSIONS[riskId] || MISSIONS.normal;
   const isCurse = state.front === 'curse';
-  const logs = [];
+  const before = { ...state };
+  const isSuccess = rng() < successRate(state, m.id);
 
   const nextFood = state.food + m.food;
-  let starved = false;
-  if (nextFood < 0) {
-    state.food = 0;
-    state.stamina = clamp(state.stamina - 10, 0, 100);
-    starved = true;
-  } else {
-    state.food = clamp(nextFood, 0, 100);
-  }
+  const starved = nextFood < 0;
+  if (starved) state.stamina = clamp(state.stamina - 10, 0, 100);
+  state.food = clamp(nextFood, 0, 100);
 
-  state.stamina = clamp(state.stamina + m.stamina, 0, 100);
+  const toll = missionToll(m, isSuccess, rng);
+  state.stamina = clamp(state.stamina + toll.stamina, 0, 100);
+  state.luck = clamp((state.luck ?? 0) + toll.luck, 0, FULL_LUCK);
 
-  const foodEarned = randInt(rng, m.foodGain[0], m.foodGain[1]);
-  const ratingEarned = randInt(rng, m.ratingGain[0], m.ratingGain[1]);
-  const moraleEarned = randInt(rng, m.moraleGain[0], m.moraleGain[1]);
+  const foodEarned = isSuccess ? randInt(rng, m.foodGain[0], m.foodGain[1]) : 0;
+  const ratingEarned = isSuccess ? randInt(rng, m.ratingGain[0], m.ratingGain[1]) : 0;
+  const moraleEarned = isSuccess ? randInt(rng, m.moraleGain[0], m.moraleGain[1]) : m.failMorale;
   const basePts =
     riskId === 'danger' ? randInt(rng, 9, 15) : riskId === 'normal' ? randInt(rng, 5, 10) : randInt(rng, 3, 6);
-  const ptsEarned = isCurse ? basePts + 4 : basePts;
+  const fullPts = isCurse ? basePts + 4 : basePts;
+  const ptsEarned = isSuccess ? fullPts : Math.round(fullPts / 2);
 
   state.food = clamp(state.food + foodEarned, 0, 100);
   state.rating = clamp(state.rating + ratingEarned, 0, 100);
   state.morale = clamp(state.morale + moraleEarned, 0, 100);
   state.points = (state.points ?? 0) + ptsEarned;
 
-  logs.push(isCurse ? `呪い島での任務（${m.label}）を遂行した。` : `任務（${m.label}）を遂行した。`);
-  logs.push(`経験点 +${ptsEarned}／食糧 +${foodEarned}／評価 +${ratingEarned}／士気 +${moraleEarned}`);
+  const logs = [`${isCurse ? '呪い島での' : ''}任務（${m.label}）${isSuccess ? 'に成功した！' : 'に失敗した……。'}`];
   if (starved) logs.push('食糧不足で体力を余分に削られた…');
 
   let gainedAbility = null;
@@ -354,19 +354,21 @@ export function doMission(state, riskId, rng = Math.random) {
   state.lastMission = {
     riskId: m.id,
     label: m.label,
+    isFailed: !isSuccess,
     logs,
     gainedAbility,
     troubleMember,
   };
 
-  return passWeek(state, rng);
+  return passWeek(state, rng, before, [`経験点 +${ptsEarned}`, ratingEarned > 0 && `評価 +${ratingEarned}`]);
 }
 
-// 拠点で休み、1週を使って体力を戻し、隊員のケガと病気を治す。爆撃は来ることがある
+// 拠点で休み、1週を使って体力を戻し、隊員のケガと病気を治す。爆撃は来ることがある。1回の派遣で1度だけ（canRest）
 export function doRest(state, rng = Math.random) {
-  const { label, stamina, food, morale } = ACTIONS.rest;
-  const before = state.stamina;
-  state.stamina = clamp(state.stamina + stamina, 0, 100);
+  const { label, food, morale } = ACTIONS.rest;
+  const before = { ...state };
+  state.stamina = clamp(state.stamina + restGain(state), 0, 100);
+  state.hasRested = true;
   state.food = clamp(state.food + food, 0, 100);
   state.morale = clamp(state.morale + morale, 0, 100);
   const healed = (state.team ?? []).filter(({ status }) => status === STATUS_INJURED || status === STATUS_SICK);
@@ -374,17 +376,22 @@ export function doRest(state, rng = Math.random) {
   state.lastMission = {
     riskId: 'rest',
     label,
-    logs: ['一週間、ゆっくり休んだ。', `体力 +${state.stamina - before}／士気 +${morale}`, ...healed.map(({ name }) => `${name} が元気になった！`)],
+    logs: [before.food > 0 ? '一週間、ゆっくり休んだ。' : '腹が減って、あまり休めなかった……。', ...healed.map(({ name }) => `${name} が元気になった！`)],
     gainedAbility: null,
     troubleMember: null,
   };
-  return passWeek(state, rng);
+  return passWeek(state, rng, before);
 }
 
-// 任務や休養のあと、1週進める。体力が尽きたか、爆撃が来たかを決める
-function passWeek(state, rng) {
+// 任務や休養のあと、1週進める。体力が尽きたか、爆撃が来たかを決める。before は週の始めの数字で、増えた分と減った分を記録に出す
+function passWeek(state, rng, before, gains = []) {
   state.week += 1;
-  state.food = clamp(state.food + WEEKLY_RATION, 0, 100);
+  const { stamina, morale, notes } = passHardWeek(state);
+  state.stamina = stamina;
+  state.morale = morale;
+  const [headline, ...rest] = state.lastMission.logs;
+  const summary = [...gains, changeLine(before, state)].filter(Boolean).join('／');
+  state.lastMission = { ...state.lastMission, logs: [headline, summary, ...notes, ...rest].filter(Boolean) };
   state.tourWeeksLeft = Math.max(0, (state.tourWeeksLeft ?? TOUR_WEEKS) - 1);
 
   if (state.stamina <= 0) {
@@ -500,7 +507,7 @@ export function closeMissionResult(state, rng = Math.random) {
       state.message = '敵の包囲で帰還が延期された！あと2週耐えろ！';
       return state;
     }
-    state.stamina = clamp(state.stamina + 30, 0, 100);
+    Object.assign(state, returnHome(state));
     if (Array.isArray(state.team)) {
       state.team.forEach((m) => {
         if ((m.status === STATUS_INJURED || m.status === STATUS_SICK) && rng() < 0.6) {
@@ -512,7 +519,7 @@ export function closeMissionResult(state, rng = Math.random) {
     state.screen = 'command';
     state.message = unlockedNow
       ? '司令室に帰還！地図の右下に「呪い島」が現れた！'
-      : '司令室に帰還した。体力が回復した。次の戦線を選べ！';
+      : `司令室に帰還した。体力 +${RETURN_HOME.stamina}／ツキ ${RETURN_HOME.luck}。次の戦線を選べ！`;
     return state;
   }
 

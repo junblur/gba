@@ -6,7 +6,7 @@ const DEFAULT_LOGS = ['任務から帰還した。'];
 
 export function resultFace(mission) {
   if (mission?.riskId === 'bomb') return mission.label === DIRECT_HIT ? 'cry' : 'smirk';
-  const hasBadNews = mission?.troubleMember || mission?.gainedAbility?.ability?.kind === 'neg';
+  const hasBadNews = mission?.isFailed || mission?.troubleMember || mission?.gainedAbility?.ability?.kind === 'neg';
   return hasBadNews ? 'base' : 'smirk';
 }
 

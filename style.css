@@ -1351,3 +1351,7 @@ body {
   .hud-gauge { width: 38px; }
   .hud-bar-track { width: 28px; }
 }
+
+/* 任務の札。名前の下に、成功率と減る体力の2行が入る */
+.cmd-dock-missions .tile-btn { height: 58px; }
+.cmd-dock-missions .tile-sub { line-height: 1.3; white-space: nowrap; }

@@ -16,8 +16,13 @@ export const INITIAL_STATE = {
   morale: 50,     // 士気 0〜100
 };
 
-// 毎週の自動配給（飢え対策）
-export const WEEKLY_RATION = 4;
+// 戦場の厳しさ（作者が選んだ「厳しめ」）。使い方は js/hardship.js。変えたら、模擬プレイで生き残る割合を見直す
+export const WEEKLY_MORALE = -3; // 毎週の士気
+export const HUNGER = { stamina: -8, morale: -5 }; // 食糧が0の週
+export const GLOOM = { at: 25, stamina: -3 }; // 士気がこれ以下の週
+export const RETURN_HOME = { stamina: 30, luck: -1, food: 3 }; // 派遣から戻ったとき
+export const LUCK_ODDS = { base: 4, step: 0.02 }; // 任務の成功率は、ツキの星4つを基準に、1つごとに2%変わる
+export const SUCCESS_LIMITS = { min: 0.1, max: 0.95 };
 
 // 3戦線定義
 export const FRONTS = {
@@ -30,9 +35,10 @@ export const FRONTS = {
 export const ACTIONS = {
   rest: {
     label: '休養',
-    stamina: 40,
-    food: -5,
-    morale: 5,
+    stamina: 30,
+    hungryStamina: 10, // 食糧が0のとき
+    food: -8,
+    morale: 3,
   },
   maintain: {
     label: '陣地整備',
@@ -43,17 +49,23 @@ export const ACTIONS = {
   },
 };
 
-// 任務（出撃）の危険度定義（出撃＝試合ではない）
+// 任務（出撃）の危険度定義（出撃＝試合ではない）。stamina と moraleGain は成功、failStamina と failMorale は失敗したとき。
+// 失敗すると食糧と評価は入らず、経験点は半分。food は、成否に関係なく使う分
 export const MISSIONS = {
   safe: {
     id: 'safe',
     label: '安',
     sub: '小リスク',
-    stamina: -12,
+    success: 0.85,
+    stamina: -7,
+    failStamina: -12,
+    luckUp: 0,
+    luckDown: 0.4,
     food: -3,
-    foodGain: [4, 8],
+    foodGain: [2, 5],
     ratingGain: [0, 2],
-    moraleGain: [2, 6],
+    moraleGain: [2, 4],
+    failMorale: -3,
     statGainChance: 0.45,
     statGainRange: [1, 2],
     injuryChance: 0.03,
@@ -65,11 +77,16 @@ export const MISSIONS = {
     id: 'normal',
     label: '普',
     sub: '標準',
-    stamina: -22,
+    success: 0.75,
+    stamina: -12,
+    failStamina: -20,
+    luckUp: 0.12,
+    luckDown: 0.5,
     food: -5,
-    foodGain: [8, 14],
+    foodGain: [5, 9],
     ratingGain: [2, 5],
-    moraleGain: [4, 10],
+    moraleGain: [3, 6],
+    failMorale: -5,
     statGainChance: 0.70,
     statGainRange: [1, 3],
     injuryChance: 0.10,
@@ -81,11 +98,16 @@ export const MISSIONS = {
     id: 'danger',
     label: '危',
     sub: '高リターン',
-    stamina: -34,
+    success: 0.6,
+    stamina: -19,
+    failStamina: -31,
+    luckUp: 0.35,
+    luckDown: 0.6,
     food: -8,
-    foodGain: [14, 22],
+    foodGain: [12, 18],
     ratingGain: [5, 10],
-    moraleGain: [8, 15],
+    moraleGain: [6, 10],
+    failMorale: -8,
     statGainChance: 0.90,
     statGainRange: [2, 5],
     injuryChance: 0.25,

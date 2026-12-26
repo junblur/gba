@@ -1,4 +1,5 @@
 import { INITIAL_STATE } from './config.js';
+import { canRest } from './hardship.js';
 import { createInitialItems, useItem } from './items.js';
 import {
   applyMatchTactic,
@@ -473,6 +474,7 @@ function handleAction(action, target) {
       break;
     }
     case 'do-rest':
+      if (!canRest(state)) return;
       doRest(state);
       cursorIndex = 0;
       break;

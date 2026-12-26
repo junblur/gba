@@ -760,6 +760,7 @@ function grow(member, { stats = {}, ability, loses }) {
 // 命令で戦線を移る。残りの週は、次の試合までの週に合わせる
 function marchTo(state, front) {
   state.front = front;
+  state.hasRested = false;
   state.tourWeeksLeft = ROYAL_MATCH_SCHEDULE.find(({ week }) => week > state.week).week - state.week;
   state.visitedFronts = [...new Set([...(state.visitedFronts ?? []), front])];
 }

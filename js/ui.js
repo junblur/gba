@@ -1,5 +1,6 @@
 import { parkOf } from './ballparks.js';
-import { ACTIONS, FRONTS, MISSIONS, STATUS_DEFAULT } from './config.js';
+import { FRONTS, MISSIONS, STATUS_DEFAULT } from './config.js';
+import { canRest, restGain, successRate } from './hardship.js';
 import { ITEM_DEFS } from './items.js';
 import { battingStatsOf, getMatchTeam, isLeftOnField, getRunnerNames, pitchingStatsOf, ROYAL_MATCH_SCHEDULE } from './royal_match.js';
 import { canSubstitute, needsDefense } from './substitution.js';
@@ -176,19 +177,23 @@ const MISSION_CHOICES = {
 };
 
 // これより少ないと、普通や危険の任務で倒れるおそれがある
-const LOW_STAMINA = -MISSIONS.danger.stamina;
+const LOW_STAMINA = -MISSIONS.danger.failStamina;
+const lowStaminaText = (state) => (canRest(state) ? '体力が残り少ない！「休」を押して休め。' : '体力が残り少ない！「安全」な任務でしのげ。');
 
-const BASE_DOCK = [
+const restNote = (state) => (state.hasRested ? '休養済み' : `体力+${restGain(state)}`);
+
+const baseDock = (state) => [
   { label: '任', sub: '任務', action: 'open-missions' },
-  { label: '休', sub: `体力+${ACTIONS.rest.stamina}`, action: 'do-rest', cls: 'tile-rest' },
+  { label: '休', sub: restNote(state), action: 'do-rest', cls: 'tile-rest' },
   { label: '昇', sub: '強化', action: 'goto-upgrade' },
   { label: '見', sub: '名簿', action: 'goto-roster' },
   { label: '保', sub: 'セーブ', action: 'manual-save' },
 ];
 
-const MISSION_DOCK = [
-  ...Object.values(MISSIONS).map(({ id, stamina }) => ({
-    label: MISSION_CHOICES[id].name, sub: `体力${stamina}`, action: 'do-mission', risk: id, cls: `tile-mission-${id}`,
+// 成功率と、成功したとき〜失敗したときに減る体力
+const missionDock = (state) => [
+  ...Object.values(MISSIONS).map(({ id, stamina, failStamina }) => ({
+    label: MISSION_CHOICES[id].name, sub: `成功${Math.round(successRate(state, id) * 100)}%<br>体力${stamina}〜${-failStamina}`, action: 'do-mission', risk: id, cls: `tile-mission-${id}`,
   })),
   { label: '戻る', action: 'close-missions' },
 ];
@@ -204,9 +209,9 @@ export function renderBaseScreen(state, cursorIndex = 0) {
 
   const stageClass = isCurse ? 'stage-curse' : state.front === 'north' ? 'stage-north' : state.front === 'west' ? 'stage-west' : 'stage-south';
 
-  const dockHtml = (isChoosing ? MISSION_DOCK : BASE_DOCK)
+  const dockHtml = (isChoosing ? missionDock(state) : baseDock(state))
     .map((it, idx) => `
-      <button class="tile-btn ${it.cls || ''} ${idx === cursorIndex ? 'is-cursor' : ''}" data-action="${it.action}" ${it.risk ? `data-risk="${it.risk}"` : ''} ${it.action === 'do-rest' && state.stamina >= 100 ? 'disabled' : ''}>
+      <button class="tile-btn ${it.cls || ''} ${idx === cursorIndex ? 'is-cursor' : ''}" data-action="${it.action}" ${it.risk ? `data-risk="${it.risk}"` : ''} ${it.action === 'do-rest' && !canRest(state) ? 'disabled' : ''}>
         <span class="tile-char">${it.label}</span>
         ${it.sub ? `<span class="tile-sub">${it.sub}</span>` : ''}
       </button>
@@ -222,7 +227,7 @@ export function renderBaseScreen(state, cursorIndex = 0) {
         </div>
         ${renderStageHero()}
       </div>
-      ${renderMessageBox(isChoosing ? MISSION_GUIDE : state.stamina <= LOW_STAMINA ? '体力が残り少ない！「休」を押して休め。' : state.message || '「任」を押して任務を選べ。')}
+      ${renderMessageBox(isChoosing ? MISSION_GUIDE : state.stamina <= LOW_STAMINA ? lowStaminaText(state) : state.message || '「任」を押して任務を選べ。')}
       <div class="cmd-dock cmd-dock-6 ${isChoosing ? 'cmd-dock-missions' : ''}">${dockHtml}</div>
     </section>
   `;
