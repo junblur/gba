@@ -17,6 +17,7 @@ import hayase_parts
 import himuro_parts
 import hirata_parts
 import karakuri_parts
+import kujo_gozo_parts
 import kuroda_parts
 import marco_parts
 import mikage_parts
@@ -62,6 +63,13 @@ def turned(im, has_cap, face_rows=FACE_ROWS):
     return out
 
 
+def turned_wide(im, side):
+    """左右に side ドットずつ広い絵の、顔だけを向ける。"""
+    out = im.copy()
+    out.paste(turned(im.crop((side, 0, im.width - side, im.height)), False), (side, 0))
+    return out
+
+
 def write_sheet(look, images):
     width, height = images[FACES[0]].size
     sheet = Image.new('RGBA', (width * len(FACES), height))
@@ -102,6 +110,7 @@ def main():
     write_sheet('todoroki', tanker_parts.figures('todoroki'))     # 鉄甲連隊（青い襟章）。向きを変えるとゴーグルがゆがむので、正面のまま
     write_sheet('karakuri', karakuri_parts.figures())             # 軍医の孤島の博士。横へ向けると片眼鏡がゆがむので、正面のまま
     write('marco', marco_parts.figures(), has_cap=False, faces_right=False)             # 脱走常習の捕虜
+    write_sheet('kujo_gozo', {name: turned_wide(im, kujo_gozo_parts.SIDE) for name, im in kujo_gozo_parts.figures().items()})   # 西方参謀長。指揮棒の分、幅が広い
     write_sheet('gaspar', gaspar_parts.figures())     # 帽子のつばが広いので、向きは変えず、幅も広い
     write_sheet('teim', teim_parts.figures())         # ガスパルと同じく、つばが広い
     for look, images in scorpion_parts.looks().items():     # 黒サソリ。テイムと同じく、つばが広い

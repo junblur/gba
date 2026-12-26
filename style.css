@@ -1676,3 +1676,4 @@ body {
 .sc-ability .badge { flex: none; margin-right: 0; }
 .detail-ab-row { gap: 4px; }
 .detail-ab-row > :is(.ab-rank, .badge) { flex: none; margin-right: 0; }
+.tk-actor[data-who="kujo_gozo"] { width: 84px; margin-left: -42px; } /* 指揮棒が横に出る */

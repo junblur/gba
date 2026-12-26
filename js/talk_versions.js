@@ -18,6 +18,7 @@ export const TALK_VERSIONS = {
   hole: '80e98e5d',
   karakuri: 'f45822b8',
   kitou: '020f5a63',
+  kujo_gozo: 'e972b009',
   kuroda: '4f749047',
   letter: 'a6bb9eaa',
   marco: '5de78fa7',
