@@ -1555,3 +1555,12 @@ body {
 .tk-text:has(+ .tk-gift:not([hidden])) { padding-right: 42px; }
 @keyframes tkGift { from { transform: translateY(10px); opacity: 0; } 60% { transform: translateY(-4px); opacity: 1; } to { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .tk-gift { animation: none; } }
+
+/* ===== 名簿の隊員の顔（会話の立ち絵の、腰から上。1ドットを1pxで見せる） ===== */
+.portrait { position: relative; flex: none; align-self: stretch; width: 66px; min-height: 80px; overflow: hidden; border-right: 2px solid var(--border-dark); background: #ffe082; }
+.portrait.is-recruit { background: #cfd8dc; }
+.portrait-art { position: absolute; bottom: -12px; left: 50%; width: 64px; height: 82px; margin-left: -32px; background-position-x: calc(var(--face) * 25%); background-size: 500% 100%; background-repeat: no-repeat; image-rendering: pixelated; }
+.portrait-art.is-wide { width: 76px; height: 83px; margin-left: -38px; }
+.roster-btn { flex-shrink: 0; overflow: hidden; padding: 0 7px 0 0; }
+.roster-btn .roster-body { padding: 5px 0; }
+.detail-head { overflow: hidden; padding: 0 8px 0 0; }

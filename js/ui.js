@@ -3,6 +3,7 @@ import { FRONTS, MISSIONS, STATUS_DEFAULT } from './config.js';
 import { canRest, restGain, successRate } from './hardship.js';
 import { ITEM_DEFS } from './items.js';
 import { renderItemIcon } from './item_icon.js';
+import { renderPortrait } from './ui_portrait.js';
 import { canPitch } from './lineup.js';
 import { statsOf } from './member_stats.js';
 import { battingStatsOf, getMatchTeam, isLeftOnField, getRunnerNames, pitchingStatsOf, ROYAL_MATCH_SCHEDULE } from './royal_match.js';
@@ -456,7 +457,7 @@ export function renderRosterScreen(state) {
 
       return `
         <button class="roster-row roster-btn" data-action="open-member" data-index="${idx}">
-          ${renderFaceSlot(p)}
+          ${renderPortrait(p)}
           <div class="roster-body">
             <div class="roster-main">
               <span>${idx === 0 ? '★ ' : ''}${p.name}（${p.pos}）</span>
@@ -534,7 +535,7 @@ export function renderMemberDetailScreen(state) {
       ${renderStatusHeader(state)}
       <div class="detail-panel">
         <div class="detail-head">
-          ${renderFaceSlot(p)}
+          ${renderPortrait(p)}
           <div style="flex:1;">
             <div style="font-weight:900;font-size:14px;">${p.name}（${p.pos}）</div>
             <div style="font-size:10px;">${p.rank ? `${p.rank}・${p.role}` : p.isUnique !== false ? '固有キャラクター' : '補充兵（モブ）'}</div>
