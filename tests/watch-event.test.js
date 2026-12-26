@@ -6,12 +6,12 @@ import { closeMissionResult, createHeroAndTeam, ensureNineMembers, nextEventPage
 import { WATCH_SCENES } from '../js/watch_scenes.js';
 
 const NEVER = () => 0.99;
-const DONE = { island: 3, bonfire: 3, kuroda: 1, gaspar: 1, saeki: 1, bond: 1, hayase: 1, washio: 3, smoke: 2, trade: 1, dash: 3, resolve: 1, manzai: 3, power: 3, pair: 3, buddy: 3, family: 3, captain: 3, wings: 3, scorpion: 3, mud: 1, shield: 1, ride: 1 };
+const DONE = { island: 3, bonfire: 3, duel: 1, whistle: 1, kuroda: 1, gaspar: 1, saeki: 1, bond: 1, hayase: 1, washio: 3, smoke: 2, trade: 1, dash: 3, resolve: 1, manzai: 3, power: 3, pair: 3, buddy: 3, family: 3, captain: 3, wings: 3, scorpion: 3, mud: 1, shield: 1, ride: 1 };
 const { team: OWN } = ensureNineMembers({ team: createHeroAndTeam('前田', '遊') });
 const TEAM = [...OWN, createTeim('前田')];
 const start = (scene = {}) => ({
   week: 50, food: 50, stamina: 50, luck: 5, morale: 50, rating: 0, points: 0, tourWeeksLeft: 4, items: [],
-  eventFlags: { marcoNextWeek: 999, kiaiNextWeek: 999, shimazakiNextWeek: 999, foodNextWeek: 999, findNextWeek: 999, leechNextWeek: 999, nicotineNextWeek: 999, akaiNextWeek: 999 },
+  eventFlags: { aceNextWeek: 999, marcoNextWeek: 999, kiaiNextWeek: 999, shimazakiNextWeek: 999, foodNextWeek: 999, findNextWeek: 999, leechNextWeek: 999, nicotineNextWeek: 999, akaiNextWeek: 999 },
   front: 'north', screen: 'base', visitedFronts: [], team: structuredClone(TEAM), eventCounts: DONE, ...scene,
 });
 const finish = (state) => {

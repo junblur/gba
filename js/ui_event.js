@@ -108,7 +108,7 @@ const SPOTS = {
   pot: { off: [114, 8], stove: [59, 8], fire: [71, 6] },
   noodles: { off: [50, -90], rope: [50, 74] },
   hole: { off: [84, -50], ground: [84, 8] },
-  unique_pitcher: { off: [114, 30], stand: [53, 32], side: [37, 30] },
+  unique_pitcher: { off: [114, 30], facing: [61, 14, -1], stand: [53, 32], side: [37, 30] },
   unique_shortstop: { off: [114, 18], stand: [82, 18], edge: [87, 24] },
 };
 // 佐伯の写真がある所。[左からの位置%, そこからのずれpx, 下からの高さpx]。持っているときは、その人の手の上
