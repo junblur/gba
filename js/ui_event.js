@@ -82,10 +82,10 @@ const SPOTS = {
   shishidou: { off: [114, 18], mid: [62, 14] },
   amagi: { off: [114, 18], edge: [87, 20] },
   washio: { off: [114, 18], far: [87, 40], stand: [78, 18], near: [67, 12], mid: [62, 14], edge: [87, 24] },
-  teim: { off: [116, 18], stand: [78, 18], edge: [87, 24], duel: [54, 12, -1] }, // duel は、右の奥の黒サソリと向き合う
-  scorpion: { off: [124, 46], far: [86, 44], duel: [83, 30] },
+  teim: { off: [116, 18], stand: [78, 18], edge: [87, 24], duel: [54, 12, -1], fallen: [57, -8] }, // duel は、右の奥の黒サソリと向き合う
+  scorpion: { off: [124, 46], far: [86, 44], duel: [83, 30], stand: [80, 18] },
   // テイムが手に持つときの場所は、ここではなく heldSpot で決める
-  ball: { off: [116, 60], over: [-12, 100], target: [46, 32], fallen: [57, 6], passed: [114, 76] },
+  ball: { off: [116, 60], over: [-12, 100], target: [46, 32], fallen: [57, 6], passed: [114, 76], glove: [77, 41], pitched: [58, 44], air: [50, 74] },
   target: { off: [46, -40], hirata: [46, 24] },
   letter: { off: [116, 40], ground: [66, 10] },
   // 赤井三兄弟。away と lost は、話し相手に背を向けて右を見る

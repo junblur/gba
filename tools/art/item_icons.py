@@ -342,6 +342,39 @@ def monkey(d):
     d.ellipse([21, 21, 26, 26], fill=dark)
 
 
+def sting(d):
+    """荷車の板に描かれた、黒いサソリの落書き。"""
+    wood, dark, light = (186, 134, 80), (140, 94, 56), (222, 174, 114)
+    d.rectangle([2, 3, 29, 28], fill=wood)
+    for y in (11, 20):
+        d.line([(2, y), (29, y)], fill=dark)
+        d.line([(2, y + 1), (29, y + 1)], fill=light)
+    for x in (4, 27):
+        d.point([(x, 7), (x, 16), (x, 25)], fill=dark)
+    paint = (40, 32, 40)
+    d.ellipse([12, 13, 19, 22], fill=paint)
+    d.line([(15, 13), (15, 9), (18, 6), (22, 7), (23, 11)], fill=paint, width=2)
+    d.polygon([(21, 11), (25, 11), (22, 15)], fill=paint)
+    for side in (-1, 1):
+        for y in (15, 18, 21):
+            d.line([(15.5 + side * 3, y), (15.5 + side * 7, y + 2)], fill=paint)
+        d.line([(15.5 + side * 2, 22), (15.5 + side * 5, 25)], fill=paint, width=2)
+        d.point([(15.5 + side * 7, 24), (15.5 + side * 7, 25), (15.5 + side * 5, 27)], fill=paint)
+
+
+def jerky(d):
+    """ひもで束ねた干し肉。"""
+    meat, dark, light = (158, 66, 50), (112, 42, 40), (204, 112, 84)
+    for x, y in ((3, 7), (11, 4), (19, 7)):
+        d.polygon([(x, y), (x + 6, y - 1), (x + 9, y + 9), (x + 7, y + 20), (x + 1, y + 21), (x + 2, y + 11)], fill=meat)
+        d.line([(x + 8, y + 9), (x + 6, y + 19), (x + 2, y + 20)], fill=dark)
+        d.line([(x + 2, y + 2), (x + 4, y + 10), (x + 3, y + 17)], fill=light)
+    d.rectangle([3, 13, 28, 15], fill=(226, 196, 132))
+    d.line([(3, 15), (28, 15)], fill=(176, 142, 86))
+    d.line([(16, 15), (13, 20)], fill=(226, 196, 132))
+    d.line([(17, 15), (20, 20)], fill=(226, 196, 132))
+
+
 def leaflet(d):
     d.polygon([(5, 5), (24, 2), (27, 26), (8, 29)], fill=PAPER)
     d.polygon([(22, 27), (27, 21), (27, 26)], fill=(196, 174, 130))          # めくれた角
@@ -398,6 +431,8 @@ ICONS = {
     'ledger': ledger,
     'crab': crab,
     'monkey': monkey,
+    'sting': sting,
+    'jerky': jerky,
 }
 
 
