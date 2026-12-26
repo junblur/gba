@@ -1,5 +1,6 @@
 // 球場の景色。対戦相手のチーム名で決まる。snow は北嶺守備隊の球場で、内野だけ雪かきしてある。
 // west は鉄甲連隊の球場で、夕焼けの密林を切り開いた、雨あがりのぬかるんだ球場。stageClass は試合画面の地の色（style.css）
+// hq は近衛独立隊の球場で、司令本部の前庭。芝は縦の縞に刈りそろえ（isMown）、砂には箒の掃き目を入れる（isRaked）
 // 白い球が見えるよう、足元の雪（snow の grass）は少し青くする
 const PARKS = {
   palm: {
@@ -46,8 +47,23 @@ const PARKS = {
       tree: { k: [40, 58, 42], g: [66, 94, 52], m: [92, 118, 60], s: [142, 144, 76] },
     },
   },
+  hq: {
+    name: 'hq', stageClass: 'is-hq', isMown: true, isRaked: true,
+    duel: {
+      grass: [[112, 168, 88], [97, 152, 78]],
+      mound: [206, 190, 152], dirt: [198, 181, 142], dirtEdge: [168, 150, 114], dirtMark: [184, 167, 128],
+      fence: [122, 140, 126], fenceDark: [84, 102, 92],
+    },
+    field: {
+      grass: [[112, 168, 88], [97, 152, 78]],
+      dirt: [198, 181, 142], dirtEdge: [168, 150, 114], mound: [206, 190, 152],
+      fence: [122, 140, 126], fenceTop: [186, 200, 182],
+      ground: { base: [190, 176, 140], shade: [176, 161, 124] },
+      tree: { k: [47, 82, 64], g: [79, 129, 89], m: [105, 154, 98], s: [141, 181, 116] },
+    },
+  },
 };
-const PARK_OF = { 北嶺守備隊: PARKS.snow, 鉄甲連隊: PARKS.west };
+const PARK_OF = { 北嶺守備隊: PARKS.snow, 鉄甲連隊: PARKS.west, 近衛独立隊: PARKS.hq };
 
 // 雪から草がのぞく所。ふちを波打たせる。塁や本塁と見まちがえないよう、丸くそろえない
 export function barePatch(put, cx, cy, rx, ry, color) {

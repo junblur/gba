@@ -1402,3 +1402,11 @@ body {
 
 /* 第4戦の話の、司令本部の前庭 */
 .stage-hq { background-image: url('img/fronts/hq.png?v=eab8451f'); }
+
+/* 司令本部の球場（js/ballparks.js の hq）。試合画面の地の色と、布陣の図 */
+.rm-field-stage.is-hq { background: linear-gradient(180deg, #97c6e4 0%, #dfeeec 52%, #b3a27c 53%, #978662 100%); }
+.rm-field-stage.is-hq .sh-grass { fill: #70a858; }
+.rm-field-stage.is-hq .sh-dirt { fill: #c6b58e; }
+
+/* 試合の名前が途中で切れないよう、「・」の所で2行に分ける（js/ui.js の breakTitle） */
+.rm-inning-sub { white-space: normal; word-break: keep-all; overflow: visible; line-height: 1.2; text-align: center; }

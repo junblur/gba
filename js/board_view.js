@@ -1,7 +1,7 @@
 // 得点ボードの画面。指示のない打席を、球場の大きな得点板で1打席ずつ見せる。試合の計算には影響しない
 import { drawCrowd } from './crowd.js';
 import { cellOf, recordPlay, turnTitle, visibleInnings } from './scoreboard.js';
-import { OWN_TEAM_COLOR, teamStyle } from './team_colors.js';
+import { OWN_TEAM_COLOR, OWN_TEAM_NAME, teamStyle } from './team_colors.js';
 
 const STEP_MS = { play: 500, run: 1200, turn: 600, start: 500 };
 const LONGEST_MS = 8000; // 打席が多いときは、全体がこの長さに収まるように速める
@@ -76,7 +76,7 @@ export function renderBoardFace(scene, before = null) {
   return `
     <table>
       <tr><th></th>${innings.map((inning) => `<th scope="col">${inning}</th>`).join('')}<th scope="col">計</th><th scope="col">安</th></tr>
-      ${row('team', '自軍', OWN_TEAM_COLOR)}
+      ${row('team', OWN_TEAM_NAME, OWN_TEAM_COLOR)}
       ${row('enemy', scene.enemyTeam ?? '相手', teamStyle(scene.enemyTeam).main)}
     </table>
     <div class="bd-status">

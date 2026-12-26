@@ -99,14 +99,19 @@ const JUNGLE_TREES = [
   ['....mmmm.....', '..mmssmmgg...', '.mmsssmmggg..', '.msssmmmgggk.', 'mmssmmmgggggk', 'mmmmmmggmmggk', 'gmmmggmmmgggk', 'ggggmmmggggkk', '.gggggggggkk.', '.kggggggkkkk.', '..kkkkkkkk...'],
   ['...s...m..', '.s.sm.mm..', '..ssmmm.s.', 'mssmsmmss.', '.mmmsmmg.k', 'mmgmmmggk.', '.g.gmgk.k.', '..k.gk....', '....k.....'],
 ];
-const SNOW_WOODS = { shapes: TREES, stepX: 17, stepY: 12 };
-const JUNGLE = { shapes: JUNGLE_TREES, stepX: 12, stepY: 8 }; // すき間なく茂らせる
+// 上から見た、司令本部の丸く刈った木。k 影, g 葉, m 明るい葉, s 日の当たる葉
+const CLIPPED_TREES = [['...mmmmm...', '..mssmmmg..', '.msssmmmgg.', '.mssmmmmggk', '.mmmmmmgggk', '.mmmmmggggk', '.gmmmgggggk', '..gggggggk.', '...kgggkk..']];
+const WOODS = {
+  snow: { shapes: TREES, stepX: 17, stepY: 12 },
+  west: { shapes: JUNGLE_TREES, stepX: 12, stepY: 8 }, // すき間なく茂らせる
+  hq: { shapes: CLIPPED_TREES, stepX: 16, stepY: 12, isNeat: true }, // 同じ形の木を、まっすぐ並べる
+};
 
-function drawWoods(img, { shapes, stepX, stepY }, tree, { base, shade }) {
+function drawWoods(img, { shapes, stepX, stepY, isNeat }, tree, { base, shade }) {
   for (let y = 0; y < FIELD_H; y++) for (let x = 0; x < img.w; x++) put(img, x, y, (x * 7 + y * 13) % 61 < 2 ? shade : base);
   for (let row = 0; row * stepY < FIELD_H; row++) for (let i = -1; i * stepX < img.w; i++) {
     // 並びがそろわないよう、木ごとに位置と大きさを変える
-    const roll = Math.abs(Math.sin(i * 12.9 + row * 78.2) * 43758.5) % 1;
+    const roll = isNeat ? 0 : Math.abs(Math.sin(i * 12.9 + row * 78.2) * 43758.5) % 1;
     const lines = shapes[roll < 0.6 ? 0 : 1];
     const left = i * stepX + (row % 2) * 8 + Math.round(roll * 7);
     const top = row * stepY - 8 + Math.round((roll * 10) % 4);
@@ -120,6 +125,8 @@ const BARE_SPOTS = [[0.3, 82, 9, 1], [0.72, 80, 10, 1], [0.1, 128, 8, 1], [0.93,
 // 外野の草に残った水たまり（横の割合・縦・大きさ）
 const PUDDLES = [[0.28, 84, 8, 1], [0.76, 88, 9, 1], [0.09, 140, 8, 1]];
 
+const MOWN_WIDTH = 16; // 縦の縞に刈った芝の、縞の幅
+
 const backgrounds = new Map();
 function background(width, park) {
   const key = `${park.name}/${width}`;
@@ -127,11 +134,10 @@ function background(width, park) {
   return backgrounds.get(key);
 }
 
-function paintBackground(width, { field: colors, snow, puddle: water }) {
+function paintBackground(width, { name, field: colors, snow, puddle: water, isMown }) {
   const img = { w: width, h: FIELD_H, data: new Uint8ClampedArray(width * FIELD_H * 4) };
   const home = project(width, [56, 87]);
-  if (snow) drawWoods(img, SNOW_WOODS, colors.tree, snow);
-  else if (colors.ground) drawWoods(img, JUNGLE, colors.tree, colors.ground);
+  if (WOODS[name]) drawWoods(img, WOODS[name], colors.tree, snow ?? colors.ground);
   else for (let y = 0; y < FIELD_H; y++) for (let x = 0; x < width; x++) {
     put(img, x, y, colors.woods[((x * 7 + y * 13) % 11 < 4) ^ ((x >> 2) + (y >> 2)) % 3 === 0 ? 1 : 0]);
   }
@@ -143,7 +149,7 @@ function paintBackground(width, { field: colors, snow, puddle: water }) {
   edges.forEach((edge, x) => {
     for (let y = edge; y < FIELD_H; y++) {
       const radius = Math.hypot((x - home[0]) * 0.8, (y - home[1]) * 1.25);
-      put(img, x, y, colors.grass[Math.floor(radius / 15) % 2]);
+      put(img, x, y, colors.grass[Math.floor(isMown ? Math.abs(x - home[0] + MOWN_WIDTH / 2) / MOWN_WIDTH : radius / 15) % 2]);
     }
     for (let y = edge - FENCE_H; y <= edge; y++) put(img, x, y, y === edge - FENCE_H || y === edge ? INK : y === edge - FENCE_H + 1 ? colors.fenceTop : x % 18 < 2 ? INK : colors.fence);
   });

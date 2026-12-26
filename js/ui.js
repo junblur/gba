@@ -15,7 +15,7 @@ import {
   toRank,
   weeksUntilMatch,
 } from './flow.js';
-import { OWN_TEAM_COLOR, teamStyle } from './team_colors.js';
+import { OWN_TEAM_COLOR, OWN_TEAM_NAME, teamStyle } from './team_colors.js';
 import { TACTIC_GLOSS } from './words.js';
 import { enemyBatterOf, enemyBattingStats, enemyPitcherOf, enemyPitchingStats } from './rivals.js';
 import { CONFIRM_DOCK, CONFIRM_PROMPT, renderConfirmPanel } from './ui_confirm.js';
@@ -67,6 +67,9 @@ function renderMessageBox(text) {
     </div>
   `;
 }
+
+// 試合の名前は枠に1行で入らないので、「・」の所で改行する
+const breakTitle = (title) => title.replace('・', '<br>');
 
 export function renderTopBar(soundEnabled) {
   return `
@@ -646,10 +649,10 @@ export function renderRoyalMatchScreen(state) {
           <div class="rm-score-board">
             <div class="rm-inning-box">
               <div class="rm-inning-main">${sched.week}週</div>
-              <div class="rm-inning-sub">${sched.title}</div>
+              <div class="rm-inning-sub">${breakTitle(sched.title)}</div>
             </div>
             <div class="rm-linescore">
-              <div class="rm-team-line">${renderTeamChip(OWN_TEAM_COLOR)}<span>自軍</span><b>0</b></div>
+              <div class="rm-team-line">${renderTeamChip(OWN_TEAM_COLOR)}<span>${OWN_TEAM_NAME}</span><b>0</b></div>
               <div class="rm-team-line">${renderTeamChip(teamStyle(sched.enemyTeam).main)}<span>${sched.enemyTeam}</span><b>0</b></div>
             </div>
           </div>
@@ -728,10 +731,10 @@ export function renderRoyalMatchScreen(state) {
           <div class="rm-score-board">
             <div class="rm-inning-box">
               <div class="rm-inning-main">${m.inning || `${m.inningNum}回${isAtk ? '表' : '裏'}`}</div>
-              <div class="rm-inning-sub">${m.title}</div>
+              <div class="rm-inning-sub">${breakTitle(m.title)}</div>
             </div>
             <div class="rm-linescore">
-              <div class="rm-team-line">${renderTeamChip(OWN_TEAM_COLOR)}<span>自軍</span><b>${m.score?.team ?? 0}</b></div>
+              <div class="rm-team-line">${renderTeamChip(OWN_TEAM_COLOR)}<span>${OWN_TEAM_NAME}</span><b>${m.score?.team ?? 0}</b></div>
               <div class="rm-team-line">${renderTeamChip(teamStyle(m.enemyTeam).main)}<span>${m.enemyTeam}</span><b>${m.score?.enemy ?? 0}</b></div>
             </div>
           </div>

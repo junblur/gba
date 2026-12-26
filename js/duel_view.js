@@ -21,6 +21,7 @@ import { UNIQUE_PITCHER_ART } from './unique_pitcher_art.js';
 import { OWN_LOOK } from './player_looks.js';
 import { UNIQUE_SHORTSTOP_ART } from './unique_shortstop_art.js';
 import { WASHIO_ART } from './washio_art.js';
+import { HQ_PARK_ART } from './hq_park_art.js';
 import { WEST_PARK_ART } from './west_park_art.js';
 import { YUKIMURA_ART } from './yukimura_art.js';
 import { hazeColor, swayTrees } from './scene_air.js';
@@ -44,6 +45,7 @@ const POST_TOP = FENCE_Y - 4;
 const PARK_ART = {
   snow: { art: SNOW_PARK_ART, sway: 1.5, lift: 2 },
   west: { art: WEST_PARK_ART, sway: 1.8, lift: 0 },
+  hq: { art: HQ_PARK_ART, sway: 1.8, lift: 0 },
 };
 // 影は外から順に重ね、足が触れる中心ほど濃くする。光は左上なので、右へ少しずらす
 const SHADOW_RINGS = [{ size: 1, ry: 4 }, { size: 0.8, ry: 3 }, { size: 0.55, ry: 2 }];
@@ -227,17 +229,39 @@ function drawFieldSnow(img, at, dirtY, bare, { light, shade }) {
 // 草の上に残った水たまり（横の割合・縦・大きさ）
 const PUDDLES = [[0.04, 101, 13, 2], [0.31, 93, 12, 2], [0.95, 112, 13, 2]];
 
-function drawGround(img, at, { duel: colors, snow, puddle: water }) {
+// 本塁から外野へ広がる、刈りそろえた芝の縞
+const MOWN = { width: 22, spread: 0.035 };
+function drawMownGrass(img, plate, [light, dark]) {
+  for (let y = GRASS_Y; y < img.h; y++) {
+    const width = MOWN.width * (1 + (y - GRASS_Y) * MOWN.spread);
+    for (let x = 0; x < img.w; x++) put(img, x, y, Math.floor((x - plate) / width) % 2 ? dark : light);
+  }
+}
+
+// 土のふちに沿って、箒で掃いた筋。ところどころで切る
+const RAKED = { from: 8, step: 7, gap: 9 };
+function drawRakeMarks(img, plate, dirtY, color) {
+  for (let inset = RAKED.from; inset < 60; inset += RAKED.step) {
+    for (let x = 0; x < img.w; x++) {
+      const y = Math.round(dirtY - (94 - inset) * Math.sqrt(Math.max(0, 1 - ((x - plate) / (258 - inset)) ** 2)));
+      if ((x + inset * 5) % (RAKED.gap * 4) >= RAKED.gap) put(img, x, y, color);
+    }
+  }
+}
+
+function drawGround(img, at, { duel: colors, snow, puddle: water, isMown, isRaked }) {
   for (let y = GRASS_Y; y < img.h; y++) {
     rect(img, 0, y, img.w, y + 1, colors.grass[Math.floor((y - GRASS_Y) / 9) % 2]);
   }
+  if (isMown) drawMownGrass(img, at.plate, colors.grass);
   // 本塁のまわりから手前の投手まで続く土
   const dirtY = 214;
   if (snow) drawFieldSnow(img, at, dirtY, colors.bare, snow);
   if (water) for (const [x, y, rx, ry] of PUDDLES) puddle((px, py, color) => put(img, px, py, color), Math.round(img.w * x), y, rx, ry, water);
   ellipse(img, at.plate, dirtY, 262, 97, colors.dirtEdge);
   ellipse(img, at.plate, dirtY, 258, 94, colors.dirt);
-  for (let i = 0; i < 70; i++) {
+  if (isRaked) drawRakeMarks(img, at.plate, dirtY, colors.dirtMark);
+  else for (let i = 0; i < 70; i++) {
     const x = (i * 67) % img.w;
     const y = 126 + ((i * 37) % 70);
     if (((x - at.plate) / 240) ** 2 + ((y - dirtY) / 86) ** 2 < 1) rect(img, x, y, x + 2 + (y > 160), y + 1, colors.dirtMark);

@@ -46,6 +46,7 @@ const TEAMS = {
 };
 const DEFAULT_TEAM = '第二遊撃隊';
 
+export const OWN_TEAM_NAME = '第一補給隊';
 export const OWN_TEAM_COLOR = '#94803f';
 export const TEAM_NAMES = Object.keys(TEAMS);
 
