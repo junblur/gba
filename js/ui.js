@@ -644,7 +644,7 @@ export function renderRoyalMatchScreen(state) {
           </div>
           <div class="rm-center-banner">
             <div class="rm-vs-title">${sched.title} — ${sched.enemyTeam}</div>
-            <div class="rm-vs-sub">相手戦力 ${sched.enemyPower} ／ 部隊 ${team.length}名</div>
+            <div class="rm-vs-sub">相手戦力 ${sched.shownPower ?? sched.enemyPower} ／ 部隊 ${team.length}名</div>
           </div>
         </div>
         ${renderMessageBox(state.message || '司令官の前で勝利を見せろ！')}
