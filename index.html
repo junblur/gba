@@ -19,7 +19,42 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<div id="app"></div>
+<div id="app"><p class="boot" style="margin:40vh 20px 0;color:#f7e3a1;font:700 16px/1.8 sans-serif;text-align:center">読み込み中……</p></div>
+<!-- 更新の直後は、端末に残った古い部品と新しい部品が混ざって、始まらないことがある。そのときは、部品を全部取り直して、1度だけ開き直す -->
+<script>
+(() => {
+  const RETRY_KEY = 'gaiya.boot-retry';
+  const RETRY_GAP_MS = 60000;
+  const note = document.querySelector('.boot'); // ゲームが始まると、画面ごと消える
+  let isBusy = false;
+
+  const reloadPart = async (path, seen) => {
+    if (seen.has(path)) return;
+    seen.add(path);
+    const code = await (await fetch(path, { cache: 'reload' })).text();
+    const names = [...code.matchAll(/from\s*['"]\.\/([^'"]+)['"]/g)].map((found) => `js/${found[1]}`);
+    await Promise.all(names.map((name) => reloadPart(name, seen)));
+  };
+
+  const recover = async () => {
+    if (!note.isConnected || isBusy) return;
+    isBusy = true;
+    try {
+      const last = Number(sessionStorage.getItem(RETRY_KEY) ?? 0);
+      if (Date.now() - last < RETRY_GAP_MS) throw new Error('retried');
+      sessionStorage.setItem(RETRY_KEY, Date.now());
+      note.textContent = '新しい版を読み込んでいます……';
+      await Promise.all([reloadPart('js/main.js', new Set()), fetch('style.css', { cache: 'reload' })]);
+      location.reload();
+    } catch {
+      note.textContent = 'うまく読み込めませんでした。少し待ってから、もう一度開いてください。記録は消えていません。';
+    }
+  };
+
+  addEventListener('error', recover, true);
+  addEventListener('load', recover);
+})();
+</script>
 <script type="module" src="js/main.js"></script>
 </body>
 </html>
