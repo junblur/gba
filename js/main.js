@@ -2,6 +2,7 @@ import { INITIAL_STATE } from './config.js';
 import { canRest } from './hardship.js';
 import { createInitialItems, useItem } from './items.js';
 import {
+  createStoryPrep,
   applyMatchTactic,
   createRoyalMatchState,
   getRunnerNames,
@@ -13,7 +14,7 @@ import {
   useUniqueTactic,
 } from './royal_match.js';
 import { ensureBench } from './bench.js';
-import { autoLineup, createMatchPrep, pickMember } from './lineup.js';
+import { autoLineup, pickMember } from './lineup.js';
 import { listenLongPress } from './long_press.js';
 import { migrateState } from './migrate.js';
 import { rivalFaceOnField } from './rival_faces.js';
@@ -342,7 +343,7 @@ function presentPlay(play) {
 function prepareMatch() {
   if (state.screen !== 'match_intro' || state.matchPrep?.week === state.week) return;
   ensureBench(ensureNineMembers(state));
-  state.matchPrep = createMatchPrep(state);
+  state.matchPrep = createStoryPrep(state);
   saveState(state); // 開き直しても、調子が変わらないようにする
 }
 

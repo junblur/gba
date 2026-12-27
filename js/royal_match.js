@@ -10,11 +10,11 @@ import { battingBonus, LINEUP_SIZE, pitchingBonus, rollConditions, stealSpeedOf 
 import { getPositionFitRate } from './characters.js';
 import { toolBuffs } from './island.js';
 import { fieldingSkill, rollError } from './fielding_skill.js';
-import { lineupTeam, misfitHitRate } from './lineup.js';
+import { createMatchPrep, lineupTeam, misfitHitRate, rollTeamConditions } from './lineup.js';
 import { UNTRAINED } from './member_stats.js';
 import { battedBallOdds, ADVANCE_LABEL, BUNTS, DEFAULT_TRAJECTORY, pickEnemyPlan, pickEnemyShift, resolveOut, tendencyOf } from './shift.js';
 import { fatigueOf, staminaSupport, tire } from './pitcher_stamina.js';
-import { enemyPitcherOf, enemyBatterOf, enemyBatting, enemyPitching, guestTeamOf } from './rivals.js';
+import { enemyBatterOf, enemyBatting, enemyPitcherOf, enemyPitching, guestTeamOf, rivalTeam } from './rivals.js';
 import { guestDefense } from './guest_defense.js';
 import { rivalFaceOnField, rollRivalFaces } from './rival_faces.js';
 import { addRecap, startRecap } from './recap.js';
@@ -165,6 +165,12 @@ function buildInitialBuffs(state) {
   return [...buffs, ...toolBuffs(state)];
 }
 
+// 物語の試合の前の準備。自軍と相手の、全員の調子を決める。相手の調子は、士気に左右されない
+export function createStoryPrep(state, random = Math.random) {
+  const { players } = rivalTeam(getScheduledMatchForWeek(state.week)?.enemyTeam);
+  return { ...createMatchPrep(state, random), enemyConditions: rollTeamConditions(players, undefined, random) };
+}
+
 /**
  * 御前試合Stateを生成する
  */
@@ -190,7 +196,8 @@ export function createRoyalMatchState(state, preset = null, prep = null) {
     title: sched.title,
     enemyTeam: sched.enemyTeam,
     enemyPower: sched.enemyPower,
-    ...(sched.isGuest ? { isGuest: true, ownPower: sched.ownPower, enemyConditions: prep?.enemyConditions ?? {} } : {}), // ほかの人の部隊との対戦（versus.js）
+    enemyConditions: prep?.enemyConditions ?? {}, // 相手の調子。{ 名前: 調子 }
+    ...(sched.isGuest ? { isGuest: true, ownPower: sched.ownPower } : {}), // ほかの人の部隊との対戦（versus.js）
     inningNum: 1,
     half: 'top', // 'top' = 自部隊攻撃, 'bottom' = 自部隊守備
     inning: '1回表',

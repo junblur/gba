@@ -3,7 +3,7 @@ import test from 'node:test';
 import { matchRankOf } from '../js/characters.js';
 import { createHeroAndTeam, ensureNineMembers } from '../js/flow.js';
 import { createMatchPrep } from '../js/lineup.js';
-import { applyMatchTactic, createRoyalMatchState, ROYAL_MATCH_SCHEDULE } from '../js/royal_match.js';
+import { applyMatchTactic, createRoyalMatchState, createStoryPrep, ROYAL_MATCH_SCHEDULE } from '../js/royal_match.js';
 import { enemyBatterOf, enemyBatting, enemyPitcherOf, enemyPitching, rivalTeam } from '../js/rivals.js';
 import { pickEnemyPlan } from '../js/shift.js';
 import { TEAM_NAMES } from '../js/team_colors.js';
@@ -123,4 +123,21 @@ test('オーダー画面の敵情に、9人と宿敵の口上が出る', () => {
   const html = renderLineupScreen(state);
   for (const { title } of rivalTeam('帝国選抜隊').players) assert.ok(html.includes(title), title);
   assert.equal(html.match(/class="sc-line"/g).length, 2);
+});
+
+test('物語の6試合の相手にも、9人の調子が付く。敵情に印が出て、打撃と制球に効く', () => {
+  for (const { week, enemyTeam } of ROYAL_MATCH_SCHEDULE) {
+    const state = newState(week);
+    const prep = createStoryPrep(state);
+    assert.deepEqual(Object.keys(prep.enemyConditions).sort(), rivalTeam(enemyTeam).players.map(({ name }) => name).sort());
+    assert.equal(renderLineupScreen({ ...state, matchPrep: { ...prep, tab: 'scout' } }).match(/has-mood/g).length, 9);
+
+    const match = createRoyalMatchState(state, null, prep);
+    assert.deepEqual(match.enemyConditions, prep.enemyConditions);
+    const withMood = (value) => ({ ...match, enemyBatterIndex: 0, enemyConditions: Object.fromEntries(Object.keys(prep.enemyConditions).map((name) => [name, value])) });
+    const scene = { inning: 5, isScoring: false, lead: 0 };
+    const [good, bad] = [1, -1].map(withMood);
+    assert.equal(enemyBatting(good, scene).meet - enemyBatting(bad, scene).meet, 20);
+    assert.equal(enemyPitching(good, scene).control - enemyPitching(bad, scene).control, 20);
+  }
 });

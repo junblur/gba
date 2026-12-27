@@ -24,7 +24,7 @@ const renderPlayer = ({ spot, pos, title, typeName, abilities, rival }, mood) =>
   </div>
 `;
 
-// moodOf は、相手の調子の印。物語の相手には調子がないので、出さない
+// moodOf は、相手の調子の印。調子を決める前のセーブでは、出さない
 export function renderScout({ players }, moodOf = () => '') {
   return players.filter(({ rival }) => rival).map(renderRival).join('') + players.map((player) => renderPlayer(player, moodOf(player))).join('');
 }
