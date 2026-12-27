@@ -15,7 +15,7 @@ test('index.html: ホーム画面追加と画面表示に必要な指定があ�
   assert.match(h, /apple-mobile-web-app-capable/);
   assert.match(h, /rel="apple-touch-icon"/);
   assert.match(h, /rel="manifest"/);
-  assert.match(h, /type="module"/);
+  assert.match(h, /type = 'module'/); // 部品は、起動のしくみ（tests/boot.test.js）が読み込む
 });
 test('index.html: 検索サイトに載せない指定（noindex, nofollow）がある', () => {
   const h = read('index.html');
