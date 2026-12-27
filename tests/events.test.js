@@ -173,7 +173,7 @@ test('拠点には、主人公の立ち絵が出る', () => {
 });
 
 const withWashio = (pos, extra = {}) => start({
-  week: 20, team: [...createHeroAndTeam('前田', pos), createWashio('前田')], eventCounts: { manzai: 3, pair: 3, buddy: 3, family: 3, captain: 3, wings: 3, mud: 1, shield: 1, ride: 1, kuroda: 1, gaspar: 1, saeki: 1, bond: 1, washio: 3, smoke: 2 }, eventFlags: { washioNextWeek: 16 }, ...extra,
+  week: 20, team: [...createHeroAndTeam('前田', pos), createWashio('前田')], eventCounts: { manzai: 3, pair: 3, buddy: 3, family: 3, captain: 3, wings: 3, mud: 1, shield: 1, ride: 1, kuroda: 1, gaspar: 1, saeki: 1, bond: 1, cargo: 1, washio: 3, smoke: 2 }, eventFlags: { washioNextWeek: 16 }, ...extra,
 });
 const LUCKY = () => 0;
 const heroAbilities = ({ team }) => team.find(({ id }) => id === 'hero').abilities.map(({ id }) => id);
@@ -360,7 +360,7 @@ test('黒田軍曹の次の週に、平田がガスパルを紹介する。1回�
 
 test('最初の試合の直前に、補給先の早瀬に申し込まれ、士気が5上がって試合になる', () => {
   const [{ week, enemyTeam }] = ROYAL_MATCH_SCHEDULE;
-  const at = (extra = {}) => start({ week, eventCounts: { manzai: 3, pair: 3, buddy: 3, family: 3, captain: 3, wings: 3, mud: 1, shield: 1, ride: 1, kuroda: 1, gaspar: 1, saeki: 1, bond: 1, smoke: 2, washio: 3 }, ...extra });
+  const at = (extra = {}) => start({ week, eventCounts: { manzai: 3, pair: 3, buddy: 3, family: 3, captain: 3, wings: 3, mud: 1, shield: 1, ride: 1, kuroda: 1, gaspar: 1, saeki: 1, bond: 1, cargo: 1, smoke: 2, washio: 3 }, ...extra });
   const state = meet(at({ eventFlags: { lastEventWeek: week } })); // 同じ週にほかの出来事があっても起きる
   assert.deepEqual([state.screen, state.event.id], ['event', 'hayase']);
   assert.match(renderEventScreen(state), /img\/talk\/hayase\.png/);
@@ -523,7 +523,7 @@ test('写真は、落としてから佐伯がしまうまで見え、ほかの�
   assert.doesNotMatch(renderEventScreen(start({ event: { id: 'bond', step: 0, page: 0 } })), /tk-photo/);
 });
 
-const manzaiAt = (extra = {}) => start({ week: 7, stamina: 50, luck: 3, eventCounts: { kuroda: 1, gaspar: 1, saeki: 1, bond: 1, smoke: 2, washio: 3 }, ...extra });
+const manzaiAt = (extra = {}) => start({ week: 7, stamina: 50, luck: 3, eventCounts: { kuroda: 1, gaspar: 1, saeki: 1, bond: 1, cargo: 1, smoke: 2, washio: 3 }, ...extra });
 const playManzai = (scene, isHit) => {
   const rolls = [0, isHit ? MANZAI_HIT_CHANCE - 0.001 : MANZAI_HIT_CHANCE]; // 起きるか・ウケるか
   const state = closeMissionResult(scene, () => rolls.shift() ?? 0.99);

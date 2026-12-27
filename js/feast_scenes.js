@@ -32,6 +32,7 @@ const SUPPER = [
 
 export const FEAST_SCENES = [
   {
+    place: 'south',
     outcomeFlag: 'firstMatch', // eventFlags に残した第1戦の結果で、会話を選ぶ
     pages: [
       { put: { hero: 'stand', hirata: 'near', hayase: 'stand' }, text: '<em>試合終了！</em> 両隊が、泥だらけで並んで礼をした。' },

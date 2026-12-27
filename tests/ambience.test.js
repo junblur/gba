@@ -53,7 +53,8 @@ test('会話では、戦線ではなく、いまの景色の音にする', () =>
   assert.equal(talk('alarm', 0, 'north'), 'depot_night');
   assert.equal(talk('snow', 0, 'south'), 'north'); // 冬服の話は、どこにいても北方の景色
   assert.equal(talk('roast', 0, 'north'), 'west');
-  assert.equal(talk('hayase', 0, 'west'), 'west'); // 決まった景色がない話は、いまの戦線
+  assert.equal(talk('hayase', 0, 'west'), 'south'); // 第1戦の相手は、いつも南方
+  assert.equal(talk('washio', 0, 'west'), 'west'); // 決まった景色がない話は、いまの戦線
   assert.equal(talk('kuroda', 0, 'west'), 'depot');
 });
 

@@ -1,18 +1,49 @@
-// 早瀬の会話。試合の申し込み、着任、「神速」の稽古。早瀬の設定は rivals.js と characters.js、書き方は events.js の説明と同じ
+// 早瀬の会話。第1戦の前の、南方への転戦命令（CARGO_SCENES）、試合の申し込み、着任、「神速」の稽古。早瀬の設定は rivals.js と characters.js、書き方は events.js の説明と同じ
 const HAYASE = 'hayase'; // 強くなる人
 export const DASH_ABILITY = 'shinsoku'; // 3回目に、主人公がまれに覚える能力
+
+// 荷の底の包み。注文書の「球とバット」が、試合の申し込み（HAYASE_SCENES）につながる
+// もう南方にいるときにも通じるように、「移る」とは言わせない
+export const CARGO_SCENES = [
+  {
+    place: 'depot',
+    pages: [
+      { put: { hero: 'back', kuroda: 'mid', saeki: 'edge' }, text: '補給基地で、黒田軍曹が<em>一枚の紙</em>を見ていた。' },
+      { who: 'kuroda', text: '<em>転戦命令</em>だ。次の任地は、<em>南方</em>。' },
+      { who: 'hirata', put: { hirata: 'side' }, face: { hirata: 'smirk' }, move: 'jump', text: '南方！ <em>ヤシの実</em>、食い放題ッス！' },
+      { who: 'kuroda', face: { hirata: 'shock' }, text: '仕事だ。<em>第二遊撃隊</em>に、米が届いておらん。' },
+      { who: 'saeki', text: '前の荷は、大雨で<em>道ごと流れた</em>そうだ。' },
+      { who: 'kuroda', face: { hirata: 'base' }, text: '四週で荷を集め、<em>十六週</em>に届ける。' },
+      { who: 'saeki', face: { saeki: 'shock' }, text: 'これが注文書だ。米、缶詰、薬……<em>ん？</em>' },
+      { who: 'hero', text: '佐伯、<em>どうした</em>？' },
+      { who: 'saeki', face: { saeki: 'base' }, text: 'いちばん下に、小さく<em>『球とバット』</em>とある。' },
+      { who: 'hirata', face: { hirata: 'smirk' }, text: '腹ぺこなのに、球ッスか？ <em>書き間違い</em>ッスよ！' },
+      { text: '黒田軍曹は、しばらく<em>その字</em>を見ていた。' },
+      { who: 'kuroda', text: '書いてあるものは、<em>全部</em>運べ。' },
+      { who: 'hirata', face: { hirata: 'shock' }, move: 'jump', text: 'ええっ、<em>これも</em>ッスか！？' },
+      { who: 'kuroda', text: '米だけで、<em>人は生きておらん</em>。' },
+      { face: { hirata: 'base' }, text: '軍曹は小さな包みを、荷の<em>いちばん底</em>に入れた。' },
+      { who: 'hero', face: { hero: 'smirk' }, text: '……軍曹、いま<em>笑って</em>ませんでしたか。' },
+      { who: 'kuroda', face: { kuroda: 'kiai' }, move: 'jump', text: '無駄口をたたくな。<em>荷造り</em>だ。' },
+    ],
+    reward: { stamina: 30, marchesTo: 'south', face: { hirata: 'kiai' }, text: '<em>米と小さな包み</em>を積んで、南方へ！ 体力 +30' },
+  },
+];
 
 // 最初の試合の直前。補給を届けた先が、対戦相手の第二遊撃隊
 export const HAYASE_SCENES = [
   {
+    place: 'south',
     pages: [
-      { put: { hero: 'back', hirata: 'back' }, text: '補給品を背負って歩くこと半日。ようやく<em>届け先の陣地</em>に着いた。' },
+      { put: { hero: 'back', hirata: 'back' }, text: '<em>四週かけて集めた荷</em>を背負い、歩くこと半日。ようやく<em>届け先の陣地</em>に着いた。' },
       { who: 'hirata', put: { hirata: 'near' }, text: 'ここッスね。……あれ、誰か<em>すごい速さ</em>で走ってくるッスよ？' },
       { who: 'hayase', put: { hayase: 'stand', hero: 'stand' }, face: { hayase: 'kiai' }, move: 'jump', sign: '第二遊撃隊', text: 'お待ちしておりました！ <em>早瀬伍長</em>であります！' },
       { who: 'hero', text: '第一補給隊だ。米と缶詰、それに<em>薬</em>を届けに来た。' },
       { who: 'hayase', face: { hayase: 'cry' }, text: '米……！ 三日ぶりに、<em>腹いっぱい</em>食えます……！' },
-      { who: 'hirata', face: { hirata: 'smirk' }, text: '泣くほどッスか。……おや、荷の底に<em>バットと球</em>もあるッス。' },
+      { who: 'hirata', face: { hirata: 'smirk' }, text: '泣くほどッスか。……そうだ、<em>荷の底</em>に、バットと球もあるッス。' },
       { who: 'hayase', put: { hayase: 'near' }, face: { hayase: 'shock' }, move: 'jump', text: '頼んでいた<em>野球道具</em>！ 本当に届くとは！' },
+      { who: 'hayase', text: '叱られる覚悟で、<em>小さく書いた</em>のであります！' },
+      { who: 'hirata', face: { hirata: 'shock' }, text: '書き間違いじゃ、<em>なかった</em>ッス……！' },
       { who: 'hayase', face: { hayase: 'kiai' }, text: '補給隊の皆さん！ 自分たちと<em>一試合</em>、お願いできませんか！' },
       { who: 'hero', face: { hero: 'shock' }, move: 'jump', text: '試合！？ 俺たちは、荷物を<em>届けに来ただけ</em>だぞ。' },
       { who: 'hayase', put: { hayase: 'stand' }, face: { hayase: 'smirk' }, text: '自分は隊で<em>「韋駄天」</em>と呼ばれております。足では負けませんよ！' },

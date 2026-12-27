@@ -48,7 +48,7 @@ import { SCORPION_GUESTS, SCORPION_SCENES } from './scorpion_scenes.js';
 import { FAVOR_SCENES, RAIDER_SCENES, REMATCH_SCENES, VILLAIN_GUESTS } from './villain_scenes.js';
 import { TEIM_SCENES } from './teim_scenes.js';
 import { BLOOD_SCENES, TOUJI_GUESTS, TOUJI_SCENES } from './touji_scenes.js';
-import { DASH_SCENES, HAYASE_SCENES, TRADE_SCENES } from './hayase_scenes.js';
+import { CARGO_SCENES, DASH_SCENES, HAYASE_SCENES, TRADE_SCENES } from './hayase_scenes.js';
 import { MANZAI_SCENES } from './manzai_scenes.js';
 import { BOND_SCENES, GASPAR_SCENES, INTRO_SCENES, KURODA_SCENES, SAEKI_SCENES } from './meeting_scenes.js';
 import { RESOLVE_SCENES, WASHIO_SCENES } from './rescue_scenes.js';
@@ -64,6 +64,8 @@ const SAEKI = 'saeki'; // 佐伯が落とした写真を拾う、初対面
 export const SAEKI_WEEKS = { from: 5, to: 15 }; // 最初の4週間の任務から戻り、次の任務へ出る前。必ず起きる
 const BOND = 'bond'; // 平田と握り飯を分け合い、仲を深める
 export const BOND_WEEKS = { from: 10, to: 15 }; // 最初の試合（16週）までに、必ず起きる
+const CARGO = 'cargo'; // 荷の底の包み。南方への転戦命令。第1戦の相手がいる南方へ、必ず移る
+export const CARGO_WEEKS = { from: 12, to: 15 }; // ふつうは12週。4週間の派遣が、第1戦（16週）でちょうど終わる
 const HAYASE = 'hayase'; // 補給先で早瀬に申し込まれ、最初の試合になる
 const TRADE = 'trade'; // 補充兵と入れ替わりで、早瀬が自軍に入る
 const FEAST = 'feast'; // 同じ釜の飯。第1戦のすぐあと
@@ -248,7 +250,7 @@ const MIN_STAMINA = 1; // 会話で体力が減っても、力尽きることは
 // outcomes: 結果が2つに分かれる話（hit と miss）。pages のあとに続けて見せる。どちらになるかは hitChance で始めに決める
 // outcomeOf: それまでの進み方（state）で結果を選ぶ話
 // put と face は、変わる人だけを書く。場所と表情の名前は ui_event.js の SPOTS と FACES
-const SCENES = { [TOUJI]: TOUJI_SCENES, [BLOOD]: BLOOD_SCENES, [SNOWMAN]: SNOWMAN_SCENES, [AKAI]: AKAI_SCENES, [RELEASE]: RELEASE_SCENES, [MUSTER]: MUSTER_SCENES, [ROLLCALL]: ROLLCALL_SCENES, [SUMMONS]: SUMMONS_SCENES, [BRIDGE]: BRIDGE_SCENES, [MINUTES]: MINUTES_SCENES, [ALARM]: ALARM_SCENES, [SIREN]: SIREN_SCENES, [CLOCK]: CLOCK_SCENES, [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [FEAST]: FEAST_SCENES, [MARCH]: MARCH_SCENES, [SNOW]: SNOW_SCENES, [INVITE]: INVITE_SCENES, [GLOVE]: GLOVE_SCENES, [BARE]: BARE_SCENES, [THAW]: THAW_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [TANK]: TANK_SCENES, [MUD]: MUD_SCENES, [SHIELD]: SHIELD_SCENES, [RIDE]: RIDE_SCENES, [ROAST]: ROAST_SCENES, [TRUTH]: TRUTH_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [PAIR]: PAIR_SCENES, [BUDDY]: BUDDY_SCENES, [POWER]: GASPAR_POWER_SCENES, [WINGS]: WINGS_SCENES, [FAMILY]: FAMILY_SCENES, [CAPTAIN]: CAPTAIN_SCENES, [SCORPION]: SCORPION_SCENES, [TEIM]: TEIM_SCENES, [ISLAND]: ISLAND_SCENES, [DOLLS]: CLINIC_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES, [NICOTINE]: NICOTINE_SCENES, [WATCH]: WATCH_SCENES, [MARCO]: MARCO_SCENES, [KIAI]: KIAI_SCENES, [SHIMAZAKI]: SHIMAZAKI_SCENES, [TEA]: TEA_SCENES, [BONFIRE]: BONFIRE_SCENES, [CAT]: CAT_SCENES, [DUEL]: DUEL_SCENES, [WHISTLE]: WHISTLE_SCENES, [ACE]: ACE_SCENES, [ISLE_NIGHT]: ISLE_NIGHT_SCENES, [DARE]: DARE_SCENES, [WELL]: WELL_SCENES, [SHELF]: SHELF_SCENES, [REMATCH]: REMATCH_SCENES, [FAVOR]: FAVOR_SCENES, [RAIDER]: RAIDER_SCENES, [WRECK_COUNT]: COUNT_SCENES, [FLYING]: FLYING_SCENES, [NO_RIDE]: NIGHT_SCENES };
+const SCENES = { [TOUJI]: TOUJI_SCENES, [BLOOD]: BLOOD_SCENES, [SNOWMAN]: SNOWMAN_SCENES, [AKAI]: AKAI_SCENES, [RELEASE]: RELEASE_SCENES, [MUSTER]: MUSTER_SCENES, [ROLLCALL]: ROLLCALL_SCENES, [SUMMONS]: SUMMONS_SCENES, [BRIDGE]: BRIDGE_SCENES, [MINUTES]: MINUTES_SCENES, [ALARM]: ALARM_SCENES, [SIREN]: SIREN_SCENES, [CLOCK]: CLOCK_SCENES, [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [CARGO]: CARGO_SCENES, [HAYASE]: HAYASE_SCENES, [FEAST]: FEAST_SCENES, [MARCH]: MARCH_SCENES, [SNOW]: SNOW_SCENES, [INVITE]: INVITE_SCENES, [GLOVE]: GLOVE_SCENES, [BARE]: BARE_SCENES, [THAW]: THAW_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [TANK]: TANK_SCENES, [MUD]: MUD_SCENES, [SHIELD]: SHIELD_SCENES, [RIDE]: RIDE_SCENES, [ROAST]: ROAST_SCENES, [TRUTH]: TRUTH_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [PAIR]: PAIR_SCENES, [BUDDY]: BUDDY_SCENES, [POWER]: GASPAR_POWER_SCENES, [WINGS]: WINGS_SCENES, [FAMILY]: FAMILY_SCENES, [CAPTAIN]: CAPTAIN_SCENES, [SCORPION]: SCORPION_SCENES, [TEIM]: TEIM_SCENES, [ISLAND]: ISLAND_SCENES, [DOLLS]: CLINIC_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES, [NICOTINE]: NICOTINE_SCENES, [WATCH]: WATCH_SCENES, [MARCO]: MARCO_SCENES, [KIAI]: KIAI_SCENES, [SHIMAZAKI]: SHIMAZAKI_SCENES, [TEA]: TEA_SCENES, [BONFIRE]: BONFIRE_SCENES, [CAT]: CAT_SCENES, [DUEL]: DUEL_SCENES, [WHISTLE]: WHISTLE_SCENES, [ACE]: ACE_SCENES, [ISLE_NIGHT]: ISLE_NIGHT_SCENES, [DARE]: DARE_SCENES, [WELL]: WELL_SCENES, [SHELF]: SHELF_SCENES, [REMATCH]: REMATCH_SCENES, [FAVOR]: FAVOR_SCENES, [RAIDER]: RAIDER_SCENES, [WRECK_COUNT]: COUNT_SCENES, [FLYING]: FLYING_SCENES, [NO_RIDE]: NIGHT_SCENES };
 
 // いまの出来事の場面。結果が分かれる話は、決まったほうの続きをつなげる
 function sceneOf({ id, step, outcome = 'hit' }) {
@@ -313,6 +315,8 @@ export function rememberMatch(state, { team = 0, enemy = 0 } = {}) {
 }
 
 const areHere = ({ team = [] }, ids) => ids.every((id) => team.some((member) => member.id === id));
+const isCargoDue = (state) => state.week >= CARGO_WEEKS.from && state.week <= CARGO_WEEKS.to && countOf(state, CARGO) === 0
+  && areHere(state, ['hirata', SAEKI, KURODA]);
 const isMarchDue = (state) => state.week >= MARCH_WEEKS.from && state.week <= MARCH_WEEKS.to && countOf(state, MARCH) === 0
   && areHere(state, ['hirata', SAEKI, KURODA]);
 const isRideDue = (state) => state.week >= RIDE_WEEKS.from && state.week <= RIDE_WEEKS.to && countOf(state, RIDE) === 0
@@ -326,7 +330,7 @@ const isBareDue = (state) => state.week === ROYAL_MATCH_SCHEDULE[3].week + 1 && 
 export const dueGuard = (state) => (isBareDue(state) && BARE) || (isGloveDue(state) && GLOVE) || (isInviteDue(state) && INVITE) || null;
 const isAlarmDue = (state) => state.week === RAID_WEEK - 1 && countOf(state, ALARM) === 0 && areHere(state, ['hirata', KURODA]);
 // いま届く転戦命令。なければ null
-const dueOrder = (state) => (isMarchDue(state) && MARCH) || (isRideDue(state) && RIDE) || (isAlarmDue(state) && ALARM) || null;
+const dueOrder = (state) => (isCargoDue(state) && CARGO) || (isMarchDue(state) && MARCH) || (isRideDue(state) && RIDE) || (isAlarmDue(state) && ALARM) || null;
 // 大空襲がこれから来るか。命令を受けていない途中のセーブでは来ない
 export const isRaidDue = (state) => state.week === RAID_WEEK && countOf(state, ALARM) > 0 && countOf(state, RAID) === 0;
 export const finishRaid = (eventCounts) => ({ ...eventCounts, [RAID]: 1 });
