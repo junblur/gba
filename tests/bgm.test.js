@@ -1,8 +1,8 @@
 import assert from 'node:assert/strict';
 import { access, readFile } from 'node:fs/promises';
 import test from 'node:test';
-import { bgmFor, createBgm } from '../js/bgm.js';
-import { BGM } from '../js/bgm_data.js';
+import { bgmFor, createBgm, jingleFor } from '../js/bgm.js';
+import { BGM, JINGLES } from '../js/bgm_data.js';
 import { createMatchSound } from '../js/match_sound.js';
 
 const inMatch = (change) => ({ screen: 'royal_match', royalMatch: { inningNum: 1, done: false, ...change } });
@@ -12,6 +12,7 @@ test('試合中だけ流れ、7回から終盤の曲になる', () => {
   assert.equal(bgmFor(inMatch({ inningNum: 7 })), 'late');
   assert.equal(bgmFor(inMatch({ inningNum: 12 })), 'late');
   assert.equal(bgmFor(inMatch({ done: true })), null);
+  assert.equal(bgmFor(inMatch({ inningNum: 9, done: true }), true), 'late', '「試合終了」が出るまでは続ける');
   assert.equal(bgmFor({ screen: 'base', royalMatch: null }), null);
 });
 
@@ -20,6 +21,7 @@ test('曲のファイルがあり、くり返す範囲の前後に余分があ�
     await access(new URL(`../${src.split('?')[0]}`, import.meta.url));
     assert.ok(startSec > 0 && endSec > startSec + 30);
   }
+  for (const { src } of Object.values(JINGLES)) await access(new URL(`../${src.split('?')[0]}`, import.meta.url));
   assert.match(await readFile(new URL('../sound/README.md', import.meta.url), 'utf8'), /FluidR3[\s\S]*Attribution 3\.0/);
 });
 
@@ -93,4 +95,27 @@ test('音が切のあいだは読まず、入にすると、いまの場面の�
   await sound.setOn(true);
   await new Promise((resolve) => { setTimeout(resolve, 0); });
   assert.deepEqual([loads, log.started.length], [1, 1]);
+});
+
+test('勝ったら勝ちの曲、負けと引き分けは負けの曲', () => {
+  assert.equal(jingleFor({ team: 3, enemy: 2 }), 'win');
+  assert.equal(jingleFor({ team: 2, enemy: 3 }), 'lose');
+  assert.equal(jingleFor({ team: 2, enemy: 2 }), 'lose');
+});
+
+test('試合が終わると、流れていた曲が止まり、短い曲が1回だけ鳴る。途中でも止められる', async () => {
+  const { context, log } = fakeContext();
+  const wait = () => new Promise((resolve) => { setTimeout(resolve, 0); });
+  const sound = createMatchSound({ AudioContextCtor: function Context() { return context; }, load: async () => ({}), loadBgm: async () => '曲', loadJingle: async (src) => ({ src, duration: 8 }) });
+  await sound.setOn(true);
+  sound.setBgm('late');
+  await wait();
+  sound.playJingle('win');
+  await wait();
+  assert.deepEqual([log.started.length, log.stopped], [2, 1]);
+  assert.equal(log.started[1][0].src, JINGLES.win.src);
+  assert.ok(!log.started[1][1], 'くり返さない');
+  sound.stopJingle();
+  sound.stopJingle();
+  assert.equal(log.stopped, 2);
 });
