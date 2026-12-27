@@ -1,16 +1,23 @@
 // 曲。場面に合う曲をくり返し流し、変わったらゆっくり入れ替える。勝負どころでは、小さくして鼓動と太鼓を引き立てる
 import { fetchSound } from './ambience.js';
-import { BGM } from './bgm_data.js';
+import { BGM, JINGLES } from './bgm_data.js';
+import { createSingleSound } from './effect_player.js';
 
 const LATE_INNING = 7; // 終盤の曲は、ここから
 const FADE_SEC = 0.8;
 const DUCK = { volume: 0.1, downSec: 0.25, upSec: 1.2 };
 
-// 流す曲の名前。試合のほかと、試合が終わったあとは null
-export function bgmFor({ screen, royalMatch }) {
-  if (screen !== 'royal_match' || !royalMatch || royalMatch.done) return null;
+// 流す曲の名前。試合のほかと、試合が終わったあとは null。isEndHidden は、最後の結果をまだ見せている途中（「試合終了」が出るまで曲を続ける）
+export function bgmFor({ screen, royalMatch }, isEndHidden = false) {
+  if (screen !== 'royal_match' || !royalMatch || (royalMatch.done && !isEndHidden)) return null;
   return royalMatch.inningNum >= LATE_INNING ? 'late' : 'match';
 }
+
+// 試合が終わったときの短い曲の名前。引き分けは「次こそ」なので、負けと同じ曲
+export const jingleFor = ({ team, enemy }) => (team > enemy ? 'win' : 'lose');
+
+// 試合が終わったときの短い曲
+export const createJingle = (options) => createSingleSound({ label: '試合終了の曲', sounds: JINGLES, ...options });
 
 // いまの大きさから、sec 秒かけて volume にする。startSec は始める時刻
 function ramp({ gain }, volume, sec, startSec) {

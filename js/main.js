@@ -21,7 +21,7 @@ import { rememberMatch } from './events.js';
 import { replacePlaceholders, syncRoster } from './roster.js';
 import { classifyPlay, HOLD_MS, showMatchEffect, showNews } from './match_effects.js';
 import { startBoard } from './board_view.js';
-import { bgmFor } from './bgm.js';
+import { bgmFor, jingleFor } from './bgm.js';
 import { boardCues } from './match_cues.js';
 import { createMatchSound } from './match_sound.js';
 import { ambienceFor } from './ambience.js';
@@ -247,7 +247,8 @@ function render() {
   matchSound.setMurmur(state.screen === 'royal_match');
   ambienceName = ambienceFor(state, ambienceName);
   matchSound.setAmbience(ambienceName);
-  matchSound.setBgm(bgmFor(state));
+  matchSound.setBgm(bgmFor(state, isBoardWaiting));
+  if (!['royal_match', 'match_reward'].includes(state.screen)) matchSound.stopJingle(); // 賞状の画面までは続ける
   matchSound.setBomb({ bomb: {}, bomb_fall: state.bomb }[state.screen] ?? null);
   if (['base', 'mission_select'].includes(state.screen)) {
     preloadInserts(document.body, state.front);
@@ -279,7 +280,10 @@ function presentBoard() {
   activeBoard = startBoard({
     screen: document.querySelector('.game-screen'),
     match: state.royalMatch,
-    onScene: (scene) => boardCues(scene).forEach(([name, volume]) => matchSound.play(name, volume)),
+    onScene: (scene) => {
+      boardCues(scene).forEach(([name, volume]) => matchSound.play(name, volume));
+      if (scene.done) matchSound.playJingle(jingleFor(state.royalMatch.score));
+    },
     onDone: () => {
       activeBoard = null;
       isBoardWaiting = false;
