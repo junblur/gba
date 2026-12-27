@@ -44,8 +44,7 @@ import {
   closeMissionResult,
   createHeroAndTeam,
   doEarlyReturn,
-  doMission,
-  doRest,
+  doMission, doRest,
   ensureNineMembers,
   nextEventPage,
   skipTalk,
@@ -594,6 +593,7 @@ function handleAction(action, target) {
     }
     case 'do-rest':
       if (!canRest(state)) return;
+      sortie = { front: state.front, riskId: 'rest' };
       doRest(state);
       cursorIndex = 0;
       break;

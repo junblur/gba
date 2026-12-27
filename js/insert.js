@@ -1,5 +1,6 @@
-// 画面の中央に帯を出す差し込み。任務へ出るとき（sortie.js）・爆撃が来たとき（alarm.js）・試合が終わったとき（finish.js）・手術（surgery.js）・賭場へ入るとき（descent.js）に使う
+// 画面の中央に帯を出す差し込み。任務へ出るとき（sortie.js）・爆撃が来たとき（alarm.js）・試合が終わったとき（finish.js）・手術（surgery.js）・賭場へ入るとき（descent.js）・休養するとき（bath.js）に使う
 import { ALARM_MS, renderAlarm } from './alarm.js';
+import { BATH_MS, pickBath, renderBath } from './bath.js';
 import { DESCENT_MS, renderDescent } from './descent.js';
 import { drawFinishPark, FINISH_MS, finishOf, renderFinish } from './finish.js';
 import { pressPrint, SIGN_MS } from './clinic_consent.js';
@@ -17,7 +18,7 @@ export function preloadInserts(root, front) {
   holder.className = 'so-preload';
   holder.setAttribute('aria-hidden', 'true');
   const people = ['is-hirata', 'is-hero'].map((who) => `<span class="so-walker ${who}"><b></b></span><span class="al-runner ${who}"></span>`).join('');
-  holder.innerHTML = `<span class="so-band ${place}"></span>${people}<i class="al-siren"></i><i class="al-plane"></i>${front === 'curse' ? renderDescent() : ''}`;
+  holder.innerHTML = `<span class="so-band ${place}"></span>${people}<i class="al-siren"></i><i class="al-plane"></i>${renderBath(front, 'cozy')}${front === 'curse' ? renderDescent() : ''}`;
   root.append(holder);
 }
 
@@ -62,7 +63,7 @@ export function startInsert({ screen, html, totalMs, onDone, onStart = () => {},
 }
 
 // 出撃は次の画面へ進む前に、敵襲は爆撃の画面に重ねて見せる。任務のすぐあとに爆撃が来たら、続けて出す
-export function createInserts({ sound, render, start = startInsert, screenOf = () => document.querySelector('.game-screen') }) {
+export function createInserts({ sound, render, pickRest = pickBath, start = startInsert, screenOf = () => document.querySelector('.game-screen') }) {
   let active = null; // 差し込みを出している間だけ入る
 
   const play = (soundName, html, totalMs, onEnd = () => {}, onStart) => {
@@ -79,6 +80,11 @@ export function createInserts({ sound, render, start = startInsert, screenOf = (
   const showNext = (alarm) => {
     render();
     if (alarm) play(alarm.kind, renderAlarm(alarm), ALARM_MS[alarm.kind]);
+  };
+
+  const bathe = (front, onEnd) => {
+    const kind = pickRest();
+    play(`rest_${kind}`, renderBath(front, kind), BATH_MS[kind], onEnd);
   };
 
   return {
@@ -103,7 +109,8 @@ export function createInserts({ sound, render, start = startInsert, screenOf = (
       play('well', renderDescent(), DESCENT_MS, onEnd);
     },
     show({ sortie, alarm }) {
-      if (sortie) play(sortie.riskId, renderSortie(sortie.front, sortie.riskId), SORTIE_MS, () => showNext(alarm));
+      if (sortie?.riskId === 'rest') bathe(sortie.front, () => showNext(alarm));
+      else if (sortie) play(sortie.riskId, renderSortie(sortie.front, sortie.riskId), SORTIE_MS, () => showNext(alarm));
       else showNext(alarm);
     },
   };

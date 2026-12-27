@@ -2173,3 +2173,54 @@ body {
 @keyframes weFox { from { opacity: 0; } to { opacity: 1; } }
 @keyframes weEyes { 0% { background-position-x: 0; } 88%, 100% { background-position-x: -26px; } }
 @keyframes weTitle { 0%, 83% { opacity: 0; transform: translateY(-50%) scale(1.7); } 87%, 100% { opacity: 1; transform: translateY(-50%); } }
+
+/* 休養するときの差し込み（js/bath.js・tools/art/bath_parts.py）。飛ばし方と題字の札は、出撃の .so-* を使う */
+.ba-band { position: relative; display: block; width: 100%; height: 156px; overflow: hidden; border: solid #2b2310; border-width: 4px 0; box-shadow: 0 -3px 0 #d9a62e, 0 3px 0 #d9a62e; background: 50% 76% / max(320px, 100%) auto no-repeat; image-rendering: pixelated; animation: soBand var(--total) ease-out both; }
+.ba-band.is-south { background-image: url('img/fronts/south.png?v=8c6b04a3'); }
+.ba-band.is-north { background-image: url('img/fronts/north.png?v=2a34e1c2'); }
+.ba-band.is-west { background-image: url('img/fronts/west.png?v=052d84c6'); }
+.ba-band.is-curse { background-image: url('img/fronts/curse.png?v=52ac3a4f'); }
+.ba-stage { position: absolute; left: 50%; bottom: 4px; width: 176px; height: 140px; margin-left: -118px; }
+.ba-tub { position: absolute; bottom: 0; left: 0; width: 76px; height: 64px; }
+.ba-tub.is-hirata { left: 96px; }
+.ba-tub::before { content: ""; position: absolute; left: -4px; bottom: -3px; width: 84px; height: 10px; border-radius: 50%; background: rgba(20, 16, 30, 0.34); }
+.ba-tub > i, .ba-man { position: absolute; display: block; background-repeat: no-repeat; image-rendering: pixelated; }
+.ba-back, .ba-drum { inset: 0; }
+.ba-back { background-image: url('img/bath/drum_back.png?v=afc513d6'); }
+.ba-drum { background-image: url('img/bath/drum.png?v=94c47a39'); }
+.ba-man { left: -10px; top: -59px; width: 96px; height: 100px; }
+.is-hero .ba-man { background-image: url('img/bath/hero.png?v=5da144a8'); }
+.is-hot .is-hero .ba-man { animation: baBob 1.1s steps(2) infinite alternate, baLook var(--total) step-end both; }
+.is-cozy .is-hero .ba-man { animation: baFloat 1.65s steps(3) infinite alternate, baMelt var(--total) step-end both; --melt: -192px; }
+.is-hirata .ba-man { background-image: url('img/bath/hirata.png?v=3794ac45'); }
+.is-hot .is-hirata .ba-man { animation: baLeap var(--total) linear both, baHeat var(--total) step-end both; }
+.is-cozy .is-hirata .ba-man { animation: baFloat 1.65s steps(3) infinite alternate, baMeltFirst var(--total) step-end both; --melt: -288px; }
+.ba-fire { left: 6px; top: 33px; width: 64px; height: 34px; background-image: url('img/bath/fire.png?v=1393c7b0'); animation: baBurn 0.3s steps(3) infinite; }
+.is-hot .is-hirata .ba-fire { animation: baBurn 0.24s steps(3) infinite, baFlare var(--total) step-end both; }
+.ba-spill { inset: 0; background-image: url('img/bath/spill.png?v=08ece22f'); opacity: 0; }
+.is-cozy .ba-spill { animation: baSpill var(--total) step-end both; }
+.ba-splash { left: -12px; top: -48px; width: 100px; height: 60px; background-image: url('img/bath/splash.png?v=90fbf5f6'); opacity: 0; }
+.is-hot .ba-splash { animation: baSplash var(--total) step-end both; }
+.ba-steam { left: calc(8px + var(--i) * 18px); top: -12px; width: 28px; height: 20px; background-image: url('img/bath/steam.png?v=bf76495e'); opacity: 0; animation: baSteam 1.5s linear calc(var(--i) * -0.55s) infinite; }
+.ba-steam.is-front { --i: 2.4; top: 2px; animation-delay: -0.3s; }
+.is-cozy .ba-steam { animation-duration: 2.2s; }
+.ba-warm { position: absolute; inset: 0; background: radial-gradient(circle at 42% 78%, rgba(255, 176, 84, 0.62), rgba(240, 128, 60, 0.3) 80%); opacity: 0; }
+.is-cozy .ba-warm { animation: baWarm var(--total) ease-in-out both; }
+.is-hot .ba-title { animation: baTitle var(--total) ease-in both; }
+.is-cozy .ba-title, .ba-sigh { animation: baRise var(--total) ease-out both; }
+.ba-sigh { position: absolute; top: 50%; right: 49px; color: #fff6dc; font: 700 12px/1 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif; letter-spacing: 2px; white-space: nowrap; writing-mode: vertical-rl; text-shadow: 1px 0 0 #2b2310, -1px 0 0 #2b2310, 0 1px 0 #2b2310, 0 -1px 0 #2b2310; transform: translateY(-50%); }
+@keyframes baBob { from { transform: none; } to { transform: translateY(2px); } }
+@keyframes baLook { 0% { background-position-x: 0; } 64%, 100% { background-position-x: -96px; } }
+@keyframes baHeat { 0% { background-position-x: 0; } 43% { background-position-x: -96px; } 54%, 100% { background-position-x: -192px; } }
+@keyframes baLeap { 0% { transform: none; } 11% { transform: translateY(2px); } 22% { transform: none; } 33% { transform: translateY(2px); } 43% { transform: none; } 45%, 49% { transform: translateX(-1px); } 47%, 51% { transform: translateX(1px); } 54% { transform: translateY(4px); } 59% { transform: translateY(-24px); } 66% { transform: translateY(-14px); } 73% { transform: translateY(-22px); } 80% { transform: translateY(-14px); } 87% { transform: translateY(-20px); } 94%, 100% { transform: translateY(-14px); } }
+@keyframes baBurn { to { background-position-x: -192px; } }
+@keyframes baFlare { 0% { background-position-y: 0; } 38%, 100% { background-position-y: -34px; } }
+@keyframes baSplash { 0% { opacity: 0; background-position-x: 0; } 54% { opacity: 1; background-position-x: 0; } 58% { opacity: 1; background-position-x: -100px; } 63% { opacity: 1; background-position-x: -200px; } 68%, 100% { opacity: 0; background-position-x: -200px; } }
+@keyframes baSteam { 0% { opacity: 0; transform: translateY(6px); } 25% { opacity: 0.8; } 100% { opacity: 0; transform: translate(6px, -52px) scale(1.5); } }
+@keyframes baTitle { 0%, 65% { opacity: 0; transform: translateY(-50%) scale(1.7); } 69%, 100% { opacity: 1; transform: translateY(-50%); } }
+@keyframes baFloat { from { transform: none; } to { transform: translateY(3px); } }
+@keyframes baMelt { 0% { background-position-x: 0; } 42%, 100% { background-position-x: var(--melt); } }
+@keyframes baMeltFirst { 0% { background-position-x: 0; } 30%, 100% { background-position-x: var(--melt); } }
+@keyframes baSpill { 0% { opacity: 0; background-position-x: 0; } 46% { opacity: 0.9; background-position-x: 0; } 50% { opacity: 0.9; background-position-x: -76px; } 54% { opacity: 0.9; background-position-x: -152px; } 78%, 100% { opacity: 0; background-position-x: -152px; } }
+@keyframes baWarm { 0%, 18% { opacity: 0; } 55%, 100% { opacity: 1; } }
+@keyframes baRise { 0%, 58% { opacity: 0; transform: translateY(calc(-50% + 8px)); } 74%, 100% { opacity: 1; transform: translateY(-50%); } }
