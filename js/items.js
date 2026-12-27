@@ -10,27 +10,27 @@ export const ITEM_DEFS = {
     name: '配給煙草・蝙蝠',
     category: 'consumable',
     isTobacco: true,
-    desc: '士気+10。弱点・病癖（赤）の影響を一時抑止',
+    desc: '士気+10・ツキ+1',
     smokeLine: '「ふぅ……紫煙の向こうは、少しだけ静かだ。」',
-    effect: { morale: 10, clearRedBuffTurns: 1 },
+    effect: { morale: 10, luck: 1 },
   },
   tobacco_homare: {
     id: 'tobacco_homare',
     name: '配給煙草・ほまれ',
     category: 'consumable',
     isTobacco: true,
-    desc: '士気+15・体力+5。弱点・病癖（赤）の影響を一時抑止',
+    desc: '士気+15・体力+5・ツキ+1',
     smokeLine: '「上官の配給品か……悪くねぇ味だ。」',
-    effect: { morale: 15, stamina: 5, clearRedBuffTurns: 2 },
+    effect: { morale: 15, stamina: 5, luck: 1 },
   },
   tobacco_hikari: {
     id: 'tobacco_hikari',
     name: '配給煙草・ひかり',
     category: 'consumable',
     isTobacco: true,
-    desc: '士気+20・ツキ+1。弱点・病癖（赤）の影響を一時抑止',
+    desc: '士気+20・ツキ+2',
     smokeLine: '「……よし、まだ戦える。」',
-    effect: { morale: 20, luck: 1, clearRedBuffTurns: 2 },
+    effect: { morale: 20, luck: 2 },
   },
 
   // ===== 食べ物（consumable）=====
@@ -262,9 +262,7 @@ export function useItem(state, itemId) {
     dMorale = def.effect.morale || 0;
     dStamina = def.effect.stamina || 0;
     dLuck = def.effect.luck || 0;
-    state.eventFlags = state.eventFlags || {};
-    state.eventFlags.redSuppressTurns = def.effect.clearRedBuffTurns || 1;
-    msg = `${def.name}を一服した。士気+${dMorale}`;
+    msg = `${def.name}を一服した。${def.desc}`;
   } else {
     const food = eatFood(state, itemId);
     if (!food) return { ok: false, msg: '効果が見つかりません。' };
