@@ -5,6 +5,7 @@ import test from 'node:test';
 import { createBugle } from '../js/bugle.js';
 import { ALARM_SOUNDS } from '../js/alarm_data.js';
 import { BUGLE_SOUNDS } from '../js/bugle_data.js';
+import { FINISH_SOUNDS } from '../js/finish_data.js';
 import { MISSIONS } from '../js/config.js';
 import { createMatchSound } from '../js/match_sound.js';
 import { marchPace, renderSortie } from '../js/sortie.js';
@@ -68,5 +69,5 @@ test('音を入にする前に拠点を開いていても、入にしたとき�
   sound.prepareBugle();
   assert.equal(loads.length, 0);
   await sound.setOn(true);
-  assert.equal(loads.length, Object.keys({ ...BUGLE_SOUNDS, ...ALARM_SOUNDS }).length);
+  assert.equal(loads.length, Object.keys({ ...BUGLE_SOUNDS, ...ALARM_SOUNDS, ...FINISH_SOUNDS }).length);
 });

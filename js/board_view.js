@@ -87,7 +87,8 @@ export function renderBoardFace(scene, before = null) {
   `;
 }
 
-// 試合画面の上に得点ボードを重ねて、最後まで進める。押すと最後の場面へ飛び、もう1度押すと閉じる。onScene は場面が変わるたびに呼ぶ
+// 試合画面の上に得点ボードを重ねて、最後まで進める。押すと最後の場面へ飛び、もう1度押すと閉じる。onScene は場面が変わるたびに呼ぶ。
+// 試合が終わったときは、次の差し込み（finish.js）の奥に見せるため、閉じても得点ボードを片づけない（画面を描き直すと消える）
 export function startBoard({ screen, match, onDone, onScene = () => {}, timer = globalThis }) {
   const scenes = boardScenes(match);
   const times = sceneTimes(scenes);
@@ -111,7 +112,7 @@ export function startBoard({ screen, match, onDone, onScene = () => {}, timer = 
   const isLast = () => index >= scenes.length - 1;
   const close = () => {
     timer.clearTimeout(timerId);
-    layer.remove();
+    if (!match.done) layer.remove();
     onDone();
     if (isHidden) page.scrollTo(0, scrolledTo);
   };

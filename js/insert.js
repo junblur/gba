@@ -1,5 +1,6 @@
-// 画面の中央に帯を出す差し込み。任務へ出るとき（sortie.js）と、爆撃が来たとき（alarm.js）に使う
+// 画面の中央に帯を出す差し込み。任務へ出るとき（sortie.js）・爆撃が来たとき（alarm.js）・試合が終わったとき（finish.js）に使う
 import { ALARM_MS, renderAlarm } from './alarm.js';
+import { drawFinishPark, FINISH_MS, finishOf, renderFinish } from './finish.js';
 import { placeClass, renderSortie, SORTIE_MS } from './sortie.js';
 
 const TAP_GUARD_MS = 350; // 直前のボタンを続けて押してしまっても、すぐには飛ばさない
@@ -8,7 +9,7 @@ const TAP_GUARD_MS = 350; // 直前のボタンを続けて押してしまって
 export function preloadInserts(root, front) {
   const place = placeClass(front);
   if (root.querySelector(`.so-preload .${place}`)) return;
-  root.querySelector('.so-preload')?.remove();
+  root.querySelector('.so-preload:not(.fi-preload)')?.remove();
   const holder = document.createElement('div');
   holder.className = 'so-preload';
   holder.setAttribute('aria-hidden', 'true');
@@ -17,11 +18,22 @@ export function preloadInserts(root, front) {
   root.append(holder);
 }
 
-export function startInsert({ screen, html, totalMs, onDone, now = () => performance.now() }) {
+// 試合中に、終わったときの絵を読んでおく
+export function preloadFinish(root) {
+  if (root.querySelector('.fi-preload')) return;
+  const holder = document.createElement('div');
+  holder.className = 'so-preload fi-preload';
+  holder.setAttribute('aria-hidden', 'true');
+  holder.innerHTML = '<span class="fi-man is-hero"><b></b></span><span class="fi-man is-hirata"><b></b><i class="fi-cap"></i></span>';
+  root.append(holder);
+}
+
+export function startInsert({ screen, html, totalMs, onDone, onStart = () => {}, now = () => performance.now() }) {
   const holder = document.createElement('div');
   holder.innerHTML = html;
   const insert = holder.firstElementChild;
   screen.append(insert);
+  onStart(insert);
   const startedAt = now();
   const finish = (isSkipped) => {
     clearTimeout(timer);
@@ -40,10 +52,10 @@ export function startInsert({ screen, html, totalMs, onDone, now = () => perform
 export function createInserts({ sound, render, start = startInsert, screenOf = () => document.querySelector('.game-screen') }) {
   let active = null; // 差し込みを出している間だけ入る
 
-  const play = (soundName, html, totalMs, onEnd = () => {}) => {
+  const play = (soundName, html, totalMs, onEnd = () => {}, onStart) => {
     sound.playBugle(soundName);
     active = start({
-      screen: screenOf(), html, totalMs,
+      screen: screenOf(), html, totalMs, onStart,
       onDone: (isSkipped) => {
         active = null;
         if (isSkipped) sound.stopBugle();
@@ -62,6 +74,11 @@ export function createInserts({ sound, render, start = startInsert, screenOf = (
       if (!active) return false;
       active.tap();
       return true;
+    },
+    // 試合が終わったあと。得点ボードを奥に残したまま出す
+    finish(state, onEnd) {
+      const scene = finishOf(state);
+      play(scene.kind, renderFinish(scene), FINISH_MS[scene.kind], onEnd, (insert) => drawFinishPark(insert, scene.enemyTeam));
     },
     show({ sortie, alarm }) {
       if (sortie) play(sortie.riskId, renderSortie(sortie.front, sortie.riskId), SORTIE_MS, () => showNext(alarm));

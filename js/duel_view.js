@@ -638,6 +638,16 @@ function drawSide(img, x, isLeft, draw) {
   flipImage(img);
 }
 
+// 人のいない球場。試合が終わったときの帯（finish.js）が使う
+export function composePark(width, enemyTeam) {
+  const park = parkOf(enemyTeam);
+  const base = background(width, park);
+  const img = { w: base.w, h: base.h, data: base.data.slice() };
+  const { sway, lift = 0 } = PARK_ART[park.name] ?? {};
+  swayTrees(img, base.trees, POST_TOP - lift, 0, sway);
+  return img;
+}
+
 // enemyTeam は対戦相手のチーム名。相手のユニフォームの色とマークが決まる。windMs は風の時刻（ミリ秒）
 export function composeDuel(pose, width, enemyTeam, windMs = 0) {
   const park = parkOf(enemyTeam);

@@ -3,13 +3,14 @@
 
 使い方: python3 tools/art/alarm_parts.py   （作り直したら、python3 tools/stamp_images.py も実行する）
 - hero.png・hirata.png: 左へ逃げる全身。横に4コマ、縦は 走る・軍帽が飛ぶ・軍帽を押さえる（主人公は 走る だけ）
-  行軍の絵（march_parts.py）と同じく、作者の絵の部品をドットのまま置き直す。新しく描くのは、軍帽の下の髪だけ
+  行軍の絵（march_parts.py）と同じく、作者の絵の部品をドットのまま置き直す。軍帽の下の頭も、作者の絵（hirata_bare.py）
 - siren.png: 手回しのサイレン。横に4コマ
 """
 import os
 
 from PIL import Image, ImageDraw
 
+import hirata_bare
 import hirata_parts
 import march_parts as march
 import talk_parts
@@ -20,7 +21,6 @@ CELL_W, CELL_H = 80, 98
 LEFT, TOP = 12, 14             # 上は、軍帽が飛ぶ分の余白
 CAP_BOTTOM = 28                # 軍帽のつばの下
 FLAP_X = (15, 48)              # これより外は垂れ布
-HAIR, HAIR_LIGHT = (58, 44, 46), (86, 66, 66)
 # 体の上下、手前の靴（横, 上げる高さ）、奥の靴
 LEGS = (
     (0, (14, 0), (-14, 7)),
@@ -34,32 +34,28 @@ FLY = {'hands': (((-3, -34), (4, -30)), ((-3, -36), (4, -36)), ((-3, -30), (4, -
 HOLD = {'hands': (((6, -49), (8, -6)), ((6, -49), (7, -14)), ((6, -49), (8, -20)), ((6, -49), (7, -14))), 'cap': (0, 0, 0, 0)}
 
 
-def split_cap(head):
-    """頭を、軍帽（垂れ布も）と、髪を足した顔に分ける。"""
-    in_cap = lambda x, y: y < CAP_BOTTOM or x < FLAP_X[0] or x > FLAP_X[1]
-    face = Image.new('RGBA', head.size)
-    d = ImageDraw.Draw(face)
-    d.ellipse([12, 9, 51, 46], fill=INK)
-    d.ellipse([13, 10, 50, 45], fill=HAIR)
-    for x in (18, 25, 32, 39, 45):  # 毛の流れ
-        d.line([(x, 18), (x - 2, 27)], fill=HAIR_LIGHT)
-    face.alpha_composite(march.masked(head, lambda x, y: not in_cap(x, y)))
-    return march.masked(head, in_cap), face
+def under_cap(x, y):
+    """軍帽の横から、毛先がはみ出さない範囲。"""
+    return FLAP_X[0] - 5 <= x <= FLAP_X[1] + 5
+
+
+def cap_of(head):
+    """頭から、軍帽と垂れ布だけを取る。"""
+    return march.masked(head, lambda x, y: y < CAP_BOTTOM or x < FLAP_X[0] or x > FLAP_X[1])
 
 
 def frame(images, legs, hands, cap_lift):
     rise, near, far = legs
     body = images['base']
     shoe = body.crop(march.SHOE_BOX)
-    cap, face = split_cap(march.head_of(images, 'shock'))
     out = Image.new('RGBA', (CELL_W, CELL_H))
     put = lambda im, x, y: out.alpha_composite(im, (LEFT + x, TOP + y))
     put(march.darker(shoe), march.SHOE_HOME + far[0], march.SHOE_TOP - far[1])
     put(march.masked(body, lambda x, y: march.HEAD_BOTTOM - 1 <= y < march.SHOE_TOP and 14 < x < 48 and not march.in_hand(x, y)), 0, rise)
     put(shoe, march.SHOE_HOME + near[0], march.SHOE_TOP - near[1])
     if cap_lift:
-        put(face, 0, rise)
-        put(cap, 0, rise - cap_lift)
+        put(march.masked(hirata_bare.head('shock').transpose(Image.FLIP_LEFT_RIGHT), under_cap), 0, rise)
+        put(cap_of(march.head_of(images, 'shock')), 0, rise - cap_lift)
     else:
         put(march.head_of(images, 'shock'), 0, rise)
     for left, (dx, dy) in zip((march.LEFT_HAND_X, march.RIGHT_HAND_X), hands):

@@ -26,7 +26,7 @@ import { boardCues } from './match_cues.js';
 import { createMatchSound } from './match_sound.js';
 import { ambienceFor } from './ambience.js';
 import { alarmOf } from './alarm.js';
-import { createInserts, preloadInserts } from './insert.js';
+import { createInserts, preloadFinish, preloadInserts } from './insert.js';
 import { loadSoundSwitch, saveSoundSwitch, startOnFirstTap } from './sound_switch.js';
 import { hasMedal, rollMatchAwards, withMedal } from './ability_awards.js';
 import { rollTalent } from './talent.js';
@@ -253,6 +253,10 @@ function render() {
     preloadInserts(document.body, state.front);
     matchSound.prepareBugle();
   }
+  if (state.screen === 'royal_match') {
+    preloadFinish(document.body);
+    matchSound.prepareBugle();
+  }
   stopPreview();
   stopPreview = state.screen === 'forms' ? startFormPreview(document, state.team[0]) : () => {};
 }
@@ -283,11 +287,14 @@ function presentBoard() {
     onDone: () => {
       activeBoard = null;
       isBoardWaiting = false;
-      renderWithNews();
+      if (isMatchOver()) inserts.finish(state, leaveMatch); // 終わった試合の画面には戻らない
+      else renderWithNews();
     },
   });
 }
 
+const isMatchOver = () => state.screen === 'royal_match' && Boolean(state.royalMatch?.done);
+const leaveMatch = () => handleAction('finish-royal-match');
 const renderWithNews = () => { render(); showNews(document, state.royalMatch); };
 
 // 1球ごとに判定を出し、結果が決まった瞬間に得点・走者・結果の札を出す
@@ -759,7 +766,7 @@ function handleAction(action, target) {
   const alarm = alarmOf(screenBefore, state);
   if (sortie || alarm) inserts.show({ sortie, alarm });
   else if (playToShow) presentPlay(playToShow);
-  else if (hasSkipped && hasBoard(state.royalMatch)) presentBoard();
+  else if ((hasSkipped || isMatchOver()) && hasBoard(state.royalMatch)) presentBoard();
   else renderWithNews();
 }
 
@@ -781,4 +788,5 @@ window.addEventListener('resize', () => {
 });
 
 prepareMatch();
-render();
+if (isMatchOver()) leaveMatch(); // 試合が終わったところで閉じていたら、ごほうびから始める
+else render();
