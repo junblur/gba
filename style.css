@@ -2146,3 +2146,30 @@ body {
 .mg-text em { display: block; margin-top: 1px; color: #9a3412; font-size: 12px; font-style: normal; white-space: nowrap; }
 .mg-note { position: absolute; right: 7px; top: 6px; padding: 1px 6px; border-radius: 3px; background: #4a3b12; color: #fff; font-size: 11px; font-style: normal; }
 .fx-banner > .mg-icon { align-self: center; margin: 0 0 0 5px; }
+
+/* 賭場へ入るときの差し込み（js/descent.js・tools/art/well_parts.py）。飛ばし方と札は、出撃の .so-* を使う */
+.we-band { position: relative; display: block; width: 100%; height: 236px; overflow: hidden; border: solid #120b10; border-width: 4px 0; box-shadow: 0 -3px 0 #6e222a, 0 3px 0 #6e222a; background: #07050a; image-rendering: pixelated; animation: weOpen var(--total) ease-out both; }
+.we-band i, .we-man, .we-shaft, .we-dark, .we-black { position: absolute; display: block; background-repeat: no-repeat; image-rendering: pixelated; }
+.we-shaft { left: 50%; top: 0; width: 420px; height: 640px; margin-left: -210px; background-image: url('img/well/shaft.png?v=eaaea24b'); animation: weFall var(--total) cubic-bezier(0.45, 0, 0.35, 1) both; }
+.we-people { position: absolute; left: 50%; top: 0; width: 180px; height: 236px; margin-left: -90px; transform-origin: 50% -120px; animation: weSway 1.5s ease-in-out infinite alternate; }
+.we-people > * { animation: weDrop var(--total) cubic-bezier(0.3, 0.7, 0.4, 1) both; }
+.we-rope { left: 88px; top: -260px; width: 4px; height: 460px; background: repeating-linear-gradient(160deg, #a5794a 0 3px, #6b4829 3px 5px); box-shadow: -1px 0 0 #24170f, 1px 0 0 #24170f; }
+.we-bucket { left: 74px; top: 194px; width: 32px; height: 32px; background-image: url('img/well/bucket.png?v=b541bff8'); }
+.we-man { width: 96px; height: 100px; animation: weDrop var(--total) cubic-bezier(0.3, 0.7, 0.4, 1) both, weKick 0.5s steps(2) infinite; }
+.we-man.is-hero { left: 11px; top: 96px; background-image: url('img/well/hero.png?v=eed5393c'); }
+.we-man.is-hirata { left: 73px; top: 22px; background-image: url('img/well/hirata.png?v=c65a81c7'); animation-duration: var(--total), 0.26s; }
+.we-lantern { left: 5px; top: 172px; width: 32px; height: 32px; background-image: url('img/well/lantern.png?v=632ba640'); }
+.we-dark { inset: 0; background: radial-gradient(circle at calc(50% - 68px) 188px, rgba(255, 170, 70, 0.2) 0 26px, rgba(6, 3, 12, 0.12) 74px, rgba(6, 3, 12, 0.74) 150px, rgba(6, 3, 12, 0.95) 240px); animation: weDark var(--total) linear both; }
+.we-black { inset: 0; background: #050308; animation: weOut var(--total) step-end both; }
+.we-fox { left: 50%; width: 26px; height: 28px; margin-left: -13px; background-image: url('img/well/fox.png?v=b8ef9b5a'); transform: translateX(var(--x)) scale(var(--scale)); animation: weFox 0.4s ease-out var(--at) both, weEyes var(--total) step-end both; }
+.we-title { right: auto; left: 50%; margin-left: -23px; padding: 9px 6px; border-color: #6e222a; background: #14090e; color: #f0dcc0; font-size: 28px; animation: weTitle var(--total) ease-in both; }
+@keyframes weOpen { 0% { clip-path: inset(50% 0 50% 0); } 7%, 96% { clip-path: inset(-3px 0 -3px 0); } 100% { clip-path: inset(50% 0 50% 0); } }
+@keyframes weFall { 0%, 14% { transform: none; } 66%, 100% { transform: translateY(-404px); } }
+@keyframes weDrop { 0%, 9% { transform: translateY(-262px); } 30%, 100% { transform: none; } }
+@keyframes weSway { from { transform: rotate(-2.6deg); } to { transform: rotate(2.6deg); } }
+@keyframes weKick { to { background-position-x: -192px; } }
+@keyframes weDark { 0%, 20% { opacity: 0; } 52%, 100% { opacity: 1; } }
+@keyframes weOut { 0% { opacity: 0; } 65% { opacity: 0.8; } 66.5% { opacity: 0.15; } 68% { opacity: 1; } 100% { opacity: 1; } }
+@keyframes weFox { from { opacity: 0; } to { opacity: 1; } }
+@keyframes weEyes { 0% { background-position-x: 0; } 88%, 100% { background-position-x: -26px; } }
+@keyframes weTitle { 0%, 83% { opacity: 0; transform: translateY(-50%) scale(1.7); } 87%, 100% { opacity: 1; transform: translateY(-50%); } }

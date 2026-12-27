@@ -1,5 +1,6 @@
-// 画面の中央に帯を出す差し込み。任務へ出るとき（sortie.js）・爆撃が来たとき（alarm.js）・試合が終わったとき（finish.js）に使う
+// 画面の中央に帯を出す差し込み。任務へ出るとき（sortie.js）・爆撃が来たとき（alarm.js）・試合が終わったとき（finish.js）・手術（surgery.js）・賭場へ入るとき（descent.js）に使う
 import { ALARM_MS, renderAlarm } from './alarm.js';
+import { DESCENT_MS, renderDescent } from './descent.js';
 import { drawFinishPark, FINISH_MS, finishOf, renderFinish } from './finish.js';
 import { pressPrint, SIGN_MS } from './clinic_consent.js';
 import { renderSurgery, SURGERY_MS } from './surgery.js';
@@ -16,7 +17,7 @@ export function preloadInserts(root, front) {
   holder.className = 'so-preload';
   holder.setAttribute('aria-hidden', 'true');
   const people = ['is-hirata', 'is-hero'].map((who) => `<span class="so-walker ${who}"><b></b></span><span class="al-runner ${who}"></span>`).join('');
-  holder.innerHTML = `<span class="so-band ${place}"></span>${people}<i class="al-siren"></i><i class="al-plane"></i>`;
+  holder.innerHTML = `<span class="so-band ${place}"></span>${people}<i class="al-siren"></i><i class="al-plane"></i>${front === 'curse' ? renderDescent() : ''}`;
   root.append(holder);
 }
 
@@ -96,6 +97,10 @@ export function createInserts({ sound, render, start = startInsert, screenOf = (
     surgery(id, onEnd) {
       const operate = () => play(`surgery_${id}`, renderSurgery(id), SURGERY_MS[id], onEnd);
       play('thumb', '<div class="cc-signing"></div>', SIGN_MS, operate, () => pressPrint(screenOf()));
+    },
+    // 鬼哭島の賭場へ入るとき。井戸を下りてから、賭場の画面に替える
+    descend(onEnd) {
+      play('well', renderDescent(), DESCENT_MS, onEnd);
     },
     show({ sortie, alarm }) {
       if (sortie) play(sortie.riskId, renderSortie(sortie.front, sortie.riskId), SORTIE_MS, () => showNext(alarm));

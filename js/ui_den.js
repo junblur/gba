@@ -1,5 +1,6 @@
 // 鬼哭島の賭場の画面。左に平田と雑嚢、右に能力を並べた盤と丼を出す。決まりは den.js、演出の部品は ui_den_show.js
 import { ABILITY_DEFS } from './abilities.js';
+import { isFirstVisit } from './descent.js';
 import { bagOf, BET_LUCK, canBet, canEnterDen, ENTRY_LUCK, finishShow, gamesLeft, isBusy, leaveDen, moodOf, nextGame, openBowl, openDen, peekBag, peekCell, placeBet, SIDES, stopFirst } from './den.js';
 import { renderAbilityIcon } from './ui_ability.js';
 import { renderBag, renderSeven, renderShow, showMs } from './ui_den_show.js';
@@ -189,12 +190,17 @@ function soundOf({ abilityId }) {
 }
 
 // data-action が den- で始まるボタンの操作。サイコロと演出は、しばらくするとひとりでに進む。sound は js/match_sound.js
-export function createDenHandler({ getState, commit, sound }) {
+// showEntrance は、入る前に井戸を下りる差し込みを出し、終わったら渡した関数を呼ぶ
+export function createDenHandler({ getState, commit, sound, showEntrance = (onEnd) => onEnd() }) {
   let timer = null;
-  return function handleDen(action, target) {
+  return function handleDen(action, target, hasDescended = false) {
     const run = ACTIONS[action];
     const state = getState();
     if (!run || (action !== 'den-enter' && state.screen !== 'den')) return;
+    if (action === 'den-enter' && !hasDescended && isFirstVisit(state) && canEnterDen(state)) {
+      showEntrance(() => handleDen(action, target, true));
+      return;
+    }
     const isPeek = action.startsWith('den-peek');
     const wasBusy = isBusy(state);
     if (isPeek && wasBusy) return; // 動いている間に描き直すと、動きが頭に戻ってしまう
