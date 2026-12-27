@@ -1,0 +1,80 @@
+// 曲。場面に合う曲をくり返し流し、変わったらゆっくり入れ替える。勝負どころでは、小さくして鼓動と太鼓を引き立てる
+import { fetchSound } from './ambience.js';
+import { BGM } from './bgm_data.js';
+
+const LATE_INNING = 7; // 終盤の曲は、ここから
+const FADE_SEC = 0.8;
+const DUCK = { volume: 0.1, downSec: 0.25, upSec: 1.2 };
+
+// 流す曲の名前。試合のほかと、試合が終わったあとは null
+export function bgmFor({ screen, royalMatch }) {
+  if (screen !== 'royal_match' || !royalMatch || royalMatch.done) return null;
+  return royalMatch.inningNum >= LATE_INNING ? 'late' : 'match';
+}
+
+// いまの大きさから、sec 秒かけて volume にする。startSec は始める時刻
+function ramp({ gain }, volume, sec, startSec) {
+  const now = gain.value; // 予約を消す前の大きさ
+  gain.cancelScheduledValues(startSec);
+  gain.setValueAtTime(now, startSec);
+  gain.linearRampToValueAtTime(volume, startSec + sec);
+}
+
+// 使う曲だけを、はじめて流すときに読む
+export function createBgm({ context, output, load = fetchSound }) {
+  let wanted = null;
+  let playing = null;
+  const buffers = new Map();
+  const bus = context.createGain(); // 小さくするときは、曲ごとでなく、ここで変える
+  bus.connect(output);
+
+  const bufferOf = (name) => {
+    if (!buffers.has(name)) buffers.set(name, load(BGM[name].src).then((bytes) => context.decodeAudioData(bytes)));
+    return buffers.get(name);
+  };
+
+  const start = (name, buffer) => {
+    const { volume, startSec, endSec } = BGM[name];
+    const source = context.createBufferSource();
+    const gain = context.createGain();
+    Object.assign(source, { buffer, loop: true, loopStart: startSec, loopEnd: endSec });
+    gain.gain.value = 0;
+    ramp(gain, volume, FADE_SEC, context.currentTime);
+    source.connect(gain);
+    gain.connect(bus);
+    source.start(0, startSec);
+    return { name, source, gain };
+  };
+
+  const stop = ({ source, gain }) => {
+    ramp(gain, 0, FADE_SEC, context.currentTime);
+    source.stop(context.currentTime + FADE_SEC);
+  };
+
+  return {
+    // name の曲に替える。null なら止める。読めなくても、曲が鳴らないだけで、ゲームは止めない
+    async play(name) {
+      wanted = name;
+      if (playing && playing.name !== name) {
+        stop(playing);
+        playing = null;
+      }
+      if (!name || playing) return;
+      try {
+        const buffer = await bufferOf(name);
+        if (wanted === name && !playing) playing = start(name, buffer); // 読むあいだに場面が変わったら、鳴らさない
+      } catch (error) {
+        buffers.delete(name); // 次に流すとき、もう一度読む
+        console.error('曲を準備できませんでした', error);
+      }
+    },
+
+    duck() {
+      ramp(bus, DUCK.volume, DUCK.downSec, context.currentTime);
+    },
+
+    unduck() {
+      ramp(bus, 1, DUCK.upSec, context.currentTime);
+    },
+  };
+}
