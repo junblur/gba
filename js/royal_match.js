@@ -384,6 +384,20 @@ function facedCountOf(m) {
   return m.faced.pitcher === m.activePitcherName ? m.faced.count : 0;
 }
 
+// いまの場面。特殊能力が働くかどうかを決める。試合の計算と、能力の表示（ability_show.js）の両方が使う
+export const sceneOf = (m, tacticId) => ({
+  inning: m.inningNum,
+  isScoring: isScoringPosition(m.runners),
+  hasRunner: m.runners !== 'なし',
+  isOnThird: m.runners === '満塁' || m.runners.includes('3塁'),
+  outs: m.outs,
+  lead: m.score.team - m.score.enemy,
+  tacticId,
+  conditions: m.conditions,
+  suppressRed: hasSuppressRed(m),
+  facedCount: facedCountOf(m),
+});
+
 function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 0, extraMeet = 0, side = null) {
   const team = getMatchTeam(state, m);
   const suppressRed = hasSuppressRed(m);
@@ -395,18 +409,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   const ownCatcherId = ownCatcher?.id ?? null;
   const rivalFace = rivalFaceOnField(m);
 
-  const scene = {
-    inning: m.inningNum,
-    isScoring: isScoringPosition(m.runners),
-    hasRunner: m.runners !== 'なし',
-    isOnThird: m.runners === '満塁' || m.runners.includes('3塁'),
-    outs: m.outs,
-    lead: m.score.team - m.score.enemy,
-    tacticId: chosenTactic?.id,
-    conditions: m.conditions,
-    suppressRed,
-    facedCount: facedCountOf(m),
-  };
+  const scene = sceneOf(m, chosenTactic?.id);
   const batting = battingBonus({ team, batter: activeBatter, pitcher: activePitcher, scene });
   const pitching = pitchingBonus({ team, pitcher: activePitcher, scene });
   const batAbBonus = batting.bonus;

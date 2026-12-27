@@ -477,8 +477,8 @@ function handleAction(action, target) {
       return;
     }
     case 'pad-b': {
-      if (state.royalMatch?.confirm || state.royalMatch?.messenger) {
-        Object.assign(state.royalMatch, { confirm: null, messenger: null });
+      if (state.royalMatch?.confirm || state.royalMatch?.messenger || state.royalMatch?.isShowingAbilities) {
+        Object.assign(state.royalMatch, { confirm: null, messenger: null, isShowingAbilities: false });
       } else if (state.royalMatch?.aim || state.royalMatch?.isChoosingShift) {
         Object.assign(state.royalMatch, { aim: null, isChoosingShift: false });
       } else if (state.royalMatch?.sub) {
@@ -675,8 +675,7 @@ function handleAction(action, target) {
       break;
     }
     case 'match-shift-open':
-      state.royalMatch.isChoosingShift = !state.royalMatch.isChoosingShift;
-      state.royalMatch.confirm = null;
+      Object.assign(state.royalMatch, { isChoosingShift: !state.royalMatch.isChoosingShift, confirm: null });
       break;
     case 'match-shift':
       if (target.dataset.shift in SHIFTS) state.royalMatch.ownShift = target.dataset.shift;
@@ -709,18 +708,19 @@ function handleAction(action, target) {
     case 'match-denrei': case 'mg-pick': case 'mg-close': case 'mg-send':
       useMessenger(state, state.royalMatch, action, target.dataset.memberId);
       break;
+    case 'ab-open': case 'ab-close':
+      state.royalMatch.isShowingAbilities = action === 'ab-open';
+      break;
     case 'match-unique':
       // すぐには使わず、「使う／やめる」を確かめる
       Object.assign(state.royalMatch, { confirm: 'unique', aim: null, isChoosingShift: false });
       break;
-    case 'match-confirm-cancel':
-    case 'match-confirm-use':
+    case 'match-confirm-cancel': case 'match-confirm-use':
       useConfirmed(state, state.royalMatch, action === 'match-confirm-use');
       cursorIndex = 0;
       break;
     case 'match-sub':
-      if (state.royalMatch) Object.assign(state.royalMatch, { aim: null, confirm: null });
-      if (state.royalMatch) openSubstitution(state, state.royalMatch);
+      if (state.royalMatch) openSubstitution(state, Object.assign(state.royalMatch, { aim: null, confirm: null }));
       break;
     case 'sub-tab':
       openSubstitution(state, state.royalMatch, target.dataset.tab);

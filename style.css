@@ -2242,3 +2242,35 @@ body {
 @keyframes tk-wreck-shake { 0% { transform: translate(0, 5px); } 20% { transform: translate(-4px, -3px); } 40% { transform: translate(3px, 2px); } 60% { transform: translate(-2px, -1px); } 80% { transform: translate(1px, 1px); } 100% { transform: none; } }
 @keyframes tk-wreck-trail { 0% { transform: translate(124%, -77%); opacity: 0.9; animation-timing-function: cubic-bezier(0.35, 0.2, 0.8, 0.75); } 65% { transform: none; opacity: 0.8; } 100% { transform: translateY(-10px); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .tk-stage.is-falling, .is-falling .tk-wreck { animation: none; } .is-falling .tk-trail, .is-falling .tk-crash { display: none; } }
+
+/* 試合中に効いている特殊能力（js/ui_ability_show.js）。投手にも打者にも重ならない右下に絵を出し、押すと一覧を開く */
+.rm-matchup { position: relative; }
+.as-strip { position: absolute; z-index: 5; right: 0; bottom: calc(100% + 3px); display: flex; align-items: center; gap: 3px; height: 30px; padding: 0 4px; border: 2px solid #111; border-radius: 4px; background: rgba(20, 24, 12, 0.85); color: #ffe98a; font-size: 11px; font-weight: 900; line-height: 1; white-space: nowrap; cursor: pointer; -webkit-appearance: none; appearance: none; }
+.as-strip::before { content: ""; position: absolute; inset: -16px -6px -2px; } /* 押せる範囲を広げる */
+.as-tag { width: 11px; font-size: 10px; line-height: 11px; white-space: normal; }
+.as-foe { padding: 4px 3px; border-radius: 3px; background: #b71c1c; color: #fff; }
+.is-playing .as-strip { visibility: hidden; }
+.as-card { position: absolute; z-index: 1; top: 1px; right: 1px; line-height: 0; }
+.as-card .ability-icon { display: block; }
+.as-faces { display: flex; gap: 4px; padding: 5px 6px 0; background: #f5efd6; color: #111; font-size: 12px; font-weight: 900; }
+.as-faces > span { display: flex; flex: 1; align-items: center; gap: 4px; min-width: 0; padding: 2px 5px; border-bottom: 2px solid #4f7a1f; white-space: nowrap; }
+.as-faces > span:last-child { border-color: #b71c1c; }
+.as-faces i { color: #4a3b12; font-size: 10px; font-style: normal; }
+.as-faces .od-condition { width: 22px; height: 22px; margin-left: auto; border: 0; border-radius: 0; background: url("img/condition.png?v=fcfd6f88") 0 0 no-repeat; image-rendering: pixelated; }
+.as-faces .od-condition.is-good { background-position-x: -22px; }
+.as-faces .od-condition.is-normal { background-position-x: -44px; }
+.as-faces .od-condition.is-poor { background-position-x: -66px; }
+.as-faces .od-condition.is-worst { background-position-x: -88px; }
+.as-list { max-height: calc(100vh - 240px); overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 1px 6px 5px; background: #f5efd6; color: #111; font-weight: 900; }
+.as-list h3 { margin: 5px 0 2px 2px; color: #4a3b12; font-size: 11px; }
+.as-list ul { display: flex; flex-direction: column; gap: 3px; margin: 0; padding: 0; list-style: none; }
+.as-list li { display: flex; align-items: center; gap: 7px; min-height: 40px; padding: 2px 6px; border: 2px solid var(--border-dark); border-radius: 4px; background: #fff; }
+.as-list li.is-rival { border-color: #b71c1c; background: #fff0e4; }
+.as-list .is-off li { background: #e2ddca; }
+.as-list .is-off li > * { opacity: 0.6; }
+.as-list li span { display: flex; align-items: center; gap: 6px; }
+.as-list li .badge { display: inline-block; margin: 0; }
+.as-list li small { color: #4a3b12; font-size: 11px; }
+.as-list li small i { margin-right: 3px; padding: 0 3px; border-radius: 2px; background: #b71c1c; color: #fff; font-style: normal; }
+.as-list li em { display: block; margin-top: 2px; font-size: 12px; font-style: normal; line-height: 1.3; }
+.as-list p { margin: 8px 2px; font-size: 12px; }

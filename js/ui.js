@@ -28,6 +28,8 @@ import { renderCommandButtons } from './ui_command.js';
 import { moveOnField } from './unique_moves.js';
 import { canSendMessenger, messagesLeft } from './messengers.js';
 import { renderMessengerScreen } from './ui_messenger.js';
+import { ownAbilities, rivalAbilities } from './ability_show.js';
+import { renderAbilityScreen, renderAbilityStrip, renderCardMark } from './ui_ability_show.js';
 import { CONFIRM_DOCK, CONFIRM_PROMPT, renderConfirmPanel } from './ui_confirm.js';
 import { pitchName } from './pitch_types.js';
 import { renderCardArt } from './ui_card_art.js';
@@ -557,6 +559,7 @@ function renderTeamChip(color) {
 export function renderRoyalMatchScreen(state) {
   const m = state.royalMatch;
   if (m.messenger) return renderMessengerScreen(state);
+  if (m.isShowingAbilities) return renderAbilityScreen(state);
   const team = getMatchTeam(state, m);
   const hero = state.team?.[0] || { name: state.heroName || '前田', pos: '投' };
   const pitcher = team.find((p) => p.pos === '投' || p.pos === 'P') || hero;
@@ -613,6 +616,7 @@ export function renderRoyalMatchScreen(state) {
 
   const isLeft = isLeftOnField(state, m);
   const ownMember = isAtk ? currentBatter : activePitcher;
+  const abilities = cards.length > 0 ? ownAbilities(state, m) : [];
   const isAiming = Boolean(m.aim) && cards.length > 0;
   const isChoosingShift = Boolean(m.isChoosingShift) && m.half === 'bottom' && cards.length > 0;
   const isConfirming = m.confirm === 'unique' && !m.done && !isWaitingDefense;
@@ -628,7 +632,7 @@ export function renderRoyalMatchScreen(state) {
         ${cards.map((t) => `
           <button type="button" class="rm-tactic-card ${isAtk ? 'is-atk' : 'is-def'}" data-action="match-tactic" data-tactic-id="${t.id}">
             <span class="rm-card-cost">${t.lv ?? 1}</span>
-            <span class="rm-card-art">${renderCardArt(t.id, isLeft)}</span>
+            ${renderCardMark(abilities, t.id)}<span class="rm-card-art">${renderCardArt(t.id, isLeft)}</span>
             <span class="rm-card-name">${t.name}${TACTIC_GLOSS[t.id] ? `<i class="gloss">${TACTIC_GLOSS[t.id]}</i>` : ''}</span>
           </button>
         `).join('')}
@@ -670,7 +674,7 @@ export function renderRoyalMatchScreen(state) {
           <canvas role="img" aria-label="投手と打者の対戦"></canvas>
         </div>
 
-        <div class="rm-matchup">
+        <div class="rm-matchup">${cards.length ? renderAbilityStrip(abilities, rivalAbilities(m)) : ''}
           ${renderBatterPlate(currentBatter, m.pinch?.[currentBatter.id] ?? currentBatter.pos ?? '野', isAtk ? battingStatsOf(currentBatter) : enemyBattingStats(m, currentBatter))}
           ${renderPitcherPlate(isWaitingDefense ? null : activePitcher, (isAtk ? m.pitchCount?.enemy : m.pitchCount?.team) ?? 0, isAtk ? enemyPitchingStats(m) : pitchingStatsOf(activePitcher), isAtk ? m.stamina.enemy : m.stamina.team)}
         </div>

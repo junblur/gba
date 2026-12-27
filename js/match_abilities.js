@@ -9,8 +9,8 @@ const QUICK_BATTERS = 3; // 登板直後とみなす、打者の人数
 const LAST_OUT = 2; // あと1つで攻撃が終わるアウトの数
 export const LINEUP_SIZE = 9;
 const DEFAULT_SPEED = 40;
-const POWER_SWINGS = ['swing', 'pull'];
-const CONTACT_SWINGS = ['contact', 'opposite'];
+export const POWER_SWINGS = ['swing', 'pull'];
+export const CONTACT_SWINGS = ['contact', 'opposite'];
 
 // 「調子極端」の選手が、試合ごとに絶好調・絶不調になる割合と、その強さ
 const CONDITION_ABILITY = 'choushi_kyokutan';
@@ -57,9 +57,9 @@ const inningTriggers = (inning) => [
   FIRST_AND_SIXTH.includes(inning) && 'first_and_sixth',
   inning === LATE_INNING && 'seventh',
 ];
-const isLateTrailing = ({ inning, lead }) => inning >= LATE_INNING && lead < 0;
+export const isLateTrailing = ({ inning, lead }) => inning >= LATE_INNING && lead < 0;
 
-function batterTriggers(scene) {
+export function batterTriggers(scene) {
   const { inning, isScoring, hasRunner, isOnThird, outs, lead, tacticId } = scene;
   return [
     !hasRunner && 'no_runner',
@@ -80,7 +80,7 @@ function batterTriggers(scene) {
 }
 
 // facedCount は、いまの投手がこの登板で相手にした打者の人数
-function pitcherTriggers({ inning, isScoring, hasRunner, outs, facedCount }) {
+export function pitcherTriggers({ inning, isScoring, hasRunner, outs, facedCount }) {
   return [
     facedCount < QUICK_BATTERS && 'quick_draw',
     ...inningTriggers(inning),

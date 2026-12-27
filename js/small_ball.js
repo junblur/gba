@@ -55,7 +55,7 @@ function advance(bases, step, batterName = null, batterBase = 0) {
 }
 
 // 次の塁が空いている、いちばん前の走者
-function runnerToGo([first, second, third]) {
+export function runnerToGo([first, second, third]) {
   return second && !third ? { name: second, from: 1 } : { name: first, from: 0 };
 }
 

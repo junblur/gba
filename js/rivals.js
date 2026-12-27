@@ -13,7 +13,7 @@ import { BATTER_TYPES } from './shift.js';
 const DEFAULT_TEAM = '第二遊撃隊';
 const DEFAULT_POWER = 50;
 // 打者の型ごとの、ねらい方。特殊能力（大砲・必中打者など）が働く場面を決める
-const TYPE_TACTICS = { pull: 'pull', slugger: 'swing', contact: 'contact' };
+export const TYPE_TACTICS = { pull: 'pull', slugger: 'swing', contact: 'contact' };
 
 const RIVAL_TEAMS = {
   第二遊撃隊: {
@@ -192,7 +192,7 @@ export function rivalTeam(name) {
 }
 
 // 試合に出ている9人。継投のあとは、控え投手が投手の打順に入る
-function nineOf({ enemyTeam, enemyRelief }) {
+export function nineOf({ enemyTeam, enemyRelief }) {
   const { players, reliever } = rivalTeam(enemyTeam);
   return enemyRelief && reliever ? players.map((player) => (player.pos === '投' ? reliever : player)) : players;
 }

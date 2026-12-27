@@ -20,9 +20,9 @@ const CONDITION_VIEWS = {
   '-0.5': { name: '不調', cls: 'poor' },
   '-1': { name: '絶不調', cls: 'worst' },
 };
-const conditionOf = (member, conditions) => CONDITION_VIEWS[conditions[member.name] ?? 0];
+export const conditionOf = (member, conditions) => CONDITION_VIEWS[conditions[member.name] ?? 0];
 // 調子の印。夏帽の兵の顔（img/condition.png）で、名前は絵の説明として付ける
-const conditionIcon = ({ name, cls }) => `<span class="od-condition is-${cls}" role="img" aria-label="${name}"></span>`;
+export const conditionIcon = ({ name, cls }) => `<span class="od-condition is-${cls}" role="img" aria-label="${name}"></span>`;
 const TABS = [{ id: 'order', name: '打順' }, { id: 'field', name: '守備・投手' }, { id: 'scout', name: '敵情' }];
 export const isLineupTab = (tab) => TABS.some(({ id }) => id === tab);
 

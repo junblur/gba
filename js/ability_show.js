@@ -1,0 +1,124 @@
+// いまの場面で、どの特殊能力が効いているかを調べる。試合の計算と同じ判定（match_abilities.js の〜Triggers）を使う。
+// state は now（この場面だから効く）・always（いつも効く）・card（カードしだい）・off（いまは効かない）
+import { abilitiesOf, batterTriggers, CONTACT_SWINGS, isLateTrailing, LINEUP_SIZE, pitcherTriggers, POWER_SWINGS } from './match_abilities.js';
+import { fatigueOf } from './pitcher_stamina.js';
+import { runnerToGo } from './small_ball.js';
+import { enemyBatterOf, enemyPitcherOf, nineOf, TYPE_TACTICS } from './rivals.js';
+import { getMatchTeam, getOwnMemberOnField, getRunnerNames, sceneOf } from './royal_match.js';
+
+const LATE_INNING = 7;
+const STRIP_MAX = 3; // 試合画面に出す絵の数
+const CARDS = { power_swing: POWER_SWINGS, contact: CONTACT_SWINGS, steal: ['steal', 'hit_and_run'] };
+
+const onlyWhen = (isOn) => (isOn ? 'now' : 'off');
+const always = () => 'always';
+
+// 打者か投手本人の能力で、場面（得点圏など）では決まらないもの。ここにも NOT_OWN にもない条件は、場面で決まる
+const OWN_RULES = {
+  batter: { always, swift: always },
+  pitcher: { always, stamina: always, fatigue: ({ isTired }) => onlyWhen(isTired) },
+};
+// 先頭9人の誰かが持っていれば、味方のために効くもの
+const TEAM_RULES = {
+  batter: { team_buff: always, team_rally: (scene) => onlyWhen(isLateTrailing(scene)) },
+  pitcher: {
+    defense: always,
+    swift: always,
+    fielding: always,
+    team_stamina: always,
+    catcher: always,
+    catcher_late: ({ inning }) => onlyWhen(inning >= LATE_INNING),
+    clutch: ({ isScoring }) => onlyWhen(isScoring),
+  },
+};
+const NOT_OWN = ['defense', 'fielding', 'team_buff', 'team_rally', 'team_stamina', 'catcher', 'catcher_late', 'steal', 'stamina', 'fatigue'];
+const NEEDS_CATCHER = ['catcher', 'catcher_late'];
+
+const hasMatchEffect = ({ bonus }) => Object.keys(bonus ?? {}).length > 0;
+
+function ownState({ trigger }, role, scene) {
+  if (trigger in OWN_RULES[role]) return OWN_RULES[role][trigger](scene);
+  if (trigger in CARDS && !scene.tacticId) return 'card';
+  const triggers = role === 'batter' ? batterTriggers(scene) : pitcherTriggers(scene);
+  return onlyWhen(triggers.includes(trigger));
+}
+
+// 味方のために効く能力か。投手の能力は登板中だけ、捕手の能力は捕手のときだけ
+function helpsTeam({ trigger, role }, member, pitcher, rules) {
+  if (!(trigger in rules)) return false;
+  if (NEEDS_CATCHER.includes(trigger)) return member.pos === '捕';
+  if (trigger === 'fielding') return member !== pitcher; // 失策は、投手には起きない
+  return trigger !== 'team_buff' || role !== 'pitcher' || member === pitcher;
+}
+
+// 1つのチームの、いまの能力。own は打者か投手、scene はそのチームから見た場面
+function entriesOf({ lineup, own, pitcher, runner = null, scene, role }) {
+  const entry = (ability, owner, state) => ({ ability, owner, isOwn: owner === own, state: scene.suppressRed && ability.type === 'red' ? 'off' : state });
+  const pick = (member, isWanted, stateOf) => abilitiesOf(member).filter((ability) => hasMatchEffect(ability) && isWanted(ability)).map((ability) => entry(ability, member, stateOf(ability)));
+  const isMine = ({ trigger, role: owner }) => [role, 'both'].includes(owner) && (trigger in OWN_RULES[role] || !NOT_OWN.includes(trigger));
+  const rules = TEAM_RULES[role];
+  return [
+    ...pick(own, isMine, (ability) => ownState(ability, role, scene)),
+    ...lineup.flatMap((member) => pick(member, (ability) => helpsTeam(ability, member, pitcher, rules), ({ trigger }) => rules[trigger](scene))),
+    ...lineup.filter(({ name }) => name === runner).flatMap((member) => pick(member, ({ trigger }) => trigger === 'steal', () => 'card')),
+  ];
+}
+
+const roleOf = (isBatting) => (isBatting ? 'batter' : 'pitcher');
+const isTiredOut = (pitcher, stamina) => fatigueOf(pitcher, stamina).labels.length > 0;
+
+// 自軍の、いまの能力
+export function ownAbilities(state, m) {
+  const lineup = getMatchTeam(state, m).slice(0, LINEUP_SIZE);
+  const isBatting = m.half === 'top';
+  const own = getOwnMemberOnField(state, m);
+  const pitcher = lineup.find(({ name }) => name === m.activePitcherName);
+  const scene = { ...sceneOf(m), isTired: !isBatting && isTiredOut(own, m.stamina.team) };
+  return entriesOf({ lineup, own, pitcher, scene, role: roleOf(isBatting), runner: isBatting ? runnerToGo(getRunnerNames(m)).name : null });
+}
+
+// 相手の、いまの能力。打者のねらい方は、型で決まっている
+export function rivalAbilities(m) {
+  const isBatting = m.half === 'bottom';
+  const pitcher = enemyPitcherOf(m);
+  const own = isBatting ? enemyBatterOf(m) : pitcher;
+  const base = { ...sceneOf(m), suppressRed: false };
+  const scene = isBatting
+    ? { ...base, lead: -base.lead, tacticId: TYPE_TACTICS[own.type] ?? 'none' }
+    : { ...base, isTired: isTiredOut(pitcher, m.stamina.enemy) };
+  const lineup = nineOf(m);
+  return entriesOf({ lineup, own: lineup.find(({ name }) => name === own.name), pitcher: lineup.find(({ name }) => name === pitcher.name), scene, role: roleOf(isBatting) });
+}
+
+const isActive = ({ state }) => state === 'now' || state === 'always';
+const isWeak = ({ ability }) => ability.type === 'red';
+
+// 試合画面に出す絵。この場面だから効くもの → 弱点 → いつも効くもの の順。弱点があれば、必ず1つは見せる
+export function stripOf(entries) {
+  const active = entries.filter(isActive);
+  const wanted = [
+    ...active.filter((entry) => entry.state === 'now' && !isWeak(entry)),
+    ...active.filter(isWeak),
+    ...active.filter((entry) => entry.state === 'always' && !isWeak(entry)),
+  ];
+  const first = wanted.slice(0, STRIP_MAX);
+  const weak = wanted.find(isWeak);
+  const shown = weak && !first.includes(weak) ? [...first.slice(0, -1), weak] : first;
+  return { shown, more: active.length - shown.length };
+}
+
+// そのカードを選ぶと効く能力
+export const abilitiesForCard = (entries, tacticId) =>
+  entries.filter(({ state, ability }) => state === 'card' && CARDS[ability.trigger].includes(tacticId)).map(({ ability }) => ability);
+
+export const activeNow = (entries) => entries.filter(({ state }) => state === 'now');
+
+// 一覧の見出しと中身。自軍と相手を混ぜ、いま効いているものを上にまとめる。手札にないカードの能力は、いまは効かないものに入れる
+export function groupsOf(own, rivals, cards) {
+  const canUse = ({ ability }) => cards.some(({ id }) => CARDS[ability.trigger].includes(id));
+  const all = [...own, ...rivals.map((entry) => ({ ...entry, isRival: true }))]
+    .map((entry) => (entry.state === 'card' && !canUse(entry) ? { ...entry, state: 'off' } : entry));
+  return [['now', 'いま効いている'], ['card', 'カードを選ぶと効く'], ['always', 'いつも効く'], ['off', 'いまは効かない']]
+    .map(([wanted, title]) => ({ title, isOff: wanted === 'off', list: all.filter(({ state }) => state === wanted) }))
+    .filter(({ list }) => list.length > 0);
+}
