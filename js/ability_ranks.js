@@ -48,7 +48,7 @@ const KOU = {
   walkoff: { name: '乾坤一擲', role: 'batter', trigger: 'last_chance', desc: '9回から、勝っていなければ打力大幅UP', bonus: { meet: 16, power: 16 } },
   ikkitousen: { name: '一騎当千', role: 'batter', trigger: 'always', desc: 'いつでも打力UP', bonus: { meet: 8, power: 8 } },
   dengeki: { name: '電撃戦', role: 'batter', trigger: 'quick_draw', desc: '1〜2回の打席で打力大幅UP', bonus: { meet: 15, power: 15 } },
-  fujimi: { name: '不死身', role: 'both', trigger: 'passive', desc: '任務で負傷しにくい', warEffect: { injuryRateMul: 0.5, diseasePenaltyMul: 0.5 } },
+  fujimi: { name: '不死身', role: 'both', trigger: 'passive', desc: '任務で負傷しにくく、病気の害が半分', warEffect: { injuryRateMul: 0.5, diseasePenaltyMul: 0.5 } },
   goudan: { name: '剛弾', role: 'pitcher', trigger: 'always', desc: '登板中、いつでも長打を減らす', bonus: { enemyPower: -12 } },
   futoufukutsu: { name: '不撓不屈', role: 'pitcher', trigger: 'runners_pitch', desc: '登板中、走者がいると制球UP', bonus: { control: 10 }, warEffect: { luckLossMul: 0.5 } },
   shihei: { name: '九死一生', role: 'pitcher', trigger: 'fatigue', desc: '疲れ切っても粘り、爆撃の即死を1回耐える', bonus: { staminaStat: 15 }, warEffect: { surviveInstantDeathOnce: true } },

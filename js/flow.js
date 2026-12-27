@@ -10,10 +10,10 @@ import {
   RETURN_HOME,
   STATUS_DEFAULT,
   STATUS_INJURED,
-  STATUS_SICK,
   TOTAL_WEEKS,
 } from './config.js';
 import { changeLine, missionToll, passHardWeek, restGain, returnHome, successRate } from './hardship.js';
+import { illnessName, isUnwell, passIllWeek, rollHeroIllness } from './illness.js';
 import { searchTool, toolWarBonus } from './island.js';
 import { pitchName } from './pitch_types.js';
 import { arriveClinic, CLINIC, hideClinic, openClinic, rollClinic } from './clinic.js';
@@ -341,10 +341,10 @@ export function doMission(state, riskId, rng = Math.random) {
       member.status = STATUS_INJURED;
       troubleMember = { name: member.name, status: STATUS_INJURED };
       logs.push(`${member.name} が負傷した…`);
-    } else if (rTrouble < injuryChance + m.sickChance) {
-      member.status = STATUS_SICK;
-      troubleMember = { name: member.name, status: STATUS_SICK };
-      logs.push(`${member.name} が戦病にかかった…`);
+    } else if (rTrouble < injuryChance + m.sickChance && member.id !== 'hero') { // 主人公の病気は、週の終わりに決める（passWeek）
+      member.status = illnessName(state.front, rng);
+      troubleMember = { name: member.name, status: member.status };
+      logs.push(`${member.name} が${member.status}にかかった…`);
     }
 
     if (rng() < m.abilityChance) {
@@ -385,7 +385,7 @@ export function doRest(state, rng = Math.random) {
   state.hasRested = true;
   state.food = clamp(state.food + food, 0, 100);
   state.morale = clamp(state.morale + morale, 0, 100);
-  const healed = (state.team ?? []).filter(({ status }) => status === STATUS_INJURED || status === STATUS_SICK);
+  const healed = (state.team ?? []).filter(isUnwell);
   for (const member of healed) member.status = STATUS_DEFAULT;
   state.lastMission = {
     riskId: 'rest',
@@ -397,15 +397,27 @@ export function doRest(state, rng = Math.random) {
   return passWeek(state, rng, before);
 }
 
+// 主人公が病気になる。害は、次の週から毎週続く
+function catchIllness(state, illness) {
+  const hero = state.team.find(({ id }) => id === 'hero');
+  state.team = state.team.map((member) => (member === hero ? { ...hero, status: illness } : member));
+  const { logs, troubleMember } = state.lastMission;
+  state.lastMission = { ...state.lastMission, logs: [...logs, `${hero.name} が${illness}にかかった……。`], troubleMember: troubleMember ?? { name: hero.name, status: illness } };
+}
+
 // 任務や休養のあと、1週進める。体力が尽きたか、爆撃が来たかを決める。before は週の始めの数字で、増えた分と減った分を記録に出す
 function passWeek(state, rng, before, gains = []) {
   state.week += 1;
   const { stamina, morale, notes } = passHardWeek(state);
   state.stamina = stamina;
   state.morale = morale;
+  const illWeek = passIllWeek(state, rng);
+  Object.assign(state, illWeek.changes);
+  const caught = state.lastMission.riskId === 'rest' ? null : rollHeroIllness(state, rng);
+  if (caught) catchIllness(state, caught);
   const [headline, ...rest] = state.lastMission.logs;
   const summary = [...gains, changeLine(before, state)].filter(Boolean).join('／');
-  state.lastMission = { ...state.lastMission, logs: [headline, summary, ...notes, ...rest].filter(Boolean) };
+  state.lastMission = { ...state.lastMission, logs: [headline, summary, ...notes, illWeek.note, ...rest].filter(Boolean) };
   state.tourWeeksLeft = Math.max(0, (state.tourWeeksLeft ?? TOUR_WEEKS) - 1);
 
   if (state.stamina <= 0) {
@@ -561,7 +573,7 @@ export function closeMissionResult(state, rng = Math.random) {
     Object.assign(state, returnHome(state));
     if (Array.isArray(state.team)) {
       state.team.forEach((m) => {
-        if ((m.status === STATUS_INJURED || m.status === STATUS_SICK) && rng() < 0.6) {
+        if (isUnwell(m) && rng() < 0.6) {
           m.status = STATUS_DEFAULT;
         }
       });

@@ -1779,3 +1779,6 @@ body {
   .cmd-dock:has(.tile-den) .tile-btn { padding-left: 0; padding-right: 0; }
   .cmd-dock:has(.tile-den) .tile-sub { font-size: 9px; letter-spacing: -0.5px; white-space: nowrap; } }
 @media (prefers-reduced-motion: reduce) { .dn-bowl, .dn-bowl .dn-die, .dn-cell.is-rolled, .dn-tags.is-falling i { animation: none !important; } }
+
+/* 拠点に出す、主人公の病気の札 */
+.stage-info.stage-ill { position: relative; z-index: 2; margin: 3px 0 auto; background: #8e1b1b; line-height: 1.4; }

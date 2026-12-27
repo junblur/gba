@@ -1,6 +1,7 @@
 // 戦場の厳しさ。任務の成功率と結果、毎週の消耗、休養、派遣から戻ったときの変化。数字は config.js
 import { ACTIONS, FULL_LUCK, GLOOM, HUNGER, LUCK_ODDS, MISSIONS, RETURN_HOME, SUCCESS_LIMITS, WEEKLY_MORALE } from './config.js';
 import { calcWarEffect } from './abilities.js';
+import { isUnwell } from './illness.js';
 import { toolWarBonus } from './island.js';
 
 const MAX_VALUE = 100;
@@ -38,8 +39,8 @@ export function passHardWeek(state) {
   return { stamina, morale, notes };
 }
 
-// 休養は、1回の派遣で1度だけ
-export const canRest = ({ stamina, hasRested }) => stamina < MAX_VALUE && !hasRested;
+// 休養は、1回の派遣で1度だけ。ケガ人か病人がいれば、体力が満タンでも休める
+export const canRest = ({ stamina, hasRested, team = [] }) => !hasRested && (stamina < MAX_VALUE || team.some(isUnwell));
 
 // 食糧がないと、休んでもあまり回復しない
 export const restGain = ({ food }) => (food <= 0 ? ACTIONS.rest.hungryStamina : ACTIONS.rest.stamina);

@@ -1,6 +1,7 @@
 import { stageClassOf } from './ballparks.js';
 import { FRONTS, MISSIONS, STATUS_DEFAULT } from './config.js';
 import { canRest, restGain, successRate } from './hardship.js';
+import { illnessLabel } from './illness.js';
 import { ITEM_DEFS } from './items.js';
 import { renderItemIcon } from './item_icon.js';
 import { renderAbilityBadge, renderAbilityIcon, renderRankMark } from './ui_ability.js';
@@ -209,6 +210,7 @@ export function renderBaseScreen(state, cursorIndex = 0) {
   const front = isCurse ? { name: '鬼哭島' } : FRONTS[state.front] || FRONTS.south;
   const remain = weeksUntilMatch(state.week);
   const left = state.tourWeeksLeft ?? 4;
+  const illness = illnessLabel(state);
 
   const stageClass = isCurse ? 'stage-curse' : state.front === 'north' ? 'stage-north' : state.front === 'west' ? 'stage-west' : 'stage-south';
 
@@ -228,7 +230,8 @@ export function renderBaseScreen(state, cursorIndex = 0) {
         <div class="stage-info">
           ${front.name}（あと${left}週）／ 御前試合あと${remain}週 ／ 経験点${state.points ?? 0}
         </div>
-        ${renderStageHero()}
+        ${illness ? `<div class="stage-info stage-ill">${illness}${state.hasRested ? '' : '<br>「休」で治る'}</div>` : ''}
+        ${renderStageHero(illness ? 'cry' : 'base')}
       </div>
       ${renderMessageBox(isChoosing ? MISSION_GUIDE : state.stamina <= LOW_STAMINA ? lowStaminaText(state) : state.message || '「任」を押して任務を選べ。')}
       <div class="cmd-dock cmd-dock-6 ${isChoosing ? 'cmd-dock-missions' : ''}">${dockHtml}</div>

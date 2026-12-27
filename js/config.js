@@ -125,7 +125,7 @@ export const RARE_MISSION_ABILITY = { memberId: 'washio', ability: 'fujimi', fro
 // 負傷・病気の回復週数（仮）
 export const STATUS_DEFAULT = '元気';
 export const STATUS_INJURED = '負傷';
-export const STATUS_SICK = '戦病';
+export const STATUS_SICK = '戦病'; // 前のセーブだけに残る。いまの病気は illness.js
 export const STATUS_TIRED = '疲労';
 
 // 爆撃。当たる確率は、ツキの星が0なら39%、10なら2%。その間は星の数に合わせて変わる

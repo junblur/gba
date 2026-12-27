@@ -1,6 +1,6 @@
 // 試合前のオーダー（打順・守備位置・先発投手）と、隊員の調子。画面は ui_lineup.js が描く。
 // オーダーは { order: [隊員の id を1番から順に9つ], positions: { id: 守備位置 } } で持つ。
-import { STATUS_INJURED, STATUS_SICK } from './config.js';
+import { isUnwell } from './illness.js';
 import { rollConditions } from './match_abilities.js';
 import { UNTRAINED } from './member_stats.js';
 
@@ -29,7 +29,6 @@ const BREAK_VALUE = 3; // 変化球のレベル1つで、制球3つ分
 
 const homeOf = ({ pos }) => (OUTFIELD.includes(pos) ? '外' : pos);
 const isPitcher = (member) => homeOf(member) === '投';
-const isHurt = ({ status }) => status === STATUS_INJURED || status === STATUS_SICK;
 
 export const POSITIONS = [...new Set(SLOTS)];
 
@@ -53,10 +52,10 @@ function rollCondition(morale, random) {
 
 const hasExtremeMood = ({ abilities = [] }) => abilities.some((ability) => (ability?.id ?? ability) === EXTREME_ABILITY);
 
-// 全員の調子を決める。{ 名前: 調子 }。負傷・戦病なら絶不調、調子極端なら絶好調か絶不調に寄る
+// 全員の調子を決める。{ 名前: 調子 }。ケガか病気なら絶不調、調子極端なら絶好調か絶不調に寄る
 export function rollTeamConditions(team, morale = AVERAGE_MORALE, random = Math.random) {
   return Object.fromEntries(team.map((member) => {
-    if (isHurt(member)) return [member.name, WORST_CONDITION];
+    if (isUnwell(member)) return [member.name, WORST_CONDITION];
     if (hasExtremeMood(member)) return [member.name, rollConditions([member], random)[member.name] ?? 0];
     return [member.name, rollCondition(morale, random)];
   }));
