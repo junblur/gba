@@ -375,6 +375,7 @@ function toggleSound() {
 
 // 賭場の画面の操作（ui_den.js）
 const handleDen = createDenHandler({
+  sound: matchSound,
   getState: () => state,
   commit({ keepsCursor }) {
     if (!keepsCursor) cursorIndex = 0;

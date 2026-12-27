@@ -5,8 +5,17 @@ import { renderAbilityIcon } from './ui_ability.js';
 import { renderStageHero } from './ui_event.js';
 import { renderStatusHeader } from './ui_hud.js';
 
-const ROLL_MS = 1700; // サイコロが止まるまで
+export const ROLL_MS = 1700; // サイコロが止まるまで。音（tools/sound/dice.py の ROLL_SEC）とそろえる
 const SIDE_LABELS = { low: '以下', high: '以上' };
+// 出目の木札（img/den/tags.png の左からの順）
+const TAGS = ['chou', 'han', 'low', 'high', 'house'];
+const TAG_LABELS = { chou: '丁', han: '半', ...SIDE_LABELS, house: '親の総取り' };
+
+// 出目を表す2枚の札。丁（偶数）か半（奇数）かと、以下・以上・総取りのどれか
+export function tagsOf(total) {
+  const side = Object.keys(SIDES).find((id) => SIDES[id].includes(total)) ?? 'house';
+  return [total % 2 === 0 ? 'chou' : 'han', side];
+}
 
 // 平田の表情とせりふ。同じ場面でも、勝負の回数と出目で変わる
 const HIRATA = {
@@ -35,7 +44,7 @@ function slipText(state, mood) {
   if (mood === 'bet') return `ツキ${BET_LUCK}つで一勝負<b>あと${gamesLeft(state)}番</b>`;
   if (mood === 'rolling') return `「${SIDE_LABELS[game.side]}」に張った！`;
   const result = { miss: '外れ', house: '親の総取り', red: '当たり……' }[mood] ?? '当たり！';
-  return `${game.dice.join('＋')}＝${game.total}<b class="${game.isHit ? 'is-hit' : ''}">${result}</b>`;
+  return `${game.dice.join('＋')}＝${game.total}の${TAG_LABELS[tagsOf(game.total)[0]]}<b class="${game.isHit ? 'is-hit' : ''}">${result}</b>`;
 }
 
 // 下の欄。盤の能力を押すと、その説明に替わる
@@ -61,6 +70,13 @@ const renderDie = (face, index) => `<i class="dn-die is-${index + 1}" style="--d
 function renderBowl({ game }) {
   const state = !game ? 'is-still' : game.isOpen ? 'is-open' : 'is-rolling';
   return `<div class="dn-bowl ${state}" role="img" aria-label="${game?.isOpen ? `出目は${game.dice.join('と')}` : '丼とサイコロ'}">${(game?.dice ?? [1, 6]).map(renderDie).join('')}</div>`;
+}
+
+// 丼の左。勝負の前は総取りの目、勝負のあとは出目の札が落ちてくる。盤の説明を見ている間は、札を動かさない
+function renderVerdict({ game, peek }) {
+  if (!game?.isOpen) return '<span><b>7</b>親の総取り</span>';
+  const tags = tagsOf(game.total);
+  return `<div class="dn-tags${peek ? '' : ' is-falling'}" role="img" aria-label="${tags.map((id) => TAG_LABELS[id]).join('、')}">${tags.map((id) => `<i style="--tag:${TAGS.indexOf(id)}"></i>`).join('')}</div>`;
 }
 
 const LEAVE = { label: '出る', action: 'den-leave' };
@@ -89,7 +105,7 @@ export function renderDenScreen(state, cursorIndex = 0) {
         ${renderStageHero(hirataOf(state, mood).face, 'hirata')}
         <div class="dn-table is-${mood}">
           <div class="dn-slip">${slipText(state, mood)}</div>${renderRow(den, 'low')}
-          <div class="dn-mid"><span><b>7</b>親の総取り</span>${renderBowl(den)}</div>${renderRow(den, 'high')}
+          <div class="dn-mid">${renderVerdict(den)}${renderBowl(den)}</div>${renderRow(den, 'high')}
         </div>
       </div>
       <div class="msg-bar dn-msg"><div class="msg-inner" role="status">${messageOf(state, mood)}</div></div>
@@ -114,16 +130,21 @@ const ACTIONS = {
   'den-leave': (state) => leaveDen(state),
 };
 
-// data-action が den- で始まるボタンの操作。サイコロは、しばらくするとひとりでに止まる
-export function createDenHandler({ getState, commit }) {
+// data-action が den- で始まるボタンの操作。サイコロは、しばらくするとひとりでに止まる。sound は js/match_sound.js
+export function createDenHandler({ getState, commit, sound }) {
   let rollTimer = null;
   return function handleDen(action, target) {
     const run = ACTIONS[action];
     const state = getState();
     if (!run || (action !== 'den-enter' && state.screen !== 'den')) return;
     clearTimeout(rollTimer);
+    const wasRolling = moodOf(state) === 'rolling';
     run(state, target?.dataset ?? {});
     commit({ keepsCursor: action === 'den-peek' });
-    if (moodOf(state) === 'rolling') rollTimer = setTimeout(() => handleDen('den-open'), ROLL_MS);
+    if (action === 'den-enter') sound.prepareDice();
+    if (wasRolling && target) sound.stopDice(); // 途中でのぞいたら、転がる音も止める
+    if (action !== 'den-bet' || moodOf(state) !== 'rolling') return;
+    sound.playDice();
+    rollTimer = setTimeout(() => handleDen('den-open'), ROLL_MS);
   };
 }

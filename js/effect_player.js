@@ -55,3 +55,31 @@ export function createEffectPlayer({ context, output, sounds, load = fetchSound 
     },
   };
 }
+
+// 1つの音を鳴らして、途中で止められるようにしたもの（ラッパと、賭場のサイコロ）。label は、読めなかったときの記録に使う
+export function createSingleSound({ label, ...options }) {
+  const player = createEffectPlayer(options);
+  let turn = 0; // 止めたあとに、読み終わった音が鳴り出さないようにする
+
+  const warn = (error) => console.error(`${label}の音を準備できませんでした`, error);
+
+  return {
+    prepare: () => player.prepare().catch(warn),
+
+    async play(name) {
+      turn += 1;
+      const current = turn;
+      try {
+        await player.prepare();
+        if (current === turn) await player.play([{ name }]);
+      } catch (error) {
+        warn(error);
+      }
+    },
+
+    stop() {
+      turn += 1;
+      player.stop();
+    },
+  };
+}
