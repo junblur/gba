@@ -516,11 +516,13 @@ export function resolveBomb(state, choiceIndex, rng = Math.random) {
     const staminaBefore = state.stamina;
     state.stamina = isEndured ? 1 : staminaAfterBomb(staminaBefore);
     if (isEndured) state.eventFlags = { ...state.eventFlags, hasEnduredBomb: true };
-    state.luck = clamp((state.luck ?? 0) - BOMB.luckLoss, 0, FULL_LUCK);
+    const hasLostLuck = rng() < BOMB.luckLossChance;
+    if (hasLostLuck) state.luck = clamp((state.luck ?? 0) - BOMB.luckLoss, 0, FULL_LUCK);
+    const damage = isEndured ? '「九死一生」で、体力1で耐えた' : `体力 -${staminaBefore - state.stamina}`;
     state.lastMission = {
       riskId: 'bomb',
       label: '爆撃',
-      logs: [isEndured ? `爆撃が直撃した！「九死一生」で、体力1で耐えた／ツキ -${BOMB.luckLoss}` : `爆撃が直撃した！体力 -${staminaBefore - state.stamina}／ツキ -${BOMB.luckLoss}`, ...(state.lastMission?.logs || [])],
+      logs: [`爆撃が直撃した！${damage}${hasLostLuck ? `／ツキ -${BOMB.luckLoss}` : ''}`, ...(state.lastMission?.logs || [])],
       gainedAbility: state.lastMission?.gainedAbility || null,
     };
     state.message = isEndured ? '「九死一生」で踏みとどまった！' : '直撃を受けた…大ダメージだ！';

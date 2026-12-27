@@ -56,8 +56,8 @@ test('爆撃の画面の絵が、そろっている', () => {
   });
 });
 
-test('当たる確率は、ツキの星が0なら39%、10なら2%で、星が多いほど低い', () => {
-  assert.equal(bombHitRate(0), 0.39);
+test('当たる確率は、ツキの星が0なら28%、10なら2%で、星が多いほど低い', () => {
+  assert.equal(bombHitRate(0), 0.28);
   assert.ok(Math.abs(bombHitRate(10) - 0.02) < 1e-9);
   for (let luck = 1; luck <= 10; luck += 1) assert.ok(bombHitRate(luck) < bombHitRate(luck - 1));
   assert.equal(bombHitRate(50), bombHitRate(10));
@@ -71,26 +71,28 @@ test('外れたときは、隠れていない3つの壕のどれかに落ちる'
   });
 });
 
-test('直撃するとツキの星が1つ減り、0より下にも上にも動かない', () => {
-  const luckAfter = (luck) => resolveBomb(chooseShelter(state({ luck }), 0, HIT, NOW), 0, HIT).luck;
-  assert.equal(luckAfter(5), 4);
-  assert.equal(luckAfter(0), 0);
+test('直撃すると、2回に1回だけツキの星が1つ減る。0より下にはならず、減ったときだけ文に出す', () => {
+  const bombed = (luck, roll) => resolveBomb(chooseShelter(state({ luck }), 0, HIT, NOW), 0, () => roll);
+  assert.deepEqual([bombed(5, 0.49).luck, bombed(5, 0.5).luck, bombed(0, 0).luck], [4, 5, 0]);
+  assert.equal(bombed(5, 0.49).lastMission.logs[0], '爆撃が直撃した！体力 -20／ツキ -1');
+  assert.equal(bombed(5, 0.5).lastMission.logs[0], '爆撃が直撃した！体力 -20');
 });
 
 const heroWith = (...ids) => [{ id: 'hero', abilities: ids.map((id) => ABILITY_DEFS[id]) }];
 const isHitAt = (roll, extra) => chooseShelter(state({ luck: 5, ...extra }), 0, () => roll, NOW).bomb.hit === 0;
 
 test('主人公が神速ならよけやすく、失投癖なら当たりやすい', () => {
-  // ツキ5では 20.5%。神速で 5.5%、失投癖で 25.5%
-  assert.deepEqual([isHitAt(0.2), isHitAt(0.21)], [true, false]);
-  assert.deepEqual([isHitAt(0.05, { team: heroWith('shinsoku') }), isHitAt(0.06, { team: heroWith('shinsoku') })], [true, false]);
-  assert.deepEqual([isHitAt(0.25, { team: heroWith('shittou') }), isHitAt(0.26, { team: heroWith('shittou') })], [true, false]);
+  // ツキ0では 28%。神速で 13%、失投癖で 33%
+  const isHit = (roll, ...ids) => isHitAt(roll, { luck: 0, team: heroWith(...ids) });
+  assert.deepEqual([isHit(0.27), isHit(0.29)], [true, false]);
+  assert.deepEqual([isHit(0.12, 'shinsoku'), isHit(0.14, 'shinsoku')], [true, false]);
+  assert.deepEqual([isHit(0.32, 'shittou'), isHit(0.34, 'shittou')], [true, false]);
   assert.equal(bombHitRate(10, 0.15), 0.02);
 });
 
 test('仲間の能力は、爆撃に効かない', () => {
   const team = [{ id: 'hero', abilities: [] }, { ...heroWith('shinsoku', 'shihei')[0], id: 'mate' }];
-  assert.equal(isHitAt(0.2, { team }), true);
+  assert.equal(isHitAt(0.14, { team }), true);
   assert.equal(resolveBomb(chooseShelter(state({ team, stamina: 10 }), 0, HIT, NOW), 0, HIT).screen, 'gameover');
 });
 

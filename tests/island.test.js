@@ -59,7 +59,7 @@ test('試合に効く道具は、試合の終わりまで続く。悪い物は�
 test('軍靴は、任務の成功率と、爆弾のよけやすさを変える', () => {
   const rates = [tools(['boots']), [], tools(['boots'], 'bad')].map((items) => Math.round(successRate(start({ items }), 'normal') * 100));
   assert.deepEqual(rates, [80, 75, 70]);
-  const isHit = (items) => chooseShelter(start({ items }), 0, roller(0.22, 0)).bomb.hit === 0; // 星4つでは、24.2%で当たる
+  const isHit = (items) => chooseShelter(start({ items }), 0, roller(0.15, 0)).bomb.hit === 0; // 星4つでは、17.6%で当たる
   assert.deepEqual([tools(['boots']), []].map(isHit), [false, true]);
 });
 
