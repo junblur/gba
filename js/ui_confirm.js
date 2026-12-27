@@ -1,4 +1,5 @@
 // 伝令と固有を、使う前に確かめる欄。効き目と残りの回数を見せて「使う／やめる」を選ぶ
+import { renderCommandIcon } from './ui_command.js';
 import { DENREI, UNIQUE_TACTIC } from './royal_match.js';
 
 const STAT_NAMES = { meet: '巧打', power: '長打力', control: '制球' };
@@ -14,7 +15,7 @@ export function renderConfirmPanel(m, { heroName, messengerName }) {
     : { name: '固有戦術', who: heroName, ...UNIQUE_TACTIC, left: '1試合に1回だけ' };
   return `
     <div class="cf-panel">
-      <div class="cf-head"><b>${info.name}</b><span>${info.who}</span><em>${info.left}</em></div>
+      <div class="cf-head">${renderCommandIcon(m.confirm)}<b>${info.name}</b><span>${info.who}</span><em>${info.left}</em></div>
       <div class="cf-effect">次の${info.duration}打席、${target}の<strong>${describe(info.effect, stats)}</strong></div>
     </div>
   `;

@@ -22,6 +22,7 @@ import {
 import { OWN_TEAM_COLOR, OWN_TEAM_NAME, teamStyle } from './team_colors.js';
 import { TACTIC_GLOSS } from './words.js';
 import { enemyBatterOf, enemyBattingStats, enemyPitcherOf, enemyPitchingStats } from './rivals.js';
+import { renderCommandButtons } from './ui_command.js';
 import { CONFIRM_DOCK, CONFIRM_PROMPT, renderConfirmPanel } from './ui_confirm.js';
 import { pitchName } from './pitch_types.js';
 import { renderCardArt } from './ui_card_art.js';
@@ -683,11 +684,7 @@ export function renderRoyalMatchScreen(state) {
 
         ${cards.length ? renderShiftPanel(m, isAtk ? currentBatter : activePitcher) : ''}
         <div class="rm-deck-panel">
-          <div class="rm-sub-controls">
-            <button type="button" class="rm-mini-btn" data-action="match-denrei" ${denreiCount <= 0 || m.done ? 'disabled' : ''}>伝令(${denreiCount})</button>
-            <button type="button" class="rm-mini-btn" data-action="match-unique" ${!canUnique ? 'disabled' : ''}>固有${canUnique ? '' : '(済)'}</button>
-            <button type="button" class="rm-mini-btn" data-action="match-sub" ${canSubstitute(m) ? '' : 'disabled'}>交代</button>
-          </div>
+          ${renderCommandButtons({ isDone: Boolean(m.done), denreiLeft: denreiCount, canUnique, canChange: canSubstitute(m) })}
           ${cardsHtml}
         </div>
       </div>

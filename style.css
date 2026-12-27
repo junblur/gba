@@ -1798,3 +1798,8 @@ body {
   .en-paper .en-oath { margin: 5px 0 1px 80px; font-size: 12px; }
   .en-seal { top: 8px; right: 9px; width: 42px; height: 42px; font-size: 15px; }
 }
+
+/* 試合の「伝令・固有・交代」の絵（js/ui_command.js） */
+.cmd-icon { flex: none; width: 20px; height: 18px; background: url('img/commands.png?v=fb9b6689') calc(var(--icon) * -20px) 0 / 60px 18px no-repeat; image-rendering: pixelated; }
+.rm-mini-btn { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 28px; padding: 2px 3px; font-size: 12px; white-space: nowrap; }
+.cf-head .cmd-icon { align-self: center; }
