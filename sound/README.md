@@ -1,0 +1,9 @@
+# 音について
+
+- `bgm_match.m4a`・`bgm_late.m4a`：試合の曲。曲と打楽器は、このゲームのための自作。
+  管楽器の音には、次の素材を使った。使うときは、この表記を残すこと。
+  - FluidR3 GM SoundFont（作者：Frank Wen）
+  - 1音ずつの音源：[midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts)
+  - ライセンス：[Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/)
+  - 変更点：音を選んで演奏し、長さ・明るさ・響きを変えて、1つの曲にまとめた
+- それ以外の音は、すべて計算で作ったもの。

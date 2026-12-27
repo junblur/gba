@@ -22,6 +22,7 @@ import { rememberMatch } from './events.js';
 import { replacePlaceholders, syncRoster } from './roster.js';
 import { classifyPlay, HOLD_MS, showMatchEffect, showNews } from './match_effects.js';
 import { startBoard } from './board_view.js';
+import { bgmFor } from './bgm.js';
 import { boardCues } from './match_cues.js';
 import { createMatchSound } from './match_sound.js';
 import { ambienceFor } from './ambience.js';
@@ -246,6 +247,7 @@ function render() {
   matchSound.setMurmur(state.screen === 'royal_match');
   ambienceName = ambienceFor(state, ambienceName);
   matchSound.setAmbience(ambienceName);
+  matchSound.setBgm(bgmFor(state));
   matchSound.setBomb({ bomb: {}, bomb_fall: state.bomb }[state.screen] ?? null);
   if (['base', 'mission_select'].includes(state.screen)) {
     preloadSortie(document.body, state.front);
@@ -322,6 +324,7 @@ function presentPlay(play) {
     turn,
     onTurn: () => {
       openTurn(document.querySelector('.rm-field-stage'));
+      matchSound.duckBgm();
       matchSound.play('heart', 0.9);
       matchSound.play('heart', 0.9, 750);
     },
@@ -331,6 +334,7 @@ function presentPlay(play) {
     onResult: showResult,
     onDone: () => {
       activeDuel = null;
+      matchSound.unduckBgm();
       if (isBoardWaiting) {
         presentBoard();
         return;
@@ -429,6 +433,7 @@ function handleAction(action, target) {
   }
   activeDuel?.stop();
   activeDuel = null;
+  matchSound.unduckBgm();
   if (isBoardWaiting) {
     presentBoard(); // 結果の札を見ている間に押したら、すぐ得点ボードへ進む
     return;
