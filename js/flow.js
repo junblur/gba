@@ -14,7 +14,7 @@ import {
   TOTAL_WEEKS,
 } from './config.js';
 import { changeLine, missionToll, passHardWeek, restGain, returnHome, successRate } from './hardship.js';
-import { illnessName, isTough, isUnwell, passIllWeek, rollHeroIllness } from './illness.js';
+import { illnessExtra, illnessName, isTough, isUnwell, passIllWeek, rollHeroIllness } from './illness.js';
 import { searchTool, toolWarBonus } from './island.js';
 import { pitchName } from './pitch_types.js';
 import { arriveClinic, CLINIC, hideClinic, openClinic, rollClinic } from './clinic.js';
@@ -592,7 +592,7 @@ export function closeMissionResult(state, rng = Math.random) {
   }
 
   state.screen = 'base';
-  state.message = `派遣、残${state.tourWeeksLeft}週。次の任務を選べ。`;
+  state.message = `派遣、残${state.tourWeeksLeft}週。${illnessExtra(state) ?? '次の任務を選べ。'}`;
   return state;
 }
 

@@ -56,13 +56,19 @@ export function rollHeroIllness(state, rng) {
 const halved = (state, amount) => Math.round(amount * calcWarEffect(heroOf(state)).diseasePenaltyMul);
 const NAMES = { stamina: '体力', food: '食糧', morale: '士気' };
 
-// 拠点に出す札。「マラリア　毎週 体力-5」。1行に収める。元気なら null
-export function illnessLabel(state) {
+// 毎週の体力の害（「体力-5」）。拠点の札に出す。害のない病気（前のセーブの「戦病」）は null
+export function illnessHarm(state) {
+  const { stamina } = ILLNESSES[heroIllness(state)]?.toll ?? {};
+  return stamina ? `${NAMES.stamina}${halved(state, stamina)}` : null;
+}
+
+// 体力のほかの害を伝える文（「ペストで士気も毎週-4。」）。なければ null
+export function illnessExtra(state) {
   const name = heroIllness(state);
-  if (!name) return null;
   const { toll = {}, luckLoss } = ILLNESSES[name] ?? {};
-  const losses = [...Object.entries(toll).map(([key, amount]) => `${NAMES[key]}${halved(state, amount)}`), luckLoss && 'ツキ減'].filter(Boolean);
-  return losses.length > 0 ? `${name}　毎週 ${losses.join('・')}` : name;
+  const losses = Object.entries(toll).filter(([key]) => key !== 'stamina').map(([key, amount]) => `${NAMES[key]}も毎週${halved(state, amount)}`);
+  const all = luckLoss ? [...losses, 'ツキも減る'] : losses;
+  return all.length > 0 ? `${name}で${all.join('、')}。` : null;
 }
 
 // 主人公の病気の、1週分の害。変わった数字と、記録の1行を返す。「不死身」を持っていれば半分になる

@@ -1,8 +1,8 @@
 import { stageClassOf } from './ballparks.js';
-import { FRONTS, MISSIONS, STATUS_DEFAULT } from './config.js';
+import { MISSIONS, STATUS_DEFAULT } from './config.js';
 import { canRest, restGain, successRate } from './hardship.js';
-import { heroIllness, illnessLabel } from './illness.js';
-import { renderStatusBadge, renderStatusIcon } from './ui_status.js';
+import { heroIllness } from './illness.js';
+import { renderStatusBadge } from './ui_status.js';
 import { ITEM_DEFS } from './items.js';
 import { renderItemIcon } from './item_icon.js';
 import { renderAbilityBadge, renderAbilityIcon, renderRankMark } from './ui_ability.js';
@@ -18,7 +18,6 @@ import {
   isCurseIslandUnlocked,
   RETURN_ALLOW_WEEK,
   toRank,
-  weeksUntilMatch,
 } from './flow.js';
 import { OWN_TEAM_COLOR, OWN_TEAM_NAME, teamStyle } from './team_colors.js';
 import { TACTIC_GLOSS } from './words.js';
@@ -39,6 +38,7 @@ import { renderGameover } from './ui_gameover.js';
 import { renderStatusHeader } from './ui_hud.js';
 import { isHomeward } from './homeward.js';
 import { renderHomeward } from './ui_homeward.js';
+import { renderOrderTags } from './ui_orders.js';
 import { renderResultStage } from './ui_result.js';
 import { renderScoreboard } from './ui_scoreboard.js';
 import { battingLabel, handLabel, pitchingLabel } from './player_forms.js';
@@ -153,7 +153,10 @@ const MISSION_CHOICES = {
 const LOW_STAMINA = -MISSIONS.danger.failStamina;
 const lowStaminaText = (state) => (canRest(state) ? '体力が残り少ない！「休」を押して休め。' : '体力が残り少ない！「安全」な任務でしのげ。');
 
-const restNote = (state) => (state.hasRested ? '休養済み' : `体力+${restGain(state)}`);
+function restNote(state) {
+  if (state.hasRested) return '休養済み';
+  return heroIllness(state) ? '病気全快' : `体力+${restGain(state)}`;
+}
 
 const baseDock = (state) => [
   { label: '任', sub: '任務', action: 'open-missions' },
@@ -177,10 +180,6 @@ const MISSION_GUIDE = `任務を選べ。${Object.values(MISSION_CHOICES).map(({
 export function renderBaseScreen(state, cursorIndex = 0) {
   const isChoosing = state.screen === 'mission_select';
   const isCurse = state.front === 'curse';
-  const front = isCurse ? { name: '鬼哭島' } : FRONTS[state.front] || FRONTS.south;
-  const remain = weeksUntilMatch(state.week);
-  const left = state.tourWeeksLeft ?? 4;
-  const illness = illnessLabel(state);
 
   const stageClass = isCurse ? 'stage-curse' : state.front === 'north' ? 'stage-north' : state.front === 'west' ? 'stage-west' : 'stage-south';
 
@@ -197,11 +196,8 @@ export function renderBaseScreen(state, cursorIndex = 0) {
     <section class="game-screen">
       ${renderStatusHeader(state)}
       <div class="game-stage ${stageClass}">
-        <div class="stage-info stage-orders">
-          <b>${front.name}</b>残${left}週<i></i><b>試合</b>${remain}週後<i></i><b>経験</b>${state.points ?? 0}
-        </div>
-        ${illness ? `<div class="stage-info stage-ill">${renderStatusIcon(heroIllness(state))}<span>${illness}</span>${state.hasRested ? '' : '<b>要休養</b>'}</div>` : ''}
-        ${renderStageHero(illness ? 'cry' : 'base')}
+        ${renderOrderTags(state)}
+        ${renderStageHero(heroIllness(state) ? 'cry' : 'base')}
       </div>
       ${renderMessageBox(isChoosing ? MISSION_GUIDE : state.stamina <= LOW_STAMINA ? lowStaminaText(state) : state.message || '「任」を押して任務を選べ。')}
       <div class="cmd-dock cmd-dock-6 ${isChoosing ? 'cmd-dock-missions' : ''}">${dockHtml}</div>

@@ -2,9 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ABILITY_DEFS } from '../js/abilities.js';
 import { STATUS_DEFAULT, STATUS_INJURED } from '../js/config.js';
-import { createHeroAndTeam, doMission, doRest } from '../js/flow.js';
+import { closeMissionResult, createHeroAndTeam, doMission, doRest } from '../js/flow.js';
 import { canRest } from '../js/hardship.js';
-import { FRONT_ILLNESSES, heroIllness, illnessLabel, illnessName, ILLNESSES, isIll, passIllWeek, rollHeroIllness } from '../js/illness.js';
+import { FRONT_ILLNESSES, heroIllness, illnessExtra, illnessHarm, illnessName, ILLNESSES, isIll, passIllWeek, rollHeroIllness } from '../js/illness.js';
 import { rollTeamConditions } from '../js/lineup.js';
 import { renderBaseScreen } from '../js/ui.js';
 
@@ -44,7 +44,7 @@ test('主人公が「不死身」を持っていれば、害は半分になる',
   const state = start('ペスト');
   state.team[0].abilities = [ABILITY_DEFS.fujimi];
   assert.deepEqual(passIllWeek(state, NEVER).changes, { stamina: 78, morale: 58 });
-  assert.match(illnessLabel(state), /体力-2・士気-2/);
+  assert.deepEqual([illnessHarm(state), illnessExtra(state)], ['体力-2', 'ペストで士気も毎週-2。']);
 });
 
 test('任務でかかると結果に出て、害は次の週から続く。休養すると、その週の害もなく治る', () => {
@@ -75,8 +75,16 @@ test('病気の隊員は試合で絶不調になり、拠点には病名の札�
   const state = start('赤痢');
   assert.ok(isIll(state.team[0]));
   assert.equal(rollTeamConditions(state.team, 50, () => 0.5).前田, -1);
-  assert.match(renderBaseScreen(state), /stage-ill"><i class="status-icon"[^>]*><\/i><span>赤痢　毎週 体力-3・食糧-2<\/span><b>要休養/);
-  assert.doesNotMatch(renderBaseScreen({ ...state, hasRested: true }), /要休養/);
-  assert.doesNotMatch(renderBaseScreen({ ...state, hasRested: true }), /「休」で治る/);
-  assert.doesNotMatch(renderBaseScreen(start()), /stage-ill/);
+  assert.match(renderBaseScreen(state), /is-ill" role="img" aria-label="赤痢 体力-3">\s*<i class="status-icon"/);
+  assert.match(renderBaseScreen(state), /病気全快/);
+  assert.match(renderBaseScreen({ ...state, hasRested: true }), /休養済み/);
+  assert.doesNotMatch(renderBaseScreen(start()), /is-ill|病気全快/);
+});
+
+test('体力のほかの害は、拠点へ戻ったときの文で伝える', () => {
+  const messageOf = (illness) => closeMissionResult(start(illness, { week: 21, tourWeeksLeft: 3, front: 'curse', eventCounts: { island: 3, shelf: 1, well: 1 } }), NEVER).message;
+  assert.deepEqual(['ペスト', '赤痢', '黄熱', 'マラリア', undefined].map(messageOf), [
+    '派遣、残3週。ペストで士気も毎週-4。', '派遣、残3週。赤痢で食糧も毎週-2。', '派遣、残3週。黄熱でツキも減る。',
+    '派遣、残3週。次の任務を選べ。', '派遣、残3週。次の任務を選べ。',
+  ]);
 });

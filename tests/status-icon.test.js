@@ -31,5 +31,5 @@ test('任務の結果では、かかった病気とケガの行に絵が付く',
 
 test('拠点の上の札は、戦線・残りの週・次の試合・経験点を短く書く', () => {
   const html = renderBaseScreen({ week: 33, front: 'north', tourWeeksLeft: 1, points: 18, stamina: 60, team: [], items: [] });
-  assert.match(html, /<b>北方<\/b>残1週<i><\/i><b>試合<\/b>7週後<i><\/i><b>経験<\/b>18/);
+  assert.match(html, /aria-label="北方 残1週"[\s\S]*aria-label="試合 7週後"[\s\S]*aria-label="経験 18"/);
 });

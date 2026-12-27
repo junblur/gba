@@ -189,7 +189,6 @@ body {
 .stage-bomb { background: linear-gradient(180deg, #b71c1c 0%, #7f0000 70%, #2a0000 100%); color: #fff; }
 .stage-result { background: #f5efd6; }
 
-.stage-info { background: rgba(0,0,0,0.62); color: #fff; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 800; width: fit-content; }
 .result-log { font-size: 13px; font-weight: 800; line-height: 1.5; color: #111; }
 
 .war-map-frame { background: linear-gradient(180deg, #5d7a32 0%, #3d521e 100%); padding: 10px; border-bottom: 3px solid var(--border-dark); }
@@ -698,7 +697,6 @@ body {
   color: #444;
   margin-top: 3px;
 }
-
 
 /* 試合の演出（js/match_effects.js）。--fx-hold（打った瞬間に止める時間）は js から渡す */
 .rm-field-stage { position: relative; overflow: hidden; }
@@ -1678,9 +1676,6 @@ body {
   .cmd-dock:has(.tile-den) .tile-sub { font-size: 9px; letter-spacing: -0.5px; white-space: nowrap; } }
 @media (prefers-reduced-motion: reduce) { .dn-bowl, .dn-bowl .dn-die, .dn-cell.is-rolled, .dn-tags.is-falling i { animation: none !important; } }
 
-/* 拠点に出す、主人公の病気の札 */
-.stage-info.stage-ill { position: relative; z-index: 2; margin: 3px 0 auto; background: #8e1b1b; line-height: 1.4; }
-
 /* ゲームオーバーの画面（js/ui_gameover.js）。雨の補給地に、主人公の墓標が立つ */
 .go-stage { height: calc(var(--s, 2) * 120px); background-image: url('img/fronts/grave.png?v=be52e7cb'); cursor: default; }
 .go-stage::after { content: ""; position: absolute; inset: 0; z-index: 90; background: #0b0d12; opacity: 0; pointer-events: none; animation: goDawn 2.6s ease-out; }
@@ -1822,13 +1817,6 @@ body {
 .od-name > .status-icon { margin-left: 3px; }
 .result-paper .has-item .status-icon { margin-top: 1px; }
 
-/* 拠点の上の札。戦線・試合・経験点を短く区切り、病気は1行で出す */
-.stage-info.stage-orders, .stage-info.stage-ill { display: flex; align-items: center; white-space: nowrap; }
-.stage-orders b { margin-right: 4px; color: #ffd98a; }
-.stage-orders i { width: 1px; height: 11px; margin: 0 8px; background: rgba(255, 255, 255, .5); }
-.stage-info.stage-ill { gap: 5px; padding: 3px 6px; }
-.stage-ill b { padding: 0 4px; border-radius: 2px; background: #fff3c9; color: #8e1b1b; }
-
 /* 爆撃が来たときの差し込み（js/alarm.js・tools/art/alarm_parts.py）。帯と札は、出撃の .so-* を使う */
 .al-insert .so-band { box-shadow: 0 -3px 0 #a5210f, 0 3px 0 #a5210f; animation: soBand var(--total) ease-out both, alGround var(--ground) linear 0.5s infinite; }
 .al-insert .so-band::before { content: ""; position: absolute; inset: 0; background: rgba(150, 20, 10, 0.34); animation: alGlow 0.9s ease-in-out infinite; }
@@ -1918,3 +1906,23 @@ body {
   .result-paper .rs-figures { gap: 0 6px; font-size: 11px; }
 }
 @media (prefers-reduced-motion: reduce) { .is-stamping .rs-seal, .result-paper.is-stamping { animation: none; } }
+
+/* 拠点の上の札（戦線・試合・経験と、病気のときだけ病名）。左に絵、右に名前と数字 */
+.ot-tags { display: flex; gap: 4px; width: fit-content; margin-top: -5px; }
+.ot-tag { display: grid; grid-template-columns: 16px auto; column-gap: 4px; align-items: center; padding: 2px 5px 2px 4px; border: 2px solid #997733; border-radius: 3px; background: #fff9e0; color: #3a1812; font-weight: 900; line-height: 1.15; text-align: center; white-space: nowrap; }
+.ot-tag > i { grid-row: 1 / 3; }
+.ot-pic { width: 16px; height: 14px; background: url('img/hud/orders.png?v=630d8d1b') calc(var(--order) * -16px) 0 no-repeat; image-rendering: pixelated; }
+.ot-tag span { padding: 0 3px; border-radius: 2px; color: #fff; font-size: 9px; }
+.ot-tag strong { font-size: 11px; }
+.ot-tag.is-front span { background: #2f6b3a; }
+.ot-tag.is-match span { background: #b3282d; }
+.ot-tag.is-exp span { background: #2f559c; }
+.ot-tag.is-ill { border-color: #c22a2a; background: #fff0ea; }
+.ot-tag.is-ill span { background: #a81e22; }
+.ot-tag.is-near { border-color: #f0b41e; box-shadow: 0 0 0 1px #3a1812, 0 0 5px 1px #ffd95a; }
+@media (max-width: 350px) {
+  .ot-tags.is-four { gap: 3px; margin-left: -6px; }
+  .is-four .ot-tag { column-gap: 3px; padding: 2px 3px; }
+  .is-four .ot-tag span { padding: 0 2px; }
+  .cmd-dock:has(.tile-den) .tile-rest .tile-sub { font-size: 8px; }
+}
