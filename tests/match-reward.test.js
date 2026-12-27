@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createHeroAndTeam, ensureNineMembers } from '../js/flow.js';
 import { ITEM_DEFS } from '../js/items.js';
-import { giveMatchReward, MATCH_REWARDS, MATE_GROWTH, rewardOf } from '../js/match_reward.js';
+import { ACE_GROWTH, giveMatchReward, MATCH_REWARDS, MATE_GROWTH, rewardOf } from '../js/match_reward.js';
 import { applyMatchTactic, createRoyalMatchState, ROYAL_MATCH_SCHEDULE } from '../js/royal_match.js';
 import { renderRewardScreen } from '../js/ui_reward.js';
 
@@ -55,6 +55,21 @@ test('試合に出た仲間だけが育つ。主人公、ベンチの隊員、�
   const last = { items: [], team: newTeam() };
   giveMatchReward(last, match(3, 2, { enemyTeam: '帝国選抜隊' }));
   assert.deepEqual(last.team, newTeam());
+});
+
+test('主人公が野手のときだけ、投手の仲間の制球と持久力が多く育つ', () => {
+  const play = (pos) => {
+    const state = { items: [], team: [{ id: 'hero', pos }, { id: 'p', pos: '投', control: 40, staminaStat: 96, arm: 30 }, { id: 'a', pos: '外', control: 40, meet: 50 }] };
+    giveMatchReward(state, match(1, 2));
+    return { state, team: state.team.slice(1) };
+  };
+  const fielder = play('遊');
+  assert.deepEqual(fielder.team[0], { id: 'p', pos: '投', control: 40 + ACE_GROWTH, staminaStat: 100, arm: 30 + MATE_GROWTH });
+  assert.deepEqual(fielder.team[1], { id: 'a', pos: '外', control: 40 + MATE_GROWTH, meet: 50 + MATE_GROWTH }, '投手でない仲間は、いつもの伸び');
+  assert.deepEqual(play('投').team[0], { id: 'p', pos: '投', control: 40 + MATE_GROWTH, staminaStat: 100, arm: 30 + MATE_GROWTH });
+  const note = new RegExp(`投手の制球と持久力は \\+${ACE_GROWTH}`);
+  assert.match(renderRewardScreen({ ...fielder.state, royalMatch: match(1, 2) }), note);
+  assert.doesNotMatch(renderRewardScreen({ ...play('投').state, royalMatch: match(1, 2) }), note);
 });
 
 test('相手は、先へ進むほど強くなる', () => {

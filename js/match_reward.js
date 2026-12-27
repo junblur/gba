@@ -17,6 +17,10 @@ const MORALE = { win: 10, other: -4 };
 // 試合に出た仲間が、1試合で伸びる量。勝ち負けは問わない。主人公は経験点で育てるので、ここでは伸びない。
 // 相手の強さ（royal_match.js の enemyPower）は、この伸びに合わせてある。片方を変えたら、もう片方も見直す
 export const MATE_GROWTH = 4;
+// 主人公が野手のときに、投手の仲間の制球と持久力が伸びる量。自分で投げて抑えられない分、終盤の失点が増えすぎないようにする
+export const ACE_GROWTH = 8;
+const ACE_STATS = ['control', 'staminaStat'];
+export const needsAce = ({ team = [] }) => team.length > 0 && team[0].pos !== '投';
 const GROWING_STATS = ['meet', 'power', 'speed', 'arm', 'defense', 'errorAvoid', 'control', 'staminaStat'];
 
 // もらえるものの一覧。知らない相手なら null
@@ -44,10 +48,11 @@ export const moraleOf = ({ score }) => (score.team > score.enemy ? MORALE.win : 
 
 // 最後までベンチにいた隊員は、試合に出ていない
 function growMates(team = [], bench = []) {
+  const growthOf = ({ pos }, key) => (needsAce({ team }) && pos === '投' && ACE_STATS.includes(key) ? ACE_GROWTH : MATE_GROWTH);
   for (const member of team.slice(1)) {
     if (bench.includes(member.id)) continue;
     for (const key of GROWING_STATS) {
-      if (typeof member[key] === 'number') member[key] = Math.min(100, member[key] + MATE_GROWTH);
+      if (typeof member[key] === 'number') member[key] = Math.min(100, member[key] + growthOf(member, key));
     }
   }
 }
