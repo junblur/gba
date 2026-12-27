@@ -3,6 +3,7 @@
 
 const PITCHING_TURNS = 3; // 投手の技が効く人数
 const MAX_LV = 7;
+const MIN_RATE = 0.01; // 三振・安打・四球の確率は、これより下がらない
 
 // bat は打席、pitch は登板中の効き目（ない側では使えない）。turns は続く打席の数。isShared は、次の打者にも効く技。
 // 効き目: meet・power・control＝足す力、strikeout・walk＝確率に足す、contact＝三振のうち安打に変わる割合（三振と四球はなくなる）、
@@ -43,7 +44,11 @@ const RUNNING = ['steal', 'hit_and_run'];
 // 補充兵は、全員が同じ技
 export const moveIdOf = (member) => OWNERS[member?.id] ?? 'devotion';
 
-const isActive = (m, { who, half, isShared }, name) => half === m.half && (isShared || who === name);
+const SCENES = {
+  twoOuts: ({ outs }) => outs === 2,
+  scoring: ({ runners }) => runners !== 'なし' && runners !== '1塁',
+};
+const isActive = (m, { who, half, isShared, when }, name) => half === m.half && (isShared || who === name) && (!when || SCENES[when](m));
 
 // 画面の隊員の技。state は ready・active・used・off（いまは使えない）
 export function moveOnField(m, member) {
@@ -64,12 +69,20 @@ export function useMove(m, member, { redraw, random = Math.random } = {}) {
   const { id, state } = moveOnField(m, member);
   if (state !== 'ready') return m;
   const { name, line } = MOVES[id];
-  const side = MOVES[id][SIDES[m.half]];
-  const effect = side.gamble ? side.gamble[random() < 0.5 ? 0 : 1] : side.effect;
-  const rolled = side.gamble ? `打力${effect.power > 0 ? '+' : ''}${effect.power}` : '';
   m.uniqueTacticUsed = { ...m.uniqueTacticUsed, [member.name]: true };
-  m.moves = [...(m.moves ?? []), { id, who: member.name, half: m.half, left: turnsOf(m.half, side), isShared: Boolean(side.isShared), effect }];
-  m.notices = [...(m.notices ?? []), { title: name, gloss: '固有の技', detail: rolled || member.name, text: `${member.name}「${line}」${rolled}`, isShown: false }];
+  const side = MOVES[id][SIDES[m.half]];
+  return startEffect(m, { id, name, line, member, side, turns: turnsOf(m.half, side), gloss: '固有の技' }, { redraw, random });
+}
+
+const rolledText = ({ power, control }) => `${power === undefined ? '制球' : '打力'}${(power ?? control) > 0 ? '+' : ''}${power ?? control}`;
+
+// 技か伝令（messengers.js）の効き目を始めて、紙で知らせる。extra は、効いている間の記録に足す印
+export function startEffect(m, { id, name, line, member, side, turns, gloss, icon, extra = {} }, { redraw, random = Math.random } = {}) {
+  const effect = side.gamble ? side.gamble[random() < 0.5 ? 0 : 1] : side.effect;
+  const { when } = side;
+  const rolled = side.gamble ? rolledText(effect) : '';
+  if (effect) m.moves = [...(m.moves ?? []), { id, name, who: member.name, half: m.half, left: turns, isShared: Boolean(side.isShared), effect, ...(when ? { when } : {}), ...extra }];
+  m.notices = [...(m.notices ?? []), { title: name, gloss, detail: rolled || member.name, text: `${member.name}「${line}」${rolled}`, isShown: false, ...(icon ? { icon } : {}) }];
   if (side.resetsShift) m.enemyShift = 'normal';
   if (side.redraws) m.tactics = redraw().map((tactic) => ({ ...tactic, lv: Math.min(MAX_LV, tactic.lv + 1) }));
   m.enemyPlan = readPlan(m, m.enemyPlan, member.name);
@@ -83,9 +96,9 @@ export function moveEffects(m, name) {
   const times = (key) => active.reduce((total, { effect }) => total * (effect[key] ?? 1), 1);
   const has = (key) => active.some(({ effect }) => effect[key]);
   return {
-    labels: active.map(({ id }) => MOVES[id].name),
-    meet: sum('meet'), power: sum('power'), control: sum('control'), enemyControl: sum('enemyControl'),
-    strikeout: sum('strikeout'), walk: sum('walk'), contact: sum('contact'), legHit: sum('legHit'),
+    labels: active.map(({ id, name: label }) => label ?? MOVES[id].name),
+    meet: sum('meet'), power: sum('power'), control: sum('control'), enemyControl: sum('enemyControl'), enemyMeet: sum('enemyMeet'), steal: sum('steal'),
+    strikeout: sum('strikeout'), walk: sum('walk'), hit: sum('hit'), contact: sum('contact'), legHit: sum('legHit'),
     homer: times('homer'), double: times('double'), score: times('score'),
     advances: has('advances'), stopsRun: has('stopsRun'), stopsBunt: has('stopsBunt'),
   };
@@ -95,7 +108,10 @@ export function moveEffects(m, name) {
 export function bendOdds({ strikeout, hit, homer, walk }, odds, move) {
   const outcome = { ...odds, double: odds.double * move.double, score: odds.score * move.score, ...(move.advances ? { dp: 0, sac: 0 } : {}) };
   if (move.contact) return { strikeout: 0, hit: hit + strikeout * move.contact, homer: homer * move.homer, walk: 0, odds: outcome };
-  return { strikeout: strikeout + move.strikeout, hit, homer: homer * move.homer, walk: walk + move.walk, odds: outcome };
+  return {
+    strikeout: Math.max(MIN_RATE, strikeout + move.strikeout), hit: Math.max(MIN_RATE, hit + move.hit), homer: homer * move.homer,
+    walk: Math.max(MIN_RATE, walk + move.walk), odds: outcome,
+  };
 }
 
 // 相手のねらいのうち、技で止められるものを消す
@@ -106,10 +122,10 @@ export function readPlan(m, plan, name) {
   return isStopped ? { tacticId: null, side: null, hasSign: false, hasRunSign: false } : plan;
 }
 
-// 打席が終わったら、残りを1つ減らす。投手が代わったら、前の投手の技は消える
+// 打席が終わったら、残りを1つ減らす。投手が代わったら、前の投手の技は消える（伝令は残る）
 export function spendMoves(m, half) {
   if (!m.moves?.length) return;
   m.moves = m.moves
     .map((move) => (move.half === half ? { ...move, left: move.left - 1 } : move))
-    .filter(({ left, half: side, who }) => left > 0 && (side === 'top' || who === m.activePitcherName));
+    .filter(({ left, half: side, who, isMessage }) => left > 0 && (side === 'top' || isMessage || who === m.activePitcherName));
 }

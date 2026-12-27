@@ -2129,3 +2129,20 @@ body {
 /* 「見」の画面の切り替えボタンの絵。選んでいないほうは薄くする */
 .rt-pic { display: inline-block; width: 16px; height: 14px; margin-right: 4px; vertical-align: -3px; background: url('img/hud/tabs.png?v=2af68fb6') calc(var(--tab) * -16px) 0 no-repeat; image-rendering: pixelated; opacity: 0.6; }
 .is-active > .rt-pic { opacity: 1; }
+
+/* 伝令に走らせる隊員を選ぶ画面 */
+.mg-list { max-height: calc(100vh - 262px); overflow-y: auto; -webkit-overflow-scrolling: touch; display: flex; flex-direction: column; gap: 4px; padding: 5px 6px; background: #f5efd6; }
+.mg-row { position: relative; flex: none; display: flex; align-items: center; gap: 7px; width: 100%; height: 50px; padding: 0 6px 0 0; overflow: hidden; border: 2px solid var(--border-dark); border-radius: 4px; background: #fff; color: #111; font-weight: 900; text-align: left; -webkit-appearance: none; appearance: none; }
+.mg-row.is-selected { background: #fff3a8; border-color: #1e88e5; box-shadow: 0 0 0 2px #64b5f6; }
+.mg-row:disabled { background: #d9d5c4; }
+.mg-row:disabled > :not(.mg-note) { opacity: 0.5; }
+.mg-row .portrait { width: 58px; min-height: 0; }
+.mg-row .portrait-art { bottom: -34px; }
+.mg-icon { flex: none; width: 24px; height: 24px; background: url('img/messengers.png?v=1834c24b') calc(var(--msg) * -24px) 0 no-repeat; image-rendering: pixelated; }
+.mg-text { flex: 1; min-width: 0; }
+.mg-text > span { display: flex; align-items: baseline; gap: 7px; white-space: nowrap; }
+.mg-text b { font-size: 15px; }
+.mg-text small { font-size: 11px; color: #4a3b12; }
+.mg-text em { display: block; margin-top: 1px; color: #9a3412; font-size: 12px; font-style: normal; white-space: nowrap; }
+.mg-note { position: absolute; right: 7px; top: 6px; padding: 1px 6px; border-radius: 3px; background: #4a3b12; color: #fff; font-size: 11px; font-style: normal; }
+.fx-banner > .mg-icon { align-self: center; margin: 0 0 0 5px; }

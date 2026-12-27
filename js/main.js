@@ -10,7 +10,7 @@ import {
   getFormsOnField,
   getOwnMemberOnField,
   advanceUntilInterventionOrEnd,
-  useConfirmed,
+  useConfirmed, useMessenger,
 } from './royal_match.js';
 import { ensureBench } from './bench.js';
 import { autoLineup, pickMember } from './lineup.js';
@@ -231,7 +231,7 @@ function render() {
       break;
   }
 
-  const listTop = app.querySelector('.upgrade-panel')?.scrollTop ?? 0; // 能力を上げても、一覧は見ていた所のままにする
+  const listTop = app.querySelector('.upgrade-panel, .mg-list')?.scrollTop ?? 0; // 能力を上げたり伝令を選んだりしても、一覧は見ていた所のままにする
   app.innerHTML = `
     <div class="handheld-shell">
       ${renderTopBar(soundEnabled)}
@@ -241,7 +241,7 @@ function render() {
       ${renderHandheldControls()}
     </div>
   `;
-  app.querySelector('.upgrade-panel')?.scrollTo(0, listTop);
+  app.querySelector('.upgrade-panel, .mg-list')?.scrollTo(0, listTop);
   if (state.screen === 'event') showTalk(document, state, cursorIndex);
   else fitTalk(document); // 結末の景色も、会話と同じ大きさ合わせをする
   showIdleDuel();
@@ -478,8 +478,8 @@ function handleAction(action, target) {
       return;
     }
     case 'pad-b': {
-      if (state.royalMatch?.confirm) {
-        state.royalMatch.confirm = null;
+      if (state.royalMatch?.confirm || state.royalMatch?.messenger) {
+        Object.assign(state.royalMatch, { confirm: null, messenger: null });
       } else if (state.royalMatch?.aim || state.royalMatch?.isChoosingShift) {
         Object.assign(state.royalMatch, { aim: null, isChoosingShift: false });
       } else if (state.royalMatch?.sub) {
@@ -706,16 +706,16 @@ function handleAction(action, target) {
       cursorIndex = 0;
       break;
     }
-    case 'match-denrei':
+    case 'match-denrei': case 'mg-pick': case 'mg-close': case 'mg-send':
+      useMessenger(state, state.royalMatch, action, target.dataset.memberId);
+      break;
     case 'match-unique':
       // すぐには使わず、「使う／やめる」を確かめる
-      Object.assign(state.royalMatch, { confirm: action === 'match-denrei' ? 'denrei' : 'unique', aim: null, isChoosingShift: false });
+      Object.assign(state.royalMatch, { confirm: 'unique', aim: null, isChoosingShift: false });
       break;
     case 'match-confirm-cancel':
-      state.royalMatch.confirm = null;
-      break;
     case 'match-confirm-use':
-      useConfirmed(state, state.royalMatch);
+      useConfirmed(state, state.royalMatch, action === 'match-confirm-use');
       cursorIndex = 0;
       break;
     case 'match-sub':

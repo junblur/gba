@@ -23,13 +23,13 @@ test('使えないときは押せず、固有は、済・残りの人数・使�
   assert.match(buttons({ move: { ...move, state: 'active', turns: 3, left: 2 } }), /data-action="match-unique" disabled>.*あと2人/);
   assert.match(buttons({ move: { ...move, state: 'active', turns: 1, left: 1 } }), /data-action="match-unique" disabled>.*発動中/);
   assert.match(buttons({ move: { ...move, state: 'off' } }), /data-action="match-unique" disabled>.*登板中だけ/);
+  assert.match(buttons({ canSend: false }), /data-action="match-denrei" disabled>.*伝令\(3\)/); // 走れる人がいない
   assert.match(buttons({ denreiLeft: 0 }), /data-action="match-denrei" disabled>.*伝令\(0\)/);
   assert.match(buttons({ isDone: true }), /data-action="match-denrei" disabled/);
   assert.match(buttons({ canChange: false }), /data-action="match-sub" disabled/);
 });
 
 test('使う前に確かめる欄にも、同じ絵が出る', () => {
-  const names = { member: { id: 'hero', name: '前田' }, messengerName: '平田' };
-  assert.deepEqual(iconsIn(renderConfirmPanel({ half: 'top', confirm: 'denrei', denreiAtk: 3 }, names)), [0]);
+  const names = { member: { id: 'hero', name: '前田' } };
   assert.match(renderConfirmPanel({ half: 'bottom', confirm: 'unique' }, names), /class="move-icon" style="--move:0"/);
 });

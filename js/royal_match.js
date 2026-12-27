@@ -25,6 +25,7 @@ import { countDeed } from './match_deeds.js';
 import { createLine, recordPlay } from './scoreboard.js';
 import { needsDefense } from './substitution.js';
 import { isTacticUsable, placeRunners, playSmallBall } from './small_ball.js';
+import { handleMessenger } from './messengers.js';
 import { bendOdds, moveEffects, readPlan, spendMoves, useMove } from './unique_moves.js';
 
 // enemyPower は試合での強さ。shownPower は画面に出す戦力で、文字が F・E・D・C・B・A になる（team_power.js）。
@@ -310,8 +311,6 @@ function hasSuppressRed(m) {
   return (m.activeBuffs || []).some((b) => b.effect?.suppressRed);
 }
 
-// 伝令の効き目。巧打・長打力は攻撃、制球は守備で効く。duration は続く打席の数
-export const DENREI = { effect: { meet: 10, power: 10, control: 10 }, duration: 2 };
 
 const rollPitch = () => [Math.random(), Math.random()];
 
@@ -442,7 +441,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   if (m.half === 'bottom') {
     const pitCtrl = pitchingStatsOf(activePitcher).control + (pitAbBonus.control || 0) + getBuffBonus(m, 'team', 'control') + move.control + (chosenTactic?.controlMod || 0);
     const stamFactor = ownFatigue.rate;
-    const enemyMeet = enemyBat.meet + getBuffBonus(m, 'enemy', 'meet') + (pitAbBonus.enemyMeet || 0) + getBuffBonus(m, 'team', 'enemyMeet') + (chosenTactic?.contactMod || 0);
+    const enemyMeet = enemyBat.meet + getBuffBonus(m, 'enemy', 'meet') + (pitAbBonus.enemyMeet || 0) + getBuffBonus(m, 'team', 'enemyMeet') + move.enemyMeet + (chosenTactic?.contactMod || 0);
     const enemyPower = enemyBat.power + getBuffBonus(m, 'enemy', 'power') + (pitAbBonus.enemyPower || 0) + (chosenTactic?.powerMod || 0);
     m.enemyBatterIndex = (m.enemyBatterIndex ?? 0) + 1;
     if (m.faced) m.faced = { pitcher: m.activePitcherName, count: scene.facedCount + 1 };
@@ -506,7 +505,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
       outs: m.outs,
       batterName: activeBatter?.name ?? m.focusPlayer,
       stats: { meet: teamMeet - (chosenTactic.meetMod || 0), speed: ownStats.speed, lv },
-      speedOf: (name) => stealSpeedOf(team.find((x) => x.name === name)),
+      speedOf: (name) => stealSpeedOf(team.find((x) => x.name === name)) + move.steal,
       hitProb,
       hrProb,
       shift: m.enemyShift,
@@ -744,36 +743,13 @@ export function applyMatchTactic(state, m, tacticId, side = null) {
   return advanceUntilInterventionOrEnd(state, m, inningNum);
 }
 
-// 確かめる欄で「使う」を押した、伝令か固有の技を使う
-export function useConfirmed(state, m) {
-  if (m.confirm === 'denrei') useDenrei(state, m, state.team?.[1]?.name);
-  else if (m.confirm === 'unique') useMove(m, getOwnMemberOnField(state, m), { redraw: () => drawTactics(state, m) });
+// 確かめる欄を閉じる。「使う」を押したときだけ、固有の技を使う
+export function useConfirmed(state, m, isUsing = true) {
+  if (isUsing && m.confirm === 'unique') useMove(m, getOwnMemberOnField(state, m), { redraw: () => drawTactics(state, m) });
   m.confirm = null;
 }
 
-/**
- * 伝令を発動（攻撃/守備の残数を1減らし、一時バフを付与）
- */
-export function useDenrei(state, m, messengerName = '伝令兵') {
-  if (!m || m.done) return m;
-  if (m.half === 'top') {
-    if ((m.denreiAtk ?? 0) <= 0) return m;
-    m.denreiAtk -= 1;
-    m.activeBuffs = [
-      ...(m.activeBuffs || []),
-      { target: 'team', ...DENREI, label: `伝令(${messengerName})` },
-    ];
-    m.logs.push(`【攻撃伝令】${messengerName}が駆けつけた！（残り${m.denreiAtk}回）`);
-  } else {
-    if ((m.denreiDef ?? 0) <= 0) return m;
-    m.denreiDef -= 1;
-    m.activeBuffs = [
-      ...(m.activeBuffs || []),
-      { target: 'team', ...DENREI, label: `伝令(${messengerName})` },
-    ];
-    m.logs.push(`【守備伝令】${messengerName}が指示を伝えた！（残り${m.denreiDef}回）`);
-  }
-  return m;
-}
+// 伝令に走らせる隊員を選ぶ画面（messengers.js）の操作
+export const useMessenger = (state, m, action, memberId) => handleMessenger(action, m, state.team, memberId, { redraw: () => drawTactics(state, m) });
 
 export { RUNNER_PATTERNS };

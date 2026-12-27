@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { ensureBench } from '../js/bench.js';
 import { createHeroAndTeam, ensureNineMembers } from '../js/flow.js';
-import { applyMatchTactic, createRoyalMatchState, DENREI, useDenrei } from '../js/royal_match.js';
+import { applyMatchTactic, createRoyalMatchState, createStoryPrep } from '../js/royal_match.js';
+import { sendMessenger } from '../js/messengers.js';
 import { renderRoyalMatchScreen } from '../js/ui.js';
 import { useMove } from '../js/unique_moves.js';
 
 function start(scene = {}) {
-  const state = ensureNineMembers({ week: 16, morale: 50, items: [], eventFlags: {}, team: createHeroAndTeam('前田', '遊') });
-  const match = createRoyalMatchState(state);
+  const state = ensureBench(ensureNineMembers({ week: 16, morale: 50, items: [], eventFlags: {}, team: createHeroAndTeam('前田', '遊') }));
+  const match = createRoyalMatchState(state, null, createStoryPrep(state));
   state.royalMatch = match;
   Object.assign(match, {
     half: 'top', inning: '8回表', inningNum: 8, outs: 0, runners: 'なし', runnerNames: [null, null, null], done: false, needsIntervention: true,
@@ -16,14 +18,13 @@ function start(scene = {}) {
   return { state, match };
 }
 
-test('確かめる欄に、効き目・残り回数・「使う／やめる」が出る。まだ減らない', () => {
-  const { state, match } = start({ confirm: 'denrei' });
+test('確かめる欄に、効き目と「使う／やめる」が出る。まだ減らない', () => {
+  const { state, match } = start({ confirm: 'unique', batterIndex: 0 });
   const html = renderRoyalMatchScreen(state);
-  assert.match(html, new RegExp(`巧打\\+${DENREI.effect.meet}・長打力\\+${DENREI.effect.power}`));
-  assert.match(html, /残り3回/);
+  assert.match(html, /1試合に1回だけ/);
   assert.match(html, /data-action="match-confirm-use"/);
   assert.match(html, /data-action="match-confirm-cancel"/);
-  assert.equal(match.denreiAtk, 3);
+  assert.deepEqual(match.uniqueTacticUsed ?? {}, {});
   Object.assign(match, { half: 'bottom', confirm: 'unique' });
   assert.match(renderRoyalMatchScreen(state), /空気読ミ[\s\S]*続けて3人[\s\S]*制球\+10/);
 });
@@ -49,5 +50,5 @@ test('守備の伝令と固有の技で、相手に打たれにくくなる', ()
     return { state, match: state.royalMatch };
   };
   const plain = hitRate(() => {});
-  assert.ok(hitRate((state, match) => { useDenrei(state, match); useMove(match, state.team.find(({ id }) => id === 'unique_pitcher')); }) < plain - 0.02);
+  assert.ok(hitRate((state, match) => { sendMessenger(match, state.team, state.team.find(({ id }) => !match.lineup.order.includes(id)).id); useMove(match, state.team.find(({ id }) => id === 'unique_pitcher')); }) < plain - 0.02);
 });

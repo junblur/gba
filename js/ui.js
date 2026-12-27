@@ -26,6 +26,8 @@ import { noticeText } from './rival_staff.js';
 import { enemyBatterOf, enemyBattingStats, enemyPitcherOf, enemyPitchingStats } from './rivals.js';
 import { renderCommandButtons } from './ui_command.js';
 import { moveOnField } from './unique_moves.js';
+import { canSendMessenger, messagesLeft } from './messengers.js';
+import { renderMessengerScreen } from './ui_messenger.js';
 import { CONFIRM_DOCK, CONFIRM_PROMPT, renderConfirmPanel } from './ui_confirm.js';
 import { pitchName } from './pitch_types.js';
 import { renderCardArt } from './ui_card_art.js';
@@ -554,6 +556,7 @@ function renderTeamChip(color) {
 
 export function renderRoyalMatchScreen(state) {
   const m = state.royalMatch;
+  if (m.messenger) return renderMessengerScreen(state);
   const team = getMatchTeam(state, m);
   const hero = state.team?.[0] || { name: state.heroName || '前田', pos: '投' };
   const pitcher = team.find((p) => p.pos === '投' || p.pos === 'P') || hero;
@@ -612,9 +615,9 @@ export function renderRoyalMatchScreen(state) {
   const ownMember = isAtk ? currentBatter : activePitcher;
   const isAiming = Boolean(m.aim) && cards.length > 0;
   const isChoosingShift = Boolean(m.isChoosingShift) && m.half === 'bottom' && cards.length > 0;
-  const isConfirming = Boolean(m.confirm) && !m.done && !isWaitingDefense;
+  const isConfirming = m.confirm === 'unique' && !m.done && !isWaitingDefense;
   const cardsHtml = isConfirming
-    ? renderConfirmPanel(m, { member: ownMember, messengerName: state.team?.[1]?.name ?? '伝令兵' })
+    ? renderConfirmPanel(m, { member: ownMember })
     : isAiming
     ? renderAimCards(m, getRunnerNames(m))
     : isChoosingShift
@@ -643,7 +646,6 @@ export function renderRoyalMatchScreen(state) {
         `
         : '');
 
-  const denreiCount = isAtk ? (m.denreiAtk ?? 0) : (m.denreiDef ?? 0);
 
   return `
     <section class="game-screen">
@@ -675,11 +677,11 @@ export function renderRoyalMatchScreen(state) {
 
         ${cards.length ? renderShiftPanel(m, ownMember) : ''}
         <div class="rm-deck-panel">
-          ${renderCommandButtons({ isDone: Boolean(m.done), denreiLeft: denreiCount, move: moveOnField(m, ownMember), canChange: canSubstitute(m) })}
+          ${renderCommandButtons({ isDone: Boolean(m.done), denreiLeft: messagesLeft(m), canSend: canSendMessenger(state.team, m), move: moveOnField(m, ownMember), canChange: canSubstitute(m) })}
           ${cardsHtml}
         </div>
       </div>
-      ${renderMessageBox(isConfirming ? CONFIRM_PROMPT[m.confirm] : isAiming ? aimPrompt(m) : isChoosingShift ? SHIFT_PROMPT : m.done ? m.resultText : ([lastLog, noticeText(m)].filter(Boolean).join('　') || state.message || '戦術カードを選べ！'))}
+      ${renderMessageBox(isConfirming ? CONFIRM_PROMPT : isAiming ? aimPrompt(m) : isChoosingShift ? SHIFT_PROMPT : m.done ? m.resultText : ([lastLog, noticeText(m)].filter(Boolean).join('　') || state.message || '戦術カードを選べ！'))}
       <div class="cmd-dock">
         ${
           m.done
