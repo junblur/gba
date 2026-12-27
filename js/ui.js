@@ -38,7 +38,7 @@ import { renderHomeward } from './ui_homeward.js';
 import { renderResultStage } from './ui_result.js';
 import { renderScoreboard } from './ui_scoreboard.js';
 import { battingLabel, handLabel, pitchingLabel } from './player_forms.js';
-import { renderFormScreen, renderHandFields } from './ui_forms.js';
+import { renderFormScreen } from './ui_forms.js';
 import { upgradeGroupsOf } from './upgrade_menu.js';
 import { renderBatterPlate, renderPitcherPlate } from './ui_nameplate.js';
 
@@ -99,41 +99,6 @@ export function renderHandheldControls() {
         <button type="button" class="ab-btn btn-a" data-action="pad-a" aria-label="Aボタン（決定）">A</button>
       </div>
     </div>
-  `;
-}
-
-export function renderCreateHeroScreen(draftName = '前田', draftPos = '投', hands = { throws: 'R', bats: 'R' }, hasMedal = false) {
-  const positions = ['投', '捕', '一', '二', '三', '遊', '外'];
-  const posBtns = positions
-    .map(
-      (p) => `
-      <button type="button" class="pos-chip ${p === draftPos ? 'is-active' : ''}" data-action="pick-pos" data-pos="${p}">${p}</button>
-    `
-    )
-    .join('');
-
-  return `
-    <section class="game-screen">
-      <div class="create-panel">
-        <div class="create-title">前線異状なし — 入隊届</div>
-        <div class="create-field">
-          <label for="hero-name-input">選手名</label>
-          <input id="hero-name-input" class="create-input" type="text" maxlength="8" value="${draftName}" placeholder="例：前田" />
-        </div>
-        <div class="create-field">
-          <div class="create-label">ポジション</div>
-          <div class="pos-grid">${posBtns}</div>
-        </div>
-        ${renderHandFields(hands)}
-      </div>
-      ${renderMessageBox(hasMedal ? '「生還勲章」を受け継いだ！ 名前・守備位置・利き手を決めて入隊せよ！' : '名前・守備位置・利き手を決めて入隊せよ！')}
-      <div class="cmd-dock">
-        <button class="tile-btn tile-wide is-cursor" data-action="start-game">
-          <span class="tile-char">この内容で入隊する</span>
-        </button>
-        <button class="tile-btn tile-wide vs-open" data-action="versus-open"><span class="tile-char">他部隊と対戦する</span></button>
-      </div>
-    </section>
   `;
 }
 

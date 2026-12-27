@@ -159,10 +159,7 @@ body {
   color: #fff; padding: 5px 8px; font-weight: 900; font-size: 13px;
   border: 2px solid var(--border-dark); border-radius: 4px; margin-bottom: 10px;
 }
-.create-field { margin-bottom: 10px; }
-.create-field label, .create-label { display: block; font-size: 12px; font-weight: 900; margin-bottom: 4px; }
-.create-input { width: 100%; padding: 6px 8px; font-size: 14px; font-weight: 900; border: 2px solid var(--border-dark); border-radius: 4px; background: #fff; }
-.pos-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.create-label { display: block; font-size: 12px; font-weight: 900; margin-bottom: 4px; }
 .pos-chip { padding: 6px 0; font-size: 13px; font-weight: 900; border: 2px solid var(--border-dark); border-radius: 4px; background: #fff; cursor: pointer; -webkit-appearance: none; appearance: none; }
 .pos-chip.is-active { background: #ffea66; border-color: #d96b00; }
 
@@ -1107,7 +1104,6 @@ body {
 /* 利き手とフォーム（js/ui_forms.js） */
 .is-flipped { transform: scaleX(-1); }
 .sh-text > span.sh-form { color: #1e3a8a; }
-.fm-hands { display: grid; grid-template-columns: 2fr 3fr; gap: 10px; }
 .fm-chips { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: 4px; }
 .fm-chips .pos-chip { min-height: 38px; }
 .fm-panel { padding: 8px 10px; background: #f5efd6; border-bottom: 3px solid var(--border-dark); }
@@ -1765,3 +1761,40 @@ body {
 .sm-text .sm-desc { font-size: 11.5px; color: #cfd5c3; }
 .sm-text.is-done p { opacity: 1; transition: opacity 0.4s; }
 @media (prefers-reduced-motion: reduce) { .sm-stage *, .sm-veil { animation: none !important; } .sm-puff { --i: 0; } .sm-text.is-done p { transition: none; } }
+
+/* 入隊届（js/ui_enlist.js）。戦功賞の机（.rw-stage）に、書き込む紙を置く */
+.en-stage { padding-bottom: 62px; }
+.en-paper { position: relative; padding: 9px 14px 8px; border: 3px double #a5822f; outline: 2px solid #111; background: #fbf4dc; box-shadow: 0 5px 0 rgba(0, 0, 0, 0.35), inset 0 0 0 4px #fbf4dc, inset 0 0 0 5px #d9bd6b; color: #231d14; font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", serif; }
+.en-paper p { margin: 0; }
+.en-brand { font-size: 11px; font-weight: 700; letter-spacing: 0.2em; text-align: center; color: #6b5a2a; }
+.en-paper h2 { margin: 0; font: 900 27px/1.2 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", serif; letter-spacing: 0.35em; text-indent: 0.35em; text-align: center; }
+.en-to { margin: 2px 0 5px !important; font-size: 13px; font-weight: 700; }
+.en-rows { border-top: 1px solid #a5822f; }
+.en-row { display: flex; align-items: center; min-height: 41px; border-bottom: 1px dashed #c9b278; }
+.en-label { flex: 0 0 66px; font-size: 13px; font-weight: 800; color: #5d4f2c; }
+.en-choices { flex: 1; display: flex; }
+.en-choice { flex: 0 1 44px; min-width: 0; height: 40px; padding: 0; border: 0; border-radius: 0; background: center / 34px 34px no-repeat; color: #6b6250; font-family: inherit; font-size: 17px; font-weight: 700; line-height: 1; cursor: pointer; -webkit-appearance: none; appearance: none; }
+.en-choice.is-chosen { color: #17120b; font-weight: 900; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 34'%3E%3Cpath d='M20 3.2C11 1.6 3.4 7.600 3 16.500C2.600 26 9.500 31.600 18 31C26.800 30.300 31.600 23.600 31 15.500C30.500 8.500 25 3.800 15.500 4.600L15.800 6.600C23.600 6.200 28 10 28.300 16C28.700 22.500 24.700 27.700 17.700 28.400C10.800 29 5.700 24.500 5.800 17C5.900 9.500 11.800 4.700 19.600 5.200Z' fill='%231c1712'/%3E%3C/svg%3E"); }
+.en-choice:focus-visible, .en-name:focus-visible { outline: 2px solid #1f78c8; outline-offset: -2px; }
+.en-name { flex: 1; min-width: 0; height: 40px; padding: 0 6px; border: 0; border-radius: 0; background: transparent; color: #17120b; font: 900 20px/1.2 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", serif; letter-spacing: 0.12em; -webkit-appearance: none; appearance: none; }
+.en-name::placeholder { color: #9a8c68; font-weight: 600; }
+.en-label small { display: block; font-size: 10px; font-weight: 700; color: #7a5c1c; }
+.en-honor { padding-left: 6px; font-size: 16px; font-weight: 800; }
+.en-paper .en-oath { margin: 9px 2px 3px 84px; font-size: 13px; font-weight: 700; text-align: right; }
+.en-seal { position: absolute; top: 12px; right: 13px; display: none; place-items: center; width: 50px; height: 50px; border: 3px solid #c0261c; border-radius: 50%; color: #c0261c; font: 900 18px/1 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", serif; }
+.is-stamped .en-seal { display: grid; transform: rotate(-8deg); animation: rw-seal 0.22s ease-in both; }
+.en-paper.is-stamped { animation: enThud 0.16s step-end 0.22s; }
+@keyframes enThud { 0% { transform: translateY(3px); } 50% { transform: translateY(1px); } }
+@media (max-width: 340px) {
+  .en-stage { padding-bottom: 44px; }
+  .en-paper { padding: 5px 10px 4px; }
+  .en-paper h2 { font-size: 21px; }
+  .en-to { margin: 0 0 2px !important; font-size: 12px; }
+  .en-row { min-height: 35px; }
+  .en-choice, .en-name { height: 35px; }
+  .en-name { font-size: 19px; letter-spacing: 0.03em; }
+  .en-stage .stage-hero { --dot: 1px; }
+  .en-label { flex-basis: 56px; font-size: 12px; }
+  .en-paper .en-oath { margin: 5px 0 1px 80px; font-size: 12px; }
+  .en-seal { top: 8px; right: 9px; width: 42px; height: 42px; font-size: 15px; }
+}

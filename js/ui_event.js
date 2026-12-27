@@ -4,7 +4,7 @@ import { canSkipEvent, castOf, eventPage, hasPhoto, hasTank, hasWreck, looksIn, 
 import { TALK_VERSIONS } from './talk_versions.js';
 
 const STAGE_FRONTS = ['north', 'west', 'south', 'curse'];
-const FACES = ['base', 'smirk', 'kiai', 'shock', 'cry']; // img/talk/ の絵の、左からの並び（tools/art/talk_parts.py の FACES と同じ）
+export const FACES = ['base', 'smirk', 'kiai', 'shock', 'cry']; // img/talk/ の絵の、左からの並び（tools/art/talk_parts.py の FACES と同じ）
 const DOTS_ACROSS = 130; // 画面の幅に入れる大きさの目安
 const TYPE_MS = 32;
 

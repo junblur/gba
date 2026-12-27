@@ -58,7 +58,6 @@ import {
   renderBombFallScreen,
   renderBombScreen,
   renderCommandScreen,
-  renderCreateHeroScreen,
   renderEndScreen,
   renderEventScreen,
   renderHandheldControls,
@@ -81,6 +80,7 @@ import { createDenHandler, renderDenScreen } from './ui_den.js';
 import { isLineupTab, renderLineupScreen } from './ui_lineup.js';
 import { renderSubstitutionScreen } from './ui_substitution.js';
 import { keepClearedTeam, loadVersus, savedTeams, versusMatch, VERSUS_KEY } from './versus.js';
+import { createEnlistment, renderEnlistScreen } from './ui_enlist.js';
 import { createSmokeShow, renderSmokeScreen, SMOKE_CLOSED } from './ui_smoke.js';
 import { createVersusHandler, renderVersusScreen } from './ui_versus.js';
 
@@ -140,9 +140,7 @@ let soundEnabled = loadSoundSwitch();
 const matchSound = createMatchSound();
 const smokeShow = createSmokeShow({ sound: matchSound });
 let ambienceName = null; // いまの場面の環境音
-let draftName = '前田';
-let draftPos = '投';
-let draftHands = { throws: 'R', bats: 'R' };
+const enlistment = createEnlistment({ submit: enlistHero });
 let formView = 'bat'; // フォームの見本に出す動き
 let stopPreview = () => {};
 let cursorIndex = 0;
@@ -165,7 +163,7 @@ function render() {
   let body = '';
   switch (state.screen) {
     case 'create_hero':
-      body = renderCreateHeroScreen(draftName, draftPos, draftHands, hasMedal(state));
+      body = renderEnlistScreen(enlistment.draft(), hasMedal(state));
       break;
     case 'versus':
       body = renderVersusScreen(state);
@@ -368,6 +366,17 @@ function finishRoyalMatch() {
 }
 
 // 音の入／切。打席や得点ボードの途中でも、画面を描き直さずに切り替える
+// 入隊届が受理されたら、部隊をそろえて話を始める
+function enlistHero({ name, pos, hands }) {
+  const keepsMedal = hasMedal(state);
+  const recruits = createHeroAndTeam(name, pos, hands, rollTalent(pos));
+  state = { ...createBlankState(keepsMedal), team: keepsMedal ? withMedal(recruits) : recruits };
+  startStory(state);
+  cursorIndex = 0;
+  saveState(state);
+  render();
+}
+
 function toggleSound() {
   soundEnabled = !soundEnabled;
   saveSoundSwitch(soundEnabled);
@@ -398,6 +407,10 @@ const handleVersus = createVersusHandler({
 function handleAction(action, target) {
   if (action === 'toggle-sound') {
     toggleSound();
+    return;
+  }
+  if (enlistment.isStamping()) {
+    enlistment.skip();
     return;
   }
   if (activeSortie) {
@@ -433,6 +446,7 @@ function handleAction(action, target) {
   let hasSkipped = false; // 映像なしで試合が進んだ
   switch (action) {
     case 'pad-dir': {
+      enlistment.keepName(); // 描き直しても、書きかけの名前を残す
       const dir = target.dataset.dir;
       const buttons = document.querySelectorAll('.cmd-dock .tile-btn');
       if (buttons.length > 0) {
@@ -482,12 +496,10 @@ function handleAction(action, target) {
       }
       break;
     }
-    case 'pick-hand': {
-      const input = document.getElementById('hero-name-input');
-      if (input) draftName = input.value.trim() || '前田';
-      draftHands = { ...draftHands, [target.dataset.hand]: target.dataset.value };
+    case 'pick-hand':
+    case 'pick-pos':
+      enlistment.pick(target.dataset);
       break;
-    }
     case 'open-forms':
       state.screen = 'forms';
       formView = state.team[0].pos === '投' ? 'pitch' : 'bat';
@@ -503,22 +515,9 @@ function handleAction(action, target) {
     case 'close-forms':
       state.screen = 'member_detail';
       break;
-    case 'pick-pos': {
-      const input = document.getElementById('hero-name-input');
-      if (input) draftName = input.value.trim() || '前田';
-      draftPos = target.dataset.pos || '投';
-      break;
-    }
-    case 'start-game': {
-      const input = document.getElementById('hero-name-input');
-      const finalName = (input ? input.value.trim() : draftName) || '前田';
-      const keepsMedal = hasMedal(state);
-      const recruits = createHeroAndTeam(finalName, draftPos, draftHands, rollTalent(draftPos));
-      state = { ...createBlankState(keepsMedal), team: keepsMedal ? withMedal(recruits) : recruits };
-      startStory(state);
-      cursorIndex = 0;
-      break;
-    }
+    case 'start-game':
+      enlistment.stamp();
+      return;
     case 'select-front': {
       const frontId = target.dataset.front || 'south';
       const index = frontIndex(frontId);

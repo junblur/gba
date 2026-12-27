@@ -12,7 +12,8 @@ import { rivalTeam } from '../js/rivals.js';
 import { applyMatchTactic, createRoyalMatchState, getFormsOnField, ROYAL_MATCH_SCHEDULE } from '../js/royal_match.js';
 import { shiftName } from '../js/shift.js';
 import { TEAM_NAMES } from '../js/team_colors.js';
-import { renderCreateHeroScreen, renderHeroFormScreen, renderMemberDetailScreen, renderRoyalMatchScreen } from '../js/ui.js';
+import { renderEnlistScreen } from '../js/ui_enlist.js';
+import { renderHeroFormScreen, renderMemberDetailScreen, renderRoyalMatchScreen } from '../js/ui.js';
 
 test('自軍も相手も、利き手とフォームは決めた種類だけ。左投げに、捕手・二塁・三塁・遊撃はいない', () => {
   const rivals = ROYAL_MATCH_SCHEDULE.flatMap(({ enemyTeam }) => rivalTeam(enemyTeam).players);
@@ -114,7 +115,7 @@ test('左打ちには、引っ張りの布陣が右へ寄る', () => {
 });
 
 test('画面: 利き手を選べ、フォームを変えられ、試合に相手の構えが出る', () => {
-  assert.equal(renderCreateHeroScreen('前田', '投').match(/data-action="pick-hand"/g).length, 5);
+  assert.equal(renderEnlistScreen().match(/data-action="pick-hand"/g).length, 5);
   const state = ensureNineMembers({ week: 16, morale: 50, items: [], eventFlags: {}, selectedMemberIndex: 0, team: createHeroAndTeam('前田', '投') });
   assert.match(renderMemberDetailScreen(state), /data-action="open-forms"/);
   assert.doesNotMatch(renderMemberDetailScreen({ ...state, selectedMemberIndex: 2 }), /data-action="open-forms"/);

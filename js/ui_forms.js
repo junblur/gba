@@ -1,17 +1,8 @@
-// 利き手を選ぶ欄（入隊のとき）と、主人公のフォームを変える画面
-import { BATS, FORM_CHOICES, FORM_NOTES, formOf, handLabel, THROWS } from './player_forms.js';
+// 主人公のフォームを変える画面
+import { FORM_CHOICES, FORM_NOTES, formOf, handLabel } from './player_forms.js';
 
 const renderChips = (choices, current, attrs) => Object.entries(choices).map(([id, text]) =>
   `<button type="button" class="pos-chip ${id === current ? 'is-active' : ''}" ${attrs} data-value="${id}" aria-pressed="${id === current}">${text}</button>`).join('');
-
-export function renderHandFields({ throws, bats }) {
-  return `
-    <div class="fm-hands">
-      <div class="create-field"><div class="create-label">投げる手</div><div class="fm-chips">${renderChips(THROWS, throws, 'data-action="pick-hand" data-hand="throws"')}</div></div>
-      <div class="create-field"><div class="create-label">打つ手</div><div class="fm-chips">${renderChips(BATS, bats, 'data-action="pick-hand" data-hand="bats"')}</div></div>
-    </div>
-  `;
-}
 
 const GROUPS = { pitchArm: '投げ方', stance: '足の構え', method: '打法' };
 const PITCHER_GROUPS = ['pitchArm', 'stance', 'method'];
