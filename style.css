@@ -2224,3 +2224,21 @@ body {
 @keyframes baSpill { 0% { opacity: 0; background-position-x: 0; } 46% { opacity: 0.9; background-position-x: 0; } 50% { opacity: 0.9; background-position-x: -76px; } 54% { opacity: 0.9; background-position-x: -152px; } 78%, 100% { opacity: 0; background-position-x: -152px; } }
 @keyframes baWarm { 0%, 18% { opacity: 0; } 55%, 100% { opacity: 1; } }
 @keyframes baRise { 0%, 58% { opacity: 0; transform: translateY(calc(-50% + 8px)); } 74%, 100% { opacity: 1; transform: translateY(-50%); } }
+
+/* 鷲尾の戦闘機が落ちてくる（js/ui_event.js の showFall）。1.1秒で地面に当たる。時刻は tools/sound/crash.py とそろえる */
+.tk-trail, .tk-crash { display: none; position: absolute; left: 50%; pointer-events: none; }
+.is-falling .tk-trail, .is-falling .tk-crash { display: block; }
+.is-falling .tk-wreck { animation: tk-wreck-fall 1.1s cubic-bezier(0.35, 0.2, 0.8, 0.75) both, tk-wreck-land 0.4s 1.1s steps(6); }
+.is-falling .tk-smoke { animation-delay: 1.2s; }
+.is-falling .tk-smoke--2 { animation-delay: 2.4s; }
+.is-falling .tk-smoke--3 { animation-delay: 3.6s; }
+.is-falling { animation: tk-wreck-shake 0.5s 1.1s steps(1); }
+.tk-trail { bottom: calc(var(--s, 2.5) * 44px); width: calc(var(--s, 2.5) * 62px); height: calc(var(--s, 2.5) * 50px); margin-left: calc(var(--s, 2.5) * 10px); background: radial-gradient(circle, #4b4644 0 60%, transparent 64%) 0 100% / 26% 32% no-repeat, radial-gradient(circle, #5d5755 0 60%, transparent 64%) 30% 66% / 30% 37% no-repeat, radial-gradient(circle, #6f6866 0 60%, transparent 64%) 66% 34% / 34% 42% no-repeat, radial-gradient(circle, #857e7b 0 60%, transparent 64%) 100% 0 / 38% 47% no-repeat; }
+.is-falling .tk-trail { animation: tk-wreck-trail 1.7s both; }
+.tk-crash { bottom: calc(var(--s, 2.5) * 14px); width: 96px; height: 96px; margin-left: calc(var(--s, 2.5) * -15px - 48px); background: url('img/bomb/blast.png?v=88376ec7') 0 0 / 400% 100%; image-rendering: pixelated; opacity: 0; }
+.is-falling .tk-crash { animation: bmBlast 0.9s 1.1s steps(1) forwards; }
+@keyframes tk-wreck-fall { from { transform: translate(128%, -92%); clip-path: inset(0 0 22% 0); } 99% { clip-path: inset(0 0 22% 0); } to { transform: none; clip-path: inset(0); } }
+@keyframes tk-wreck-land { 0% { transform: translateY(6px); } 30% { transform: translate(-3px, -3px); } 60% { transform: translate(2px, 2px); } 100% { transform: none; } }
+@keyframes tk-wreck-shake { 0% { transform: translate(0, 5px); } 20% { transform: translate(-4px, -3px); } 40% { transform: translate(3px, 2px); } 60% { transform: translate(-2px, -1px); } 80% { transform: translate(1px, 1px); } 100% { transform: none; } }
+@keyframes tk-wreck-trail { 0% { transform: translate(124%, -77%); opacity: 0.9; animation-timing-function: cubic-bezier(0.35, 0.2, 0.8, 0.75); } 65% { transform: none; opacity: 0.8; } 100% { transform: translateY(-10px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .tk-stage.is-falling, .is-falling .tk-wreck { animation: none; } .is-falling .tk-trail, .is-falling .tk-crash { display: none; } }

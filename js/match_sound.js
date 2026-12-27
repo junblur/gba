@@ -6,7 +6,7 @@ import { createBombSound } from './bomb_sound.js';
 import { createBugle } from './bugle.js';
 import { createDiceSound } from './dice_sound.js';
 import { createSmokeSound } from './smoke_sound.js';
-import { createTankSound } from './tank_sound.js';
+import { createTalkSound } from './talk_sound.js';
 
 const MASTER_VOLUME = 0.9;
 const MURMUR_VOLUME = 0.13;
@@ -15,7 +15,7 @@ const FADE_SEC = 0.6;
 const toBytes = (base64) => Uint8Array.from(atob(base64), (char) => char.charCodeAt(0)).buffer;
 const loadData = async () => (await import('./match_sound_data.js')).MATCH_SOUNDS;
 
-export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ?? globalThis.webkitAudioContext, load = loadData, loadAmbience, loadBgm, loadJingle, loadBomb, loadBugle, loadDice, loadSmoke, loadTank } = {}) {
+export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ?? globalThis.webkitAudioContext, load = loadData, loadAmbience, loadBgm, loadJingle, loadBomb, loadBugle, loadDice, loadSmoke, loadTalk } = {}) {
   let isOn = false;
   let context = null;
   let master = null;
@@ -30,8 +30,8 @@ export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ??
   let bugle = null;
   let dice = null;
   let smoke = null;
-  let tank = null;
-  let wantedTank = null; // いまの会話のページの、戦車の音（js/tank_sound.js の tankSoundOf）
+  let talk = null;
+  let wantedTalk = null; // いまの会話のページの音（js/talk_sound.js の talkSoundOf）
   let wantsSmoke = false; // 道具袋を開いた（先に読んでおく）
   let wantsDice = false; // 賭場にいる（先に読んでおく）
   let wantsBugle = false; // 出撃が近い（先に読んでおく）
@@ -82,7 +82,7 @@ export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ??
           bugle?.stop();
           dice?.stop();
           smoke?.stop();
-          tank?.update(null);
+          talk?.update(null);
           await context?.suspend(); // 鳴っている途中の音も止める
           return;
         }
@@ -98,14 +98,14 @@ export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ??
           bugle = createBugle({ context, output: master, load: loadBugle });
           dice = createDiceSound({ context, output: master, load: loadDice });
           smoke = createSmokeSound({ context, output: master, load: loadSmoke });
-          tank = createTankSound({ context, output: master, load: loadTank });
+          talk = createTalkSound({ context, output: master, load: loadTalk });
         }
         const resumed = context.resume();
         ambience.play(wantedAmbience);
         bgm.play(wantedBgm);
         if (wantedBgm) jingle.prepare();
         bombSound.update(wantedBomb);
-        tank.update(wantedTank);
+        talk.update(wantedTalk);
         if (wantsBugle) bugle.prepare();
         if (wantsDice) dice.prepare();
         if (wantsSmoke) smoke.prepare();
@@ -165,9 +165,9 @@ export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ??
       if (isOn) bombSound?.update(scene);
     },
 
-    setTank(scene) {
-      wantedTank = scene;
-      if (isOn) tank?.update(scene);
+    setTalk(scene) {
+      wantedTalk = scene;
+      if (isOn) talk?.update(scene);
     },
 
     // 拠点の画面で先に読み、選んだときに鳴らす

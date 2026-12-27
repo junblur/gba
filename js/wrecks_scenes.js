@@ -40,7 +40,7 @@ export const FLYING_SCENES = [
       { who: 'hirata', move: 'jump', text: '<em>合ってない</em>ッス！！' },
       { who: WASHIO, face: { [WASHIO]: 'smirk' }, text: '坂で勢いをつけろ。<em>落ち方</em>なら教える。' },
       { who: 'hero', text: '<em>飛び方</em>を教えてください！' },
-      { who: TODOROKI, move: 'jump', noise: 'start', engine: true, text: '全員、つかまれ！ <em>発進</em>！' },
+      { who: TODOROKI, move: 'jump', noise: 'start', loop: true, text: '全員、つかまれ！ <em>発進</em>！' },
     ],
     outcomes: {
       hit: {

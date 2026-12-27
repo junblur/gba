@@ -26,7 +26,7 @@ import { boardCues } from './match_cues.js';
 import { createMatchSound } from './match_sound.js';
 import { ambienceFor } from './ambience.js';
 import { alarmOf } from './alarm.js';
-import { tankSoundOf } from './tank_sound.js';
+import { talkSoundOf } from './talk_sound.js';
 import { createInserts, preloadFinish, preloadInserts, preloadSurgery } from './insert.js';
 import { createStampShow } from './ui_result.js';
 import { loadSoundSwitch, saveSoundSwitch, startOnFirstTap } from './sound_switch.js';
@@ -154,7 +154,7 @@ let stopIdle = () => {};
 function render() {
   const app = document.getElementById('app');
   if (!app) return;
-  matchSound.setTank(tankSoundOf(state));
+  matchSound.setTalk(talkSoundOf(state));
 
   // 会話の途中は、画面を作り直さず、人物を動かす。続けて別の話が始まったときは、景色と人物が替わるので作り直す
   if (state.screen === 'event' && isSameTalk(document, state)) {

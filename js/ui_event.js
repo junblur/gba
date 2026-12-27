@@ -165,7 +165,7 @@ export function renderEventStage(state) {
       <div class="tk-actor" data-who="${id}" style="${actorStyle(id)}" role="img" aria-label="${PEOPLE[id].name}">${renderFigure(id)}<i class="tk-cig${id === 'hero' ? ' is-right' : ''}"></i>${isCold ? '<i class="tk-breath"></i>' : ''}</div>`).join('');
   const wreck = hasWreck(state) ? `
       <i class="tk-smoke"></i><i class="tk-smoke tk-smoke--2"></i><i class="tk-smoke tk-smoke--3"></i>
-      <img class="tk-wreck" src="${talkImage('wreck')}" alt="墜落した戦闘機">` : '';
+      <i class="tk-trail"></i><img class="tk-wreck" src="${talkImage('wreck')}" alt="墜落した戦闘機"><i class="tk-crash"></i>` : '';
   const tank = hasTank(state) ? Object.entries(TANKS).map(([look, { image, label }]) => `
       <img class="tk-tank is-${look}" data-tank="${look}" src="${talkImage(image)}" alt="${label}" hidden>${['mud', 'pond'].includes(look) ? '<i class="tk-mud"></i>' : ''}`).join('') : '';
   const photo = hasPhoto(state) ? `
@@ -234,6 +234,9 @@ function showSign(stage, { sign }) {
 function showTank(stage, { tank }) {
   stage.querySelectorAll('.tk-tank').forEach((picture) => { picture.hidden = picture.dataset.tank !== tank; });
 }
+
+// 墜落した戦闘機。目の前に落ちてくるページだけ、空から落とす
+const showFall = (stage, { falls }) => stage.classList.toggle('is-falling', falls);
 
 // 佐伯の写真
 function showPhoto(stage, { photo }) {
@@ -327,6 +330,7 @@ export function showTalk(root, state, cursorIndex = 0) {
   showPlace(stage, state);
   showSign(stage, page);
   showTank(stage, page);
+  showFall(stage, page);
   showPhoto(stage, page);
   showGift(stage, page);
   showName(stage, page, state.team?.[0]?.name ?? PEOPLE.hero.name);
