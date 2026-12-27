@@ -78,7 +78,7 @@ function walkOnce(t, runners) {
   const match = createRoyalMatchState(state);
   Object.assign(match, { half: 'top', runners, outs: 0, inningNum: 7, enemyShift: 'normal' }); // 7回以降は、次の打席の前で必ず止まる
   const random = t.mock.method(Math, 'random', () => 0.5);
-  random.mock.mockImplementationOnce(() => 0.45);
+  random.mock.mockImplementationOnce(() => 0.37);
   const score = match.score.team;
   applyMatchTactic(state, match, 'auto_atk');
   return { match, gained: match.score.team - score };

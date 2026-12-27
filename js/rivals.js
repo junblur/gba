@@ -2,6 +2,8 @@
 // catching は守りの確かさ（捕球と肩力）。低いほど失策が多い（fielding_skill.js）。
 // type は shift.js の BATTER_TYPES。meet・power は、チームの戦力（enemyPower）への上乗せ。
 // adjust は、特殊能力で強くなりすぎる分を基礎の力から引く調整。能力を変えたら、ここも見直す。
+// legs は走者が走る割合、reliever は控え投手（いない部隊は、宿敵の投手が最後まで投げる）、move は宿敵の固有戦術（rival_staff.js）。
+// balance は、投手の疲れ・球速・采配で変わった分を、安打の確率で戻す調整。attack は相手の安打、defend は自軍の安打への足し引き。
 // 試合のセーブには入れず、チーム名から毎回引く（前のセーブの試合もそのまま続けられる）
 import { ABILITY_DEFS } from './abilities.js';
 import { matchRankOf } from './characters.js';
@@ -19,10 +21,14 @@ const RIVAL_TEAMS = {
     catching: 30,
     smallBall: 1.8, // バントの多さ
     adjust: { batting: 0, pitching: 0 },
+    legs: 0.2,
+    balance: { attack: -0.002, defend: -0.057 },
+    reliever: { name: '速水', rank: '上等兵', pos: '投', type: 'normal', staminaStat: 32 },
     players: [
       { name: '早瀬', look: 'hayase', rank: '伍長', pos: '遊', type: 'speed', meet: 4, abilities: ['kouki_up'], rival: {
         epithet: '韋駄天', profile: '伝令で鍛えた足が自慢の、まっすぐな若手。',
-        line: '第二遊撃隊、早瀬伍長であります！ 足だけは、どこの隊にも負けません！' } },
+        line: '第二遊撃隊、早瀬伍長であります！ 足だけは、どこの隊にも負けません！',
+        move: { name: '疾風', line: '足で、かき回すであります！' } } },
       { name: '小暮', rank: '上等兵', pos: '二', type: 'contact' },
       { name: '立花', rank: '伍長', pos: '外', type: 'pull' },
       { name: '熊谷', rank: '軍曹', pos: '一', type: 'slugger' },
@@ -38,12 +44,16 @@ const RIVAL_TEAMS = {
     catching: 42,
     smallBall: 1.2,
     adjust: { batting: 0, pitching: -11 },
+    legs: 0.05,
+    balance: { attack: -0.002, defend: -0.068 },
+    reliever: { name: '冬木', rank: '上等兵', pos: '投', type: 'normal', staminaStat: 38 },
     players: [
       { name: '笹森', rank: '上等兵', pos: '外', type: 'speed' },
       { name: '白戸', rank: '兵長', pos: '二', type: 'contact' },
       { name: '雪村', look: 'yukimura', rank: '曹長', pos: '捕', type: 'contact', power: 6, abilities: ['meisanbo'], rival: {
         epithet: '氷壁', profile: '吹雪の陣地を守り抜いた、寡黙な女房役。',
-        line: '北の冬は長い。待つことなら、我々は負けん。' } },
+        line: '北の冬は長い。待つことなら、我々は負けん。',
+        move: { name: '雪解', line: '……待った甲斐が、あった。' } } },
       { name: '大沼', rank: '軍曹', pos: '一', type: 'slugger' },
       { name: '鳴海', rank: '伍長', pos: '三', type: 'pull' },
       { name: '三上', rank: '上等兵', pos: '外', type: 'contact' },
@@ -57,13 +67,17 @@ const RIVAL_TEAMS = {
     catching: 45,
     smallBall: 0.3,
     adjust: { batting: -3, pitching: 0 },
+    legs: 0.02,
+    balance: { attack: -0.003, defend: -0.05 },
+    reliever: { name: '車谷', rank: '伍長', pos: '投', type: 'normal', staminaStat: 36 },
     players: [
       { name: '鍛冶', rank: '兵長', pos: '二', type: 'contact' },
       { name: '金森', rank: '伍長', pos: '外', type: 'pull' },
       { name: '岩城', rank: '軍曹', pos: '三', type: 'pull', abilities: ['kouki_up'] },
       { name: '鬼頭', look: 'kitou', rank: '軍曹', pos: '一', type: 'slugger', abilities: ['taihou'], rival: {
         epithet: '重戦車', profile: '豪放な戦車長。直球勝負しか頭にない。',
-        line: '小細工は無用！ 一発で吹き飛ばしてくれるわ！' } },
+        line: '小細工は無用！ 一発で吹き飛ばしてくれるわ！',
+        move: { name: '突貫', line: 'わしの重戦車、止めてみい！' } } },
       { name: '轟', look: 'todoroki', rank: '伍長', pos: '外', type: 'slugger' },
       { name: '荒巻', rank: '曹長', pos: '捕', type: 'normal', abilities: ['shiki_up'] },
       { name: '釜石', rank: '上等兵', pos: '外', type: 'pull' },
@@ -76,12 +90,16 @@ const RIVAL_TEAMS = {
     catching: 58,
     smallBall: 1,
     adjust: { batting: -1, pitching: -13 },
+    legs: 0.08,
+    balance: { attack: -0.003, defend: -0.053 },
+    reliever: { name: '九重', rank: '伍長', pos: '投', type: 'normal', staminaStat: 42 },
     players: [
       { name: '水無瀬', rank: '軍曹', pos: '遊', type: 'speed', abilities: ['teppeki'] },
       { name: '桂木', rank: '伍長', pos: '二', type: 'contact' },
       { name: '御影', look: 'mikage', rank: '少尉', pos: '外', type: 'contact', abilities: ['hitchu'], rival: {
         epithet: '白手袋', profile: '礼儀正しいが、打席では一切手を抜かない。',
-        line: '補給隊の諸君、お手柔らかに。……無論、手心は加えぬが。' } },
+        line: '補給隊の諸君、お手柔らかに。……無論、手心は加えぬが。',
+        move: { name: '抜刀', line: '手心は加えぬと、申し上げた。' } } },
       { name: '榊原', rank: '曹長', pos: '一', type: 'slugger', abilities: ['kouki_up'] },
       { name: '藤代', rank: '軍曹', pos: '三', type: 'pull' },
       { name: '綾瀬', rank: '伍長', pos: '外', type: 'contact' },
@@ -95,6 +113,8 @@ const RIVAL_TEAMS = {
     catching: 64,
     smallBall: 1.3,
     adjust: { batting: -1, pitching: -20 },
+    legs: 0.07,
+    balance: { attack: -0.002, defend: -0.061 },
     players: [
       { name: '影山', rank: '軍曹', pos: '遊', type: 'speed', abilities: ['teppeki'] },
       { name: '松下', rank: '上等兵', pos: '二', type: 'contact', abilities: ['haisui'] },
@@ -106,7 +126,8 @@ const RIVAL_TEAMS = {
       { name: '夜久', rank: '兵長', pos: '外', type: 'normal' },
       { name: '氷室', look: 'himuro', rank: '大尉', pos: '投', type: 'normal', staminaStat: 72, abilities: ['goudan', 'kiki'], rival: {
         epithet: '黒鉄の頭脳', profile: '冷徹で合理的な戦術家。自らマウンドに立つ隊長。',
-        line: '勝敗は、始まる前に決している。確認作業に入ろう。' } },
+        line: '勝敗は、始まる前に決している。確認作業に入ろう。',
+        move: { name: '定刻', line: '時間だ。ここで終わらせる。' } } },
     ],
   },
   帝国選抜隊: {
@@ -114,20 +135,24 @@ const RIVAL_TEAMS = {
     catching: 80,
     smallBall: 1,
     adjust: { batting: -9, pitching: -24 },
+    legs: 0.1,
+    balance: { attack: 0.003, defend: -0.032 },
     players: [
       { name: '一文字', rank: '曹長', pos: '遊', type: 'speed', abilities: ['kyokugei'] },
       { name: '如月', rank: '軍曹', pos: '二', type: 'contact', abilities: ['shiki_up'] },
       { name: '神代', rank: '曹長', pos: '外', type: 'contact', abilities: ['hitchu'] },
       { name: '獅子堂', look: 'shishidou', rank: '曹長', pos: '一', type: 'slugger', abilities: ['kessenya', 'taihou'], rival: {
         epithet: '軍神', profile: '全軍にその名を知られた、豪快な主砲。',
-        line: '貴様らの二百週、この一振りで受けて立つ！' } },
+        line: '貴様らの二百週、この一振りで受けて立つ！',
+        move: { name: '咆哮', line: 'この一振り、受けてみよ！' } } },
       { name: '龍崎', rank: '曹長', pos: '三', type: 'pull' },
       { name: '国東', rank: '軍曹', pos: '外', type: 'contact' },
       { name: '宝生', rank: '准尉', pos: '捕', type: 'normal', abilities: ['meisanbo'] },
       { name: '八雲', rank: '軍曹', pos: '外', type: 'normal' },
       { name: '天城', look: 'amagi', rank: '中尉', pos: '投', type: 'normal', staminaStat: 85, abilities: ['goudan', 'kiki'], rival: {
         epithet: '不沈', profile: '負け知らずの大投手。相手への敬意を忘れない。',
-        line: 'よくぞ生きて、ここまで来た。全力でお相手いたす。' } },
+        line: 'よくぞ生きて、ここまで来た。全力でお相手いたす。',
+        move: { name: '静水', line: 'ここからは、一球も譲りません。' } } },
     ],
   },
 };
@@ -152,7 +177,8 @@ function toPlayer(player, index, { smallBall, adjust }) {
 }
 
 const TEAMS = Object.fromEntries(Object.entries(RIVAL_TEAMS).map(([name, team]) =>
-  [name, { ...team, name, players: team.players.map((player, i) => toPlayer(player, i, team)) }]));
+  [name, { ...team, name, players: team.players.map((player, i) => toPlayer(player, i, team)),
+    ...(team.reliever ? { reliever: toPlayer(team.reliever, team.players.length - 1, team) } : {}) }]));
 
 // 対戦（versus.js）で相手になる、ほかの人の部隊。物語の試合では null
 let guestTeam = null;
@@ -165,12 +191,19 @@ export function rivalTeam(name) {
   return Object.hasOwn(TEAMS, name) ? TEAMS[name] : TEAMS[DEFAULT_TEAM];
 }
 
-export function enemyBatterOf({ enemyTeam, enemyBatterIndex = 0 }) {
-  const { players } = rivalTeam(enemyTeam);
+// 試合に出ている9人。継投のあとは、控え投手が投手の打順に入る
+function nineOf({ enemyTeam, enemyRelief }) {
+  const { players, reliever } = rivalTeam(enemyTeam);
+  return enemyRelief && reliever ? players.map((player) => (player.pos === '投' ? reliever : player)) : players;
+}
+
+export function enemyBatterOf(m) {
+  const players = nineOf(m);
+  const { enemyBatterIndex = 0 } = m;
   return players[enemyBatterIndex % players.length];
 }
 
-export const enemyPitcherOf = ({ enemyTeam }) => rivalTeam(enemyTeam).players.find(({ pos }) => pos === '投');
+export const enemyPitcherOf = (m) => nineOf(m).find(({ pos }) => pos === '投');
 
 // 特殊能力を除いた、相手の打者のもとの力
 export const enemyBattingStats = (m, { trajectory, meet, power, speed }) => {
@@ -185,7 +218,7 @@ export const enemyPitchingStats = (m) => ({ stamina: enemyPitcherOf(m).staminaSt
 // 相手の打席の力。scene は自軍から見た場面なので、点差の向きを逆にする
 export function enemyBatting(m, scene) {
   const batter = enemyBatterOf(m);
-  const { players: team } = rivalTeam(m.enemyTeam);
+  const team = nineOf(m);
   const { bonus, labels } = battingBonus({
     team, batter, pitcher: enemyPitcherOf(m),
     scene: { ...scene, lead: -scene.lead, tacticId: TYPE_TACTICS[batter.type], conditions: m.enemyConditions ?? {}, suppressRed: false },
@@ -202,7 +235,7 @@ export function enemyBatting(m, scene) {
 // 相手の守りの力。ownMeet・ownPower は、自軍の打者の力を変える量
 export function enemyPitching(m, scene) {
   const pitcher = enemyPitcherOf(m);
-  const { players: team } = rivalTeam(m.enemyTeam);
+  const team = nineOf(m);
   const { bonus, labels } = pitchingBonus({ team, pitcher, scene: { ...scene, conditions: m.enemyConditions ?? {}, suppressRed: false } });
   return {
     pitcher, labels,

@@ -21,6 +21,7 @@ import {
 } from './flow.js';
 import { OWN_TEAM_COLOR, OWN_TEAM_NAME, teamStyle } from './team_colors.js';
 import { TACTIC_GLOSS } from './words.js';
+import { noticeText } from './rival_staff.js';
 import { enemyBatterOf, enemyBattingStats, enemyPitcherOf, enemyPitchingStats } from './rivals.js';
 import { renderCommandButtons } from './ui_command.js';
 import { CONFIRM_DOCK, CONFIRM_PROMPT, renderConfirmPanel } from './ui_confirm.js';
@@ -688,7 +689,7 @@ export function renderRoyalMatchScreen(state) {
           ${cardsHtml}
         </div>
       </div>
-      ${renderMessageBox(isConfirming ? CONFIRM_PROMPT[m.confirm] : isAiming ? aimPrompt(m) : isChoosingShift ? SHIFT_PROMPT : m.done ? m.resultText : (lastLog || state.message || '戦術カードを選べ！'))}
+      ${renderMessageBox(isConfirming ? CONFIRM_PROMPT[m.confirm] : isAiming ? aimPrompt(m) : isChoosingShift ? SHIFT_PROMPT : m.done ? m.resultText : ([lastLog, noticeText(m)].filter(Boolean).join('　') || state.message || '戦術カードを選べ！'))}
       <div class="cmd-dock">
         ${
           m.done

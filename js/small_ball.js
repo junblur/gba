@@ -111,21 +111,21 @@ const PLAYS = {
     return { label: '決死軽打失敗…', outs: 1, outAt: 2, bases: [batterName, first || second, first && second ? second : null], runs: 0 };
   },
 
-  steal({ bases, stats, speedOf }, random) {
-    const isSafe = random() < rate(RATES.steal, { ...stats, speed: speedOf(runnerToGo(bases).name) });
+  steal({ bases, stats, speedOf, guard = 0 }, random) {
+    const isSafe = random() < rate(RATES.steal, { ...stats, speed: speedOf(runnerToGo(bases).name) }, -guard);
     return {
       label: isSafe ? '奪塁成功！' : '奪塁失敗…', isGood: isSafe, keepsBatter: true,
       actor: runnerToGo(bases).name, outs: isSafe ? 0 : 1, bases: run(bases, isSafe), runs: 0,
     };
   },
 
-  hit_and_run({ bases, outs, batterName, stats, speedOf, hitProb, hrProb }, random) {
+  hit_and_run({ bases, outs, batterName, stats, speedOf, guard = 0, hitProb, hrProb }, random) {
     const r = RATES.hitAndRun;
     const missProb = clamp(r.miss - (stats.meet - AVERAGE) * r.meet - (stats.lv - BASE_LV) * r.lv, r.minMiss, r.maxMiss);
     const roll = random();
     if (roll < missProb) {
       const { name } = runnerToGo(bases);
-      const isSafe = random() < rate(RATES.steal, { ...stats, speed: speedOf(name) }) * r.safeOnMiss;
+      const isSafe = random() < rate(RATES.steal, { ...stats, speed: speedOf(name) }, -guard) * r.safeOnMiss;
       return {
         label: isSafe ? '空振り、走者は奪塁成功' : '空振り、走者は奪塁失敗…', isGood: isSafe, keepsBatter: true,
         actor: batterName, outs: isSafe ? 0 : 1, bases: run(bases, isSafe), runs: 0,
@@ -158,7 +158,7 @@ const PLAYS = {
   },
 };
 
-// scene.shift は相手の守備シフト、scene.side はバントを転がす方向（どちらも shift.js）。
+// scene.guard は捕手が走者を刺す力、scene.shift は相手の守備シフト、scene.side はバントを転がす方向（どちらも shift.js）。
 // 作戦の結果。使えない場面や、ほかの作戦なら null（ふつうの打席にする）。
 // { kind, label, isGood, keepsBatter, actor, outs, outAt, bases, runs } を返す。outAt は、打者のほかにアウトになった走者のいた塁（0〜2）。keepsBatter なら同じ打者で続ける。bunt は、バントの絵の選び方
 export function playSmallBall(id, scene, random = Math.random) {

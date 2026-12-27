@@ -1807,3 +1807,6 @@ body {
 /* 失策の紙（防線突破・捕獲失敗・誤射）に添える、野球の言葉 */
 .fx-gloss { font-size: 10px; line-height: 1.3; white-space: nowrap; opacity: 0.75; }
 .fx-tier-medium .fx-title:has(+ .fx-gloss) { font-size: 17px; }
+
+/* 相手の采配の知らせ（js/match_effects.js の showNews）。前の紙が消えてから、次の紙を出す */
+.fx-change .fx-banner { animation-delay: var(--fx-wait, 0ms); animation-fill-mode: both; }

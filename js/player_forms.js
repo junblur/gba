@@ -29,6 +29,7 @@ const RIVAL_FORMS = {
   水無瀬: { bats: 'S' }, 桂木: { bats: 'L', stance: 'closed' }, 御影: { bats: 'L', method: 'pendulum' }, 榊原: { method: 'kannushi' }, 藤代: { stance: 'open' }, 綾瀬: { stance: 'closed' }, 六条: { method: 'slide' }, 花房: { bats: 'L', throws: 'L' }, 真壁: { throws: 'L', bats: 'L', pitchArm: 'three' },
   影山: { bats: 'L', method: 'pendulum' }, 松下: { stance: 'closed' }, 黒部: { stance: 'open' }, 砧: { method: 'kannushi' }, 桐谷: { bats: 'L', stance: 'closed' }, 墨田: {}, 灰原: { bats: 'L' }, 夜久: { bats: 'S' }, 氷室: { throws: 'L', bats: 'L', pitchArm: 'side' },
   一文字: { bats: 'L', stance: 'open', method: 'pendulum' }, 如月: { bats: 'S', stance: 'closed' }, 神代: { stance: 'closed', method: 'kannushi' }, 獅子堂: { throws: 'L', bats: 'L', method: 'flamingo' }, 龍崎: { method: 'kannushi' }, 国東: { bats: 'L', method: 'pendulum' }, 宝生: { method: 'slide' }, 八雲: { stance: 'open' }, 天城: { pitchArm: 'over' },
+  速水: { pitchArm: 'three' }, 冬木: { throws: 'L', bats: 'L', pitchArm: 'over' }, 車谷: { pitchArm: 'side' }, 九重: { pitchArm: 'under' },
 };
 
 const RECRUIT_BATS = ['R', 'L', 'R', 'R', 'S'];

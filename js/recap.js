@@ -3,7 +3,7 @@ import { createLine } from './scoreboard.js';
 
 const LABELS = { strikeout: '三振', out: '凡退', error: '不覚', walk: '四球', single: '安打', double: '二塁打', homerun: '本塁打' };
 // 記録を始めたときの試合の様子。結果の札が出ている間は、先の点数を見せないために使う
-const VIEW_KEYS = ['inning', 'inningNum', 'half', 'outs', 'runners', 'runnerNames', 'score', 'line', 'stamina', 'pitchCount', 'batterIndex', 'enemyBatterIndex', 'activePitcherName'];
+const VIEW_KEYS = ['inning', 'inningNum', 'half', 'outs', 'runners', 'runnerNames', 'score', 'line', 'stamina', 'pitchCount', 'batterIndex', 'enemyBatterIndex', 'activePitcherName', 'enemyRelief'];
 
 export function startRecap(m, sinceInning = m.inningNum) {
   m.line ??= createLine();

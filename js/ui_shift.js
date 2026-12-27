@@ -59,6 +59,7 @@ export function renderShiftPanel(m, own) {
         <span>${batter.spot}番 <strong>${batter.name}</strong>（${batter.typeName}）</span>
         <span class="sh-form">${isLeft ? '左' : '右'}打ち・${battingLabel(batter)}</span>
         ${m.enemyPlan?.hasSign ? '<span class="is-alert">打棒を短く持った…！</span>' : ''}
+        ${m.enemyPlan?.hasRunSign ? '<span class="is-alert">走者が離塁！ 外角が有利</span>' : ''}
         <b>${shiftName(shiftId, isLeft)}${gloss(SHIFT_GLOSS[shiftId])}</b><small>${NOTES[shiftId].defend}</small>
       </div>
       <button type="button" class="sh-change" data-action="match-shift-open" aria-expanded="${Boolean(m.isChoosingShift)}">${m.isChoosingShift ? '決定' : '布陣<br>変更'}</button>

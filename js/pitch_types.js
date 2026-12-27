@@ -26,7 +26,14 @@ const RIVAL_PITCHES = {
   黒鉄大隊: { speedKmh: 148, breakingBalls: [{ name: 'フォーク', lv: 5 }, { name: 'シュート', lv: 3 }] },
   帝国選抜隊: { speedKmh: 152, breakingBalls: [{ name: 'スライダー', lv: 5 }, { name: 'フォーク', lv: 5 }, { name: 'カーブ', lv: 4 }] },
 };
-export const rivalPitches = (enemyTeam) => RIVAL_PITCHES[enemyTeam] ?? RIVAL_PITCHES.第二遊撃隊;
+// 控え投手（rivals.js の reliever）の球
+const RELIEF_PITCHES = {
+  第二遊撃隊: { speedKmh: 133, breakingBalls: [{ name: 'シュート', lv: 1 }] },
+  北嶺守備隊: { speedKmh: 129, breakingBalls: [{ name: 'フォーク', lv: 3 }] },
+  鉄甲連隊: { speedKmh: 144, breakingBalls: [{ name: 'スライダー', lv: 1 }] },
+  近衛独立隊: { speedKmh: 135, breakingBalls: [{ name: 'スライダー', lv: 3 }, { name: 'チェンジアップ', lv: 3 }] },
+};
+export const rivalPitches = (enemyTeam, isRelief = false) => (isRelief && RELIEF_PITCHES[enemyTeam]) || (RIVAL_PITCHES[enemyTeam] ?? RIVAL_PITCHES.第二遊撃隊);
 
 const STRAIGHT_WEIGHT = 5;
 const CHANGEUP_TACTIC = 2.2; // 緩急重視で、変化球を増やす倍率

@@ -20,7 +20,7 @@ import { migrateState } from './migrate.js';
 import { rivalFaceOnField } from './rival_faces.js';
 import { rememberMatch } from './events.js';
 import { replacePlaceholders, syncRoster } from './roster.js';
-import { classifyPlay, HOLD_MS, showMatchEffect, showChange } from './match_effects.js';
+import { classifyPlay, HOLD_MS, showMatchEffect, showNews } from './match_effects.js';
 import { startBoard } from './board_view.js';
 import { boardCues } from './match_cues.js';
 import { createMatchSound } from './match_sound.js';
@@ -296,10 +296,12 @@ function presentBoard() {
     onDone: () => {
       activeBoard = null;
       isBoardWaiting = false;
-      render();
+      renderWithNews();
     },
   });
 }
+
+const renderWithNews = () => { render(); showNews(document, state.royalMatch); };
 
 // 1球ごとに判定を出し、結果が決まった瞬間に得点・走者・結果の札を出す
 function presentPlay(play) {
@@ -335,7 +337,7 @@ function presentPlay(play) {
       }
       closeTurn(document);
       showIdleDuel();
-      showChange(document.querySelector('.rm-scene'), describeChange(play, state.royalMatch));
+      showNews(document, state.royalMatch, describeChange(play, state.royalMatch));
     },
   });
 }
@@ -773,7 +775,7 @@ function handleAction(action, target) {
   if (sortie) presentSortie(sortie);
   else if (playToShow) presentPlay(playToShow);
   else if (hasSkipped && hasBoard(state.royalMatch)) presentBoard();
-  else render();
+  else renderWithNews();
 }
 
 listenLongPress(document, '.od-row', (row) => handleAction('lineup-detail', row));

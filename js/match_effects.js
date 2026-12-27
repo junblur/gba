@@ -1,5 +1,6 @@
 // 御前試合の演出。1打席の結果を3段階の強さに分け、試合画面に重ねる。
 // 動きと時間は style.css の .fx-* が持つ。試合の計算には影響しない。
+import { takeNotices } from './rival_staff.js';
 import { createCallPaper } from './call_paper.js';
 import { ERROR_KINDS } from './fielding_skill.js';
 
@@ -65,6 +66,17 @@ export function showChange(scene, change) {
   layer.setAttribute('aria-hidden', 'true'); // 回は得点板にも出る
   layer.append(createCallPaper(scene.ownerDocument, change));
   scene.append(layer);
+}
+
+// 回の変わり目と、相手の采配（rival_staff.js の notices）を、紙で1枚ずつ順に知らせる
+const NEWS_GAP_MS = 1300;
+export function showNews(doc, m, change = null) {
+  const scene = doc.querySelector('.rm-scene');
+  if (!scene) return;
+  [change, ...takeNotices(m)].filter(Boolean).forEach((news, i) => {
+    showChange(scene, news);
+    scene.lastElementChild.style.setProperty('--fx-wait', `${i * NEWS_GAP_MS}ms`);
+  });
 }
 
 // 画面は操作のたびに描き直されるので、前の演出を消す処理は要らない。
