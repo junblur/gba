@@ -16,6 +16,14 @@ test('試合中だけ流れ、7回から終盤の曲になる', () => {
   assert.equal(bgmFor({ screen: 'base', royalMatch: null }), null);
 });
 
+test('最終戦だけ、別の曲が流れ、7回から速い曲になる', () => {
+  const final = (change) => inMatch({ enemyTeam: '帝国選抜隊', ...change });
+  assert.equal(bgmFor(final()), 'final');
+  assert.equal(bgmFor(final({ inningNum: 7 })), 'finalLate');
+  assert.equal(bgmFor(final({ done: true })), null);
+  assert.equal(bgmFor(inMatch({ enemyTeam: '黒鉄大隊' })), 'match');
+});
+
 test('曲のファイルがあり、くり返す範囲の前後に余分がある。素材の表記も残っている', async () => {
   for (const { src, startSec, endSec } of Object.values(BGM)) {
     await access(new URL(`../${src.split('?')[0]}`, import.meta.url));
