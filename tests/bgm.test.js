@@ -24,6 +24,12 @@ test('最終戦だけ、別の曲が流れ、7回から速い曲になる', () =
   assert.equal(bgmFor(inMatch({ enemyTeam: '黒鉄大隊' })), 'match');
 });
 
+test('結末の帰り道だけ、その曲が流れる。途中帰還の終幕では流れない', () => {
+  assert.equal(bgmFor({ screen: 'ending', week: 201 }), 'homeward');
+  assert.equal(bgmFor({ screen: 'ending', week: 60 }), null);
+  assert.equal(bgmFor({ screen: 'versus', week: 201 }), null);
+});
+
 test('曲のファイルがあり、くり返す範囲の前後に余分がある。素材の表記も残っている', async () => {
   for (const { src, startSec, endSec } of Object.values(BGM)) {
     await access(new URL(`../${src.split('?')[0]}`, import.meta.url));

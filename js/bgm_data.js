@@ -5,6 +5,7 @@ export const BGM = {
   late: { src: 'sound/bgm_late.m4a?v=cc911e4a', volume: 0.34, startSec: 1, endSec: 52.2000 },
   final: { src: 'sound/bgm_final.m4a?v=530083f0', volume: 0.34, startSec: 1, endSec: 54.3333 },
   finalLate: { src: 'sound/bgm_final_late.m4a?v=45c3d434', volume: 0.34, startSec: 1, endSec: 49.6076 },
+  homeward: { src: 'sound/bgm_homeward.m4a?v=e2bd842e', volume: 0.34, startSec: 1, endSec: 82.9200 },
 };
 // 試合終了の短い曲。頭の0.45秒は、太鼓の音とかさならないための間
 export const JINGLES = {
