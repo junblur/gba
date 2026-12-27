@@ -2,7 +2,7 @@
 import { ABILITY_DEFS } from './abilities.js';
 import { ITEM_DEFS } from './items.js';
 import { renderItemIcon } from './item_icon.js';
-import { MATE_GROWTH, moraleOf, rewardOf } from './match_reward.js';
+import { ACE_GROWTH, MATE_GROWTH, moraleOf, needsAce, rewardOf } from './match_reward.js';
 import { renderAbilityBadge, renderAbilityIcon, renderRankMark } from './ui_ability.js';
 import { renderStageHero } from './ui_event.js';
 
@@ -29,7 +29,7 @@ export function renderRewardScreen(state) {
       const ability = ABILITY_DEFS[abilityId];
       return { icon: renderAbilityIcon(ability), label: `<em class="rw-honor">${title}</em>${escapeText(name)}`, note: ability.desc, value: `${renderRankMark(ability)}${renderAbilityBadge(ability)}`, className: 'is-ability' };
     }),
-    ...(reward.isFinal ? [] : [{ label: '試合に出た仲間たちも成長', value: `能力 +${MATE_GROWTH}`, className: 'is-item' }]),
+    ...(reward.isFinal ? [] : [{ label: '試合に出た仲間たちも成長', ...(needsAce(state) ? { note: `投手の制球と持久力は +${ACE_GROWTH}` } : {}), value: `能力 +${MATE_GROWTH}`, className: 'is-item' }]),
     { label: '士気', value: morale > 0 ? `+${morale}` : `${morale}`, className: morale > 0 ? '' : 'is-down' },
   ];
   return `
