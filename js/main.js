@@ -26,7 +26,7 @@ import { boardCues } from './match_cues.js';
 import { createMatchSound } from './match_sound.js';
 import { ambienceFor } from './ambience.js';
 import { alarmOf } from './alarm.js';
-import { createInserts, preloadFinish, preloadInserts } from './insert.js';
+import { createInserts, preloadFinish, preloadInserts, preloadSurgery } from './insert.js';
 import { createStampShow } from './ui_result.js';
 import { loadSoundSwitch, saveSoundSwitch, startOnFirstTap } from './sound_switch.js';
 import { hasMedal, rollMatchAwards, withMedal } from './ability_awards.js';
@@ -76,8 +76,8 @@ import { autoField, commitSubstitution, needsDefense, openSubstitution, pickSubs
 import { nextHomePage } from './homeward.js';
 import { finishTalk, fitTalk, isSameTalk, showTalk } from './ui_event.js';
 import { departHint, frontIndex } from './ui_map.js';
-import { leaveClinic, operate } from './clinic.js';
-import { renderClinicScreen } from './ui_clinic.js';
+import { leaveClinic } from './clinic.js';
+import { performSurgery, renderClinicScreen } from './ui_clinic.js';
 import { createDenHandler, renderDenScreen } from './ui_den.js';
 import { isLineupTab, renderLineupScreen } from './ui_lineup.js';
 import { renderSubstitutionScreen } from './ui_substitution.js';
@@ -257,9 +257,11 @@ function render() {
     preloadInserts(document.body, state.front);
     matchSound.prepareBugle();
   }
-  if (state.screen === 'royal_match') {
-    preloadFinish(document.body);
+  if (state.screen === 'clinic') {
+    preloadSurgery(document.body);
+    matchSound.prepareBugle();
   }
+  if (state.screen === 'royal_match') preloadFinish(document.body);
   stopPreview();
   stopPreview = state.screen === 'forms' ? startFormPreview(document, state.team[0]) : () => {};
 }
@@ -534,9 +536,9 @@ function handleAction(action, target) {
       break;
     }
     case 'clinic-operate':
-      operate(state, target.dataset.treatment);
       cursorIndex = 0;
-      break;
+      performSurgery(state, target.dataset.treatment, { save: () => saveState(state), render: () => render(), inserts, sound: matchSound });
+      return;
     case 'clinic-leave':
       leaveClinic(state);
       cursorIndex = 0;

@@ -1397,21 +1397,14 @@ body {
 .tile-clinic { background: linear-gradient(180deg, #fff2bd 0%, #d9a94a 100%); }
 .cl-doll { position: absolute; left: 100px; bottom: 6px; width: 46px; height: 56px; background: 0 0 / 100% 100% no-repeat; image-rendering: pixelated; animation: cl-nod 2.4s steps(1) infinite; }
 @keyframes cl-nod { 0%, 100% { transform: none; } 50% { transform: translateY(1px); } }
-.cl-paper { position: absolute; top: 9px; right: 9px; bottom: 9px; box-sizing: border-box; width: 172px; margin: 0; padding: 5px 9px; overflow: hidden; border: 2px solid #3a2c14; background: #fbf4dc; box-shadow: 2px 3px 0 rgba(0, 0, 0, 0.35); color: #2b2310; font-size: 11px; font-weight: 800; line-height: 1.3; }
-.cl-paper dt { display: flex; justify-content: space-between; border-bottom: 1px dashed #b79f66; }
-.cl-paper dd { margin: 0; }
-.cl-paper dd.is-bad { margin-bottom: 1px; color: #35557a; }
-.cl-paper dd.is-good { color: #a33a16; }
-@media (max-width: 350px) { .cmd-dock-6:has(.tile-clinic) { gap: 3px; } .cmd-dock-6:has(.tile-clinic) .tile-char { font-size: 17px; } .cl-doll { left: 74px; } .cl-paper { width: 158px; } }
+@media (max-width: 350px) { .cmd-dock-6:has(.tile-clinic) { gap: 3px; } .cmd-dock-6:has(.tile-clinic) .tile-char { font-size: 17px; } .cl-doll { left: 74px; } }
 @media (prefers-reduced-motion: reduce) { .cl-doll { animation: none; } }
 .upgrade-off { margin-left: auto; margin-right: 6px; padding: 1px 5px; border: 1px solid #111; border-radius: 3px; background: #c0392b; color: #fff; font-size: 11px; white-space: nowrap; }
 .tk-actor[data-who^="doll"] { width: 46px; height: 56px; margin-left: -23px; }
 .tk-actor[data-who^="doll"] .tk-figure { background-size: 100% 100%; }
 .tk-tank.is-boat { left: 58%; bottom: calc(var(--s, 2.5) * 22px); width: calc(var(--s, 2.5) * 48px); margin-left: calc(var(--s, 2.5) * -24px); animation: none; }
-@media (max-width: 350px) { .cl-doll:has(~ .cl-paper) { display: none; } } /* 狭い画面では、博士と紙のすき間に半端に見えるので、選ぶ間は出さない */
 .tk-actor[data-who="karakuri"] { width: 76px; margin-left: -38px; } /* 白髪が横に広い */
 .stage-hero.is-karakuri { left: 8px; width: calc(var(--dot) * 76); }
-.cl-paper dd.is-short { display: inline-block; margin-right: 8px; }
 .upgrade-group { margin-top: 4px; padding: 2px 8px; border-radius: 3px; background: var(--olive-top); color: #fff; font-size: 11px; font-weight: 900; }
 .upgrade-group:first-child { margin-top: 0; }
 
@@ -1996,3 +1989,139 @@ body {
   .stage-den .dn-table { animation: none !important; }
   .dn-seven, .dn-bowl.is-half .dn-die.is-2, .is-seized .dn-slot, .dn-paper p { animation: none !important; }
 }
+
+/* 軍医の孤島の手術の差し込み（js/surgery.js） */
+.su-band { position: relative; display: block; width: 100%; height: 132px; overflow: hidden; border: solid #2b2310; border-width: 4px 0; box-shadow: 0 -3px 0 #d9a62e, 0 3px 0 #d9a62e; image-rendering: pixelated; animation: soBand var(--total) ease-out both; }
+.su-band i, .su-band b { position: absolute; display: block; background-repeat: no-repeat; image-rendering: pixelated; }
+.su-hall { position: absolute; top: 0; bottom: 0; left: 0; width: 44%; background: url('img/surgery/hall.png?v=5b9e5a8a') right bottom / 240px 124px repeat-x; }
+.su-room { position: absolute; top: 0; bottom: 0; left: 44%; right: 0; background: url('img/surgery/room.png?v=8f72a6cc') 0 bottom / 240px 124px repeat-x; }
+.su-door { left: 50%; bottom: 25px; width: 56px; height: 80px; margin-left: -28px; background: url('img/surgery/door.png?v=a98c2bea'); animation: suShut var(--shut) ease-in both; }
+.su-lamp { left: 50%; top: 4px; width: 26px; height: 11px; margin-left: -13px; border: 2px solid #2b1b14; border-radius: 3px; background: #e8402c; box-shadow: 0 0 10px 3px rgba(255, 90, 50, 0.7); animation: suLamp var(--total) step-end both; }
+.su-pacer { position: absolute; left: 50%; bottom: 3px; width: 80px; height: 88px; margin-left: -46px; }
+.su-pacer b { inset: 0; background-image: url('img/surgery/hirata.png?v=6440f2f4'); background-size: 880px 88px; }
+.is-safe .su-pacer { animation: suPace calc(var(--work) / 2) linear var(--shut) 2 both; }
+.is-safe .su-pacer b { animation: suWalk 0.6s steps(4) infinite, suStop var(--total) step-end both; }
+.is-normal .su-pacer { animation: suPace calc(var(--work) / 4) linear var(--shut) 4 both; }
+.is-normal .su-pacer b { animation: suRun 0.36s steps(4) infinite, suStop var(--total) step-end both; }
+.is-danger .su-pacer { animation: suHop calc(var(--work) / 8) ease-out var(--shut) 8 both; }
+.is-danger .su-pacer b { animation: suPanic 0.34s steps(2) infinite, suStop var(--total) step-end both; }
+.su-sweat { left: 62px; top: 14px; width: 5px; height: 8px; border-radius: 3px 3px 4px 4px; background: #9fe0ff; box-shadow: 0 0 0 1px #2f6f94; animation: suSweat 0.7s ease-in infinite; }
+.su-gear { left: 2px; top: 12px; width: 44px; height: 44px; background-image: url('img/surgery/gear.png?v=91879da1'); background-size: 176px 44px; filter: brightness(0.72); animation: suGear var(--hit) steps(4) var(--shut) var(--hits) both; }
+.su-gear.is-small { left: 40px; top: -8px; animation-direction: reverse; }
+.su-doctor { position: absolute; left: 62px; bottom: 36px; width: 76px; height: 82px; animation: suLean var(--hit) ease-in-out var(--shut) var(--hits) both; }
+.su-doctor b { inset: 0; background: url('img/talk/karakuri.png?v=f45822b8') -76px 0 / 380px 82px no-repeat; }
+.is-danger .su-doctor b { background-position-x: -152px; }
+.su-wrench { right: -7px; top: 18px; width: 24px; height: 42px; background-image: url('img/surgery/wrench.png?v=d4386031'); transform-origin: 11px 34px; animation: suHammer var(--hit) ease-in var(--shut) var(--hits) both; }
+.su-bed { position: absolute; left: 20px; bottom: 3px; width: 112px; height: 100px; }
+.su-bed b { left: 6px; bottom: 26px; width: 86px; height: 64px; background-image: url('img/surgery/hero.png?v=cb9d8744'); background-size: 344px 64px; }
+.su-table { left: 0; bottom: 0; width: 112px; height: 40px; background-image: url('img/surgery/table.png?v=e7fb3484'); z-index: -1; }
+.su-bed { isolation: isolate; }
+.is-safe .su-bed b { animation: suBlink 0.8s step-end infinite, suHold var(--total) step-end both; }
+.is-normal .su-bed { animation: suRattle calc(var(--work) / 18) steps(1) var(--shut) 18 both; }
+.is-normal .su-bed b { background-position-x: -172px; animation: suHold var(--total) step-end both; }
+.is-danger .su-bed { animation: suBounce calc(var(--work) / 10) ease-out var(--shut) 10 both; }
+.is-danger .su-bed b { background-position-x: -258px; animation: suHold var(--total) step-end both; }
+.su-spark { width: 4px; height: 4px; background: #ffe28a; box-shadow: 5px -5px 0 -1px #fff6d0, -5px -4px 0 -1px #ffb43a, 4px 5px 0 -1px #ffb43a, -4px 5px 0 -1px #fff6d0; opacity: 0; animation: suSpark 0.6s steps(6) calc(var(--shut) + var(--at)) infinite, suQuiet var(--total) step-end both; }
+.su-insert.is-danger .su-band { box-shadow: 0 -3px 0 #a5210f, 0 3px 0 #a5210f; }
+.su-insert.is-danger .su-band::after { content: ""; position: absolute; inset: 0; background: rgba(170, 24, 10, 0.3); pointer-events: none; animation: alGlow 0.5s ease-in-out var(--shut) infinite, suQuiet var(--total) step-end both; }
+.su-title { right: auto; left: 44%; z-index: 2; margin-left: -16px; animation: suTitle var(--total) ease-in both; }
+.is-danger .su-title { border-color: #3a0c06; background: #a5210f; color: #fff3d6; }
+@keyframes suShut { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes suLamp { 0% { background-color: #5a2a22; box-shadow: none; } 13% { background-color: #e8402c; box-shadow: 0 0 10px 3px rgba(255, 90, 50, 0.7); } 81%, 100% { background-color: #5a2a22; box-shadow: none; } }
+@keyframes suPace { 0% { transform: translateX(-15px); } 49.9% { transform: translateX(15px); } 50% { transform: translateX(15px) scaleX(-1); } 100% { transform: translateX(-15px) scaleX(-1); } }
+@keyframes suHop { 0%, 100% { transform: none; } 45% { transform: translateY(-9px); } }
+@keyframes suWalk { from { background-position-x: 0; } to { background-position-x: -320px; } }
+@keyframes suRun { from { background-position-x: -320px; } to { background-position-x: -640px; } }
+@keyframes suPanic { from { background-position-x: -640px; } to { background-position-x: -800px; } }
+@keyframes suStop { 0%, 80.9% { } 81%, 100% { background-position-x: -800px; } }
+@keyframes suSweat { 0% { opacity: 0; transform: none; } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(7px, 14px); } }
+@keyframes suGear { from { background-position-x: 0; } to { background-position-x: -176px; } }
+@keyframes suLean { 0%, 100% { transform: none; } 50% { transform: translateY(3px); } }
+@keyframes suHammer { 0%, 100% { transform: rotate(14deg); } 55% { transform: rotate(-62deg); } }
+@keyframes suBlink { 0% { background-position-x: 0; } 60% { background-position-x: -86px; } 72% { background-position-x: 0; } 84% { background-position-x: -86px; } 94% { background-position-x: 0; } }
+@keyframes suRattle { 0% { transform: translate(-1px, 0); } 50% { transform: translate(2px, -1px); } 100% { transform: none; } }
+@keyframes suBounce { 0%, 100% { transform: none; } 40% { transform: translateY(-8px) rotate(-2deg); } }
+@keyframes suHold { 81%, 100% { background-position-x: -172px; } }
+@keyframes suSpark { 0% { opacity: 0; transform: scale(0.4); } 20% { opacity: 1; transform: none; } 60%, 100% { opacity: 0; transform: scale(1.9); } }
+@keyframes suQuiet { 81%, 100% { visibility: hidden; } }
+@keyframes suTitle { 0%, 5% { opacity: 0; transform: translateY(-50%) scale(2); } 12%, 100% { opacity: 1; transform: translateY(-50%); } }
+
+/* 手術のあとの「手術記録」（js/clinic_record.js）。紙の形は戦功賞と同じ */
+.cr-stage { flex: 1; min-height: 0; padding-bottom: 74px; }
+.cr-stage .stage-hero { --dot: 1px; } /* 行を隠さないよう、ドットのままの大きさ（1倍）で紙の下に出す */
+.cr-paper .cr-line { display: flex; gap: 12px; margin: 4px 0 6px; font-size: 12px; font-weight: 800; }
+.cr-paper h2 { padding-right: 78px; font-size: 24px; letter-spacing: 0.2em; text-align: left; text-indent: 0; white-space: nowrap; }
+.cr-paper li { min-height: 27px; padding: 2px; }
+.cr-paper li span { flex: 1; }
+.cr-paper li.is-up i, .cr-paper li.is-down i { display: grid; grid-template-columns: 19px 27px 20px 19px 27px; align-items: center; color: #6b6250; font-style: normal; font-variant-numeric: tabular-nums; text-align: center; }
+.cr-paper li s { text-decoration: none; }
+.cr-paper li em { font-style: normal; }
+.cr-paper .rank-badge { flex: none; margin: 0 1px; padding: 0; font-size: 12px; line-height: 16px; }
+.cr-paper .rank-badge.is-changed { box-shadow: 0 0 0 2px #f2c230; }
+.cr-paper .is-down .rank-badge.is-changed { box-shadow: 0 0 0 2px #8a8574; }
+.cr-stage.is-opening .rank-badge.is-changed { animation: crRank 0.3s ease-out calc(var(--seal) - 150ms) both; }
+@keyframes crRank { 0% { transform: scale(0.3); } 60% { transform: scale(1.5); } 100% { transform: none; } }
+.cr-paper li b { width: 42px; font-variant-numeric: tabular-nums; text-align: right; }
+.cr-paper li.is-up b { color: #1d6b2a; }
+.cr-paper li.is-down b { color: #b3261e; }
+.cr-paper li.is-ability { padding: 4px 2px; background: linear-gradient(90deg, rgba(242, 194, 48, 0.4), rgba(242, 194, 48, 0.08)); }
+.cr-paper li.is-ability small { margin-top: 2px; }
+.cr-paper li.is-old { color: #2e6b2a; }
+.cr-paper li q { flex: none; width: 26px; height: 26px; border: 2px solid #111; border-radius: 3px; background: #4b5b2c; color: #fff; font-size: 16px; line-height: 22px; text-align: center; quotes: none; }
+.cr-paper li.is-kou { position: relative; overflow: hidden; background: linear-gradient(90deg, #ffd84a, #fff0a8); box-shadow: inset 0 0 0 2px #c8901a; } /* 甲は、めったに出ない当たり */
+.cr-stage.is-opening .is-kou::after { content: ''; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 35%, rgba(255, 255, 255, 0.9) 50%, transparent 65%); animation: crShine 0.6s ease-in var(--seal) 2 both; }
+@keyframes crShine { 0% { transform: translateX(-100%); } 100% { transform: translateX(100%); } }
+.cr-paper.is-lose { background: #e9e2cd; box-shadow: 0 5px 0 rgba(0, 0, 0, 0.35), inset 0 0 0 4px #e9e2cd, inset 0 0 0 5px #b3a988; }
+.cr-paper .rs-seal { top: 9px; right: 9px; }
+.cr-stage .stage-hero.is-hirata { left: 82px; --turn: -1; }
+.cr-stage:not(.is-opening) * { animation: none; }
+.cr-stage.is-opening.is-good .is-hirata { animation: crJoy 0.42s ease-out calc(var(--seal) + 200ms) 3 both; }
+.cr-stage.is-opening.is-bad .is-hirata { animation: crSob 0.3s steps(2) calc(var(--seal) + 200ms) 4 both; }
+@keyframes crJoy { 0%, 100% { transform: none; } 45% { transform: translateY(-9px); } }
+@keyframes crSob { 0%, 100% { transform: none; } 50% { transform: translateY(2px); } }
+.cr-stage.is-opening .rs-seal { animation: rw-seal 0.2s ease-in var(--seal) both; }
+@media (max-width: 340px) {
+  .cr-stage { padding-bottom: 66px; }
+  .cr-paper h2 { font-size: 20px; padding-right: 64px; }
+  .cr-paper .rs-seal { top: 6px; right: 7px; }
+  .cr-paper .cr-line { margin: 1px 0 3px; font-size: 11px; }
+  .cr-paper li { min-height: 21px; padding: 1px 2px; }
+  .cr-paper li.is-ability { padding: 2px; }
+}
+@media (prefers-reduced-motion: reduce) { .su-band *, .su-band::after, .cr-stage * { animation: none !important; } }
+
+/* 手術を選ぶ「手術承諾書」（js/clinic_consent.js）。手術記録とそろいの紙 */
+.cc-cost { position: absolute; top: 21px; right: 17px; font-size: 12px; font-weight: 800; }
+.cc-paper table { width: 100%; border-collapse: collapse; border-top: 1px solid #a5822f; font-size: 13px; font-weight: 800; line-height: 1.3; }
+.cc-paper th, .cc-paper td { padding: 4px 3px; border-bottom: 1px dashed #c9b278; text-align: left; vertical-align: top; white-space: nowrap; }
+.cc-paper thead th { padding: 2px 3px; color: #6b6250; font-size: 11px; }
+.cc-paper tbody th { width: 74px; font-size: 15px; line-height: 1.2; }
+.cc-paper tbody th b { margin-left: 5px; color: #6b6250; font-size: 12px; }
+.cc-paper td { width: 39%; font-variant-numeric: tabular-nums; }
+.cc-paper td span { margin-right: 8px; }
+.cc-paper td p { margin: 0; }
+.cc-paper td i { margin: 0 1px; color: #6b6250; font-style: normal; font-weight: 600; }
+.cc-paper .is-good { color: #1d6b2a; }
+.cc-paper .is-bad { color: #b3261e; }
+.cc-paper .is-risky { background: radial-gradient(ellipse at 50% 60%, rgba(120, 60, 40, 0.14), rgba(60, 24, 30, 0.42)); }
+.cc-paper .is-risky th b { color: #3a1c1c; }
+.cc-paper .is-risky > * { position: relative; height: 90px; border-bottom: 0; }
+.cc-paper .cc-scrawl { position: absolute; top: 3px; right: 2px; width: 224px; height: 84px; margin: 0; background: url('img/surgery/scrawl.png?v=be43b972') 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }
+.cc-sign { position: relative; margin-top: 5px; padding: 0 42px 0 3px; font: 800 12px/1.45 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", serif; }
+.cc-sign p { display: flex; justify-content: space-between; margin: 0; }
+.cc-print { position: absolute; right: 5px; bottom: 0; box-sizing: border-box; display: grid; place-items: center; width: 26px; height: 34px; border: 1px dashed #a08d62; border-radius: 50%; color: #a08d62; font-size: 9px; font-style: normal; }
+.cc-print.is-pressed::after { content: ''; position: absolute; inset: -2px; background: url('img/surgery/thumb.png?v=6a4f08a6') 0 0 / 100% 100%; image-rendering: pixelated; }
+.cr-stage .cc-print.is-pressed::after { animation: ccPress 0.22s ease-in both; }
+@keyframes ccPress { from { transform: scale(1.8); opacity: 0; } }
+.cc-stage .stage-hero.is-karakuri { left: 14px; }
+.cc-stage .cl-doll { left: 92px; bottom: 5px; }
+@media (max-width: 340px) {
+  .cc-cost { top: 14px; right: 13px; font-size: 11px; }
+  .cc-paper table { font-size: 11.5px; line-height: 1.25; }
+  .cc-paper th, .cc-paper td { padding: 2px; }
+  .cc-paper tbody th { width: 54px; font-size: 13px; }
+  .cc-paper tbody th b { margin-left: 2px; font-size: 10px; }
+  .cc-paper td span { margin-right: 4px; }
+  .cc-sign { margin-top: 3px; font-size: 11px; }
+}
+@media (prefers-reduced-motion: reduce) { .cr-stage .cc-print.is-pressed::after { animation: none; } }

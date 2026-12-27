@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ABILITY_DEFS } from '../js/abilities.js';
-import { CLINIC, CLINIC_CHANCE, CLINIC_GAP_WEEKS, FAN_CHANCE, isClinicOpen, leaveClinic, operate, rollClinic, TREATMENTS } from '../js/clinic.js';
+import { CLINIC, CLINIC_CHANCE, CLINIC_GAP_WEEKS, FAN_CHANCE, isClinicOpen, leaveClinic, operate, rollClinic, SURGERY_RANKS, TREATMENTS, statChangesOf } from '../js/clinic.js';
 import { castOf, eventPage } from '../js/events.js';
+import { kanjiNumber } from '../js/clinic_consent.js';
 import { renderClinicScreen } from '../js/ui_clinic.js';
 import { createHeroAndTeam, ensureNineMembers, getUpgradeCost, nextEventPage, selectFront, skipTalk, upgradeHero } from '../js/flow.js';
 import { applyMatchTactic, advanceUntilInterventionOrEnd, createRoyalMatchState } from '../js/royal_match.js';
@@ -18,7 +19,6 @@ const start = (scene = {}, pos = '遊') => ({
   visitedFronts: ALL, eventFlags: {}, team: createHeroAndTeam('前田', pos), ...scene,
 });
 const onIsland = (scene, pos) => selectFront(start({ eventFlags: { isClinicOpen: true }, eventCounts: { dolls: 3 }, ...scene }, pos), CLINIC); // 話を見終わっているので、すぐ手術になる
-const pick = (hero, keys) => keys.map((key) => hero[key]);
 
 test('島は、4か所すべてを訪れたあと、25%で現れる。絵ができるまでは現れない', () => {
   assert.equal(rollClinic(start(), () => CLINIC_CHANCE - 0.01, true), true);
@@ -49,38 +49,56 @@ test('安全と普通の手術は、経験点が増えるか減る', () => {
   assert.equal(operate(onIsland(), 'safe', () => TREATMENTS.safe.chance).clinic.isSuccess, false);
 });
 
-test('危険な手術は、打つ力と投げる力の両方が上がって能力も1つ覚えるか、本職の力が下がって体力とツキも失う', () => {
-  const keys = { 遊: ['power', 'meet'], 投: ['speedKmh', 'control'] };
-  for (const [pos, other, gains, losses, otherAfter] of [['遊', '投', [12, 8], [10, 6], [124, 30]], ['投', '遊', [6, 8], [4, 6], [47, 43]]]) {
-    const base = pick(onIsland({}, pos).team[0], keys[pos]);
-    const won = operate(onIsland({}, pos), 'danger', WIN);
-    const lost = operate(onIsland({}, pos), 'danger', LOSE);
-    assert.deepEqual(pick(won.team[0], keys[pos]), base.map((value, i) => value + gains[i]));
-    assert.deepEqual(pick(lost.team[0], keys[pos]), base.map((value, i) => value - losses[i]));
-    assert.deepEqual(pick(won.team[0], keys[other]), otherAfter); // 持っていない能力は、慣れないことをするときの値から上がる
-    assert.deepEqual(pick(lost.team[0], keys[other]), [undefined, undefined]);
-    assert.deepEqual([won.stamina, lost.stamina, lost.luck, lost.team[0].abilities.length], [70, 50, 1, 0]);
-    const ids = ({ team }) => team[0].abilities.map(({ id }) => id);
-    assert.deepEqual(ids(won), ['gunsen']);
-    const second = operate({ ...won, clinic: {} }, 'danger', WIN);
-    assert.deepEqual(ids(second), ['gunsen', 'karakuri_arm']);
-    assert.deepEqual(ids(operate({ ...second, clinic: {} }, 'danger', WIN)), ['gunsen', 'karakuri_arm']);
+const KEYS = ['power', 'meet', 'speedKmh', 'control'];
+const idsOf = ({ team }) => team[0].abilities.map(({ id }) => id);
+// 乱数は、成否 → 打つ力と投げる力の選び方（本職が先）→ 軍扇ノ才 → レア度 → 能力 の順に使う
+const risky = (state, rolls) => { const rest = [...rolls]; return operate({ ...state, clinic: {} }, 'danger', () => rest.shift() ?? 0); };
+const diff = (after, before) => KEYS.map((key) => (after.team[0][key] ?? 0) - (before.team[0][key] ?? 0));
+
+test('危険な手術に成功すると、打つ力と投げる力が、運で1つずつ上がる', () => {
+  const base = onIsland();
+  base.team[0] = { ...base.team[0], speedKmh: 124, control: 30 };
+  assert.deepEqual(diff(risky(base, [0, 0, 0]), base), [30, 0, 12, 0]);
+  assert.deepEqual(diff(risky(base, [0, 0.5, 0.5]), base), [0, 24, 0, 24]);
+  assert.equal(risky(onIsland(), [0, 0, 0]).team[0].speedKmh, 130); // 持っていない能力は、慣れないことをするときの値から上がる
+  const full = { ...base, team: [{ ...base.team[0], power: 100 }, ...base.team.slice(1)] };
+  assert.deepEqual(diff(risky(full, [0, 0, 0]), full), [0, 24, 12, 0]); // もう上がらない能力は選ばない
+});
+
+test('危険な手術に失敗すると、本職の力が1つ下がり、体力とツキも失う', () => {
+  for (const [pos, first, second] of [['遊', [-10, 0, 0, 0], [0, -8, 0, 0]], ['投', [0, 0, -4, 0], [0, 0, 0, -8]]]) {
+    const base = onIsland({}, pos);
+    const lost = risky(base, [0.99, 0]);
+    assert.deepEqual([diff(lost, base), diff(risky(base, [0.99, 0.5]), base)], [first, second]);
+    assert.deepEqual([lost.stamina, lost.luck, idsOf(lost)], [50, 1, []]);
   }
 });
 
-test('「軍扇ノ才」は、手術に成功したうえで、さらに確率で覚える。外れても、次の成功でまた機会がある', () => {
-  const again = (state, fan) => { const rolls = [0, fan]; return operate({ ...state, clinic: {} }, 'danger', () => rolls.shift()); };
-  const ids = ({ team }) => team[0].abilities.map(({ id }) => id);
-  const missed = again(onIsland(), FAN_CHANCE);
-  assert.deepEqual([missed.clinic.isSuccess, ids(missed)], [true, []]);
-  assert.ok(!missed.clinic.logs.some((log) => log.includes('覚えた')));
-  assert.deepEqual(ids(again(onIsland(), FAN_CHANCE - 0.01)), ['gunsen']);
-  const both = again(missed, 0);
-  assert.deepEqual(ids(both), ['gunsen', 'karakuri_arm']);
+test('「軍扇ノ才」は確率で、「絡繰ノ腕」は2回目の成功で必ず覚える', () => {
+  const first = risky(onIsland(), [0, 0, 0, FAN_CHANCE - 0.01]);
+  assert.deepEqual(idsOf(first), ['gunsen']);
+  const second = risky(first, [0, 0, 0]);
+  assert.deepEqual(idsOf(second), ['gunsen', 'karakuri_arm']);
+  const missed = risky(onIsland(), [0, 0, 0, FAN_CHANCE]);
+  const both = risky(missed, [0, 0, 0, 0]);
+  assert.deepEqual(idsOf(both).slice(1), ['gunsen', 'karakuri_arm']);
   assert.ok(both.clinic.logs.includes('「軍扇ノ才」「絡繰ノ腕」を覚えた！'));
-  const twice = again(missed, FAN_CHANCE);
-  assert.deepEqual(ids(twice), ['karakuri_arm']);
-  assert.deepEqual(ids(again(twice, 0)), ['karakuri_arm', 'gunsen']);
+  assert.deepEqual(idsOf(risky(missed, [0, 0, 0, FAN_CHANCE])).slice(1), ['karakuri_arm']);
+});
+
+test('固有の能力が出なかったときだけ、丙・乙・甲から、本職で使える新しい能力を1つ覚える', () => {
+  assert.equal(Object.values(SURGERY_RANKS).reduce((sum, rate) => sum + rate, 0), 1);
+  for (const [pos, role] of [['遊', 'batter'], ['投', 'pitcher']]) {
+    for (const [roll, rank] of [[0.49, 'hei'], [0.84, 'otsu'], [0.86, 'kou']]) {
+      const state = risky(onIsland({}, pos), [0, 0, 0, FAN_CHANCE, roll, 0.5]);
+      const [ability, ...others] = state.team[0].abilities;
+      assert.deepEqual([ability.rank, others.length, state.clinic.learnt], [rank, 0, [ability.id]]);
+      assert.ok([role, 'both'].includes(ability.role));
+      assert.equal(renderClinicScreen(state).includes('is-kou'), rank === 'kou');
+    }
+  }
+  const later = risky(risky(risky(onIsland(), [0]), [0]), [0]);
+  assert.deepEqual([idsOf(later).length, new Set(idsOf(later)).size, later.team[0].abilities[2].rank], [3, 3, 'hei']);
 });
 
 test('手術は1回の訪問で1つだけ。力尽きることはなく、経験点とツキは0より下がらない', () => {
@@ -154,9 +172,9 @@ test('危険な手術に成功した野手の主人公は、登板できるよ�
   const heroAfter = (id, rng, pos) => operate(onIsland({}, pos), id, rng).team[0];
   assert.deepEqual([heroAfter('danger', WIN), heroAfter('danger', LOSE), heroAfter('safe', WIN)].map(canPitch), [true, false, false]);
   const won = operate(onIsland(), 'danger', WIN);
-  assert.match(won.clinic.logs.at(-1), /登板できるようになった/);
+  assert.match(won.clinic.logs.at(-1), /守備位置「投」を習得した/);
   const again = operate({ ...won, clinic: {} }, 'danger', WIN);
-  assert.deepEqual([again.team[0].subPos, again.clinic.logs.some((log) => log.includes('登板'))], [['投'], false]);
+  assert.deepEqual([again.team[0].subPos, again.clinic.logs.some((log) => log.includes('守備位置'))], [['投'], false]);
   assert.deepEqual([heroAfter('danger', WIN, '投').subPos, heroAfter('danger', LOSE, '投').subPos], [['外', '一'], undefined]);
 });
 
@@ -189,14 +207,30 @@ test('二刀流になると、打つ力と投げる力の両方を経験点で�
   }
   const fielder = { ...operate(onIsland(), 'danger', WIN), points: 200 };
   upgradeHero(upgradeHero(fielder, 'speedKmh'), 'break:フォーク');
-  assert.deepEqual([fielder.team[0].speedKmh, fielder.team[0].breakingBalls], [125, [{ name: 'フォーク', lv: 1 }]]);
+  assert.deepEqual([fielder.team[0].speedKmh, fielder.team[0].breakingBalls], [131, [{ name: 'フォーク', lv: 1 }]]);
 });
 
-test('二刀流の人が危険な手術に失敗すると、打つ力と投げる力の両方が下がる', () => {
-  const keys = ['power', 'meet', 'speedKmh', 'control'];
+test('二刀流の人が危険な手術に失敗すると、打つ力と投げる力が1つずつ下がる', () => {
   for (const pos of ['遊', '投']) {
-    const won = operate(onIsland({}, pos), 'danger', WIN);
-    const lost = operate({ ...won, clinic: {} }, 'danger', LOSE);
-    assert.deepEqual(pick(lost.team[0], keys), pick(won.team[0], keys).map((value, i) => value - [10, 6, 4, 6][i]));
+    const won = risky(onIsland({}, pos), [0]);
+    assert.deepEqual(diff(risky(won, [0.99, 0, 0]), won), [-10, 0, -4, 0]);
+  }
+});
+
+test('手術承諾書は、危険な手術の中身を書かず、成功率と博士の走り書きだけを出す。名前の記号は無害にする', () => {
+  const state = onIsland();
+  state.team[0] = { ...state.team[0], name: '<b>' };
+  const html = renderClinicScreen(state);
+  assert.ok(html.includes('細カイコトハ気ニスルナ！') && html.includes('危険<b>35%</b>'));
+  assert.doesNotMatch(html, /長打力|巧打|球速|制球|特殊能力/);
+  assert.ok(html.includes('第六十週') && html.includes('&lt;b&gt;') && !html.includes('　<b>'));
+  assert.deepEqual([7, 10, 21, 100, 128, 200].map(kanjiNumber), ['七', '十', '二十一', '百', '百二十八', '二百']);
+});
+
+test('危険な手術は、どの能力でも、平均すると上がる', () => {
+  const { chance } = TREATMENTS.danger;
+  for (const pos of ['遊', '投']) {
+    const [own] = statChangesOf({ pos }, 'success');
+    own.forEach(({ label, success, fail }) => assert.ok(success * chance + fail * (1 - chance) > 1, label));
   }
 });

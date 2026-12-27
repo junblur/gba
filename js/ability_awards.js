@@ -36,7 +36,7 @@ function rollRank(ranks, random) {
 }
 
 // 引いたレア度の能力を全部持っているときは、近い低いほうから探す。何もなければ null
-function rollGood(member, role, ranks, random) {
+export function rollGood(member, role, ranks, random) {
   const rank = rollRank(ranks, random);
   const lower = RANK_ORDER.slice(0, Math.max(0, RANK_ORDER.indexOf(rank))).reverse();
   const allowed = [rank, ...lower, ...RANK_ORDER.filter((other) => ranks[other] > 0)];

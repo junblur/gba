@@ -1,6 +1,8 @@
 // 画面の中央に帯を出す差し込み。任務へ出るとき（sortie.js）・爆撃が来たとき（alarm.js）・試合が終わったとき（finish.js）に使う
 import { ALARM_MS, renderAlarm } from './alarm.js';
 import { drawFinishPark, FINISH_MS, finishOf, renderFinish } from './finish.js';
+import { pressPrint, SIGN_MS } from './clinic_consent.js';
+import { renderSurgery, SURGERY_MS } from './surgery.js';
 import { placeClass, renderSortie, SORTIE_MS } from './sortie.js';
 
 const TAP_GUARD_MS = 350; // 直前のボタンを続けて押してしまっても、すぐには飛ばさない
@@ -9,7 +11,7 @@ const TAP_GUARD_MS = 350; // 直前のボタンを続けて押してしまって
 export function preloadInserts(root, front) {
   const place = placeClass(front);
   if (root.querySelector(`.so-preload .${place}`)) return;
-  root.querySelector('.so-preload:not(.fi-preload)')?.remove();
+  root.querySelector('.so-preload:not(.fi-preload, .su-preload)')?.remove();
   const holder = document.createElement('div');
   holder.className = 'so-preload';
   holder.setAttribute('aria-hidden', 'true');
@@ -25,6 +27,16 @@ export function preloadFinish(root) {
   holder.className = 'so-preload fi-preload';
   holder.setAttribute('aria-hidden', 'true');
   holder.innerHTML = '<span class="fi-man is-hero"><b></b></span><span class="fi-man is-hirata"><b></b><i class="fi-cap"></i></span>';
+  root.append(holder);
+}
+
+// 手術を選ぶ画面にいるあいだに、手術の帯と拇印の絵を読んでおく
+export function preloadSurgery(root) {
+  if (root.querySelector('.su-preload')) return;
+  const holder = document.createElement('div');
+  holder.className = 'so-preload su-preload';
+  holder.setAttribute('aria-hidden', 'true');
+  holder.innerHTML = `${renderSurgery('safe')}<i class="cc-print is-pressed"></i>`;
   root.append(holder);
 }
 
@@ -79,6 +91,11 @@ export function createInserts({ sound, render, start = startInsert, screenOf = (
     finish(state, onEnd) {
       const scene = finishOf(state);
       play(null, renderFinish(scene), FINISH_MS[scene.kind], onEnd, (insert) => drawFinishPark(insert, scene.enemyTeam));
+    },
+    // 軍医の孤島で手術を選んだとき。承諾書に拇印が押されてから帯を出し、終わってから結果の紙に替える
+    surgery(id, onEnd) {
+      const operate = () => play(`surgery_${id}`, renderSurgery(id), SURGERY_MS[id], onEnd);
+      play('thumb', '<div class="cc-signing"></div>', SIGN_MS, operate, () => pressPrint(screenOf()));
     },
     show({ sortie, alarm }) {
       if (sortie) play(sortie.riskId, renderSortie(sortie.front, sortie.riskId), SORTIE_MS, () => showNext(alarm));
