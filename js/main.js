@@ -28,6 +28,7 @@ import { ambienceFor } from './ambience.js';
 import { preloadSortie, startSortie } from './sortie.js';
 import { loadSoundSwitch, saveSoundSwitch, startOnFirstTap } from './sound_switch.js';
 import { hasMedal, rollMatchAwards, withMedal } from './ability_awards.js';
+import { rollTalent } from './talent.js';
 import { giveMatchReward, rewardOf } from './match_reward.js';
 import { beforeRecap, hasBoard } from './recap.js';
 import { renderRewardScreen } from './ui_reward.js';
@@ -512,7 +513,7 @@ function handleAction(action, target) {
       const input = document.getElementById('hero-name-input');
       const finalName = (input ? input.value.trim() : draftName) || '前田';
       const keepsMedal = hasMedal(state);
-      const recruits = createHeroAndTeam(finalName, draftPos, draftHands);
+      const recruits = createHeroAndTeam(finalName, draftPos, draftHands, rollTalent(draftPos));
       state = { ...createBlankState(keepsMedal), team: keepsMedal ? withMedal(recruits) : recruits };
       startStory(state);
       cursorIndex = 0;

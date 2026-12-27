@@ -101,8 +101,8 @@ export const getUpgradeCost = (hero, statKey) => (hero
   ? Math.ceil(baseUpgradeCost(hero, statKey) * calcWarEffect(hero).upgradeCostMul)
   : 999);
 
-// hands は { throws, bats }（player_forms.js）
-export function createHeroAndTeam(name, pos, hands = {}) {
+// hands は { throws, bats }（player_forms.js）。talent は運で決めた素質（talent.js）で、渡さなければ下の決まった値になる
+export function createHeroAndTeam(name, pos, hands = {}, talent = {}) {
   const isPitcher = pos === '投';
   const hero = isPitcher
     ? {
@@ -133,7 +133,7 @@ export function createHeroAndTeam(name, pos, hands = {}) {
         abilities: [],
       };
 
-  return [{ ...hero, ...hands }, ...createUniqueMembers(hero.name)];
+  return [{ ...hero, ...talent, ...hands }, ...createUniqueMembers(hero.name)];
 }
 
 const FIELD_POSITIONS = ['投', '捕', '一', '二', '三', '遊', '外', '外', '外'];
