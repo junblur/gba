@@ -75,7 +75,7 @@ test('任務のあとに爆撃が来ても、任務の判は残り、爆撃は�
   const after = resolveBomb({ ...goOut(CALM), bomb: { choice: 0, hit: 0, at: 0 } }, 0, () => UNLUCKY);
   const html = renderResultStage(after.lastMission);
   assert.match(html, /rs-seal is-success/);
-  assert.match(html, /<div>・爆撃が直撃した！体力 -\d+／ツキ -1<\/div>/); // 数字の表には入れない
+  assert.match(html, /<div>・爆撃が直撃した！体力 -\d+<\/div>/); // 数字の表には入れない
 });
 
 test('休養と大空襲では、判を押さない', () => {
