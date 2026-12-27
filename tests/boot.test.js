@@ -5,47 +5,85 @@ import vm from 'node:vm';
 
 const html = await readFile(new URL('../index.html', import.meta.url), 'utf8');
 const [, code] = html.match(/<script>([\s\S]*?)<\/script>/);
-const PARTS = { 'js/main.js': "import { a } from './a.js';\nimport {\n  b,\n} from './b.js';", 'js/a.js': "export { b } from './b.js';", 'js/b.js': "import './main.js';", 'style.css': '' };
+const PARTS = {
+  'js/main.js': "import { a } from './a.js';\nimport {\n  b,\n} from './b.js';\nconst load = () => import('./late.js');",
+  'js/a.js': "export { b } from './b.js';", 'js/b.js': "import './main.js';", 'js/late.js': '',
+};
+const settle = () => new Promise((resolve) => { setTimeout(resolve, 5); });
 
-function boot({ isStarted = false, lastRetry = null, isOffline = false } = {}) {
-  const log = { fetched: [], reloads: 0 };
-  const store = lastRetry === null ? {} : { 'gaiya.boot-retry': String(lastRetry) };
-  const note = { isConnected: !isStarted, textContent: '' };
+// tries は、これまでに失敗した回数
+function boot({ tries = 0, isOffline = false, hasStorage = true } = {}) {
+  const log = { fetched: [], waits: [], added: [] };
+  const store = { 'gaiya.boot-tries': String(tries) };
+  const note = { isConnected: true, textContent: '' };
+  const style = { href: 'style.css' };
   const handlers = {};
+  const storage = { getItem: (key) => store[key] ?? null, setItem: (key, value) => { store[key] = String(value); } };
+  const append = (element) => log.added.push(element);
   vm.runInNewContext(code, {
-    document: { querySelector: () => note },
-    sessionStorage: { getItem: (key) => store[key] ?? null, setItem: (key, value) => { store[key] = String(value); } },
-    location: { reload: () => { log.reloads += 1; } },
+    document: {
+      querySelector: (selector) => (selector === '.boot' ? note : style), createElement: () => ({}), body: { append }, head: { append },
+    },
+    get sessionStorage() {
+      if (!hasStorage) throw new Error('denied');
+      return storage;
+    },
+    location: { reload() {} },
+    setTimeout: (_, ms) => log.waits.push(ms),
     addEventListener: (type, handler) => { handlers[type] = handler; },
-    fetch: async (path, { cache }) => {
-      if (isOffline) throw new Error('offline');
-      assert.equal(cache, 'reload');
+    fetch: async (path) => {
       log.fetched.push(path);
-      return { text: async () => PARTS[path] };
+      return { ok: !isOffline, text: async () => PARTS[path.split('?')[0]] };
     },
   });
-  return { handlers, log, note };
+  return { handlers, log, note, style, game: () => log.added.at(-1), tries: () => Number(store['gaiya.boot-tries']) };
 }
 
-test('ゲームが始まっていれば、何もしない', async () => {
-  const { handlers, log } = boot({ isStarted: true });
-  await handlers.load();
-  await handlers.error();
-  assert.deepEqual(log, { fetched: [], reloads: 0 });
+test('ふだんは、部品をそのまま読む。始まったあとのエラーでは、開き直さない', () => {
+  const { handlers, log, note, game, tries } = boot();
+  assert.deepEqual([game().type, game().src, log.fetched.length], ['module', 'js/main.js', 0]);
+  note.isConnected = false;
+  game().onload();
+  handlers.error();
+  assert.deepEqual([log.waits, tries()], [[], 0]);
 });
 
-test('始まらなかったら、部品を1つずつ全部取り直して、1度だけ開き直す', async () => {
-  const { handlers, log } = boot();
-  await Promise.all([handlers.error(), handlers.load()]);
-  assert.deepEqual([...log.fetched].sort(), Object.keys(PARTS).sort());
-  assert.equal(log.reloads, 1);
+test('始まらなかったら、すぐに1度だけ開き直す', () => {
+  const { handlers, log, game, tries } = boot();
+  handlers.error();
+  game().onload();
+  game().onerror();
+  assert.deepEqual([log.waits, tries()], [[0], 1]);
 });
 
-test('取り直しても始まらないときや、電波がないときは、くり返さずに知らせる', async () => {
-  for (const options of [{ lastRetry: Date.now() - 5000 }, { isOffline: true }]) {
-    const { handlers, log, note } = boot(options);
-    await handlers.load();
-    assert.equal(log.reloads, 0);
-    assert.match(note.textContent, /もう一度開いて/);
+test('開き直したあとは、あとから読む物も含めて全部の部品を、同じ時刻の付いた名前で読む', async () => {
+  const { log, note, style, game, tries } = boot({ tries: 1 });
+  await settle();
+  const [map] = log.added;
+  const { imports } = JSON.parse(map.textContent);
+  const [, stamp] = game().src.match(/^js\/main\.js\?b=(\d+)$/);
+  assert.equal(map.type, 'importmap');
+  assert.deepEqual(imports, Object.fromEntries(Object.keys(PARTS).map((path) => [`./${path}`, `./${path}?b=${stamp}`])));
+  assert.equal(style.href, `style.css?b=${stamp}`);
+  note.isConnected = false;
+  game().onload();
+  assert.equal(tries(), 0, '始まったら、次に開くときは、ふだんどおり');
+});
+
+test('まだ届いていなければ、少しずつ長く待つ。使い切ったら、くり返さずに知らせる', async () => {
+  const waits = [];
+  for (const tries of [1, 2, 3]) {
+    const { log, note } = boot({ tries, isOffline: true });
+    await settle();
+    waits.push(log.waits);
+    assert.match(note.textContent, tries < 3 ? /お待ちください/ : /もう一度開いて/);
   }
+  assert.deepEqual(waits, [[15000], [30000], []]);
+});
+
+test('回数を覚えられない端末では、くり返さない', async () => {
+  const { log, note } = boot({ hasStorage: false, isOffline: true });
+  await settle();
+  assert.deepEqual(log.waits, []);
+  assert.match(note.textContent, /もう一度開いて/);
 });
