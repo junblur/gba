@@ -2,6 +2,7 @@
 import { fetchSound } from './ambience.js';
 import { BGM, JINGLES } from './bgm_data.js';
 import { createSingleSound } from './effect_player.js';
+import { MATCH_REWARDS } from './match_reward.js';
 
 const LATE_INNING = 7; // 終盤の曲は、ここから
 const FADE_SEC = 0.8;
@@ -10,7 +11,9 @@ const DUCK = { volume: 0.1, downSec: 0.25, upSec: 1.2 };
 // 流す曲の名前。試合のほかと、試合が終わったあとは null。isEndHidden は、最後の結果をまだ見せている途中（「試合終了」が出るまで曲を続ける）
 export function bgmFor({ screen, royalMatch }, isEndHidden = false) {
   if (screen !== 'royal_match' || !royalMatch || (royalMatch.done && !isEndHidden)) return null;
-  return royalMatch.inningNum >= LATE_INNING ? 'late' : 'match';
+  const isLate = royalMatch.inningNum >= LATE_INNING;
+  if (MATCH_REWARDS[royalMatch.enemyTeam]?.isFinal) return isLate ? 'finalLate' : 'final'; // 最終戦だけの曲
+  return isLate ? 'late' : 'match';
 }
 
 // 試合が終わったときの短い曲の名前。引き分けは「次こそ」なので、負けと同じ曲
