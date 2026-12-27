@@ -1926,3 +1926,73 @@ body {
   .is-four .ot-tag span { padding: 0 2px; }
   .cmd-dock:has(.tile-den) .tile-rest .tile-sub { font-size: 8px; }
 }
+
+/* 賭場の雑嚢（左上）。当たった能力を、引き揚げるまで預かる */
+.dn-bag { position: absolute; left: 4px; top: 4px; z-index: 4; width: 36px; height: 98px; background: url('img/den/bag.png?v=ecf69247') 0 0 no-repeat; image-rendering: pixelated; }
+.dn-bag > b { position: absolute; left: 3px; top: 12px; width: 30px; color: #2b2314; font-size: 11px; font-weight: 900; line-height: 13px; text-align: center; }
+.dn-slot { position: absolute; left: 4px; top: calc(26px + var(--slot) * 23px); width: 28px; height: 23px; padding: 0; display: grid; place-items: center; overflow: visible; border: 0; background: none; cursor: pointer; -webkit-appearance: none; appearance: none; }
+.dn-msg .msg-inner { min-height: 79px; }
+/* 7の札。雑嚢の中身（--risk）が多いほど、強く脈打つ */
+.dn-mid > .dn-seven { display: flex; align-items: center; gap: 5px; padding: 3px 6px 3px 3px; border: 2px solid #1c0a0a; background: #7c1616; color: #ffe9d0; font-size: 11px; line-height: 14px; white-space: nowrap; animation: dn-pulse 0.85s ease-in-out infinite alternate; }
+.dn-mid > .dn-seven b { margin: 0; padding: 0 7px; background: #1c0505; color: #ff5a3c; font-size: 22px; line-height: 28px; }
+.dn-seven em { color: #ffb39a; font-style: normal; }
+.dn-mid > .dn-seven.is-close { animation-duration: 0.17s; }
+@keyframes dn-pulse { from { box-shadow: 0 0 2px 0 rgba(255, 60, 30, 0.5); } to { transform: scale(1.05); box-shadow: 0 0 calc(6px + var(--risk) * 3px) calc(var(--risk) * 2px) rgba(255, 60, 30, 0.8); } }
+/* 1つ目が止まったあと。まだ出る目だけを光らせ、2つ目をじらして止める */
+.dn-cell.is-off { opacity: 0.32; }
+.dn-row .dn-cell.is-live { border-color: #fff3b0; box-shadow: 0 0 0 1px #ffd84a, 0 0 7px 1px #ffd84a; }
+.dn-bowl.is-half .dn-die.is-2 { animation: dn-slow 1.6s steps(1) both, dn-settle 1.6s linear both; }
+@keyframes dn-slow { 0% { background-position-x: -16px; } 5% { background-position-x: -64px; } 10% { background-position-x: 0; } 16% { background-position-x: -80px; } 23% { background-position-x: -32px; } 31% { background-position-x: -48px; } 40% { background-position-x: -16px; } 51% { background-position-x: -64px; } 64% { background-position-x: 0; } 79% { background-position-x: -80px; } }
+@keyframes dn-settle { 0% { transform: translate(0, 0); } 8% { transform: translate(12px, -9px); } 17% { transform: translate(18px, 1px); } 26% { transform: translate(4px, -7px); } 36% { transform: translate(-9px, 1px); } 47% { transform: translate(-2px, -4px); } 58% { transform: translate(5px, 1px); } 72% { transform: translate(2px, -1px); } 86% { transform: translate(-1px, 0); } 100% { transform: translate(0, 0); } }
+/* 当たり。能力の絵が盤から飛び出し、名前を見せて、雑嚢へ入る。長さは --show（js/ui_den_show.js） */
+.dn-fx { --tw: 226px; --tr: 8px; --pad: 7px; --step: 38px; --dark: 0.7; --glow: rgba(255, 206, 70, 0.5); --ink: #fff6d0; --halo: #ff9a1c; position: absolute; inset: 0; z-index: 8; overflow: hidden; pointer-events: none; }
+.dn-shade { position: absolute; inset: 0; background: #0a0408; animation: dn-veil var(--show) linear both; }
+@keyframes dn-veil { 0%, 100% { opacity: 0; } 18%, 76% { opacity: var(--dark); } }
+.dn-rays { position: absolute; left: 50%; top: 50%; width: 700px; height: 700px; margin: -350px; background: repeating-conic-gradient(var(--glow) 0 9deg, transparent 9deg 18deg); animation: dn-rays var(--show) linear both; }
+@keyframes dn-rays { 0% { opacity: 0; } 18%, 72% { opacity: 1; } 100% { opacity: 0; transform: rotate(40deg); } }
+.dn-fly { position: absolute; width: 24px; height: 24px; animation: dn-fly var(--show) ease-in-out both; }
+.dn-fly .ability-icon, .dn-lost .ability-icon { display: block; }
+.from-low .dn-fly { --sy: 50px; }
+.from-high .dn-fly { --sy: calc(100% - 42px); }
+@keyframes dn-fly {
+  0% { left: calc(100% - var(--tr) - var(--tw) + var(--pad) + 30px + var(--cell) * var(--step)); top: var(--sy); }
+  18%, 70% { left: calc(50% - 12px); top: 66px; transform: scale(3); }
+  100% { left: 10px; top: var(--slot-top); transform: scale(1); }
+}
+.dn-word { position: absolute; left: 0; right: 0; top: 116px; color: var(--ink); font: 900 34px/1.2 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", "Noto Serif JP", serif; text-align: center; text-shadow: 0 0 8px var(--halo), 0 2px 0 #2b1200; white-space: nowrap; animation: dn-word var(--show) ease-out both; }
+.dn-word .ab-rank { font-family: sans-serif; text-shadow: none; vertical-align: top; }
+@keyframes dn-word { 0%, 14% { opacity: 0; transform: scale(1.7); } 24%, 68% { opacity: 1; transform: scale(1); } 76%, 100% { opacity: 0; } }
+.dn-spark { position: absolute; left: 50%; top: 76px; width: 4px; height: 4px; background: #ffd84a; animation: dn-spark 1s ease-out 0.2s both; }
+.dn-spark:nth-of-type(3n) { background: #fff; }
+@keyframes dn-spark { 0% { opacity: 0; } 5% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx), calc(var(--dy) + 40px)); } }
+.dn-fx.is-hei { --dark: 0.35; }
+.dn-fx.is-hei .dn-rays, .dn-fx.is-weak .dn-rays { display: none; }
+.dn-fx.is-hei .dn-word { font-size: 28px; }
+.dn-fx.is-otsu { --dark: 0.5; --glow: rgba(96, 178, 240, 0.32); --halo: #2f86d0; }
+.dn-fx.is-unique { --dark: 0.85; --glow: rgba(170, 96, 220, 0.55); --ink: #fff; --halo: #b45cff; }
+.dn-fx.is-unique .dn-word { font-size: 46px; }
+.dn-fx.is-weak { --dark: 0.65; --ink: #ffb9aa; --halo: #b52b27; }
+.stage-den:has(.dn-fx:is(.is-kou, .is-unique)) .dn-table { animation: dn-jolt 0.45s steps(1); }
+@keyframes dn-jolt { 0% { transform: translateX(-3px); } 17% { transform: translateX(3px); } 34% { transform: translateX(-2px); } 51% { transform: translateX(2px); } 68% { transform: translateX(-1px); } 85% { transform: translateX(1px); } }
+/* 総取り。狐の面が迫り、雑嚢の中身が1つずつ吸われる */
+.dn-fx.is-house { --dark: 0.86; --ink: #ff4a30; --halo: #a00; }
+.dn-fox { position: absolute; left: calc(58% - 13px); top: 18px; width: 26px; height: 28px; background: url('img/den/fox.png?v=019604a0') 0 0 no-repeat; image-rendering: pixelated; transform-origin: 50% 0; animation: dn-fox var(--show) ease-out both; }
+@keyframes dn-fox { 0% { opacity: 0; transform: scale(2); } 14% { opacity: 1; } 24%, 82% { opacity: 1; transform: scale(4); } 100% { opacity: 0; transform: scale(4); } }
+.is-house .dn-word { left: 58%; right: auto; top: auto; bottom: 20px; width: 200px; margin-left: -100px; font-size: 36px; }
+.dn-bag.is-seized { z-index: 9; }
+.is-seized .dn-slot { animation: dn-tremble 0.1s steps(1) 0.7s infinite, dn-gone 0.01s linear calc(1.2s + var(--slot) * 0.45s) forwards; }
+@keyframes dn-tremble { 0% { transform: translateX(-1px); } 50% { transform: translateX(1px); } }
+@keyframes dn-gone { to { opacity: 0; } }
+.dn-lost { position: absolute; left: 10px; top: var(--slot-top); width: 24px; height: 24px; opacity: 0; animation: dn-lost 0.6s ease-in calc(1.2s + var(--slot) * 0.45s); }
+@keyframes dn-lost { 0% { opacity: 1; transform: scale(1.4); } 40% { opacity: 1; } 100% { left: calc(58% - 12px); top: 100px; opacity: 1; transform: rotate(300deg) scale(0.3); } }
+/* 引き揚げの紙 */
+.dn-paper { position: absolute; left: 14px; right: 14px; top: 8px; z-index: 9; padding: 6px 12px 2px; border: 2px solid #1d130e; background: #fbf4dc; color: #2b2314; box-shadow: 0 0 0 300px rgba(10, 4, 8, 0.6); }
+.dn-paper h2 { margin: 0 0 5px; border-bottom: 2px solid #2b2314; font: 900 16px/20px "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", "Noto Serif JP", serif; text-align: center; }
+.dn-paper p { display: flex; align-items: center; gap: 8px; margin: 0 0 5px; font-size: 12px; font-weight: 700; line-height: 15px; animation: dn-row-in 0.25s ease-out calc(0.2s + var(--slot) * 0.5s) both; }
+@keyframes dn-row-in { from { opacity: 0; transform: translateY(6px); } }
+@media (max-width: 350px) { .dn-fx { --tw: 214px; --tr: 5px; --pad: 6px; --step: 36px; } }
+@media (prefers-reduced-motion: reduce) {
+  .dn-fx { display: none; }
+  .stage-den .dn-table { animation: none !important; }
+  .dn-seven, .dn-bowl.is-half .dn-die.is-2, .is-seized .dn-slot, .dn-paper p { animation: none !important; }
+}

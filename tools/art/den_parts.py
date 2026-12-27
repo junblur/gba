@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-"""賭場の丼とサイコロを描き、img/den/ に書く。1ドットを1pxで見せる（js/ui_den.js）。
+"""賭場の丼とサイコロと、雑嚢・狐の面を描き、img/den/ に書く。1ドットを1pxで見せる（js/ui_den.js）。
 
 使い方: python3 tools/art/den_parts.py   （描き直したら、python3 tools/stamp_images.py も実行する）
 """
 import os
 
+from types import SimpleNamespace
+
 from PIL import Image, ImageDraw
+
+from well_den import fox_mask
 
 OUT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'img', 'den'))
 DIE = 16
@@ -53,9 +57,40 @@ def bowl():
     return im
 
 
+def bag():
+    """能力を預かる雑嚢。ふたの下に、3つの枠が縦に並ぶ（枠の位置は js/ui_den_show.js の SLOT_TOP とそろえる）。"""
+    im = Image.new('RGBA', (36, 98))
+    d = ImageDraw.Draw(im)
+    ink, cloth, light, dark = (38, 24, 18, 255), (150, 132, 84, 255), (184, 166, 112, 255), (108, 92, 56, 255)
+    strap = [(6, 14), (12, 1), (23, 1), (29, 14)]
+    d.line(strap, fill=ink, width=4)
+    d.line(strap, fill=(94, 70, 44, 255), width=2)
+    d.rounded_rectangle([0, 10, 35, 97], 4, fill=ink)
+    d.rounded_rectangle([2, 12, 33, 95], 3, fill=cloth)
+    d.line([4, 12, 31, 12], fill=light)
+    d.line([2, 15, 2, 92], fill=light)
+    d.line([33, 15, 33, 93], fill=dark)
+    d.line([4, 95, 31, 95], fill=dark)
+    for top in (26, 49, 72):
+        d.rectangle([4, top, 31, top + 22], fill=ink)
+        d.rectangle([5, top + 1, 30, top + 21], fill=(58, 46, 32, 255))
+    return im
+
+
+def fox():
+    """総取りで迫ってくる狐の面。壁の面と同じ絵の、目だけを赤く光らせる。"""
+    im = Image.new('RGBA', (26, 28))
+    d = ImageDraw.Draw(im)
+    fox_mask(SimpleNamespace(draw=d), 13, 13)
+    for x in (5, 16):
+        d.rectangle([x, 12, x + 5, 14], fill=(255, 42, 28, 255))
+        d.line([x + 1, 13, x + 4, 13], fill=(255, 190, 150, 255))
+    return im
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
-    for name, im in (('dice', dice()), ('bowl', bowl())):
+    for name, im in (('dice', dice()), ('bowl', bowl()), ('bag', bag()), ('fox', fox())):
         im.save(os.path.join(OUT, f'{name}.png'), optimize=True)
         print(name, im.size)
 

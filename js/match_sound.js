@@ -187,14 +187,14 @@ export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ??
       smoke?.stop();
     },
 
-    // 賭場に入ったら先に読み、張ったときに鳴らす
+    // 賭場に入ったら先に読み、張ったときと、当たり・総取りの演出で鳴らす
     prepareDice() {
       wantsDice = true;
       if (isOn) dice?.prepare();
     },
 
-    playDice() {
-      if (isOn) dice?.play('roll');
+    playDice(name) {
+      if (isOn) dice?.play(name);
     },
 
     stopDice() {

@@ -1,5 +1,7 @@
-// 鬼哭島の賭場。ツキの星を賭けてサイコロを2つ振り、合計が「以下（2〜6）」か「以上（8〜12）」かを当てると、出た目の能力を主人公が覚える
-// いまの様子は state.den に残す。{ played: 遊んだ回数, board: { 合計: 能力の id }, game: 勝負の結果か null, peek: 説明を見ている目 }
+// 鬼哭島の賭場。ツキの星を賭けてサイコロを2つ振り、合計が「以下（2〜6）」か「以上（8〜12）」かを当てると、出た目の能力が雑嚢に入る
+// 雑嚢の中身は、引き揚げるときに主人公が覚える。7が出たら、全部没収される
+// いまの様子は state.den に残す。{ played: 遊んだ回数, board: { 合計: 能力の id }, bag: 雑嚢の能力の id, game: 勝負の結果か null,
+//   peek: 説明を見ている目（雑嚢の中なら能力の id）, taken: 持ち帰った能力の id, isClosed: もう入れないか }
 import { ABILITY_DEFS, addAbility } from './abilities.js';
 import { isLearnable, roleOf } from './ability_awards.js';
 import { WELL } from './events.js';
@@ -8,6 +10,7 @@ import { isTwoWay } from './lineup.js';
 export const ENTRY_LUCK = 2; // 入るのに要るツキの星。入るだけでは減らない
 export const BET_LUCK = 1; // 1勝負で賭ける星。当たっても戻らない
 export const MAX_GAMES = 3; // 1回の派遣で遊べる回数
+export const HOUSE_TOTAL = 7; // 親の総取りになる合計
 export const SIDES = { low: [2, 3, 4, 5, 6], high: [8, 9, 10, 11, 12] };
 export const DEN_ONLY = ['chouhan', 'itten', 'kitsunebi']; // ここでしか覚えられない能力
 export const FOX = 'kitsunetsuki'; // ここでしか付かない弱点
@@ -29,8 +32,8 @@ function canLearn(hero, id) {
   return roles.some((role) => isLearnable(hero, role)(ABILITY_DEFS[id]));
 }
 
-// 盤に能力を並べる。同じ能力は2つ置かない。どの組にも残りがなければ、その目は空（null）にする
-export function dealBoard(hero, random = Math.random) {
+// 盤に能力を並べる。同じ能力は2つ置かず、雑嚢の中（bag）の能力も出さない。どの組にも残りがなければ、その目は空（null）にする
+export function dealBoard(hero, random = Math.random, bag = []) {
   const [denEnd, ownEnd] = random() < 0.5 ? [2, 12] : [12, 2]; // 賭場限定と主人公の固有は、左右を勝負ごとに入れ替える
   const weak = () => (random() < FOX_CHANCE ? [[FOX], EARNED_WEAK] : [EARNED_WEAK, [FOX]]);
   const plan = [
@@ -39,7 +42,7 @@ export function dealBoard(hero, random = Math.random) {
     [5, weak()], [9, weak()], [6, [HEI, OTSU, KOU]], [8, [HEI, OTSU, KOU]],
   ];
   return plan.reduce((board, [total, groups]) => {
-    const placed = Object.values(board);
+    const placed = [...bag, ...Object.values(board)];
     const pool = groups.map((ids) => ids.filter((id) => !placed.includes(id) && canLearn(hero, id))).find(({ length }) => length > 0);
     return { ...board, [total]: pool ? pool[Math.floor(random() * pool.length)] : null };
   }, {});
@@ -47,7 +50,8 @@ export function dealBoard(hero, random = Math.random) {
 
 // 井戸の話を見たあと、鬼哭島にいる間だけ行ける
 export const isDenKnown = ({ front, eventCounts }) => front === 'curse' && (eventCounts?.[WELL] ?? 0) > 0;
-export const gamesLeft = ({ den }) => MAX_GAMES - (den?.played ?? 0);
+export const bagOf = ({ den }) => den?.bag ?? [];
+export const gamesLeft = ({ den }) => (den?.isClosed ? 0 : MAX_GAMES - (den?.played ?? 0));
 export const canEnterDen = (state) => isDenKnown(state) && gamesLeft(state) > 0 && (state.luck ?? 0) >= ENTRY_LUCK;
 export const canBet = (state) => gamesLeft(state) > 0 && (state.luck ?? 0) >= BET_LUCK;
 
@@ -58,7 +62,7 @@ export function openDen(state, random = Math.random) {
   if (!canEnterDen(state)) return state;
   const hero = heroOf(state);
   const { played = 0, board } = state.den ?? {};
-  state.den = { played, board: isFresh(hero, board) ? board : dealBoard(hero, random), game: null, peek: null };
+  state.den = { played, board: isFresh(hero, board) ? board : dealBoard(hero, random), bag: [], game: null, peek: null };
   state.screen = 'den';
   return state;
 }
@@ -72,31 +76,71 @@ export function placeBet(state, side, random = Math.random) {
   const isHit = SIDES[side].includes(total);
   const abilityId = isHit ? den.board[total] : null;
   state.luck -= BET_LUCK;
-  if (abilityId) addAbility(heroOf(state), abilityId);
-  state.den = { ...den, played: den.played + 1, game: { side, dice, total, isHit, abilityId, isOpen: false }, peek: null };
+  state.den = { ...den, played: den.played + 1, game: { side, dice, total, isHit, abilityId, seized: [], isHalf: false, isOpen: false, isShowing: false }, peek: null };
   return state;
 }
 
-export function openBowl(state) {
-  if (state.den?.game) state.den = { ...state.den, game: { ...state.den.game, isOpen: true } };
+// 1つ目のサイコロが止まった
+export function stopFirst(state) {
+  const game = state.den?.game;
+  if (game && !game.isOpen) state.den = { ...state.den, game: { ...game, isHalf: true } };
   return state;
 }
+
+// 出目を見る。当たりは雑嚢へ入り、7なら雑嚢の中身を没収される。どちらも、見せる演出が終わるまで isShowing になる
+export function openBowl(state) {
+  const { den } = state;
+  if (!den?.game || den.game.isOpen) return state;
+  const { abilityId, total } = den.game;
+  const isHouse = total === HOUSE_TOTAL;
+  const bag = bagOf(state);
+  state.den = {
+    ...den,
+    bag: isHouse ? [] : abilityId ? [...bag, abilityId] : bag,
+    game: { ...den.game, seized: isHouse ? bag : [], isOpen: true, isShowing: isHouse || Boolean(abilityId) },
+    peek: null,
+  };
+  return state;
+}
+
+export function finishShow(state) {
+  if (state.den?.game?.isShowing) state.den = { ...state.den, game: { ...state.den.game, isShowing: false } };
+  return state;
+}
+
+// サイコロか演出が動いている間か
+export const isBusy = ({ den }) => Boolean(den?.game) && (!den.game.isOpen || Boolean(den.game.isShowing));
 
 export function nextGame(state, random = Math.random) {
-  if (!state.den?.game?.isOpen || !canBet(state)) return state;
-  state.den = { ...state.den, board: dealBoard(heroOf(state), random), game: null, peek: null };
+  if (!state.den?.game?.isOpen || isBusy(state) || !canBet(state)) return state;
+  state.den = { ...state.den, board: dealBoard(heroOf(state), random, bagOf(state)), game: null, peek: null };
   return state;
 }
 
+// 盤の目か、雑嚢の中の能力の説明を見る
 export function peekCell(state, total) {
-  if (state.den?.board?.[total]) state.den = { ...state.den, peek: total };
+  if (!isBusy(state) && state.den?.board?.[total]) state.den = { ...state.den, peek: total };
   return state;
 }
 
+export function peekBag(state, id) {
+  if (!isBusy(state) && bagOf(state).includes(id)) state.den = { ...state.den, peek: id };
+  return state;
+}
+
+// 引き揚げる。雑嚢に中身があれば、まず全部覚えて見せ、もう一度押すと拠点へ戻る
+// 1番でも勝負したら、この派遣ではもう入れない（当たるたびに出入りして、没収を避けられないようにする）
 export function leaveDen(state) {
   const { den } = state;
-  if (den?.game && !den.game.isOpen) return state; // 振っている間は出られない
-  state.den = { played: den?.played ?? 0, board: den?.game ? null : den?.board ?? null, game: null, peek: null };
+  if (isBusy(state)) return state;
+  const taken = bagOf(state);
+  const played = den?.played ?? 0;
+  if (taken.length > 0) {
+    taken.forEach((id) => addAbility(heroOf(state), id));
+    state.den = { ...den, bag: [], game: null, peek: null, taken, isClosed: true };
+    return state;
+  }
+  state.den = { played, board: played > 0 ? null : den?.board ?? null, bag: [], game: null, peek: null, isClosed: played > 0 };
   state.screen = 'base';
   state.message = '井戸から上がった。竹やぶが、ざわざわ鳴っている。';
   return state;
@@ -104,10 +148,11 @@ export function leaveDen(state) {
 
 // 勝負の様子。平田の反応と、結果の文を選ぶのに使う
 export function moodOf({ den }) {
+  if (den?.taken) return 'taken';
   const game = den?.game;
   if (!game) return 'bet';
-  if (!game.isOpen) return 'rolling';
-  if (!game.isHit) return SIDES.low.includes(game.total) || SIDES.high.includes(game.total) ? 'miss' : 'house';
+  if (!game.isOpen) return game.isHalf ? 'half' : 'rolling';
+  if (!game.isHit) return game.total === HOUSE_TOTAL ? 'house' : 'miss';
   if (!game.abilityId) return 'empty';
   const { type, rank } = ABILITY_DEFS[game.abilityId];
   if (type === 'red') return 'red';

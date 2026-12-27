@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ABILITY_DEFS } from '../js/abilities.js';
-import { canEnterDen, dealBoard, DEN_ONLY, FOX, HERO_OWN, isDenKnown, leaveDen, moodOf, nextGame, openBowl, openDen, placeBet } from '../js/den.js';
+import { bagOf, canEnterDen, dealBoard, DEN_ONLY, finishShow, FOX, HERO_OWN, isDenKnown, leaveDen, moodOf, nextGame, openBowl, openDen, peekBag, placeBet } from '../js/den.js';
 import { createHeroAndTeam, selectFront } from '../js/flow.js';
 import { battingBonus, pitchingBonus } from '../js/match_abilities.js';
 
@@ -33,11 +33,12 @@ test('盤は決まったレア度で並び、同じ能力はなく、主人公�
   }
 });
 
-test('当たれば出た目の能力を覚え、赤い目なら弱点が付く。外れと七は何もない。星は毎回1つ減る', () => {
+test('当たれば出た目の能力が雑嚢に入り、まだ覚えない。外れと七は何もない。星は毎回1つ減る', () => {
   const play = (side, a, b) => {
     const state = openBowl(placeBet(openDen(start()), side, rolls(die(a), die(b))));
-    const gained = state.team[0].abilities.at(-1)?.id ?? null;
+    const gained = bagOf(state).at(-1) ?? null;
     assert.equal(gained, state.den.game.abilityId);
+    assert.deepEqual(state.team[0].abilities, []);
     assert.equal(state.luck, 4);
     return [moodOf(state), gained === null ? null : state.den.board[a + b] === gained];
   };
@@ -57,11 +58,52 @@ test('1回の派遣で3勝負まで。勝負の前なら、出入りしても盤
     assert.equal(leaveDen(state).screen, 'den'); // 振っている間は出られない
     const { game } = state.den;
     assert.equal(placeBet(state, 'high').den.game, game);
-    nextGame(openBowl(state));
+    nextGame(finishShow(openBowl(state)));
   }
   assert.deepEqual([state.den.played, state.luck, canEnterDen(state)], [3, 2, false]);
-  assert.equal(leaveDen(state).screen, 'base');
+  leaveDen(state);
+  assert.equal(leaveDen(state).screen, 'base'); // 雑嚢に中身があれば、1回目は中身を見せる
   assert.equal(canEnterDen(selectFront(state, 'curse')), true);
+});
+
+// 決まった目で、続けて勝負する
+const playAll = (state, ...games) => games.reduce((now, [side, a, b]) => {
+  if (now.den.game) nextGame(now);
+  return finishShow(openBowl(placeBet(now, side, rolls(die(a), die(b)))));
+}, state);
+
+test('引き揚げると、雑嚢の中身を全部覚える。そのあとは、次の派遣まで入れない', () => {
+  const state = playAll(openDen(start()), ['low', 1, 2], ['low', 1, 4]);
+  const bag = bagOf(state);
+  assert.equal(bag.length, 2);
+  assert.ok(Object.values(nextGame(state).den.board).every((id) => !bag.includes(id))); // 預かり中の能力は、もう並ばない
+  assert.equal(moodOf(leaveDen(state)), 'taken');
+  assert.deepEqual(state.team[0].abilities.map(({ id }) => id), bag);
+  assert.deepEqual([leaveDen(state).screen, canEnterDen(state), state.team[0].abilities.length], ['base', false, 2]);
+  assert.equal(canEnterDen(selectFront(state, 'curse')), true);
+});
+
+test('七が出たら、雑嚢の中身だけを没収される。前から持っている能力は残る', () => {
+  const state = start();
+  state.team[0].abilities = [ABILITY_DEFS.heitan];
+  playAll(openDen(state), ['low', 1, 2], ['high', 5, 5]);
+  const held = bagOf(state);
+  placeBet(nextGame(state), 'low', rolls(die(3), die(4)));
+  assert.deepEqual(bagOf(state), held); // 丼をのぞくまでは、まだ雑嚢にある
+  openBowl(state);
+  assert.deepEqual([bagOf(state), state.den.game.seized], [[], held]);
+  assert.equal(leaveDen(state).screen, 'den'); // 演出の間は出られない
+  assert.equal(leaveDen(finishShow(state)).screen, 'base');
+  assert.deepEqual(state.team[0].abilities.map(({ id }) => id), ['heitan']);
+});
+
+test('雑嚢の中の能力も、説明を見られる。前のセーブに雑嚢がなくても止まらない', () => {
+  const state = playAll(openDen(start()), ['low', 1, 2]);
+  const [id] = bagOf(state);
+  assert.equal(peekBag(state, id).den.peek, id);
+  assert.equal(peekBag(state, 'chouhan').den.peek, id);
+  const old = start({ screen: 'den', den: { played: 1, board: { 2: null }, game: null, peek: null } });
+  assert.deepEqual([bagOf(old), leaveDen(old).screen], [[], 'base']);
 });
 
 test('全部覚えても止まらず、覚えるものがない目は空になる', () => {
