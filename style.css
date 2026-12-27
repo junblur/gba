@@ -2125,3 +2125,7 @@ body {
   .cc-sign { margin-top: 3px; font-size: 11px; }
 }
 @media (prefers-reduced-motion: reduce) { .cr-stage .cc-print.is-pressed::after { animation: none; } }
+
+/* 「見」の画面の切り替えボタンの絵。選んでいないほうは薄くする */
+.rt-pic { display: inline-block; width: 16px; height: 14px; margin-right: 4px; vertical-align: -3px; background: url('img/hud/tabs.png?v=2af68fb6') calc(var(--tab) * -16px) 0 no-repeat; image-rendering: pixelated; opacity: 0.6; }
+.is-active > .rt-pic { opacity: 1; }

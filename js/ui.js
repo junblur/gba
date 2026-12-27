@@ -7,6 +7,7 @@ import { ITEM_DEFS } from './items.js';
 import { renderItemIcon } from './item_icon.js';
 import { renderAbilityBadge, renderAbilityIcon, renderRankMark } from './ui_ability.js';
 import { renderPortrait } from './ui_portrait.js';
+import { renderRosterTabs } from './ui_roster_tabs.js';
 import { renderTeamPower } from './ui_team_power.js';
 import { canPitch } from './lineup.js';
 import { statsOf } from './member_stats.js';
@@ -363,13 +364,7 @@ function renderItemsTabHtml(state) {
 // canVersus は、残した部隊があって、対戦の画面を開けるとき true
 export function renderRosterScreen(state, canVersus = false) {
   const viewTab = state.viewTab === 'items' ? 'items' : 'team';
-  const tabBar = `
-    <div class="roster-tabs">
-      <button type="button" class="roster-tab-btn ${viewTab === 'team' ? 'is-active' : ''}" data-action="switch-view-tab" data-tab="team">隊員</button>
-      <button type="button" class="roster-tab-btn ${viewTab === 'items' ? 'is-active' : ''}" data-action="switch-view-tab" data-tab="items">道具袋</button>
-      ${canVersus ? '<button type="button" class="roster-tab-btn" data-action="versus-open">対戦</button>' : ''}
-    </div>
-  `;
+  const tabBar = renderRosterTabs(viewTab, canVersus);
 
   if (viewTab === 'items') {
     return `

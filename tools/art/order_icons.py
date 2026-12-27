@@ -117,11 +117,11 @@ ICONS = {
 }
 
 
-def draw(rows):
+def draw(rows, colors=COLORS):
     if len(rows) != SIZE[1] or any(len(row) != SIZE[0] for row in rows):
         raise ValueError('絵は、横16・縦14ドットで描いてください')
     im = Image.new('RGBA', SIZE)
-    im.putdata([COLORS[dot] + (255,) if dot != '.' else (0, 0, 0, 0) for row in rows for dot in row])
+    im.putdata([colors[dot] + (255,) if dot != '.' else (0, 0, 0, 0) for row in rows for dot in row])
     return im
 
 
