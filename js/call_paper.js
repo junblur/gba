@@ -6,10 +6,10 @@ function createLine(doc, className, text) {
   return line;
 }
 
-export function createCallPaper(doc, { title, detail }) {
+export function createCallPaper(doc, { title, gloss, detail }) {
   const paper = doc.createElement('span');
   paper.className = 'fx-banner';
-  const lines = [['fx-title', title], ['fx-detail', detail]];
+  const lines = [['fx-title', title], ['fx-gloss', gloss], ['fx-detail', detail]];
   paper.append(...lines.filter(([, text]) => text).map(([className, text]) => createLine(doc, className, text)));
   return paper;
 }

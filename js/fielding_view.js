@@ -206,7 +206,19 @@ function drawPerson(img, { at, dx, isMoving, isThrowing, isFielder }, colors, ms
   }));
 }
 
-function drawMark(img, { isOut, at, sinceMs }) {
+// 失策した人の頭の上に出す「！」
+const MISS = ['##', '##', '##', '##', '..', '##'];
+function drawMiss(img, at) {
+  const [x, y] = project(img.w, at).map(Math.round);
+  const top = Math.max(48, y - 30);
+  for (let j = -2; j < MISS.length + 2; j++) for (let i = -2; i < 4; i++) {
+    put(img, x + i - 1, top + j, MISS[j]?.[i] === '#' ? COLORS.out : COLORS.paper);
+  }
+}
+
+function drawMark(img, { isOut, isMiss, at, sinceMs }) {
+  if (isMiss) return drawMiss(img, at);
+
   const [x, y] = project(img.w, at);
   const letters = isOut ? ['ひ', 'け'] : ['よ', 'し'];
   const [width, height] = [letters.length * GLYPH_SIZE + MARK_PAD * 2, GLYPH_SIZE + MARK_PAD * 2];

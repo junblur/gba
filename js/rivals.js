@@ -1,4 +1,5 @@
 // 対戦相手6部隊の名簿と設定。並びは打順（1番から）で、9番が投手。
+// catching は守りの確かさ（捕球と肩力）。低いほど失策が多い（fielding_skill.js）。
 // type は shift.js の BATTER_TYPES。meet・power は、チームの戦力（enemyPower）への上乗せ。
 // adjust は、特殊能力で強くなりすぎる分を基礎の力から引く調整。能力を変えたら、ここも見直す。
 // 試合のセーブには入れず、チーム名から毎回引く（前のセーブの試合もそのまま続けられる）
@@ -15,6 +16,7 @@ const TYPE_TACTICS = { pull: 'pull', slugger: 'swing', contact: 'contact' };
 const RIVAL_TEAMS = {
   第二遊撃隊: {
     branch: '斥候', trait: '俊足と小技で足もとを崩す。',
+    catching: 30,
     smallBall: 1.8, // バントの多さ
     adjust: { batting: 0, pitching: 0 },
     players: [
@@ -33,6 +35,7 @@ const RIVAL_TEAMS = {
   },
   北嶺守備隊: {
     branch: '雪国の歩兵', trait: '堅い守りで粘り、好機を待つ。',
+    catching: 42,
     smallBall: 1.2,
     adjust: { batting: 0, pitching: -11 },
     players: [
@@ -51,6 +54,7 @@ const RIVAL_TEAMS = {
   },
   鉄甲連隊: {
     branch: '戦車兵', trait: '小細工なし。一発で試合を決める。',
+    catching: 45,
     smallBall: 0.3,
     adjust: { batting: -3, pitching: 0 },
     players: [
@@ -69,6 +73,7 @@ const RIVAL_TEAMS = {
   },
   近衛独立隊: {
     branch: '儀仗兵', trait: '隙のない巧打と、乱れぬ守り。',
+    catching: 58,
     smallBall: 1,
     adjust: { batting: -1, pitching: -13 },
     players: [
@@ -87,6 +92,7 @@ const RIVAL_TEAMS = {
   },
   黒鉄大隊: {
     branch: '工兵', trait: '冷徹な投手戦。少ない点を守りきる。',
+    catching: 64,
     smallBall: 1.3,
     adjust: { batting: -1, pitching: -20 },
     players: [
@@ -105,6 +111,7 @@ const RIVAL_TEAMS = {
   },
   帝国選抜隊: {
     branch: '全軍の精鋭', trait: '投打に穴なし。最後に立ちはだかる壁。',
+    catching: 80,
     smallBall: 1,
     adjust: { batting: -9, pitching: -24 },
     players: [

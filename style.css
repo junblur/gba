@@ -1803,3 +1803,7 @@ body {
 .cmd-icon { flex: none; width: 20px; height: 18px; background: url('img/commands.png?v=fb9b6689') calc(var(--icon) * -20px) 0 / 60px 18px no-repeat; image-rendering: pixelated; }
 .rm-mini-btn { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 28px; padding: 2px 3px; font-size: 12px; white-space: nowrap; }
 .cf-head .cmd-icon { align-self: center; }
+
+/* 失策の紙（防線突破・捕獲失敗・誤射）に添える、野球の言葉 */
+.fx-gloss { font-size: 10px; line-height: 1.3; white-space: nowrap; opacity: 0.75; }
+.fx-tier-medium .fx-title:has(+ .fx-gloss) { font-size: 17px; }

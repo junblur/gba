@@ -1,7 +1,7 @@
 // 指示のない打席の記録。得点ボードの画面（board_view.js）で、1打席ずつ見せる材料にする
 import { createLine } from './scoreboard.js';
 
-const LABELS = { strikeout: '三振', out: '凡退', error: '失策', walk: '四球', single: '安打', double: '二塁打', homerun: '本塁打' };
+const LABELS = { strikeout: '三振', out: '凡退', error: '不覚', walk: '四球', single: '安打', double: '二塁打', homerun: '本塁打' };
 // 記録を始めたときの試合の様子。結果の札が出ている間は、先の点数を見せないために使う
 const VIEW_KEYS = ['inning', 'inningNum', 'half', 'outs', 'runners', 'runnerNames', 'score', 'line', 'stamina', 'pitchCount', 'batterIndex', 'enemyBatterIndex', 'activePitcherName'];
 
@@ -19,7 +19,7 @@ export function addRecap(m, play, bases) {
     half: play.isOwnBatting ? 'top' : 'bottom',
     name: play.batterName,
     kind: play.kind,
-    label: play.label ?? LABELS[play.kind],
+    label: (play.error ? null : play.label) ?? LABELS[play.kind], // 失策は、短い1語にまとめる,
     runs: play.runs,
     outs: isHalfOver ? 3 : m.outs,
     bases: isHalfOver ? [false, false, false] : bases,

@@ -12,9 +12,10 @@ function pitchCues({ pitch: { call }, atMs }, bunt) {
   return call === 'swinging' ? [cue(atMs - SWING_LEAD_MS, 'swing', 0.6), caught] : [caught];
 }
 
-function batCue({ kind, bunt, label = '' }, atMs) {
+function batCue({ kind, bunt, error, label = '' }, atMs) {
   if (bunt) return cue(atMs, 'bunt', 0.45);
   if (kind === 'homerun') return cue(atMs, 'homer', 1);
+  if (error?.kind === 'drop') return cue(atMs, 'hit', 0.8); // 外野への大きなフライ
   if (['out', 'error'].includes(kind) && !label.includes('飛')) return cue(atMs, 'weak', 0.75);
   return cue(atMs, 'hit', 0.95); // 犠飛のような、しっかり飛んだ打球も
 }
@@ -25,7 +26,7 @@ export function crowdOf({ kind, runs, isOwnBatting }) {
   if (isOwnBatting) {
     if (kind === 'homerun' || runs >= 2) return ['bigcheer', 0.8];
     if (runs > 0 || kind === 'double') return ['cheer', 0.75];
-    return isHit ? ['cheer', 0.55] : null;
+    return isHit || kind === 'error' ? ['cheer', 0.55] : null;
   }
   if (isHit || kind === 'error' || runs > 0) return ['groan', runs > 0 ? 0.75 : 0.5];
   return kind === 'strikeout' ? ['cheer', 0.4] : null;

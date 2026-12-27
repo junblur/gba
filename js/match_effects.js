@@ -1,6 +1,7 @@
 // 御前試合の演出。1打席の結果を3段階の強さに分け、試合画面に重ねる。
 // 動きと時間は style.css の .fx-* が持つ。試合の計算には影響しない。
 import { createCallPaper } from './call_paper.js';
+import { ERROR_KINDS } from './fielding_skill.js';
 
 const LATE_INNING = 7;
 // 打った瞬間に止める時間
@@ -11,7 +12,6 @@ const PLAY_LABELS = {
   strikeout: '三振',
   out: '凡退',
   walk: '四球！',
-  error: '失策！',
   single: '安打！',
   double: '二塁打！',
   homerun: '本塁打！',
@@ -36,7 +36,8 @@ export function describeEffect(play) {
     // isGood は打つ側から見た成否。相手の成功は、こちらには悪い知らせ
     tone: (play.isGood ?? !isOut) === play.isOwnBatting ? 'good' : 'bad',
     title: isDecisivePlay(play) ? '勝ち越し！' : play.label ?? PLAY_LABELS[play.kind],
-    detail: `${play.batterName}${play.runs > 0 ? `　${play.runs}点` : ''}`,
+    gloss: play.error ? ERROR_KINDS[play.error.kind].gloss : '',
+    detail: `${play.error?.name ?? play.batterName}${play.runs > 0 ? `　${play.runs}点` : ''}`,
     particleCount: PARTICLE_COUNT[tier],
   };
 }

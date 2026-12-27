@@ -9,7 +9,7 @@ import { STATUS_DEFAULT } from './config.js';
 import { battingBonus, LINEUP_SIZE, pitchingBonus, rollConditions, stealSpeedOf } from './match_abilities.js';
 import { getPositionFitRate } from './characters.js';
 import { toolBuffs } from './island.js';
-import { fieldingSkill, rollError } from './fielding_skill.js';
+import { advanceOnError, ERROR_KINDS, errorHitTrade, errorText, fieldingSkill, rivalNine, rollError } from './fielding_skill.js';
 import { createMatchPrep, lineupTeam, misfitHitRate, rollTeamConditions } from './lineup.js';
 import { UNTRAINED } from './member_stats.js';
 import { battedBallOdds, ADVANCE_LABEL, BUNTS, DEFAULT_TRAJECTORY, pickEnemyPlan, pickEnemyShift, resolveOut, tendencyOf } from './shift.js';
@@ -507,6 +507,9 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   hrProb = Math.min(MAX_HOMER_RATE, hrProb * odds.homer * edge.homer);
   hitProb = Math.max(0.05, hitProb - walkProb * WALK_HIT_TRADE);
   if (isOwnAttack) walkProb += batAbBonus.walkDrawn || 0; // 安打を減らしたあとに足すので、凡退だけが減る
+  const isRivalDefense = isOwnAttack && !m.isGuest;
+  const fielders = !isOwnAttack ? team : m.isGuest ? guestTeamOf(m)?.nine ?? [] : rivalNine(rivalTeam(m.enemyTeam));
+  if (isRivalDefense) hitProb = Math.max(0.05, hitProb - errorHitTrade(fielders));
   if (!(chosenTactic?.id in BUNTS)) hitProb = Math.max(0.05, hitProb + odds.hit);
 
   const runnerNames = getRunnerNames(m);
@@ -539,7 +542,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   let outcomeText = '';
   let runsScored = 0;
   let label = '';
-  let error = null; // 自軍の失策。{ name, at }
+  let error = null; // 守る側の失策。{ name, at, kind }
   const outsBefore = m.outs;
 
   if (special) {
@@ -580,13 +583,13 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     runsScored = walked.runs;
     m.runners = formatRunners(walked.bases);
     outcomeText = `${m.inning}：${batterName} 四球！${runsScored > 0 ? '押し出しで1点' : ''}`;
-  } else if (!isOwnBatting && (error = rollError(team, Math.random, { suppressRed }))) {
-    // 打者は1塁に生き、走者は1つずつ進む
+  } else if ((error = rollError(fielders, Math.random, { suppressRed: !isOwnBatting && suppressRed, isGrounder: chosenTactic?.id === 'grounder', shift: isOwnBatting ? m.enemyShift : m.ownShift }))) {
     kind = 'error';
-    label = '失策';
-    runsScored = bases[2] ? 1 : 0;
-    m.runners = formatRunners([true, bases[0], bases[1]]);
-    outcomeText = `${m.inning}：${batterName} の打球を${error.name}が失策！${runsScored > 0 ? `${runsScored}点` : ''}`;
+    label = ERROR_KINDS[error.kind].word;
+    const moved = advanceOnError(bases, error.kind);
+    runsScored = moved.runs;
+    m.runners = formatRunners(moved.bases);
+    outcomeText = `${m.inning}：${batterName} の打球で、${errorText(error)}${runsScored > 0 ? `${runsScored}点` : ''}`;
   } else {
     const result = resolveOut(bases, m.outs, { ...odds, advance: chosenTactic?.advanceMod ?? 0 });
     m.outs += result.outs;
@@ -634,7 +637,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     isLeft: forms.batter.isLeft,
     outAt: special?.outAt ?? (label === '併殺打' ? 0 : null),
     roll: [Math.random(), Math.random(), Math.random()],
-    ...(error ? { errorAt: error.at } : {}),
+    ...(error ? { errorAt: error.at, errorKind: error.kind } : {}),
   };
   const enemyLeadsAtEnd = m.inningNum >= 9 && m.score.enemy > m.score.team;
   if (enemyLeadsAtEnd && (m.half === 'bottom' || m.outs >= 3)) {
@@ -667,6 +670,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     forms,
     pitchesBefore,
     field,
+    ...(error ? { error } : {}),
     ...(special ? { label: special.label, isGood: special.isGood, bunt: special.bunt } : label ? { label, isGood: runsScored > 0 || label === ADVANCE_LABEL || kind === 'error' } : {}),
   };
 }

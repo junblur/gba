@@ -17,7 +17,7 @@ export function turningPointOf(play) {
   if (!isOwnBatting && inningNum >= LAST_INNING && leadBefore <= 0 && isAhead) return { id: 'sayonara', tone };
   if (kind === 'homerun' && runs === 4) return { id: 'manrui', tone };
   if (leadBefore < 0 && isAhead) return { id: 'gyakuten', tone };
-  if (isOwnBatting && inningNum >= LATE_INNING && leadBefore === 0 && isAhead) return { id: 'kesshou', tone };
+  if (isOwnBatting && inningNum >= LATE_INNING && leadBefore === 0 && isAhead && kind !== 'error') return { id: 'kesshou', tone };
   if (!isOwnBatting && inningNum >= LATE_INNING && kind === 'strikeout' && isPinch && leadBefore <= 0) return { id: 'sanshin', tone: 'good' };
   return null;
 }

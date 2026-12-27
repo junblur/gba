@@ -10,7 +10,10 @@ const CATCHER = [56, 92];
 const OUTFIELD = ['左', '中', '右'];
 
 const BASE_MS = 950; // 走者が1つの塁を進む時間
-const FUMBLE_MS = 420; // 失策で、こぼした球を拾い直すまで
+const FUMBLE_MS = 420; // 落球で、こぼした球を拾い直すまで
+const ROLL_SPEED = 0.034; // トンネルや悪送球で、転がる球の速さ
+const TUNNEL_ROLL = 26; // 股を抜けた球が、奥へ転がる長さ
+const WILD_ROLL = 17; // それた送球が、塁の向こうへ転がる長さ
 const START_MS = 120;
 const LEFT_START_MS = 40; // 左打ちは1塁に近いので、少し早く走り出す
 const FIELDER_SPEED = 0.028; // 1ミリ秒に進む量
@@ -130,6 +133,35 @@ export function planField(play) {
     move(name, spilled, atMs + FUMBLE_MS / 3, atMs + FUMBLE_MS);
     return atMs + FUMBLE_MS;
   };
+  const rollBy = (from, toward, length) => { // from から、toward の先へ転がった球が止まる所
+    const far = distance(toward, from) || 1;
+    return insideFence([0, 1].map((i) => from[i] + ((from[i] - toward[i]) / far) * length));
+  };
+  const markMiss = (atMs, at) => marks.push({ atMs, isMiss: true, at });
+  // 股を抜けた球を、近くの外野手が拾って2塁へ返す
+  const letThrough = (name, at, atMs) => {
+    const stop = rollBy(at, HOME, TUNNEL_ROLL);
+    const chaser = nearest(OUTFIELD.filter((other) => other !== name && !(field.shift === 'five' && other === '中')), stop);
+    const stopMs = atMs + distance(at, stop) / ROLL_SPEED;
+    const pickedMs = Math.max(stopMs, runTime(chaser, stop));
+    markMiss(atMs, at);
+    ball.push({ t0: atMs, t1: pickedMs, from: at, to: stop, arc: 0, isGround: true });
+    move(chaser, stop, 120, pickedMs);
+    return throwTo(chaser, 2, pickedMs);
+  };
+  // 1塁への送球がそれ、塁に入った人が追いかけて2塁へ返す
+  const throwAway = (name, at, atMs) => {
+    const caught = throwTo(name, 1, atMs);
+    const missed = ball[ball.length - 1];
+    const stop = rollBy(BASES[1], at, WILD_ROLL).map((value, i) => Math.min(value, [106, 88][i]));
+    const stopMs = caught.atMs + distance(BASES[1], stop) / ROLL_SPEED;
+    const pickedMs = Math.max(stopMs, caught.atMs + 160 + distance(BASES[1], stop) / FIELDER_SPEED);
+    missed.arc += 9;
+    markMiss(caught.atMs, BASES[1]);
+    ball.push({ t0: caught.atMs, t1: pickedMs, from: BASES[1], to: stop, arc: 0, isGround: true });
+    move(caught.name, stop, caught.atMs + 160, pickedMs);
+    return throwTo(caught.name, 2, pickedMs, arrivals.get(batter) + MARGIN_MS);
+  };
   const covering = {};
   const lastCover = (base) => covering[base];
 
@@ -182,6 +214,7 @@ export function planField(play) {
     hit(to, caughtMs, type === 'popup' ? 34 : 40);
     move(name, to, 150, caughtMs - 150);
     if (field.errorAt) {
+      markMiss(caughtMs, to);
       const thrown = throwTo(name, 2, fumble(name, to, caughtMs));
       resultMs = Math.max(thrown.atMs, lastScore());
     } else {
@@ -226,8 +259,12 @@ export function planField(play) {
     const reachedMs = Math.max(isBunt ? 750 : 640, runTime(name, to));
     hit(to, reachedMs, isPop ? 16 : 0, !isPop);
     move(name, to, 0, reachedMs);
-    const grabbedMs = field.errorAt ? fumble(name, to, reachedMs) : reachedMs;
-    if (isPop) {
+    const grabbedMs = reachedMs;
+    if (field.errorAt) {
+      const last = field.errorKind === 'wild' ? throwAway(name, to, grabbedMs) : letThrough(name, to, grabbedMs);
+      marks.push({ atMs: arrivals.get(batter), isOut: false, at: BASES[batter.to] });
+      resultMs = Math.max(field.errorKind === 'wild' ? arrivals.get(batter) : Math.min(last.atMs, arrivals.get(batter)), lastScore());
+    } else if (isPop) {
       batter.outMs = grabbedMs;
       marks.push({ atMs: grabbedMs, isOut: true, at: to });
       resultMs = grabbedMs;
