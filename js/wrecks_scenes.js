@@ -40,14 +40,14 @@ export const FLYING_SCENES = [
       { who: 'hirata', move: 'jump', text: '<em>合ってない</em>ッス！！' },
       { who: WASHIO, face: { [WASHIO]: 'smirk' }, text: '坂で勢いをつけろ。<em>落ち方</em>なら教える。' },
       { who: 'hero', text: '<em>飛び方</em>を教えてください！' },
-      { who: TODOROKI, move: 'jump', text: '全員、つかまれ！ <em>発進</em>！' },
+      { who: TODOROKI, move: 'jump', noise: 'start', engine: true, text: '全員、つかまれ！ <em>発進</em>！' },
     ],
     outcomes: {
       hit: {
         pages: [
-          { tank: 'fly', face: { [WASHIO]: 'shock', [TODOROKI]: 'shock' }, text: 'ゴゴゴゴ……<em>ふわっ</em>。' },
+          { tank: 'fly', noise: 'fly', face: { [WASHIO]: 'shock', [TODOROKI]: 'shock' }, text: 'ゴゴゴゴ……<em>ふわっ</em>。' },
           { who: 'hirata', move: 'jump', text: 'う、<em>浮いた</em>ッス！！' },
-          { tank: 'wing', text: '<em>ドスン！</em> 戦車は、丘の下に着いた。' },
+          { tank: 'wing', noise: 'land', text: '<em>ドスン！</em> 戦車は、丘の下に着いた。' },
           { who: TODOROKI, face: { [TODOROKI]: 'kiai', hirata: 'base', hero: 'base' }, text: '<em>全員いるか</em>！ 飛んだぞ！' },
           { who: WASHIO, face: { [WASHIO]: 'smirk' }, text: '三秒。……<em>俺の最短記録</em>だ。' },
         ],
@@ -55,8 +55,8 @@ export const FLYING_SCENES = [
       },
       miss: {
         pages: [
-          { text: 'ゴゴゴゴ……<em>バキッ</em>。坂の途中で、板が鳴った。' },
-          { tank: 'pond', put: { [WASHIO]: 'off' }, face: { [TODOROKI]: 'shock' }, text: '<em>ザブーン！</em> 戦車は、池に落ちた。' },
+          { noise: 'crack', text: 'ゴゴゴゴ……<em>バキッ</em>。坂の途中で、板が鳴った。' },
+          { tank: 'pond', noise: 'pond', put: { [WASHIO]: 'off' }, face: { [TODOROKI]: 'shock' }, text: '<em>ザブーン！</em> 戦車は、池に落ちた。' },
           { who: TODOROKI, face: { [TODOROKI]: 'kiai' }, text: '<em>全員、いるか</em>！' },
           { who: 'hirata', face: { hirata: 'cry' }, text: 'いるッス……。<em>びしょぬれ</em>ッス。' },
           { who: WASHIO, put: { [WASHIO]: 'facing' }, face: { [WASHIO]: 'smirk' }, text: '<em>いい落ち方</em>だった。' },

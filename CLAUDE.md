@@ -45,7 +45,7 @@
 ├─ img/commands.png # 試合の「伝令・固有・交代」の絵（自動生成。手で直さない）
 ├─ img/moves.png    # 隊員ごとの固有の技の絵（自動生成。手で直さない）
 ├─ img/messengers.png # 隊員ごとの伝令の絵（自動生成。手で直さない）
-├─ sound/           # 環境音・爆撃の効果音・出撃のラッパ（自動生成。手で直さない。tools/sound/ の ambience.py・bomb_effects.py・bugle.py・alarm.py・stamp.py・dice.py・smoke.py・surgery.py・well.py・bath.py で作り直す）。bgm_match・late・final・final_late.m4a は試合の曲、jingle_*.m4a は試合が終わったときの曲、bgm_homeward.m4a は結末の曲、README.md は音の素材の作者名とライセンス（どちらも消さない）
+├─ sound/           # 環境音・爆撃の効果音・出撃のラッパ（自動生成。手で直さない。tools/sound/ の ambience.py・bomb_effects.py・bugle.py・alarm.py・stamp.py・dice.py・smoke.py・surgery.py・well.py・bath.py・tank.py で作り直す）。bgm_match・late・final・final_late.m4a は試合の曲、jingle_*.m4a は試合が終わったときの曲、bgm_homeward.m4a は結末の曲、README.md は音の素材の作者名とライセンス（どちらも消さない）
 ├─ tools/stamp_images.py # 絵の番号を付ける。img/ の絵を作り直したら、最後に必ず実行する
 └─ js/
    ├─ config.js     # 定数定義（戦線・任務・病気・勲章・定期イベント・最大週数等）
@@ -217,6 +217,8 @@
    ├─ dice_sound.js # 賭場のサイコロが転がる音と、当たり・総取りの音
    ├─ dice_data.js  # 賭場の音の場所と音量（自動生成。手で直さない）
    ├─ bugle_data.js # ラッパの場所と音量（自動生成。手で直さない）
+   ├─ tank_sound.js # 会話に出る轟の戦車の音（ページごとの音と、エンジン）
+   ├─ tank_data.js  # 戦車の音の場所と音量（自動生成。手で直さない）
    ├─ alarm_data.js # 敵襲のサイレンの場所と音量（自動生成。手で直さない）
    ├─ stamp_data.js # 帰還の画面の判の音の場所と音量（自動生成。手で直さない）
    ├─ bath_data.js  # 休養の差し込みの音の場所と音量（自動生成。手で直さない）
@@ -1025,6 +1027,10 @@ kouki_up: { name: '好機強シ', role: 'batter', trigger: 'risp', desc: '得点
    - 音は `python3 tools/sound/ambience.py`（Mac。numpy が要る）で `sound/` と `js/ambience_data.js` に作る。どれも計算で作り、録音や他作品の音は使わない（例外は、下の「外の音の素材」）。音量は、試合の観客のざわめきにそろえる。使う音だけを、はじめて流すときに読む。
    - 音を足すときは、`ambience.py` の `SOUNDS` に、景色の名前（`depot_night` など）で足すと、その景色で流れる。会話の景色を足したら、音も足す（抜けは `tests/ambience.test.js` が見つける）。会話ではない画面は、`js/ambience.js` の `SCREEN_PLACES` に、景色と違う音を流す会話は `EVENT_SOUNDS` に書く。
    - **爆撃の効果音**（`js/bomb_sound.js`）: 爆弾が落ちる画面で、敵機が低く通り過ぎる音と、爆弾が風を切って落ちて爆発する音を、絵と同じ時刻に鳴らす（時刻は `js/ui_bomb.js` の `bombTimes`）。直撃は大きく、別の壕に落ちたときは少し小さい。壕を選ぶ画面の音は毎回同じにし、当たる場所の手がかりにしない。音は `python3 tools/sound/bomb_effects.py` で作る。
+   - **戦車の音**（`js/tank_sound.js`。作者が選んだB案）: 轟の戦車が出る7つの話で、環境音に重ねて鳴らす。近づく地ひびき・参上・壊れる音は、会話のページに `noise` で書き、そのページで1回だけ鳴る。壊れる音は1台ずつ変える（橋・爆発・大木・泥・直撃・故障・池）。次のページへ進むか、飛ばすと消える。
+     - 戦車が動ける間は、エンジンを小さく鳴らし続ける。**壊れた瞬間に止め、静かになった所で轟の「全員いるか」を聞かせる**。壊れたあとは、エンジンを鳴らさない。
+     - 「壊した数くらべ」は、轟が歩いて来るのが笑いどころなので、戦車の音を付けない。
+     - 音は `python3 tools/sound/tank.py` で計算して作る。
    - **試合の曲**（`js/bgm.js`）: 試合中だけ流し、7回から終盤の曲に替える。勝負どころのあいだは小さくする。音量とくり返す範囲は `js/bgm_data.js`、曲は `sound/bgm_match.m4a` と `sound/bgm_late.m4a`。最終戦だけは別の曲（`sound/bgm_final.m4a` と、7回からの `bgm_final_late.m4a`）を流す。曲と打楽器は自作で、**楽器（管楽器）の音だけは、録音をもとにした FluidR3 GM SoundFont（作者: Frank Wen、CC BY 3.0）を使う**。
    - **試合が終わったときの曲**（`js/bgm.js` の `jingleFor`・`createJingle`）: 共同作業者の曲を活かす（作者の指定）。得点ボードの「試合終了」で流れていた曲を止め、勝ちは `sound/jingle_win.m4a`（優勝も同じ）、負けと引き分けは `jingle_lose.m4a` を1回だけ流す。差し込みのあいだも続け、戦功賞か対戦の結果の画面を離れたら止める。頭の0.45秒は、太鼓の音と重ならないための間。楽器は試合の曲と同じ素材。
    - **結末の曲**（`js/bgm.js`）: 結末「全員で帰る」の帰り道と名簿で、共同作業者の曲 `sound/bgm_homeward.m4a` をくり返し流す。環境音のひぐらしも一緒に鳴る。途中帰還の終幕では流さない。楽器は試合の曲と同じ素材。

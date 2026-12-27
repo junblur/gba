@@ -244,6 +244,7 @@ const MIN_STAMINA = 1; // 会話で体力が減っても、力尽きることは
 // looks: 途中で姿が変わる人と、その絵（img/talk/ の名前）
 // sign: 出したままにする部隊の看板の文字／place: 戦線とは別の景色の名前（場面ごと。途中で替わる話は、替わるページに書く）
 // tank: 奥に見える轟の戦車（変わるページにだけ書く。whole は無事、mud は泥に沈んだ姿、wreck は壊れた姿、boat は浜の舟、wing は翼を付けた姿、fly は浮いた姿、pond は池に落ちた姿）
+// noise: そのページで1回だけ鳴らす戦車の音（js/tank_data.js の名前）／engine: エンジンの入／切。書かなければ、whole の間だけ鳴る（どちらも js/tank_sound.js）
 // gift: 吹き出しに出す物の絵（js/item_icon.js の名前。変わるページにだけ書く。null でしまう）。もらえるものに item があれば、書かなくても出る
 // photo: 佐伯の写真がある所（変わるページにだけ書く。null でしまう）
 // bonus: 主人公が能力も覚えたときだけ、もらえるもののあとに見せるページ（2ページ以上なら配列）
@@ -273,6 +274,9 @@ export const hasPhoto = ({ event }) => sceneOf(event).pages.some(({ photo }) => 
 
 // 戦車が出てくる話か
 export const hasTank = ({ event }) => sceneOf(event).pages.some(({ tank }) => tank);
+
+// 戦車の音が鳴る話か（浜の舟には、音がない）
+export const hasNoise = ({ event }) => sceneOf(event).pages.some(({ noise }) => noise);
 
 // 出来事に出てくる人
 export const castOf = ({ event }) => [...new Set(sceneOf(event).pages.flatMap(({ put = {} }) => Object.keys(put)))];
@@ -657,15 +661,17 @@ const rewardsOf = (event) => {
 export function eventPage({ event }) {
   const all = [...sceneOf(event).pages, ...rewardsOf(event)];
   const shown = all.slice(0, event.page + 1);
-  const { who = null, move = 'hop', text } = shown[shown.length - 1];
+  const { who = null, move = 'hop', text, noise = null } = shown[shown.length - 1];
   const gather = (key) => Object.assign({}, ...shown.map((page) => page[key]));
   const lit = shown.filter((page) => page.lit).pop()?.lit ?? [];
   const sign = shown.find((page) => page.sign)?.sign ?? null;
   const tank = shown.filter((page) => page.tank).pop()?.tank ?? null;
+  const engineAt = shown.filter((page) => page.tank || 'engine' in page).pop();
+  const hasEngine = engineAt?.engine ?? engineAt?.tank === 'whole';
   const photo = shown.filter((page) => 'photo' in page).pop()?.photo ?? null;
   const giver = shown.filter((page) => 'gift' in page || page.item).pop();
   const gift = giver?.item?.id ?? giver?.gift ?? null;
-  return { who, move, text, lit, sign, tank, photo, gift, put: gather('put'), face: gather('face'), looks: gather('looks'), isLast: event.page >= all.length - 1 };
+  return { who, move, text, lit, sign, tank, noise, hasEngine, photo, gift, put: gather('put'), face: gather('face'), looks: gather('looks'), isLast: event.page >= all.length - 1 };
 }
 
 // 同じ能力は、二重に覚えない
