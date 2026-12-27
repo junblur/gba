@@ -4,3 +4,8 @@ export const BGM = {
   match: { src: 'sound/bgm_match.m4a?v=e399b534', volume: 0.34, startSec: 1, endSec: 58.3134 },
   late: { src: 'sound/bgm_late.m4a?v=cc911e4a', volume: 0.34, startSec: 1, endSec: 52.2000 },
 };
+// 試合終了の短い曲。頭の0.45秒は、太鼓の音とかさならないための間
+export const JINGLES = {
+  win: { src: 'sound/jingle_win.m4a?v=527511ae', volume: 0.41 },
+  lose: { src: 'sound/jingle_lose.m4a?v=7b5c6331', volume: 0.33 },
+};

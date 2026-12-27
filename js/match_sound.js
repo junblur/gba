@@ -1,7 +1,7 @@
 // 試合の音と、曲と、環境音と、爆撃の音と、出撃のラッパを鳴らす。入にしたときに、はじめて音のデータを読む。
 // どこかが失敗しても、音が鳴らないだけで、試合は止めない
 import { createAmbience } from './ambience.js';
-import { createBgm } from './bgm.js';
+import { createBgm, createJingle } from './bgm.js';
 import { createBombSound } from './bomb_sound.js';
 import { createBugle } from './bugle.js';
 import { createDiceSound } from './dice_sound.js';
@@ -14,7 +14,7 @@ const FADE_SEC = 0.6;
 const toBytes = (base64) => Uint8Array.from(atob(base64), (char) => char.charCodeAt(0)).buffer;
 const loadData = async () => (await import('./match_sound_data.js')).MATCH_SOUNDS;
 
-export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ?? globalThis.webkitAudioContext, load = loadData, loadAmbience, loadBgm, loadBomb, loadBugle, loadDice, loadSmoke } = {}) {
+export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ?? globalThis.webkitAudioContext, load = loadData, loadAmbience, loadBgm, loadJingle, loadBomb, loadBugle, loadDice, loadSmoke } = {}) {
   let isOn = false;
   let context = null;
   let master = null;
@@ -24,6 +24,7 @@ export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ??
   let wantedAmbience = null; // 流したい環境音の名前
   let bgm = null;
   let wantedBgm = null; // 流したい曲の名前
+  let jingle = null; // 試合が終わったときの短い曲
   let bombSound = null;
   let bugle = null;
   let dice = null;
@@ -74,6 +75,7 @@ export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ??
         if (!isOn) {
           updateMurmur();
           bombSound?.update(null);
+          jingle?.stop();
           bugle?.stop();
           dice?.stop();
           smoke?.stop();
@@ -87,6 +89,7 @@ export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ??
           master.connect(context.destination);
           ambience = createAmbience({ context, output: master, load: loadAmbience });
           bgm = createBgm({ context, output: master, load: loadBgm });
+          jingle = createJingle({ context, output: master, load: loadJingle });
           bombSound = createBombSound({ context, output: master, load: loadBomb });
           bugle = createBugle({ context, output: master, load: loadBugle });
           dice = createDiceSound({ context, output: master, load: loadDice });
@@ -95,6 +98,7 @@ export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ??
         const resumed = context.resume();
         ambience.play(wantedAmbience);
         bgm.play(wantedBgm);
+        if (wantedBgm) jingle.prepare();
         bombSound.update(wantedBomb);
         if (wantsBugle) bugle.prepare();
         if (wantsDice) dice.prepare();
@@ -126,7 +130,19 @@ export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ??
 
     setBgm(name) {
       wantedBgm = name;
-      if (isOn) bgm?.play(name);
+      if (!isOn) return;
+      bgm?.play(name);
+      if (name) jingle?.prepare(); // 試合が終わった瞬間に鳴らせるよう、先に読んでおく
+    },
+
+    // 試合が終わったら、流れている曲を止めて、勝ち・負けの短い曲を鳴らす
+    playJingle(name) {
+      this.setBgm(null);
+      if (isOn) jingle?.play(name);
+    },
+
+    stopJingle() {
+      jingle?.stop();
     },
 
     // 勝負どころのあいだ、曲を小さくする
