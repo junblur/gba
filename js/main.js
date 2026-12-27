@@ -67,7 +67,6 @@ import {
   renderMissionResultScreen,
   renderRosterScreen,
   renderRoyalMatchScreen,
-  renderSmokeInsertScreen,
   renderTopBar,
   renderUpgradeScreen,
 } from './ui.js';
@@ -82,6 +81,7 @@ import { createDenHandler, renderDenScreen } from './ui_den.js';
 import { isLineupTab, renderLineupScreen } from './ui_lineup.js';
 import { renderSubstitutionScreen } from './ui_substitution.js';
 import { keepClearedTeam, loadVersus, savedTeams, versusMatch, VERSUS_KEY } from './versus.js';
+import { createSmokeShow, renderSmokeScreen, SMOKE_CLOSED } from './ui_smoke.js';
 import { createVersusHandler, renderVersusScreen } from './ui_versus.js';
 
 const STORAGE_KEY = 'quietfront.save.v1';
@@ -138,6 +138,7 @@ function saveState(state) {
 let state = loadVersus() ?? loadState();
 let soundEnabled = loadSoundSwitch();
 const matchSound = createMatchSound();
+const smokeShow = createSmokeShow({ sound: matchSound });
 let ambienceName = null; // いまの場面の環境音
 let draftName = '前田';
 let draftPos = '投';
@@ -197,7 +198,7 @@ function render() {
       body = renderRosterScreen(state, savedTeams().length > 0);
       break;
     case 'smoke_insert':
-      body = renderSmokeInsertScreen(state);
+      body = renderSmokeScreen(state);
       break;
     case 'forms':
       body = renderHeroFormScreen(state, formView);
@@ -243,6 +244,7 @@ function render() {
   if (state.screen === 'event') showTalk(document, state, cursorIndex);
   else fitTalk(document); // 結末の景色も、会話と同じ大きさ合わせをする
   showIdleDuel();
+  smokeShow.sync(state);
   matchSound.setMurmur(state.screen === 'royal_match');
   ambienceName = ambienceFor(state, ambienceName);
   matchSound.setAmbience(ambienceName);
@@ -467,9 +469,7 @@ function handleAction(action, target) {
       } else if (state.screen === 'match_intro') {
         state.matchPrep = { ...state.matchPrep, selectedId: null, detailId: null };
       } else if (state.screen === 'smoke_insert') {
-        state.activeSmoke = null;
-        state.screen = 'roster';
-        state.viewTab = 'items';
+        Object.assign(state, SMOKE_CLOSED);
       } else if (state.screen === 'mission_select') {
         state.screen = 'base';
         cursorIndex = 0;
@@ -636,13 +636,13 @@ function handleAction(action, target) {
       cursorIndex = 0;
       break;
     }
-    case 'close-smoke': {
-      state.activeSmoke = null;
-      state.screen = 'roster';
-      state.viewTab = 'items';
+    case 'close-smoke':
+      Object.assign(state, SMOKE_CLOSED);
       cursorIndex = 0;
       break;
-    }
+    case 'skip-smoke':
+      smokeShow.skip();
+      return;
     case 'lineup-tab':
       state.matchPrep = { ...state.matchPrep, tab: isLineupTab(target.dataset.tab) ? target.dataset.tab : 'order', selectedId: null, refusedId: null };
       break;

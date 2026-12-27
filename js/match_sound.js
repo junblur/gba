@@ -4,6 +4,7 @@ import { createAmbience } from './ambience.js';
 import { createBombSound } from './bomb_sound.js';
 import { createBugle } from './bugle.js';
 import { createDiceSound } from './dice_sound.js';
+import { createSmokeSound } from './smoke_sound.js';
 
 const MASTER_VOLUME = 0.9;
 const MURMUR_VOLUME = 0.13;
@@ -12,7 +13,7 @@ const FADE_SEC = 0.6;
 const toBytes = (base64) => Uint8Array.from(atob(base64), (char) => char.charCodeAt(0)).buffer;
 const loadData = async () => (await import('./match_sound_data.js')).MATCH_SOUNDS;
 
-export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ?? globalThis.webkitAudioContext, load = loadData, loadAmbience, loadBomb, loadBugle, loadDice } = {}) {
+export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ?? globalThis.webkitAudioContext, load = loadData, loadAmbience, loadBomb, loadBugle, loadDice, loadSmoke } = {}) {
   let isOn = false;
   let context = null;
   let master = null;
@@ -23,6 +24,8 @@ export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ??
   let bombSound = null;
   let bugle = null;
   let dice = null;
+  let smoke = null;
+  let wantsSmoke = false; // 道具袋を開いた（先に読んでおく）
   let wantsDice = false; // 賭場にいる（先に読んでおく）
   let wantsBugle = false; // 出撃が近い（先に読んでおく）
   let wantedBomb = null; // いまの爆撃の場面（js/bomb_sound.js の update）
@@ -70,6 +73,7 @@ export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ??
           bombSound?.update(null);
           bugle?.stop();
           dice?.stop();
+          smoke?.stop();
           await context?.suspend(); // 鳴っている途中の音も止める
           return;
         }
@@ -82,12 +86,14 @@ export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ??
           bombSound = createBombSound({ context, output: master, load: loadBomb });
           bugle = createBugle({ context, output: master, load: loadBugle });
           dice = createDiceSound({ context, output: master, load: loadDice });
+          smoke = createSmokeSound({ context, output: master, load: loadSmoke });
         }
         const resumed = context.resume();
         ambience.play(wantedAmbience);
         bombSound.update(wantedBomb);
         if (wantsBugle) bugle.prepare();
         if (wantsDice) dice.prepare();
+        if (wantsSmoke) smoke.prepare();
         loading ??= loadAll();
         await Promise.all([resumed, loading]);
         updateMurmur();
@@ -130,6 +136,20 @@ export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ??
 
     stopBugle() {
       bugle?.stop();
+    },
+
+    // 道具袋を開いたら先に読み、煙草を使ったときに鳴らす
+    prepareSmoke() {
+      wantsSmoke = true;
+      if (isOn) smoke?.prepare();
+    },
+
+    playSmoke() {
+      if (isOn) smoke?.play('smoke');
+    },
+
+    stopSmoke() {
+      smoke?.stop();
     },
 
     // 賭場に入ったら先に読み、張ったときに鳴らす

@@ -31,11 +31,12 @@
 ├─ img/march/       # 任務へ出るときの、行軍する2人と流れる景色（自動生成。手で直さない）
 ├─ img/hud/         # 画面の上の、体力・ツキ・食糧・士気の絵（自動生成。手で直さない）
 ├─ img/talk/        # 会話の画面の立ち絵と小物（自動生成。手で直さない）
+├─ img/smoke/       # 一服の画面の箱・ライター・手・炎・煙（自動生成。手で直さない）
 ├─ img/den/         # 賭場の丼・サイコロ・出目の木札（自動生成。手で直さない）
 ├─ img/items.png    # 道具と拾い物の絵（自動生成。手で直さない）
 ├─ img/condition.png # 調子の印（自動生成。手で直さない）
 ├─ img/abilities.png # 特殊能力の絵（自動生成。手で直さない）
-├─ sound/           # 環境音・爆撃の効果音・出撃のラッパ（自動生成。手で直さない。tools/sound/ の ambience.py・bomb_effects.py・bugle.py・dice.py で作り直す）
+├─ sound/           # 環境音・爆撃の効果音・出撃のラッパ（自動生成。手で直さない。tools/sound/ の ambience.py・bomb_effects.py・bugle.py・dice.py・smoke.py で作り直す）
 ├─ tools/stamp_images.py # 絵の番号を付ける。img/ の絵を作り直したら、最後に必ず実行する
 └─ js/
    ├─ config.js     # 定数定義（戦線・任務・病気・勲章・定期イベント・最大週数等）
@@ -179,6 +180,9 @@
    ├─ bomb_sound.js # 爆撃の効果音（敵機の通過・爆弾の落下と爆発）を、絵の時刻に合わせて鳴らす
    ├─ sortie.js     # 任務へ出るときの差し込み（帯の中を、主人公と平田が行軍する）
    ├─ bugle.js      # 出撃のラッパ（安全・普通・危険で節が違う）
+   ├─ ui_smoke.js   # 一服の画面（箱・火・一服・煙の4つの場面）
+   ├─ smoke_sound.js # 一服の画面の音
+   ├─ smoke_data.js # 一服の音の場所と音量（自動生成。手で直さない）
    ├─ dice_sound.js # 賭場のサイコロが、丼の中で転がる音
    ├─ dice_data.js  # サイコロの音の場所と音量（自動生成。手で直さない）
    ├─ bugle_data.js # ラッパの場所と音量（自動生成。手で直さない）
@@ -212,7 +216,7 @@
 - **道具・UI状態**:
   - `viewTab`: `'team'` | `'items'`（「見」画面のタブ切り替え）
   - `items`: `[{ id, qty }]`（セーブデータ読み込み時に未定義なら `createInitialItems()` で補完）
-  - `activeSmoke`: `{ name, line, desc } | null`（一服インサート表示用）
+  - `activeSmoke`: `{ id, name, line, desc } | null`（一服インサート表示用）
 
 ---
 
@@ -226,9 +230,12 @@
 
 ### 配給タバコ一服インサート演出（`smoke_insert`）
 - `isTobacco: true` のアイテム使用時に `state.screen = 'smoke_insert'` へ遷移（架空銘柄）。
-- `state.activeSmoke` に銘柄名・セリフ・効果テキストを渡し、CSSアニメーションで紫煙を演出。
+- `state.activeSmoke` に銘柄名・セリフ・効果テキストを渡し、4つの場面で一服を演出する。
 - `close-smoke` または Bボタン（`pad-b`）で `roster`（`viewTab: 'items'`）に戻る。
 - 使用時は士気回復に加え、弱点・病癖（赤）の影響を一時無効化するバフ付与に対応可能。
+- **演出**（作者が選んだA案。`js/ui_smoke.js`。約5.4秒）: ①使った煙草の箱を指で2回たたき、せり上がった1本を抜く → ②ライターの火が、1回目は火花だけ、2回目で付く → ③主人公が腰から上で一服する → ④煙を吐き、セリフと効果が出る。画面か「とばす」を押すと最後の場面へ進み、終わると「もどる」になる。背景は、いまの戦線。
+  - 絵は `python3 tools/art/smoke_parts.py` で `img/smoke/` に作る（1ドットを2pxで見せる。この絵で確定。作者の指定）。箱は道具袋と同じ3つの図柄、煙草は両切り。ライターは薬莢で作った真鍮の形で、実在の支給品の形は確かめられていない。紋章・文字は入れない。
+  - 音は `python3 tools/sound/smoke.py` で1本にまとめて作る。時刻は `style.css` の `.sm-*` と `SMOKE_MS` にそろえる。
 
 ### 戦争編・勲章アイテム（永続・報酬系）
 | 名称 | カテゴリ | 取得条件 | 効果 |

@@ -287,6 +287,7 @@ export function useItem(state, itemId) {
   // タバコならインサート演出用データも返す
   if (def.isTobacco) {
     state.activeSmoke = {
+      id: def.id,
       name: def.name,
       line: def.smokeLine,
       desc: def.desc,

@@ -395,32 +395,6 @@ function renderItemsTabHtml(state) {
   `;
 }
 
-export function renderSmokeInsertScreen(state) {
-  const s = state.activeSmoke || {
-    name: '配給煙草・蝙蝠',
-    line: '「ふぅ……紫煙の向こうは、少しだけ静かだ。」',
-    desc: '士気+10。弱点・病癖（赤）の影響を一時抑止',
-  };
-  return `
-    <section class="game-screen">
-      ${renderStatusHeader(state)}
-      <div class="smoke-insert">
-        <div class="smoke-puff"></div>
-        <div class="smoke-puff smoke-puff--2"></div>
-        <div class="smoke-puff smoke-puff--3"></div>
-        <div class="smoke-title">${s.name}</div>
-        <div class="smoke-line">${s.line}</div>
-        <div class="smoke-desc">${s.desc}</div>
-        <button type="button" class="smoke-close-btn" data-action="close-smoke">もどる</button>
-      </div>
-      ${renderMessageBox(s.line)}
-      <div class="cmd-dock">
-        <button class="tile-btn tile-wide is-cursor" data-action="close-smoke"><span class="tile-char">もどる</span></button>
-      </div>
-    </section>
-  `;
-}
-
 // canVersus は、残した部隊があって、対戦の画面を開けるとき true
 export function renderRosterScreen(state, canVersus = false) {
   const viewTab = state.viewTab === 'items' ? 'items' : 'team';
