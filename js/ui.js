@@ -24,6 +24,7 @@ import { TACTIC_GLOSS } from './words.js';
 import { noticeText } from './rival_staff.js';
 import { enemyBatterOf, enemyBattingStats, enemyPitcherOf, enemyPitchingStats } from './rivals.js';
 import { renderCommandButtons } from './ui_command.js';
+import { moveOnField } from './unique_moves.js';
 import { CONFIRM_DOCK, CONFIRM_PROMPT, renderConfirmPanel } from './ui_confirm.js';
 import { pitchName } from './pitch_types.js';
 import { renderCardArt } from './ui_card_art.js';
@@ -618,11 +619,12 @@ export function renderRoyalMatchScreen(state) {
   const cards = !m.done && m.needsIntervention ? (m.tactics || []) : [];
 
   const isLeft = isLeftOnField(state, m);
+  const ownMember = isAtk ? currentBatter : activePitcher;
   const isAiming = Boolean(m.aim) && cards.length > 0;
   const isChoosingShift = Boolean(m.isChoosingShift) && m.half === 'bottom' && cards.length > 0;
   const isConfirming = Boolean(m.confirm) && !m.done && !isWaitingDefense;
   const cardsHtml = isConfirming
-    ? renderConfirmPanel(m, { heroName: hero.name || m.focusPlayer, messengerName: state.team?.[1]?.name ?? '伝令兵' })
+    ? renderConfirmPanel(m, { member: ownMember, messengerName: state.team?.[1]?.name ?? '伝令兵' })
     : isAiming
     ? renderAimCards(m, getRunnerNames(m))
     : isChoosingShift
@@ -652,8 +654,6 @@ export function renderRoyalMatchScreen(state) {
         : '');
 
   const denreiCount = isAtk ? (m.denreiAtk ?? 0) : (m.denreiDef ?? 0);
-  const heroName = hero.name || m.focusPlayer;
-  const canUnique = !m.done && !m.uniqueTacticUsed?.[heroName] && team.some(({ name }) => name === heroName);
 
   return `
     <section class="game-screen">
@@ -683,9 +683,9 @@ export function renderRoyalMatchScreen(state) {
           ${renderPitcherPlate(isWaitingDefense ? null : activePitcher, (isAtk ? m.pitchCount?.enemy : m.pitchCount?.team) ?? 0, isAtk ? enemyPitchingStats(m) : pitchingStatsOf(activePitcher), isAtk ? m.stamina.enemy : m.stamina.team)}
         </div>
 
-        ${cards.length ? renderShiftPanel(m, isAtk ? currentBatter : activePitcher) : ''}
+        ${cards.length ? renderShiftPanel(m, ownMember) : ''}
         <div class="rm-deck-panel">
-          ${renderCommandButtons({ isDone: Boolean(m.done), denreiLeft: denreiCount, canUnique, canChange: canSubstitute(m) })}
+          ${renderCommandButtons({ isDone: Boolean(m.done), denreiLeft: denreiCount, move: moveOnField(m, ownMember), canChange: canSubstitute(m) })}
           ${cardsHtml}
         </div>
       </div>

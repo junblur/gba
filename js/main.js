@@ -10,8 +10,7 @@ import {
   getFormsOnField,
   getOwnMemberOnField,
   advanceUntilInterventionOrEnd,
-  useDenrei,
-  useUniqueTactic,
+  useConfirmed,
 } from './royal_match.js';
 import { ensureBench } from './bench.js';
 import { autoLineup, pickMember } from './lineup.js';
@@ -716,14 +715,10 @@ function handleAction(action, target) {
     case 'match-confirm-cancel':
       state.royalMatch.confirm = null;
       break;
-    case 'match-confirm-use': {
-      const match = state.royalMatch;
-      if (match.confirm === 'denrei') useDenrei(state, match, state.team?.[1]?.name);
-      else if (match.confirm === 'unique') useUniqueTactic(state, match, state.team?.[0]?.name ?? match.focusPlayer);
-      match.confirm = null;
+    case 'match-confirm-use':
+      useConfirmed(state, state.royalMatch);
       cursorIndex = 0;
       break;
-    }
     case 'match-sub':
       if (state.royalMatch) Object.assign(state.royalMatch, { aim: null, confirm: null });
       if (state.royalMatch) openSubstitution(state, state.royalMatch);

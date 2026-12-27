@@ -3,7 +3,7 @@
 // type は shift.js の BATTER_TYPES。meet・power は、チームの戦力（enemyPower）への上乗せ。
 // adjust は、特殊能力で強くなりすぎる分を基礎の力から引く調整。能力を変えたら、ここも見直す。
 // legs は走者が走る割合、reliever は控え投手（いない部隊は、宿敵の投手が最後まで投げる）、move は宿敵の固有戦術（rival_staff.js）。
-// balance は、投手の疲れ・球速・采配で変わった分を、安打の確率で戻す調整。attack は相手の安打、defend は自軍の安打への足し引き。
+// balance は、投手の疲れ・球速・采配と、自軍の固有の技（unique_moves.js）で変わった分を、安打の確率で戻す調整。attack は相手の安打、defend は自軍の安打への足し引き。
 // 試合のセーブには入れず、チーム名から毎回引く（前のセーブの試合もそのまま続けられる）
 import { ABILITY_DEFS } from './abilities.js';
 import { matchRankOf } from './characters.js';
@@ -22,7 +22,7 @@ const RIVAL_TEAMS = {
     smallBall: 1.8, // バントの多さ
     adjust: { batting: 0, pitching: 0 },
     legs: 0.2,
-    balance: { attack: -0.002, defend: -0.057 },
+    balance: { attack: -0.002, defend: -0.067 },
     reliever: { name: '速水', rank: '上等兵', pos: '投', type: 'normal', staminaStat: 32 },
     players: [
       { name: '早瀬', look: 'hayase', rank: '伍長', pos: '遊', type: 'speed', meet: 4, abilities: ['kouki_up'], rival: {
@@ -45,7 +45,7 @@ const RIVAL_TEAMS = {
     smallBall: 1.2,
     adjust: { batting: 0, pitching: -11 },
     legs: 0.05,
-    balance: { attack: -0.002, defend: -0.068 },
+    balance: { attack: -0.002, defend: -0.078 },
     reliever: { name: '冬木', rank: '上等兵', pos: '投', type: 'normal', staminaStat: 38 },
     players: [
       { name: '笹森', rank: '上等兵', pos: '外', type: 'speed' },
@@ -68,7 +68,7 @@ const RIVAL_TEAMS = {
     smallBall: 0.3,
     adjust: { batting: -3, pitching: 0 },
     legs: 0.02,
-    balance: { attack: -0.003, defend: -0.05 },
+    balance: { attack: -0.003, defend: -0.064 },
     reliever: { name: '車谷', rank: '伍長', pos: '投', type: 'normal', staminaStat: 36 },
     players: [
       { name: '鍛冶', rank: '兵長', pos: '二', type: 'contact' },
@@ -91,7 +91,7 @@ const RIVAL_TEAMS = {
     smallBall: 1,
     adjust: { batting: -1, pitching: -13 },
     legs: 0.08,
-    balance: { attack: -0.003, defend: -0.053 },
+    balance: { attack: -0.003, defend: -0.069 },
     reliever: { name: '九重', rank: '伍長', pos: '投', type: 'normal', staminaStat: 42 },
     players: [
       { name: '水無瀬', rank: '軍曹', pos: '遊', type: 'speed', abilities: ['teppeki'] },
@@ -114,7 +114,7 @@ const RIVAL_TEAMS = {
     smallBall: 1.3,
     adjust: { batting: -1, pitching: -20 },
     legs: 0.07,
-    balance: { attack: -0.002, defend: -0.061 },
+    balance: { attack: -0.002, defend: -0.082 },
     players: [
       { name: '影山', rank: '軍曹', pos: '遊', type: 'speed', abilities: ['teppeki'] },
       { name: '松下', rank: '上等兵', pos: '二', type: 'contact', abilities: ['haisui'] },
@@ -136,7 +136,7 @@ const RIVAL_TEAMS = {
     smallBall: 1,
     adjust: { batting: -9, pitching: -24 },
     legs: 0.1,
-    balance: { attack: 0.003, defend: -0.032 },
+    balance: { attack: 0.003, defend: -0.046 },
     players: [
       { name: '一文字', rank: '曹長', pos: '遊', type: 'speed', abilities: ['kyokugei'] },
       { name: '如月', rank: '軍曹', pos: '二', type: 'contact', abilities: ['shiki_up'] },

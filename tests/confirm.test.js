@@ -1,8 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createHeroAndTeam, ensureNineMembers } from '../js/flow.js';
-import { applyMatchTactic, createRoyalMatchState, DENREI, UNIQUE_TACTIC, useDenrei, useUniqueTactic } from '../js/royal_match.js';
+import { applyMatchTactic, createRoyalMatchState, DENREI, useDenrei } from '../js/royal_match.js';
 import { renderRoyalMatchScreen } from '../js/ui.js';
+import { useMove } from '../js/unique_moves.js';
 
 function start(scene = {}) {
   const state = ensureNineMembers({ week: 16, morale: 50, items: [], eventFlags: {}, team: createHeroAndTeam('前田', '遊') });
@@ -24,14 +25,14 @@ test('確かめる欄に、効き目・残り回数・「使う／やめる」�
   assert.match(html, /data-action="match-confirm-cancel"/);
   assert.equal(match.denreiAtk, 3);
   Object.assign(match, { half: 'bottom', confirm: 'unique' });
-  assert.match(renderRoyalMatchScreen(state), new RegExp(`制球\\+${UNIQUE_TACTIC.effect.control}`));
+  assert.match(renderRoyalMatchScreen(state), /空気読ミ[\s\S]*続けて3人[\s\S]*制球\+10/);
 });
 
 test('ふだんは、確かめる欄が出ない', () => {
   assert.doesNotMatch(renderRoyalMatchScreen(start().state), /match-confirm/);
 });
 
-test('守備の伝令と固有戦術で、相手に打たれにくくなる', () => {
+test('守備の伝令と固有の技で、相手に打たれにくくなる', () => {
   const hitRate = (prepare) => {
     let hits = 0;
     for (let i = 0; i < 9000; i += 1) {
@@ -48,5 +49,5 @@ test('守備の伝令と固有戦術で、相手に打たれにくくなる', ()
     return { state, match: state.royalMatch };
   };
   const plain = hitRate(() => {});
-  assert.ok(hitRate((state, match) => { useDenrei(state, match); useUniqueTactic(state, match, '前田'); }) < plain - 0.02);
+  assert.ok(hitRate((state, match) => { useDenrei(state, match); useMove(match, state.team.find(({ id }) => id === 'unique_pitcher')); }) < plain - 0.02);
 });

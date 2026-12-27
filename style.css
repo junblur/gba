@@ -1810,3 +1810,8 @@ body {
 
 /* 相手の采配の知らせ（js/match_effects.js の showNews）。前の紙が消えてから、次の紙を出す */
 .fx-change .fx-banner { animation-delay: var(--fx-wait, 0ms); animation-fill-mode: both; }
+
+/* 隊員ごとの固有の技の絵（js/ui_command.js・tools/art/move_icons.py） */
+.move-icon { flex: none; width: 24px; height: 24px; background: url('img/moves.png?v=5f47d391') calc(var(--move) * -24px) 0 no-repeat; image-rendering: pixelated; }
+.cf-head .move-icon { align-self: center; }
+.rm-mini-btn small { display: block; font-size: 9px; line-height: 1.1; }
