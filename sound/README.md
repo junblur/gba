@@ -1,6 +1,6 @@
 # 音について
 
-- `bgm_match.m4a`・`bgm_late.m4a`：試合の曲。`bgm_final.m4a`・`bgm_final_late.m4a`：最終戦の曲。`jingle_win.m4a`・`jingle_lose.m4a`：試合が終わったときの短い曲。曲と打楽器は、このゲームのための自作。
+- `bgm_match.m4a`・`bgm_late.m4a`：試合の曲。`bgm_final.m4a`・`bgm_final_late.m4a`：最終戦の曲。`bgm_homeward.m4a`：結末の帰り道の曲。`jingle_win.m4a`・`jingle_lose.m4a`：試合が終わったときの短い曲。曲と打楽器は、このゲームのための自作。
   管楽器の音には、次の素材を使った。使うときは、この表記を残すこと。
   - FluidR3 GM SoundFont（作者：Frank Wen）
   - 1音ずつの音源：[midi-js-soundfonts](https://github.com/gleitz/midi-js-soundfonts)
