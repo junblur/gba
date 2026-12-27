@@ -20,41 +20,79 @@
 </head>
 <body>
 <div id="app"><p class="boot" style="margin:40vh 20px 0;color:#f7e3a1;font:700 16px/1.8 sans-serif;text-align:center">読み込み中……</p></div>
-<!-- 更新の直後は、端末に残った古い部品と新しい部品が混ざって、始まらないことがある。そのときは、部品を全部取り直して、1度だけ開き直す -->
+<!-- 更新の直後は、古い部品と新しい部品が混ざって届き、始まらないことがある。端末だけでなく、配信の途中の置き場にも古い部品が残る。
+     そのときは開き直し、全部の部品を「?b=時刻」の付いた名前で頼んで、新しいものだけでそろえる。それでもだめなら、少し待ってやり直す -->
 <script>
 (() => {
-  const RETRY_KEY = 'gaiya.boot-retry';
-  const RETRY_GAP_MS = 60000;
+  const TRIES_KEY = 'gaiya.boot-tries';
+  const WAITS_MS = [0, 15000, 30000]; // 失敗するたびに、開き直すまで待つ時間。使い切ったら、あきらめて知らせる
   const note = document.querySelector('.boot'); // ゲームが始まると、画面ごと消える
-  let isBusy = false;
+  let hasFailed = false;
 
-  const reloadPart = async (path, seen) => {
-    if (seen.has(path)) return;
-    seen.add(path);
-    const code = await (await fetch(path, { cache: 'reload' })).text();
-    const names = [...code.matchAll(/from\s*['"]\.\/([^'"]+)['"]/g)].map((found) => `js/${found[1]}`);
-    await Promise.all(names.map((name) => reloadPart(name, seen)));
-  };
-
-  const recover = async () => {
-    if (!note.isConnected || isBusy) return;
-    isBusy = true;
+  const readTries = () => {
     try {
-      const last = Number(sessionStorage.getItem(RETRY_KEY) ?? 0);
-      if (Date.now() - last < RETRY_GAP_MS) throw new Error('retried');
-      sessionStorage.setItem(RETRY_KEY, Date.now());
-      note.textContent = '新しい版を読み込んでいます……';
-      await Promise.all([reloadPart('js/main.js', new Set()), fetch('style.css', { cache: 'reload' })]);
-      location.reload();
+      return Number(sessionStorage.getItem(TRIES_KEY) ?? 0);
     } catch {
-      note.textContent = 'うまく読み込めませんでした。少し待ってから、もう一度開いてください。記録は消えていません。';
+      return WAITS_MS.length; // 回数を覚えられないときは、くり返さない
     }
   };
+  const saveTries = (count) => {
+    try {
+      sessionStorage.setItem(TRIES_KEY, count);
+    } catch { /* 覚えられなくても、始まったゲームは止めない */ }
+  };
+  const tries = readTries();
 
-  addEventListener('error', recover, true);
-  addEventListener('load', recover);
+  const fail = () => {
+    if (!note.isConnected || hasFailed) return;
+    hasFailed = true;
+    if (tries >= WAITS_MS.length) {
+      saveTries(0);
+      note.textContent = 'うまく読み込めませんでした。少し待ってから、もう一度開いてください。記録は消えていません。';
+      return;
+    }
+    saveTries(tries + 1);
+    note.textContent = tries === 0 ? '新しい版を読み込んでいます……' : '新しい版が届くのを待っています……このままお待ちください。';
+    setTimeout(() => location.reload(), WAITS_MS[tries]);
+  };
+
+  const startGame = (src) => {
+    const script = document.createElement('script');
+    script.type = 'module';
+    script.src = src;
+    script.onerror = fail;
+    script.onload = () => (note.isConnected ? fail() : saveTries(0));
+    document.body.append(script);
+  };
+
+  // main.js から順に読んで、使う部品の名前を全部集める
+  const findParts = async (path, stamp, found) => {
+    if (found.has(path)) return found;
+    found.add(path);
+    const response = await fetch(`${path}?b=${stamp}`);
+    if (!response.ok) throw new Error(path);
+    const code = await response.text();
+    const names = [...code.matchAll(/(?:from|import)\s*\(?\s*['"]\.\/([^'"]+)['"]/g)].map((match) => `js/${match[1]}`);
+    await Promise.all(names.map((name) => findParts(name, stamp, found)));
+    return found;
+  };
+
+  const startFresh = async () => {
+    note.textContent = '新しい版を読み込んでいます……';
+    const stamp = Date.now();
+    const parts = await findParts('js/main.js', stamp, new Set());
+    const map = document.createElement('script');
+    map.type = 'importmap';
+    map.textContent = JSON.stringify({ imports: Object.fromEntries([...parts].map((path) => [`./${path}`, `./${path}?b=${stamp}`])) });
+    document.head.append(map);
+    document.querySelector('link[rel="stylesheet"]').href = `style.css?b=${stamp}`;
+    startGame(`js/main.js?b=${stamp}`);
+  };
+
+  addEventListener('error', fail);
+  if (tries === 0) startGame('js/main.js');
+  else startFresh().catch(fail);
 })();
 </script>
-<script type="module" src="js/main.js"></script>
 </body>
 </html>
