@@ -2,6 +2,7 @@
 import { renderItemIcon } from './item_icon.js';
 import { ITEM_DEFS } from './items.js';
 import { renderStageHero } from './ui_event.js';
+import { renderStatusIcon, statusInLog } from './ui_status.js';
 
 const DIRECT_HIT = '爆撃'; // js/flow.js の resolveBomb が、直撃のときに付ける label
 const DEFAULT_LOGS = ['任務から帰還した。'];
@@ -12,10 +13,11 @@ export function resultFace(mission) {
   return hasBadNews ? 'base' : 'smirk';
 }
 
-// 鬼哭島で見つけた道具の行には、その道具の絵を付ける
+// 鬼哭島で見つけた道具と、ケガや病気の行には、その絵を付ける
 function renderLog(line) {
   const item = Object.values(ITEM_DEFS).find(({ name }) => line.startsWith(`「${name}」`));
-  return item ? `<div class="has-item">${renderItemIcon(item.id)}<span>${line}</span></div>` : `<div>・${line}</div>`;
+  const icon = item ? renderItemIcon(item.id) : renderStatusIcon(statusInLog(line));
+  return icon ? `<div class="has-item">${icon}<span>${line}</span></div>` : `<div>・${line}</div>`;
 }
 
 export function renderResultStage(mission) {

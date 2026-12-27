@@ -1,5 +1,6 @@
 // 試合前のオーダー画面
 import { renderAbilityBadge, renderAbilityIcon, renderRankMark } from './ui_ability.js';
+import { renderStatusIcon, renderStatusMark } from './ui_status.js';
 import { battingLabel, handLabel, pitchingLabel } from './player_forms.js';
 import { pitchName } from './pitch_types.js';
 import { STATUS_DEFAULT } from './config.js';
@@ -84,7 +85,7 @@ export function renderDetail(member, { lineup, conditions }) {
     <div class="od-detail" data-action="lineup-detail-close">
       <div class="od-card" role="dialog" aria-label="${member.name}の能力">
         <div class="od-card-head">
-          <span>${member.name}${status === STATUS_DEFAULT ? '' : `<span class="od-status">${status}</span>`}</span>
+          <span>${member.name}${status === STATUS_DEFAULT ? '' : `<span class="od-status">${renderStatusIcon(status)}${status}</span>`}</span>
           <span class="od-mood"><span class="od-condition is-${condition.cls}" aria-hidden="true"></span>${condition.name}</span>
         </div>
         <div class="od-card-title">守れる位置（青い枠＝今の位置）</div>
@@ -105,13 +106,12 @@ export function renderDetail(member, { lineup, conditions }) {
 // 隊員1人の行。tag は左端の印（打順・控など）。showsFielding なら、守れる位置の下に守る力も出す
 export function renderMember(member, { tag, position, conditions, isSelected, showsFits = false, showsFielding = false, action }) {
   const fit = fitOf(member, position);
-  const status = member.status || STATUS_DEFAULT;
   return `
     <button type="button" class="od-row ${isSelected ? 'is-selected' : ''}" data-action="${action}" data-member-id="${member.id}" aria-pressed="${isSelected}">
       <span class="od-no">${tag}</span>
       <span class="od-pos ${POSITION_CLASSES[position] ?? ''}">${position}</span>
       <span class="od-fit is-${fit}">${FIT_MARKS[fit]}</span>
-      <span class="od-name">${member.name}${status === STATUS_DEFAULT ? '' : `<span class="od-status">${status}</span>`}</span>
+      <span class="od-name">${member.name}${renderStatusMark(member)}</span>
       <span class="od-stats ${showsFits ? 'is-fits' : ''} ${showsFielding ? 'is-fielding' : ''}">${renderRowStats(member, { position, showsFits, showsFielding })}</span>
       ${conditionIcon(conditionOf(member, conditions))}
     </button>

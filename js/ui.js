@@ -1,7 +1,8 @@
 import { stageClassOf } from './ballparks.js';
 import { FRONTS, MISSIONS, STATUS_DEFAULT } from './config.js';
 import { canRest, restGain, successRate } from './hardship.js';
-import { illnessLabel } from './illness.js';
+import { heroIllness, illnessLabel } from './illness.js';
+import { renderStatusBadge, renderStatusIcon } from './ui_status.js';
 import { ITEM_DEFS } from './items.js';
 import { renderItemIcon } from './item_icon.js';
 import { renderAbilityBadge, renderAbilityIcon, renderRankMark } from './ui_ability.js';
@@ -196,10 +197,10 @@ export function renderBaseScreen(state, cursorIndex = 0) {
     <section class="game-screen">
       ${renderStatusHeader(state)}
       <div class="game-stage ${stageClass}">
-        <div class="stage-info">
-          ${front.name}（あと${left}週）／ 御前試合あと${remain}週 ／ 経験点${state.points ?? 0}
+        <div class="stage-info stage-orders">
+          <b>${front.name}</b>残${left}週<i></i><b>試合</b>${remain}週後<i></i><b>経験</b>${state.points ?? 0}
         </div>
-        ${illness ? `<div class="stage-info stage-ill">${illness}${state.hasRested ? '' : '<br>「休」で治る'}</div>` : ''}
+        ${illness ? `<div class="stage-info stage-ill">${renderStatusIcon(heroIllness(state))}<span>${illness}</span>${state.hasRested ? '' : '<b>要休養</b>'}</div>` : ''}
         ${renderStageHero(illness ? 'cry' : 'base')}
       </div>
       ${renderMessageBox(isChoosing ? MISSION_GUIDE : state.stamina <= LOW_STAMINA ? lowStaminaText(state) : state.message || '「任」を押して任務を選べ。')}
@@ -288,7 +289,7 @@ export function renderBombFallScreen(state) {
 // 成否は紙の1行目に出ているので、下の欄では繰り返さない
 const nextStepText = ({ message, lastMission, tourWeeksLeft }) => {
   if (message && message !== lastMission?.logs?.[0]) return message;
-  return tourWeeksLeft > 0 ? `この派遣は、あと${tourWeeksLeft}週。` : 'これで、この派遣は終わりだ。';
+  return tourWeeksLeft > 0 ? `派遣、残${tourWeeksLeft}週。` : '派遣期間、満了。';
 };
 
 export function renderMissionResultScreen(state) {
@@ -392,7 +393,6 @@ export function renderRosterScreen(state, canVersus = false) {
 
   const rows = (state.team || [])
     .map((p, idx) => {
-      const statusCls = (p.status || STATUS_DEFAULT) === STATUS_DEFAULT ? 'badge-ok' : 'badge-warn';
       const abBadges = (p.abilities || [])
         .map(renderAbilityBadge)
         .join('');
@@ -408,7 +408,7 @@ export function renderRosterScreen(state, canVersus = false) {
           <div class="roster-body">
             <div class="roster-main">
               <span>${idx === 0 ? '★ ' : ''}${p.name}（${p.pos}）</span>
-              <span class="badge ${statusCls}">${p.status || STATUS_DEFAULT}</span>
+              ${renderStatusBadge(p)}
             </div>
             ${statsHtml}
             ${abBadges ? `<div style="margin-top:2px;">${abBadges}</div>` : ''}
@@ -443,7 +443,6 @@ export function renderMemberDetailScreen(state) {
   const p = (state.team || [])[idx];
   if (!p) return renderRosterScreen(state);
 
-  const statusCls = (p.status || STATUS_DEFAULT) === STATUS_DEFAULT ? 'badge-ok' : 'badge-warn';
   const abList = (p.abilities || []).length
     ? p.abilities
         .map(
@@ -488,7 +487,7 @@ export function renderMemberDetailScreen(state) {
             <div style="font-weight:900;font-size:14px;">${p.name}（${p.pos}）</div>
             <div style="font-size:10px;">${p.rank ? `${p.rank}・${p.role}` : p.isUnique !== false ? '固有キャラクター' : '補充兵（モブ）'}</div>
           </div>
-          <span class="badge ${statusCls}">${p.status || STATUS_DEFAULT}</span>
+          ${renderStatusBadge(p)}
         </div>
         ${p.personality ? `<div class="detail-bio">${p.personality}</div>` : ''}
         ${statsDetail}

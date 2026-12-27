@@ -1815,3 +1815,16 @@ body {
 .move-icon { flex: none; width: 24px; height: 24px; background: url('img/moves.png?v=5f47d391') calc(var(--move) * -24px) 0 no-repeat; image-rendering: pixelated; }
 .cf-head .move-icon { align-self: center; }
 .rm-mini-btn small { display: block; font-size: 9px; line-height: 1.1; }
+
+/* ケガと病気の絵（js/ui_status.js・tools/art/status_icons.py） */
+.status-icon { display: inline-block; flex: none; width: 16px; height: 16px; background: url('img/status.png?v=67c8a0f9') calc(var(--status) * -16px) 0 no-repeat; image-rendering: pixelated; vertical-align: middle; }
+.badge .status-icon, .od-status .status-icon { margin: 0 2px 0 -2px; }
+.od-name > .status-icon { margin-left: 3px; }
+.result-paper .has-item .status-icon { margin-top: 1px; }
+
+/* 拠点の上の札。戦線・試合・経験点を短く区切り、病気は1行で出す */
+.stage-info.stage-orders, .stage-info.stage-ill { display: flex; align-items: center; white-space: nowrap; }
+.stage-orders b { margin-right: 4px; color: #ffd98a; }
+.stage-orders i { width: 1px; height: 11px; margin: 0 8px; background: rgba(255, 255, 255, .5); }
+.stage-info.stage-ill { gap: 5px; padding: 3px 6px; }
+.stage-ill b { padding: 0 4px; border-radius: 2px; background: #fff3c9; color: #8e1b1b; }

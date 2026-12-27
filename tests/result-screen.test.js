@@ -19,8 +19,8 @@ test('帰還の画面は、天幕の中に主人公と戦果の紙が出る', ()
 
 test('下の欄は、紙の1行目を繰り返さず、残りの週を伝える', () => {
   const barOf = (extra) => renderMissionResultScreen(state({ message: '任務（普通）を遂行した。', ...extra })).split('msg-inner')[1];
-  assert.match(barOf({ tourWeeksLeft: 3 }), /あと3週/);
-  assert.match(barOf({ tourWeeksLeft: 0 }), /派遣は終わり/);
+  assert.match(barOf({ tourWeeksLeft: 3 }), /派遣、残3週/);
+  assert.match(barOf({ tourWeeksLeft: 0 }), /派遣期間、満了/);
   assert.match(barOf({ tourWeeksLeft: 3, message: 'なんとか爆撃をかわした！' }), /かわした/);
 });
 

@@ -592,7 +592,7 @@ export function closeMissionResult(state, rng = Math.random) {
   }
 
   state.screen = 'base';
-  state.message = `残り${state.tourWeeksLeft}週。次の任務を選べ。`;
+  state.message = `派遣、残${state.tourWeeksLeft}週。次の任務を選べ。`;
   return state;
 }
 

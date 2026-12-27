@@ -75,8 +75,8 @@ test('病気の隊員は試合で絶不調になり、拠点には病名の札�
   const state = start('赤痢');
   assert.ok(isIll(state.team[0]));
   assert.equal(rollTeamConditions(state.team, 50, () => 0.5).前田, -1);
-  assert.match(renderBaseScreen(state), /stage-ill">赤痢　毎週 体力-3・食糧-2/);
-  assert.match(renderBaseScreen(state), /「休」で治る/);
+  assert.match(renderBaseScreen(state), /stage-ill"><i class="status-icon"[^>]*><\/i><span>赤痢　毎週 体力-3・食糧-2<\/span><b>要休養/);
+  assert.doesNotMatch(renderBaseScreen({ ...state, hasRested: true }), /要休養/);
   assert.doesNotMatch(renderBaseScreen({ ...state, hasRested: true }), /「休」で治る/);
   assert.doesNotMatch(renderBaseScreen(start()), /stage-ill/);
 });
