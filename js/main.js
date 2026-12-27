@@ -27,6 +27,7 @@ import { createMatchSound } from './match_sound.js';
 import { ambienceFor } from './ambience.js';
 import { alarmOf } from './alarm.js';
 import { createInserts, preloadFinish, preloadInserts } from './insert.js';
+import { createStampShow } from './ui_result.js';
 import { loadSoundSwitch, saveSoundSwitch, startOnFirstTap } from './sound_switch.js';
 import { hasMedal, rollMatchAwards, withMedal } from './ability_awards.js';
 import { rollTalent } from './talent.js';
@@ -141,6 +142,7 @@ let soundEnabled = loadSoundSwitch();
 const matchSound = createMatchSound();
 const inserts = createInserts({ sound: matchSound, render: () => render() });
 const smokeShow = createSmokeShow({ sound: matchSound });
+const stampShow = createStampShow({ sound: matchSound });
 let ambienceName = null; // いまの場面の環境音
 const enlistment = createEnlistment({ submit: enlistHero });
 let formView = 'bat'; // フォームの見本に出す動き
@@ -244,6 +246,7 @@ function render() {
   else fitTalk(document); // 結末の景色も、会話と同じ大きさ合わせをする
   showIdleDuel();
   smokeShow.sync(state);
+  stampShow.sync(app, state);
   matchSound.setMurmur(state.screen === 'royal_match');
   ambienceName = ambienceFor(state, ambienceName);
   matchSound.setAmbience(ambienceName);
