@@ -6,7 +6,7 @@ import { lookOf, OWN_LOOK } from './player_looks.js';
 import { TALK_VERSIONS } from './talk_versions.js';
 
 const TALK_IMAGES = { [OWN_LOOK]: 'hero', hayase: 'hayase_own' }; // 会話の絵の名前が、試合の絵と違う人
-const WIDE_IMAGES = ['gaspar', 'teim']; // 帽子のつばの分、幅が広い絵
+const WIDE_IMAGES = ['gaspar', 'teim', 'touji']; // 帽子のつばや、はねた髪の分、幅が広い絵
 const FACE = { fine: 0, unwell: 4 };    // img/talk/ の絵の、左からの並び（基本と男泣き）
 
 export function renderPortrait({ id, isUnique, status }) {

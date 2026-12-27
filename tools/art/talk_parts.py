@@ -34,6 +34,7 @@ import soldier_parts as base
 import summer_cap
 import tanker_parts
 import teim_parts
+import touji_parts
 import unique_pitcher_parts
 import unique_shortstop_parts
 import washio_parts
@@ -125,6 +126,8 @@ def main():
     write_sheet('kiritani', {name: im if name == 'shock' else turned(im, False) for name, im in kiritani_parts.figures().items()})   # 黒鉄大隊の少尉。驚きは、横へ向けると眉が欠ける
     write_sheet('gaspar', gaspar_parts.figures())     # 帽子のつばが広いので、向きは変えず、幅も広い
     write_sheet('teim', teim_parts.figures())         # ガスパルと同じく、つばが広い
+    write_sheet('touji', touji_parts.figures())       # 包帯の左手が右手にならないよう、左右は返さない
+    write_sheet('touji_shadow', touji_parts.shadows())   # 闇の中の、黒い影と琥珀色の目
     for look, images in scorpion_parts.looks().items():     # 黒サソリ。テイムと同じく、つばが広い
         write_sheet(look, images)
     for look in akai_parts.LOOKS:

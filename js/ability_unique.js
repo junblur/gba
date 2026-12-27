@@ -14,6 +14,8 @@ const HERO = {
   karakuri_arm: { name: '絡繰ノ腕', role: 'both', trigger: 'odd_inning', desc: '奇数回だけ、打力UP、登板中は相手の打力DOWN', bonus: { meet: 6, power: 8, control: 6, enemyMeet: -8, enemyPower: -8 } }, // からくりのうで。2回に1回、ゼンマイを巻き直す
   // 北方で、雪村に待ち方を教わる出来事（snowman_scenes.js）。数字は四球の確率に足す。打席では、凡退の分が四球に変わる
   secchu: { name: '雪中不動', role: 'both', trigger: 'always', desc: '打席では四球を選びやすく、登板中は四球を与えにくい', bonus: { walkDrawn: 0.05, walkGiven: -0.03 } },
+  // 北方で大ケガをし、凍司の血を分けてもらう出来事で、ごくまれに覚える（touji_scenes.js）
+  rouketsu: { name: '狼ノ血脈', role: 'both', trigger: 'passive', desc: '任務でのケガと、病気にかかる確率が半分', warEffect: { injuryRateMul: 0.5, illnessRateMul: 0.5 } }, // おおかみのけつみゃく
   // ここから3つは、鬼哭島の賭場でだけ出る（den.js）
   chouhan: { name: '丁半勝負', role: 'both', trigger: 'even_inning', desc: '偶数回だけ、打力UP、登板中は相手の打力DOWN', bonus: { meet: 6, power: 8, enemyMeet: -8, enemyPower: -8 } }, // サイコロの偶数を「丁」と呼ぶ
   itten: { name: '一天地六', role: 'both', trigger: 'first_and_sixth', desc: '1回と6回だけ、打席でも登板中でも大幅に強い', bonus: { meet: 18, power: 18, enemyMeet: -18, enemyPower: -18 } }, // サイコロの面の言い方。天が1、地が6
@@ -32,6 +34,8 @@ const MATES = {
   kishi: { name: '起死回生', role: 'batter', trigger: 'two_outs', desc: '2アウトの打席で打力大幅UP', bonus: { meet: 12, power: 12 } },
   hayauchi: { name: '早撃チ', role: 'both', trigger: 'quick_draw', desc: '1〜2回の打席と、登板直後の3人に強い', bonus: { meet: 10, power: 10, enemyMeet: -10, enemyPower: -10 } }, // テイムが、入隊したときから持つ
   ichigeki: { name: '一撃必中', role: 'pitcher', trigger: 'risp', desc: '得点圏のピンチで、制球大幅UP、安打を減らす', bonus: { control: 12, enemyMeet: -10 } }, // テイム。黒サソリとの一球勝負（scorpion_scenes.js）
+  okami: { name: '凍土ノ狼', role: 'pitcher', trigger: 'runners_pitch', desc: '登板中、走者がいると安打を減らす', bonus: { enemyMeet: -10 } }, // とうどのおおかみ。下の人造狼兵と2つとも、凍司が入隊したときから持つ
+  jinzou: { name: '人造狼兵', role: 'both', trigger: 'always', desc: 'ケガと病気をせず打力UP、登板中は相手の打力DOWN', bonus: { meet: 6, power: 8, enemyMeet: -6, enemyPower: -8 } }, // じんぞうろうへい。ケガと病気をしない決まりは illness.js
 };
 
 const unique = (type, defs) => Object.fromEntries(Object.entries(defs).map(([id, def]) => [id, { ...def, rank: 'unique', type }]));

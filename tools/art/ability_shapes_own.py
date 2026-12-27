@@ -343,3 +343,36 @@ def fox_mask(d):
     box(d, 11, 16, 12, 17, INK)
     line(d, 7, 14, 8, 14, RED)
     line(d, 15, 14, 16, 14, RED)
+
+
+def wolf_blood(d):
+    """青黒い血の入った小びん。後ろに琥珀色の月。"""
+    disc(d, 4, 4, 19, 19, GOLD_DARK)
+    disc(d, 5, 5, 18, 18, GOLD)
+    box(d, 10, 3, 13, 6, BROWN_LIGHT)
+    box(d, 9, 7, 14, 19, STEEL_LIGHT)
+    box(d, 10, 10, 13, 18, BLUE_DARK)
+    line(d, 10, 10, 13, 10, BLUE)
+    line(d, 10, 12, 10, 16, BLUE_LIGHT)
+
+
+def clawed_ball(d):
+    """爪の跡が3本残った球。"""
+    disc(d, 4, 4, 19, 19, CREAM)
+    d.arc([5, 5, 18, 18], 40, 130, fill=STONE_LIGHT)
+    for x in (7, 11, 15):
+        line(d, x + 2, 6, x - 1, 17, INK, 2)
+
+
+def tag_and_gear(d):
+    """歯車の前に下げた、爪の跡のある認識票。"""
+    for x, y in ((11, 4), (11, 18), (4, 11), (18, 11), (6, 6), (16, 6), (6, 16), (16, 16)):
+        box(d, x - 1, y - 1, x + 2, y + 2, GOLD_DARK)
+    disc(d, 5, 5, 18, 18, GOLD_DARK)
+    disc(d, 6, 6, 17, 17, GOLD)
+    line(d, 9, 3, 11, 7, STEEL_DARK)
+    line(d, 14, 3, 12, 7, STEEL_DARK)
+    box(d, 8, 7, 15, 18, STEEL_LIGHT)
+    box(d, 11, 8, 12, 9, INK)
+    for x in (9, 12):
+        line(d, x + 2, 11, x, 17, BLUE_DARK)

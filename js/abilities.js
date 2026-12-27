@@ -70,6 +70,7 @@ export function calcWarEffect(member, { suppressRed = false } = {}) {
     guerrillaAvoidAdd: 0,
     guerrillaRateMul: 1,
     injuryRateMul: 1,
+    illnessRateMul: 1, // 病気にかかる確率。かかったあとの害は diseasePenaltyMul
     diseasePenaltyMul: 1,
     luckLossMul: 1,
     luckSwingMul: 1,

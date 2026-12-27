@@ -53,6 +53,8 @@ export const TALK_VERSIONS = {
   target: '664a37d9',
   teim: '8726254e',
   todoroki: '02fcc9ba',
+  touji: '0fc508ca',
+  touji_shadow: 'f65467b5',
   unique_pitcher: '59e3a0d5',
   unique_shortstop: 'f898a6d5',
   washio: 'd9503536',

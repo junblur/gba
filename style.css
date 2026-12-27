@@ -1412,7 +1412,7 @@ body {
 @media (max-width: 350px) {
   .od-cell { padding: 4px 3px; font-size: 10px; }
 }
-.tk-actor[data-who="teim"] { width: 76px; height: 83px; margin-left: -38px; } /* カウボーイハットのつばが広い */
+.tk-actor:is([data-who="teim"], [data-who="touji"], [data-who="stranger"]) { width: 76px; height: 83px; margin-left: -38px; } /* テイムは帽子のつば、凍司ははねた髪の分、幅が広い */
 
 /* 西方の球場（js/ballparks.js の west）。試合画面の地の色と、布陣の図 */
 .rm-field-stage.is-west { background: linear-gradient(180deg, #a596b8 0%, #f0b98c 52%, #96704c 53%, #785639 100%); }
@@ -1452,6 +1452,7 @@ body {
 .hw-figure.is-washio { background-image: url('img/back/washio.png?v=21b725e1'); }
 .hw-figure.is-hayase { background-image: url('img/back/hayase.png?v=82e67b78'); }
 .hw-figure.is-teim { background-image: url('img/back/teim.png?v=80da03ec'); }
+.hw-figure.is-touji { background-image: url('img/back/touji.png?v=a5c9017e'); }
 .hw-figure.is-unique_pitcher { background-image: url('img/back/unique_pitcher.png?v=72178f0f'); }
 .hw-figure.is-unique_shortstop { background-image: url('img/back/unique_shortstop.png?v=add50a24'); }
 .hw-text { min-height: 3.2em; }
@@ -1667,7 +1668,7 @@ body {
 }
 
 /* 特殊能力の絵（js/ui_ability.js）。24ドット四方を、等倍で見せる */
-.ability-icon { flex: none; width: 24px; height: 24px; background: url("img/abilities.png?v=052b97a7") calc(var(--ability) * -24px) 0 no-repeat; image-rendering: pixelated; }
+.ability-icon { flex: none; width: 24px; height: 24px; background: url("img/abilities.png?v=1c591de0") calc(var(--ability) * -24px) 0 no-repeat; image-rendering: pixelated; }
 .od-ability { display: flex; align-items: center; gap: 4px; line-height: 1.3; }
 .od-ability > :not(span:last-child) { flex: none; margin-right: 0; }
 .rw-paper li.is-ability { gap: 6px; }

@@ -17,6 +17,7 @@ const OWN_FORMS = {
   washio: { bats: 'L', method: 'pendulum' },
   hayase: { bats: 'L', method: 'pendulum' },
   teim: { pitchArm: 'three', stance: 'open' },
+  touji: { throws: 'L', bats: 'L', pitchArm: 'three', stance: 'closed' },
   unique_shortstop: { bats: 'S', stance: 'open', method: 'pendulum' },
 };
 

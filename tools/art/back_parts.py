@@ -15,7 +15,7 @@ import summer_back
 import summer_cap
 
 OUT = os.path.normpath(os.path.join(base.HERE, '..', '..', 'img', 'back'))
-BACKS = ('recruit', 'hirata', 'kuroda', 'saeki', 'washio', 'hayase', 'unique_pitcher')
+BACKS = ('recruit', 'hirata', 'kuroda', 'saeki', 'washio', 'hayase', 'unique_pitcher', 'touji')
 PITCHERS = {'own': 'soldier', 'gaspar': 'gaspar', 'teim': 'teim', 'unique_shortstop': 'unique_shortstop'}     # 絵の名前（player_looks.js）と、見本の名前
 CELL_PIXELS = (base.CELL_W, base.CELL_H)
 PITCH = 10                             # 投手の見本の、1ドットの画素数

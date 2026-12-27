@@ -13,7 +13,7 @@ import {
   TOTAL_WEEKS,
 } from './config.js';
 import { changeLine, missionToll, passHardWeek, restGain, returnHome, successRate } from './hardship.js';
-import { illnessName, isUnwell, passIllWeek, rollHeroIllness } from './illness.js';
+import { illnessName, isTough, isUnwell, passIllWeek, rollHeroIllness } from './illness.js';
 import { searchTool, toolWarBonus } from './island.js';
 import { pitchName } from './pitch_types.js';
 import { arriveClinic, CLINIC, hideClinic, openClinic, rollClinic } from './clinic.js';
@@ -337,7 +337,9 @@ export function doMission(state, riskId, rng = Math.random) {
 
     const rTrouble = rng();
     const injuryChance = m.injuryChance * injuryRate(member);
-    if (rTrouble < injuryChance) {
+    if (isTough(member)) {
+      // ケガも病気もしない
+    } else if (rTrouble < injuryChance) {
       member.status = STATUS_INJURED;
       troubleMember = { name: member.name, status: STATUS_INJURED };
       logs.push(`${member.name} が負傷した…`);

@@ -15,12 +15,12 @@ const TEAM_SIZE = { min: 9, max: 24 };
 const RECRUIT = '補充兵';
 
 export const MEMBER_IDS = ['hero', 'hirata', 'kuroda', 'saeki', 'gaspar', 'unique_pitcher', 'unique_shortstop', 'washio', 'hayase', 'teim',
-  'akai_1', 'akai_2', 'akai_3', 'bench_pitcher', 'bench_slugger', 'bench_runner', 'bench_fielder', 'mob'];
+  'akai_1', 'akai_2', 'akai_3', 'bench_pitcher', 'bench_slugger', 'bench_runner', 'bench_fielder', 'mob', 'touji'];
 export const ABILITY_IDS = ('kouki_up teppeki power_hit sekkou juukenjutsu houjutsu donou nebarigoshi hayaie kishou zangou haisui shiki_up clutch '
   + 'steal_pro yashuu engo fukuhei heitan buun intimidate iron_arm sogekishu danmaku kessenya taihou hitchu shinsoku kyokugei meisanbo walkoff '
   + 'ikkitousen dengeki fujimi goudan futoufukutsu shihei mujinzo kiki nankou hyakusen gaishuu gouchin shippuu hyappatsu kinjou zengun kunshou '
   + 'shien imon gunsen karakuri_arm secchu rappa juuhou reikan toyou idaten seikan shingari kishi hayauchi ichigeki kouki_weak_e kaifuku_slow_e '
-  + 'shittou keidan okubyo ensen neoki kyouun choushi_kyokutan moody slow_start error_prone gopher fragile chouhan itten kitsunebi kitsunetsuki').split(' ');
+  + 'shittou keidan okubyo ensen neoki kyouun choushi_kyokutan moody slow_start error_prone gopher fragile chouhan itten kitsunebi kitsunetsuki jinzou okami rouketsu').split(' ');
 export const BALL_NAMES = ['スライダー', 'カーブ', 'フォーク', 'シュート', 'シンカー', 'チェンジアップ'];
 const POSITIONS = ['投', '捕', '一', '二', '三', '遊', '外'];
 const STATS = [

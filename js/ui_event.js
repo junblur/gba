@@ -26,6 +26,8 @@ const PEOPLE = {
   amagi: { name: '天城', ruby: 'あまぎ', lean: 14, isRight: true },
   washio: { name: '鷲尾', ruby: 'わしお', lean: 14, isRight: true },
   teim: { name: 'テイム', lean: 14, isRight: true },
+  touji: { name: '凍司', lean: 14, isRight: true },
+  stranger: { name: '？', lean: 14, isRight: true, image: 'touji' }, // 名前を明かす前の凍司
   scorpion: { name: '黒サソリ', lean: 14, isRight: true },
   ball: { name: '球', lean: 0 },
   target: { name: '的', lean: 0 },
@@ -83,9 +85,11 @@ const SPOTS = {
   amagi: { off: [114, 18], edge: [87, 20] },
   washio: { off: [114, 18], far: [87, 40], stand: [78, 18], near: [67, 12], mid: [62, 14], facing: [61, 14, -1], edge: [87, 24] },
   teim: { off: [116, 18], stand: [78, 18], edge: [87, 24], duel: [54, 12, -1], fallen: [57, -8] }, // duel は、右の奥の黒サソリと向き合う
+  touji: { off: [116, 18], far: [64, 48], mid: [62, 14], edge: [87, 24] }, // far は、焚き火の奥
+  stranger: { off: [116, 18], far: [84, 44], stand: [79, 18], edge: [88, 22] },
   scorpion: { off: [124, 46], far: [86, 44], duel: [83, 30], stand: [80, 18] },
   // テイムが手に持つときの場所は、ここではなく heldSpot で決める
-  ball: { off: [116, 60], over: [-12, 100], target: [46, 32], fallen: [57, 6], passed: [114, 76], glove: [77, 41], pitched: [58, 44], air: [50, 74] },
+  ball: { off: [116, 60], over: [-12, 100], target: [46, 32], fallen: [57, 6], passed: [114, 76], glove: [77, 41], pitched: [58, 44], air: [50, 74], mitt: [73, 40] },
   target: { off: [46, -40], hirata: [46, 24] },
   letter: { off: [116, 40], ground: [66, 10] },
   // 赤井三兄弟。away と lost は、話し相手に背を向けて右を見る

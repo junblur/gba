@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ABILITY_DEFS } from '../js/abilities.js';
 import { ensureBench } from '../js/bench.js';
-import { createHayase, createTeim, createWashio, UNIQUE_MEMBERS } from '../js/characters.js';
+import { createHayase, createTeim, createTouji, createWashio, UNIQUE_MEMBERS } from '../js/characters.js';
 import { bytesToB64Url, b64UrlToBytes, crc32 } from '../js/codec.js';
 import { ALL_BREAKING_BALLS, createHeroAndTeam, ensureNineMembers } from '../js/flow.js';
 import { autoLineup } from '../js/lineup.js';
@@ -11,7 +11,7 @@ import { ABILITY_IDS, BALL_NAMES, decodeTeam, encodeTeam, FORMS, MEMBER_IDS } fr
 
 const cleared = (name = '前田', pos = '投') => {
   const state = ensureBench(ensureNineMembers({ team: createHeroAndTeam(name, pos, { throws: 'L', bats: 'S' }) }));
-  const team = [...state.team, createWashio(name), createHayase(name), createTeim(name)]
+  const team = [...state.team, createWashio(name), createHayase(name), createTeim(name), createTouji(name)]
     .map((member) => (member.id === 'hero' ? { ...member, method: 'flamingo', subPos: ['外', '一'], abilities: [ABILITY_DEFS.kunshou, ABILITY_DEFS.zengun] } : member));
   return { team, savedLineup: autoLineup(team) };
 };

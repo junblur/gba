@@ -4,6 +4,7 @@ import { STATUS_DEFAULT, STATUS_INJURED, STATUS_TIRED } from './config.js';
 
 const COLD = '風邪';
 const HERO = 'hero';
+const TOUGH_ABILITY = 'jinzou'; // 人造狼兵。体を作り替えられた凍司だけが持つ
 const LOWEST_STAMINA = 1; // 病気だけでは倒れない
 
 // toll は毎週の害、luckLoss はツキの星が1つ減る確率、note は週の終わりの記録
@@ -29,6 +30,8 @@ const heroOf = ({ team }) => (Array.isArray(team) ? team.find(({ id }) => id ===
 export const isIll = (member) => ![STATUS_DEFAULT, STATUS_INJURED, STATUS_TIRED].includes(statusOf(member));
 // ケガか病気。休養で治る人
 export const isUnwell = (member) => isIll(member) || statusOf(member) === STATUS_INJURED;
+// ケガも病気もしない人（作者の指定）
+export const isTough = ({ abilities }) => (abilities ?? []).some((ability) => (ability?.id ?? ability) === TOUGH_ABILITY);
 export const heroIllness = (state) => (isIll(heroOf(state)) ? heroOf(state).status : null);
 
 function pickBy(shares, roll) {
@@ -47,7 +50,7 @@ export function illnessName(front, rng) {
 export function rollHeroIllness(state, rng) {
   const hero = heroOf(state);
   const shares = FRONT_ILLNESSES[state.front];
-  return hero && shares && !isUnwell(hero) ? pickBy(shares, rng()) : null;
+  return hero && shares && !isUnwell(hero) && !isTough(hero) ? pickBy(shares, rng() / calcWarEffect(hero).illnessRateMul) : null;
 }
 
 const halved = (state, amount) => Math.round(amount * calcWarEffect(heroOf(state)).diseasePenaltyMul);

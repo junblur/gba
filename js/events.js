@@ -3,10 +3,10 @@
 // 任務や休養の結果を閉じたとき（flow.js の closeMissionResult）に、dueEvent が起きるものを選ぶ。
 // 途中の出来事は state.event = { id, step, page }。起きた回数は state.eventCounts に、出来事ごとに残す。
 import { ABILITY_DEFS } from './abilities.js';
-import { FULL_LUCK } from './config.js';
+import { FULL_LUCK, STATUS_DEFAULT } from './config.js';
 import { leavingFor, succeed } from './akai.js';
 import { AKAI_SCENES } from './akai_scenes.js';
-import { createHayase, createTeim, createWashio } from './characters.js';
+import { createHayase, createTeim, createTouji, createWashio } from './characters.js';
 import { MUD_SCENES, RIDE_SCENES, SHIELD_SCENES } from './convoy_scenes.js';
 import { BARE_SCENES, GLOVE_SCENES, INVITE_SCENES } from './guard_scenes.js';
 import { FEAST_SCENES } from './feast_scenes.js';
@@ -47,6 +47,7 @@ import { TALK_VERSIONS } from './talk_versions.js';
 import { SCORPION_GUESTS, SCORPION_SCENES } from './scorpion_scenes.js';
 import { FAVOR_SCENES, RAIDER_SCENES, REMATCH_SCENES, VILLAIN_GUESTS } from './villain_scenes.js';
 import { TEIM_SCENES } from './teim_scenes.js';
+import { BLOOD_SCENES, TOUJI_GUESTS, TOUJI_SCENES } from './touji_scenes.js';
 import { DASH_SCENES, HAYASE_SCENES, TRADE_SCENES } from './hayase_scenes.js';
 import { MANZAI_SCENES } from './manzai_scenes.js';
 import { BOND_SCENES, GASPAR_SCENES, INTRO_SCENES, KURODA_SCENES, SAEKI_SCENES } from './meeting_scenes.js';
@@ -153,7 +154,13 @@ const TEIM = 'teim'; // テイムとの出会い。西方だけで起き、3回�
 const TEIM_FROM_WEEK = 7;
 export const TEIM_CHANCE = 0.1; // 任務や休養が1回終わるごとの確率
 const IS_TEIM_DRAWN = Object.hasOwn(TALK_VERSIONS, TEIM); // 会話の立ち絵（img/talk/teim.png）ができるまでは、起こさない
-const JOINERS = { [WASHIO]: createWashio, [TEIM]: createTeim }; // reward の joins に書く名前と、入る隊員
+export const TOUJI = 'touji'; // 凍司との出会い。北方だけで起き、3回目で部隊に入る
+export const TOUJI_FROM_WEEK = MARCH_WEEKS.from + 1; // 北方への転戦命令のあと
+export const TOUJI_CHANCE = 0.2; // 任務や休養が1回終わるごとの確率
+export const BLOOD = 'blood'; // 狼の血。凍司が入って4週以上たつと、北方で1回だけ起きる
+export const BLOOD_CHANCE = 0.1; // 任務や休養が1回終わるごとの確率
+export const BLOOD_ABILITY_CHANCE = 0.03; // 狼の血で、主人公が「狼ノ血脈」も覚える確率
+const JOINERS = { [WASHIO]: createWashio, [TEIM]: createTeim, [TOUJI]: createTouji }; // reward の joins に書く名前と、入る隊員
 const AKAI = 'akai'; // 赤井三兄弟。1〜3回目に1人ずつ補充兵と入れ替わり、4回目に勢ぞろいする
 const AKAI_FROM_WEEK = ROYAL_MATCH_SCHEDULE[0].week + 1; // ベンチの補充兵がそろう、第1戦のあと
 export const AKAI_CHANCE = 0.1; // 任務や休養が1回終わるごとの確率
@@ -223,9 +230,10 @@ const REPEATABLES = {
 };
 const REPEAT_FROM_WEEK = 7;
 // 終わったあと、次の話まで4週以上あける出来事。値は、あける相手
-const GAP_BEFORE = { [WASHIO]: WASHIO, [TANK]: TANK, [SNOWMAN]: SNOWMAN, [BONFIRE]: BONFIRE, [SMOKE]: SMOKE, [TRADE]: DASH, [DASH]: DASH, [MANZAI]: MANZAI, [PAIR]: PAIR, [BUDDY]: BUDDY, [POWER]: POWER, [WINGS]: WINGS, [FAMILY]: FAMILY, [CAPTAIN]: CAPTAIN, [SCORPION]: SCORPION, [TEIM]: TEIM, [AKAI]: AKAI, [FOOD]: FOOD, [FIND]: FIND, [LEECH]: LEECH, [NICOTINE]: NICOTINE, [WATCH]: WATCH, [MARCO]: MARCO, [KIAI]: KIAI, [SHIMAZAKI]: SHIMAZAKI, [TEA]: TEA, [DUEL]: WHISTLE, [WHISTLE]: ACE, [ACE]: ACE, [ISLE_NIGHT]: ISLE_NIGHT, [DARE]: DARE, [WELL]: WELL, [SHELF]: SHELF, [REMATCH]: FAVOR, [FAVOR]: FAVOR, [RAIDER]: RAIDER, [WRECK_COUNT]: FLYING, [FLYING]: NO_RIDE };
+const GAP_BEFORE = { [WASHIO]: WASHIO, [TANK]: TANK, [SNOWMAN]: SNOWMAN, [BONFIRE]: BONFIRE, [SMOKE]: SMOKE, [TRADE]: DASH, [DASH]: DASH, [MANZAI]: MANZAI, [PAIR]: PAIR, [BUDDY]: BUDDY, [POWER]: POWER, [WINGS]: WINGS, [FAMILY]: FAMILY, [CAPTAIN]: CAPTAIN, [SCORPION]: SCORPION, [TEIM]: TEIM, [TOUJI]: TOUJI, [AKAI]: AKAI, [FOOD]: FOOD, [FIND]: FIND, [LEECH]: LEECH, [NICOTINE]: NICOTINE, [WATCH]: WATCH, [MARCO]: MARCO, [KIAI]: KIAI, [SHIMAZAKI]: SHIMAZAKI, [TEA]: TEA, [DUEL]: WHISTLE, [WHISTLE]: ACE, [ACE]: ACE, [ISLE_NIGHT]: ISLE_NIGHT, [DARE]: DARE, [WELL]: WELL, [SHELF]: SHELF, [REMATCH]: FAVOR, [FAVOR]: FAVOR, [RAIDER]: RAIDER, [WRECK_COUNT]: FLYING, [FLYING]: NO_RIDE };
 const MAX_STAMINA = 100;
 const MAX_STAT = 100; // 隊員の能力値の上限
+const MAX_SPEED_KMH = 165; // 球速だけは、別の上限
 const MIN_STAMINA = 1; // 会話で体力が減っても、力尽きることはない
 
 // 会話の場面。pages は上から順に見せ、最後に reward（もらえるもの）を見せる。
@@ -236,10 +244,11 @@ const MIN_STAMINA = 1; // 会話で体力が減っても、力尽きることは
 // tank: 奥に見える轟の戦車（変わるページにだけ書く。whole は無事、mud は泥に沈んだ姿、wreck は壊れた姿、boat は浜の舟、wing は翼を付けた姿、fly は浮いた姿、pond は池に落ちた姿）
 // gift: 吹き出しに出す物の絵（js/item_icon.js の名前。変わるページにだけ書く。null でしまう）。もらえるものに item があれば、書かなくても出る
 // photo: 佐伯の写真がある所（変わるページにだけ書く。null でしまう）
+// bonus: 主人公が能力も覚えたときだけ、もらえるもののあとに見せるページ（2ページ以上なら配列）
 // outcomes: 結果が2つに分かれる話（hit と miss）。pages のあとに続けて見せる。どちらになるかは hitChance で始めに決める
 // outcomeOf: それまでの進み方（state）で結果を選ぶ話
 // put と face は、変わる人だけを書く。場所と表情の名前は ui_event.js の SPOTS と FACES
-const SCENES = { [SNOWMAN]: SNOWMAN_SCENES, [AKAI]: AKAI_SCENES, [RELEASE]: RELEASE_SCENES, [MUSTER]: MUSTER_SCENES, [ROLLCALL]: ROLLCALL_SCENES, [SUMMONS]: SUMMONS_SCENES, [BRIDGE]: BRIDGE_SCENES, [MINUTES]: MINUTES_SCENES, [ALARM]: ALARM_SCENES, [SIREN]: SIREN_SCENES, [CLOCK]: CLOCK_SCENES, [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [FEAST]: FEAST_SCENES, [MARCH]: MARCH_SCENES, [SNOW]: SNOW_SCENES, [INVITE]: INVITE_SCENES, [GLOVE]: GLOVE_SCENES, [BARE]: BARE_SCENES, [THAW]: THAW_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [TANK]: TANK_SCENES, [MUD]: MUD_SCENES, [SHIELD]: SHIELD_SCENES, [RIDE]: RIDE_SCENES, [ROAST]: ROAST_SCENES, [TRUTH]: TRUTH_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [PAIR]: PAIR_SCENES, [BUDDY]: BUDDY_SCENES, [POWER]: GASPAR_POWER_SCENES, [WINGS]: WINGS_SCENES, [FAMILY]: FAMILY_SCENES, [CAPTAIN]: CAPTAIN_SCENES, [SCORPION]: SCORPION_SCENES, [TEIM]: TEIM_SCENES, [ISLAND]: ISLAND_SCENES, [DOLLS]: CLINIC_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES, [NICOTINE]: NICOTINE_SCENES, [WATCH]: WATCH_SCENES, [MARCO]: MARCO_SCENES, [KIAI]: KIAI_SCENES, [SHIMAZAKI]: SHIMAZAKI_SCENES, [TEA]: TEA_SCENES, [BONFIRE]: BONFIRE_SCENES, [CAT]: CAT_SCENES, [DUEL]: DUEL_SCENES, [WHISTLE]: WHISTLE_SCENES, [ACE]: ACE_SCENES, [ISLE_NIGHT]: ISLE_NIGHT_SCENES, [DARE]: DARE_SCENES, [WELL]: WELL_SCENES, [SHELF]: SHELF_SCENES, [REMATCH]: REMATCH_SCENES, [FAVOR]: FAVOR_SCENES, [RAIDER]: RAIDER_SCENES, [WRECK_COUNT]: COUNT_SCENES, [FLYING]: FLYING_SCENES, [NO_RIDE]: NIGHT_SCENES };
+const SCENES = { [TOUJI]: TOUJI_SCENES, [BLOOD]: BLOOD_SCENES, [SNOWMAN]: SNOWMAN_SCENES, [AKAI]: AKAI_SCENES, [RELEASE]: RELEASE_SCENES, [MUSTER]: MUSTER_SCENES, [ROLLCALL]: ROLLCALL_SCENES, [SUMMONS]: SUMMONS_SCENES, [BRIDGE]: BRIDGE_SCENES, [MINUTES]: MINUTES_SCENES, [ALARM]: ALARM_SCENES, [SIREN]: SIREN_SCENES, [CLOCK]: CLOCK_SCENES, [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [HAYASE]: HAYASE_SCENES, [FEAST]: FEAST_SCENES, [MARCH]: MARCH_SCENES, [SNOW]: SNOW_SCENES, [INVITE]: INVITE_SCENES, [GLOVE]: GLOVE_SCENES, [BARE]: BARE_SCENES, [THAW]: THAW_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [TANK]: TANK_SCENES, [MUD]: MUD_SCENES, [SHIELD]: SHIELD_SCENES, [RIDE]: RIDE_SCENES, [ROAST]: ROAST_SCENES, [TRUTH]: TRUTH_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [PAIR]: PAIR_SCENES, [BUDDY]: BUDDY_SCENES, [POWER]: GASPAR_POWER_SCENES, [WINGS]: WINGS_SCENES, [FAMILY]: FAMILY_SCENES, [CAPTAIN]: CAPTAIN_SCENES, [SCORPION]: SCORPION_SCENES, [TEIM]: TEIM_SCENES, [ISLAND]: ISLAND_SCENES, [DOLLS]: CLINIC_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES, [NICOTINE]: NICOTINE_SCENES, [WATCH]: WATCH_SCENES, [MARCO]: MARCO_SCENES, [KIAI]: KIAI_SCENES, [SHIMAZAKI]: SHIMAZAKI_SCENES, [TEA]: TEA_SCENES, [BONFIRE]: BONFIRE_SCENES, [CAT]: CAT_SCENES, [DUEL]: DUEL_SCENES, [WHISTLE]: WHISTLE_SCENES, [ACE]: ACE_SCENES, [ISLE_NIGHT]: ISLE_NIGHT_SCENES, [DARE]: DARE_SCENES, [WELL]: WELL_SCENES, [SHELF]: SHELF_SCENES, [REMATCH]: REMATCH_SCENES, [FAVOR]: FAVOR_SCENES, [RAIDER]: RAIDER_SCENES, [WRECK_COUNT]: COUNT_SCENES, [FLYING]: FLYING_SCENES, [NO_RIDE]: NIGHT_SCENES };
 
 // いまの出来事の場面。結果が分かれる話は、決まったほうの続きをつなげる
 function sceneOf({ id, step, outcome = 'hit' }) {
@@ -531,6 +540,19 @@ export function isTeimDue(state, rng = Math.random) {
   return areHere(state, mates) && rng() < TEIM_CHANCE;
 }
 
+// 凍司と出会う話が、いま起きてよいか（確率は含めない）。4週以上ずつあける。3回目は、樺山の焚き火（BONFIRE）を見た人だけ
+export function canMeetTouji(state) {
+  const met = countOf(state, TOUJI);
+  if (state.front !== 'north' || met >= TOUJI_SCENES.length || areHere(state, [TOUJI])) return false;
+  if (state.week < Math.max(TOUJI_FROM_WEEK, state.eventFlags?.toujiNextWeek ?? 0)) return false;
+  if (met === TOUJI_SCENES.length - 1 && countOf(state, BONFIRE) === 0) return false;
+  return areHere(state, castOf({ event: { id: TOUJI, step: met } }).filter((id) => !TOUJI_GUESTS.includes(id)));
+}
+
+// 狼の血が、いま起きてよいか（確率は含めない）
+export const canShareBlood = (state) => state.front === 'north' && countOf(state, BLOOD) === 0
+  && state.week >= (state.eventFlags?.toujiNextWeek ?? 0) && areHere(state, castOf({ event: { id: BLOOD, step: 0 } }));
+
 // 鬼哭島の話。1回目は上陸してすぐ、2・3回目は道具がそろった任務のあとに、必ず起きる
 export function isIslandDue(state) {
   const met = countOf(state, ISLAND);
@@ -593,6 +615,8 @@ export function dueEvent(state, rng = Math.random) {
   if (wrecks) return wrecks;
   if (isSmokeDue(state, rng)) return SMOKE;
   if (IS_TEIM_DRAWN && isTeimDue(state, rng)) return TEIM;
+  if (canMeetTouji(state) && rng() < TOUJI_CHANCE) return TOUJI;
+  if (canShareBlood(state) && rng() < BLOOD_CHANCE) return BLOOD;
   const pitchers = [DUEL, WHISTLE].find((id) => canPitchersMeet(state, id));
   if (pitchers && rng() < PITCHERS_CHANCE) return pitchers;
   if (canLearnResolve(state) && rng() < RESOLVE_CHANCE) return RESOLVE;
@@ -601,13 +625,13 @@ export function dueEvent(state, rng = Math.random) {
   return Object.keys(REPEATABLES).filter((id) => (id !== MARCO || IS_MARCO_DRAWN) && (id !== KIAI || IS_KUJO_DRAWN) && (id !== SHIMAZAKI || IS_SHIMAZAKI_DRAWN)).find((id) => canRepeat(state, id) && rng() < REPEATABLES[id].chance) ?? null;
 }
 
-const BONUS_CHANCES = { [SMOKE]: SMOKE_ABILITY_CHANCE, [DASH]: DASH_ABILITY_CHANCE }; // 会話の bonus（主人公が能力も覚える）が付く確率
+const BONUS_CHANCES = { [SMOKE]: SMOKE_ABILITY_CHANCE, [DASH]: DASH_ABILITY_CHANCE, [BLOOD]: BLOOD_ABILITY_CHANCE }; // 会話の bonus（主人公が能力も覚える）が付く確率
 
 // 能力も覚えるか、結果がどちらになるか、何をもらうかは始めに決めて残し、途中で読み込み直しても変わらないようにする
 export function openEvent(state, id = WASHIO, rng = Math.random) {
   const step = REPEATABLES[id] ? pickStep(state, id, rng) : Math.min(countOf(state, id), SCENES[id].length - 1);
   const { bonus, hitChance, riskyFrom = 0, randomItems, outcomeFlag, outcomeOf } = SCENES[id][step];
-  const isLearnt = state.team?.some((member) => member.id === 'hero' && member.abilities?.some((ability) => ability.id === bonus?.ability));
+  const isLearnt = state.team?.some((member) => member.id === 'hero' && member.abilities?.some(({ id: owned }) => [bonus].flat().some((page) => page?.ability === owned)));
   const isBonus = Boolean(bonus) && !isLearnt && rng() < BONUS_CHANCES[id];
   const outcome = outcomeOf ? outcomeOf(state) : outcomeFlag ? state.eventFlags?.[outcomeFlag] : hitChance && (state.week < riskyFrom || rng() < hitChance ? 'hit' : 'miss');
   const item = randomItems?.[Math.floor(rng() * randomItems.length)];
@@ -622,7 +646,7 @@ const withItem = (reward, id) => ({ ...reward, item: { id, count: 1 }, text: rew
 const rewardsOf = (event) => {
   const { reward: base, bonus, randomItems } = sceneOf(event);
   const reward = randomItems ? withItem(base, event.item ?? randomItems[0]) : base;
-  return event.isBonus ? [reward, bonus] : [reward];
+  return event.isBonus ? [reward, bonus].flat() : [reward];
 };
 
 // いま見せるページ。put と face は、そのページまでに決まった全員分。最後のページは、もらえるもの
@@ -649,7 +673,7 @@ const learn = (member, ability) => {
 // 隊員を強くする。stats は { 能力値の名前: 上がる数 }、ability は覚える能力、loses は消える弱点
 function grow(member, { stats = {}, ability, loses }) {
   const grown = Object.entries(stats)
-    .reduce((current, [key, amount]) => ({ ...current, [key]: Math.min(MAX_STAT, (current[key] ?? 0) + amount) }), member);
+    .reduce((current, [key, amount]) => ({ ...current, [key]: Math.min(key === 'speedKmh' ? MAX_SPEED_KMH : MAX_STAT, (current[key] ?? 0) + amount) }), member);
   const eased = loses ? { ...grown, abilities: (grown.abilities ?? []).filter(({ id }) => id !== loses) } : grown;
   return ability ? learn(eased, ability) : eased;
 }
@@ -662,8 +686,8 @@ function marchTo(state, front, until = ROYAL_MATCH_SCHEDULE.find(({ week }) => w
   state.visitedFronts = [...new Set([...(state.visitedFronts ?? []), front])];
 }
 
-// ability は主人公が覚える能力、grows は強くなるほかの隊員（{ id, stats, ability, loses }。2人以上なら配列）
-function giveReward(state, { food = 0, stamina = 0, luck = 0, points = 0, morale = 0, joins = null, trades = false, swaps = null, mendsTools = false, marchesTo = null, until, item = null, ability = null, grows = [] }) {
+// ability は主人公が覚える能力、cures は主人公のケガと病気が治る、grows は強くなるほかの隊員（{ id, stats, ability, loses }。2人以上なら配列）
+function giveReward(state, { food = 0, stamina = 0, luck = 0, points = 0, morale = 0, joins = null, trades = false, swaps = null, mendsTools = false, marchesTo = null, until, item = null, ability = null, cures = false, grows = [] }) {
   state.food = Math.max(0, Math.min(MAX_FOOD, (state.food ?? 0) + food));
   if (stamina) state.stamina = Math.max(MIN_STAMINA, Math.min(MAX_STAMINA, state.stamina + stamina));
   if (luck > 0) state.luck = Math.max(state.luck ?? 0, Math.min(FULL_LUCK, (state.luck ?? 0) + luck));
@@ -676,6 +700,7 @@ function giveReward(state, { food = 0, stamina = 0, luck = 0, points = 0, morale
   if (mendsTools) state.items = mendTools(state.items);
   if (marchesTo) marchTo(state, marchesTo, until);
   if (item) addItem(state, item.id, item.count);
+  if (cures) state.team = state.team.map((member) => (member.id === 'hero' ? { ...member, status: STATUS_DEFAULT } : member));
   if (ability) state.team = state.team.map((member) => (member.id === 'hero' ? learn(member, ability) : member));
   [grows].flat().forEach((growth) => {
     state.team = state.team.map((member) => (member.id === growth.id ? grow(member, growth) : member));

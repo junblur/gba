@@ -252,8 +252,39 @@ const TEIM_MEMBER = {
   },
 };
 
+// 北方で3回会うと入る（touji_scenes.js）。本職は左投手で、外野も守れる。ケガも病気もしない（illness.js の isTough）
+const TOUJI_MEMBER = {
+  id: 'touji',
+  name: '凍司',
+  nameMark: '狼',
+  rank: '一等兵',
+  role: '凍土の左腕',
+  pos: '投',
+  subPos: ['外'],
+  isUnique: true,
+  status: STATUS_DEFAULT,
+  trajectory: 2,
+  meet: 44,
+  power: 50,
+  speed: 62,
+  arm: 64,
+  defense: 48,
+  errorAvoid: 46,
+  speedKmh: 140,
+  control: 50,
+  staminaStat: 38,
+  breakingBalls: [{ name: 'フォーク', lv: 3 }],
+  abilities: [ABILITY_DEFS.okami, ABILITY_DEFS.jinzou],
+  personality: '北の果ての研究所から戻った、樺山隊長の元部下。口数は少ないが、球を握ると目の色が変わる。ケガも病気もしない。',
+  lines: {
+    base: '「……ミャーチ（球）を、寄こせ。体は、もうできている。」',
+    happy: '「……ハラショー（いいぞ）。今日は、指がよくかかる。」',
+    pinch: '「ニェット（いや）。まだ、投げられる。」',
+  },
+};
+
 // 専用の設定を持つ隊員の全員
-export const UNIQUE_MEMBERS = [...INITIAL_UNIQUE_MEMBERS, WASHIO_MEMBER, HAYASE_MEMBER, TEIM_MEMBER, ...AKAI_MEMBERS];
+export const UNIQUE_MEMBERS = [...INITIAL_UNIQUE_MEMBERS, WASHIO_MEMBER, HAYASE_MEMBER, TEIM_MEMBER, ...AKAI_MEMBERS, TOUJI_MEMBER];
 
 // 階級の決まっていない隊員（主人公・補充兵）は二等兵
 const DEFAULT_RANK = '二等兵';
@@ -281,6 +312,7 @@ const createMember = (member, heroName) => ({ ...structuredClone(member), name: 
 export const createWashio = (heroName) => createMember(WASHIO_MEMBER, heroName);
 export const createHayase = (heroName) => createMember(HAYASE_MEMBER, heroName);
 export const createTeim = (heroName) => createMember(TEIM_MEMBER, heroName);
+export const createTouji = (heroName) => createMember(TOUJI_MEMBER, heroName);
 
 /**
  * イベント・他部隊・特殊枠の主要NPC定義

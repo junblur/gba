@@ -27,7 +27,7 @@ test('能力を上げる画面に、主人公の顔が出る', () => {
 });
 
 test('自軍に入る人の全員に絵があり、専用の絵は本人だけに出る', () => {
-  const owners = ['unique_pitcher', 'unique_shortstop', 'hirata', 'kuroda', 'saeki', 'gaspar', 'washio', 'teim', 'akai_1', 'akai_2', 'akai_3'];
+  const owners = ['unique_pitcher', 'unique_shortstop', 'hirata', 'kuroda', 'saeki', 'gaspar', 'washio', 'teim', 'touji', 'akai_1', 'akai_2', 'akai_3'];
   owners.forEach((id) => assert.equal(imageOf({ id }), id));
   assert.equal(imageOf({ id: 'hayase' }), 'hayase_own');
   assert.equal(imageOf({ id: 'mob_1_0', isUnique: false }), 'recruit');
