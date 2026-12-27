@@ -251,7 +251,7 @@ function render() {
   ambienceName = ambienceFor(state, ambienceName);
   matchSound.setAmbience(ambienceName);
   matchSound.setBgm(bgmFor(state, isBoardWaiting));
-  if (!['royal_match', 'match_reward'].includes(state.screen)) matchSound.stopJingle(); // 賞状の画面までは続ける
+  if (!['royal_match', 'match_reward', 'versus'].includes(state.screen)) matchSound.stopJingle(); // 賞状や、対戦の結果の画面までは続ける
   matchSound.setBomb({ bomb: {}, bomb_fall: state.bomb }[state.screen] ?? null);
   if (['base', 'mission_select'].includes(state.screen)) {
     preloadInserts(document.body, state.front);
@@ -259,7 +259,6 @@ function render() {
   }
   if (state.screen === 'royal_match') {
     preloadFinish(document.body);
-    matchSound.prepareBugle();
   }
   stopPreview();
   stopPreview = state.screen === 'forms' ? startFormPreview(document, state.team[0]) : () => {};

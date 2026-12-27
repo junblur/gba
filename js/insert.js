@@ -53,7 +53,7 @@ export function createInserts({ sound, render, start = startInsert, screenOf = (
   let active = null; // 差し込みを出している間だけ入る
 
   const play = (soundName, html, totalMs, onEnd = () => {}, onStart) => {
-    sound.playBugle(soundName);
+    if (soundName) sound.playBugle(soundName);
     active = start({
       screen: screenOf(), html, totalMs, onStart,
       onDone: (isSkipped) => {
@@ -75,10 +75,10 @@ export function createInserts({ sound, render, start = startInsert, screenOf = (
       active.tap();
       return true;
     },
-    // 試合が終わったあと。得点ボードを奥に残したまま出す
+    // 試合が終わったあと。得点ボードを奥に残したまま出す。音は、得点ボードで鳴り始めた勝ち・負けの曲（js/bgm.js）をそのまま続ける
     finish(state, onEnd) {
       const scene = finishOf(state);
-      play(scene.kind, renderFinish(scene), FINISH_MS[scene.kind], onEnd, (insert) => drawFinishPark(insert, scene.enemyTeam));
+      play(null, renderFinish(scene), FINISH_MS[scene.kind], onEnd, (insert) => drawFinishPark(insert, scene.enemyTeam));
     },
     show({ sortie, alarm }) {
       if (sortie) play(sortie.riskId, renderSortie(sortie.front, sortie.riskId), SORTIE_MS, () => showNext(alarm));

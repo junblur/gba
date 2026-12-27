@@ -1,10 +1,8 @@
 import assert from 'node:assert/strict';
-import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { startBoard } from '../js/board_view.js';
 import { BAND_H, FINISH_MS, finishOf, renderFinish } from '../js/finish.js';
-import { FINISH_SOUNDS } from '../js/finish_data.js';
 import { createInserts } from '../js/insert.js';
 
 const read = (path) => readFileSync(new URL(`../${path}`, import.meta.url));
@@ -18,12 +16,10 @@ test('勝ち・引き分け・負けで変わり、優勝は最終戦に勝っ�
   assert.equal(finishOf(ended(1, 3, '帝国選抜隊')).kind, 'lose');
 });
 
-test('どの結果にも題字と音がある', () => {
+test('どの結果にも題字があり、絵がそろっている', () => {
   Object.entries({ win: '勝利', champion: '優勝', draw: '引分', lose: '惜敗' }).forEach(([kind, title]) => {
     assert.match(renderFinish({ kind, hasHirata: true }), new RegExp(`fi-title">${title}<`));
     assert.ok(FINISH_MS[kind] > 0);
-    const [path, version] = FINISH_SOUNDS[kind].src.split('?v=');
-    assert.equal(createHash('md5').update(read(path)).digest('hex').slice(0, 8), version, `${path}: tools/sound/finish.py を実行してください`);
   });
   ['hero', 'hirata', 'cap'].forEach((name) => assert.ok(existsSync(new URL(`../img/finish/${name}.png`, import.meta.url))));
   assert.match(read('style.css').toString(), new RegExp(`\\.fi-band \\{[^}]*height: ${BAND_H}px`));
@@ -36,7 +32,7 @@ test('平田のいない部隊では、主人公だけが出る', () => {
   assert.match(html, /is-alone[\s\S]*is-hero/);
 });
 
-test('帯が終わるか飛ばされると、1回だけ次へ進む', () => {
+test('帯が終わるか飛ばされると、1回だけ次へ進む。勝ち・負けの曲に、ほかの音を重ねない', () => {
   const log = [];
   let running;
   const inserts = createInserts({
@@ -48,7 +44,7 @@ test('帯が終わるか飛ばされると、1回だけ次へ進む', () => {
   assert.equal(running.totalMs, FINISH_MS.lose);
   inserts.tap();
   assert.equal(inserts.tap(), false);
-  assert.deepEqual(log, ['音 lose', '音を止める', '次へ']); // 試合の画面は描き直さない
+  assert.deepEqual(log, ['音を止める', '次へ']); // 試合の画面は描き直さない
 });
 
 test('試合が終わったときは、閉じても得点ボードを奥に残す', () => {
