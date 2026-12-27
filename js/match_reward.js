@@ -17,7 +17,7 @@ const MORALE = { win: 10, other: -4 };
 // 試合に出た仲間が、1試合で伸びる量。勝ち負けは問わない。主人公は経験点で育てるので、ここでは伸びない。
 // 相手の強さ（royal_match.js の enemyPower）は、この伸びに合わせてある。片方を変えたら、もう片方も見直す
 export const MATE_GROWTH = 4;
-const GROWING_STATS = ['meet', 'power', 'speed', 'defense', 'control', 'staminaStat'];
+const GROWING_STATS = ['meet', 'power', 'speed', 'arm', 'defense', 'errorAvoid', 'control', 'staminaStat'];
 
 // もらえるものの一覧。知らない相手なら null
 export function rewardOf(match) {
