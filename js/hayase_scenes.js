@@ -1,6 +1,6 @@
 // 早瀬の会話。試合の申し込み、着任、「神速」の稽古。早瀬の設定は rivals.js と characters.js、書き方は events.js の説明と同じ
 const HAYASE = 'hayase'; // 強くなる人
-export const DASH_ABILITY = 'shinsoku'; // 3回目に主人公が覚える能力
+export const DASH_ABILITY = 'shinsoku'; // 3回目に、主人公がまれに覚える能力
 
 // 最初の試合の直前。補給を届けた先が、対戦相手の第二遊撃隊
 export const HAYASE_SCENES = [
@@ -49,7 +49,7 @@ export const TRADE_SCENES = [
   },
 ];
 
-// 早瀬が部隊に入ったあとの話。3回目で、主人公が「神速」を覚える。早瀬も、毎回少しずつ強くなる
+// 早瀬が部隊に入ったあとの話。3回目で、主人公がまれに「神速」を覚える（bonus）。早瀬は、毎回少しずつ強くなる
 export const DASH_SCENES = [
   {
     pages: [
@@ -83,6 +83,7 @@ export const DASH_SCENES = [
       { who: 'hero', put: { hero: 'stand' }, face: { hero: 'smirk' }, text: '教えた奴が、<em>よかった</em>んだよ。' },
       { who: 'hayase_own', put: { hayase_own: 'near' }, face: { hayase_own: 'cry' }, text: '光栄であります……！ 次は、<em>負けません</em>！' },
     ],
-    reward: { ability: DASH_ABILITY, grows: { id: HAYASE, ability: 'idaten' }, put: { hayase_own: 'stand' }, face: { hayase_own: 'smirk' }, text: '「<em>神速</em>」を覚えた！<br>早瀬は「<em>韋駄天</em>」を覚えた！' },
+    reward: { grows: { id: HAYASE, ability: 'idaten' }, put: { hayase_own: 'stand' }, face: { hayase_own: 'smirk' }, text: '早瀬は「<em>韋駄天</em>」を覚えた！' },
+    bonus: { ability: DASH_ABILITY, text: '最初の一歩が、体に染みついた。<br>「<em>神速</em>」を覚えた！' },
   },
 ];

@@ -47,11 +47,11 @@ import { TALK_VERSIONS } from './talk_versions.js';
 import { SCORPION_GUESTS, SCORPION_SCENES } from './scorpion_scenes.js';
 import { FAVOR_SCENES, RAIDER_SCENES, REMATCH_SCENES, VILLAIN_GUESTS } from './villain_scenes.js';
 import { TEIM_SCENES } from './teim_scenes.js';
-import { DASH_ABILITY, DASH_SCENES, HAYASE_SCENES, TRADE_SCENES } from './hayase_scenes.js';
+import { DASH_SCENES, HAYASE_SCENES, TRADE_SCENES } from './hayase_scenes.js';
 import { MANZAI_SCENES } from './manzai_scenes.js';
 import { BOND_SCENES, GASPAR_SCENES, INTRO_SCENES, KURODA_SCENES, SAEKI_SCENES } from './meeting_scenes.js';
 import { RESOLVE_SCENES, WASHIO_SCENES } from './rescue_scenes.js';
-import { SMOKE_BONUS, SMOKE_SCENES } from './smoke_scenes.js';
+import { SMOKE_SCENES } from './smoke_scenes.js';
 import { ROYAL_MATCH_SCHEDULE } from './royal_match.js';
 
 export const INTRO = 'intro'; // 平田との出会い。入隊届を出した直後に、1回だけ
@@ -120,9 +120,11 @@ export const SMOKE_AGAIN_CHANCE = 0.1; // 2回目。任務や休養が1回終わ
 export const SMOKE_ABILITY_CHANCE = 0.1; // 一服で、能力も覚える確率
 const RESOLVE = 'resolve'; // 鷲尾と九死一生
 export const RESOLVE_CHANCE = 0.05; // 任務や休養が1回終わるごとの確率
-const DASH = 'dash'; // 早瀬と神速。1・2回目は走る稽古で、必ず起きる。3回目に覚える
+const DASH = 'dash'; // 早瀬と神速。1・2回目は走る稽古で、必ず起きる。3回目に早瀬が強くなり、主人公もまれに覚える
 const DASH_LAST_WEEKS = [TRADE_WEEKS.to - 1, TRADE_WEEKS.to]; // 早瀬の着任が遅れたとき、間をあけずに1・2回目を起こす週。第2戦に間に合わせる
-export const DASH_ABILITY_CHANCE = 0.05; // 3回目。任務や休養が1回終わるごとの確率
+export const DASH_THIRD_WEEK = 40; // 3回目は、この週から（作者の指定）
+export const DASH_THIRD_CHANCE = 0.05; // 3回目が、任務や休養1回ごとに起きる確率
+export const DASH_ABILITY_CHANCE = 0.2; // 3回目で、主人公も「神速」を覚える確率
 const MANZAI = 'manzai'; // 平田と漫才。大ウケするか、だだすべりするかは運しだい
 const MANZAI_AUDIENCE = [KURODA, SAEKI, GASPAR]; // 1〜3回目に見せる相手
 const MANZAI_FROM_WEEK = 7;
@@ -498,15 +500,14 @@ function isSmokeDue({ week, team = [], eventCounts, eventFlags }, rng) {
   return isTime && ['unique_pitcher', 'unique_shortstop'].every((id) => team.some((member) => member.id === id));
 }
 
-// 早瀬が入ってから、4週以上ずつあけて起きる。1・2回目は必ず、3回目は、まだ神速を覚えていなければたまに起きる
+// 早瀬が入ってから、4週以上ずつあけて起きる。1・2回目は必ず、3回目は40週目から、たまに起きる
 function isDashDue(state, rng) {
   const { week, team = [], eventFlags } = state;
   const met = countOf(state, DASH);
   if (met >= DASH_SCENES.length || !team.some(({ id }) => id === HAYASE)) return false;
   const isTime = week >= (eventFlags?.dashNextWeek ?? 0);
   if (met < DASH_LAST_WEEKS.length) return isTime || (week >= DASH_LAST_WEEKS[met] && week <= TRADE_WEEKS.to);
-  const isLearnt = team.some(({ id, abilities }) => id === 'hero' && abilities?.some((ability) => ability.id === DASH_ABILITY));
-  return isTime && !isLearnt && rng() < DASH_ABILITY_CHANCE;
+  return isTime && week >= DASH_THIRD_WEEK && rng() < DASH_THIRD_CHANCE;
 }
 
 // 隊員が強くなる、続きものの話。4週以上ずつあけて起きる。1・2回目は必ず、3回目はたまに
@@ -600,12 +601,14 @@ export function dueEvent(state, rng = Math.random) {
   return Object.keys(REPEATABLES).filter((id) => (id !== MARCO || IS_MARCO_DRAWN) && (id !== KIAI || IS_KUJO_DRAWN) && (id !== SHIMAZAKI || IS_SHIMAZAKI_DRAWN)).find((id) => canRepeat(state, id) && rng() < REPEATABLES[id].chance) ?? null;
 }
 
+const BONUS_CHANCES = { [SMOKE]: SMOKE_ABILITY_CHANCE, [DASH]: DASH_ABILITY_CHANCE }; // 会話の bonus（主人公が能力も覚える）が付く確率
+
 // 能力も覚えるか、結果がどちらになるか、何をもらうかは始めに決めて残し、途中で読み込み直しても変わらないようにする
 export function openEvent(state, id = WASHIO, rng = Math.random) {
   const step = REPEATABLES[id] ? pickStep(state, id, rng) : Math.min(countOf(state, id), SCENES[id].length - 1);
-  const isLearnt = state.team?.some(({ abilities }) => abilities?.some((ability) => ability.id === SMOKE_BONUS.ability));
-  const isBonus = id === SMOKE && !isLearnt && rng() < SMOKE_ABILITY_CHANCE;
-  const { hitChance, riskyFrom = 0, randomItems, outcomeFlag, outcomeOf } = SCENES[id][step];
+  const { bonus, hitChance, riskyFrom = 0, randomItems, outcomeFlag, outcomeOf } = SCENES[id][step];
+  const isLearnt = state.team?.some((member) => member.id === 'hero' && member.abilities?.some((ability) => ability.id === bonus?.ability));
+  const isBonus = Boolean(bonus) && !isLearnt && rng() < BONUS_CHANCES[id];
   const outcome = outcomeOf ? outcomeOf(state) : outcomeFlag ? state.eventFlags?.[outcomeFlag] : hitChance && (state.week < riskyFrom || rng() < hitChance ? 'hit' : 'miss');
   const item = randomItems?.[Math.floor(rng() * randomItems.length)];
   state.event = { id, step, page: 0, ...(isBonus && { isBonus }), ...(outcome && { outcome }), ...(item && { item }) };

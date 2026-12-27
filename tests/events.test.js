@@ -2,9 +2,10 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { ABILITY_DEFS } from '../js/abilities.js';
+import { rollRareAbility } from '../js/ability_awards.js';
 import { createHayase, createWashio, matchRankOf } from '../js/characters.js';
-import { STATUS_DEFAULT, STATUS_INJURED } from '../js/config.js';
-import { BOND_WEEKS, DASH_ABILITY_CHANCE, dueEvent as dueAny, eventPage, GASPAR_WEEKS, isEventDue, KURODA_WEEKS, MANZAI_CHANCE, RESOLVE_CHANCE, SAEKI_WEEKS, SMOKE_ABILITY_CHANCE, SMOKE_AGAIN_CHANCE, SMOKE_WEEKS, TRADE_WEEKS, WASHIO_WEEKS } from '../js/events.js';
+import { RARE_MISSION_ABILITY, STATUS_DEFAULT, STATUS_INJURED } from '../js/config.js';
+import { BOND_WEEKS, DASH_ABILITY_CHANCE, DASH_THIRD_CHANCE, DASH_THIRD_WEEK, dueEvent as dueAny, eventPage, GASPAR_WEEKS, isEventDue, KURODA_WEEKS, MANZAI_CHANCE, RESOLVE_CHANCE, SAEKI_WEEKS, SMOKE_ABILITY_CHANCE, SMOKE_AGAIN_CHANCE, SMOKE_WEEKS, TRADE_WEEKS, WASHIO_WEEKS } from '../js/events.js';
 import { DASH_SCENES, HAYASE_SCENES, TRADE_SCENES } from '../js/hayase_scenes.js';
 import { MANZAI_HIT_CHANCE, MANZAI_SCENES } from '../js/manzai_scenes.js';
 import { BOND_SCENES, GASPAR_SCENES, INTRO_SCENES, KURODA_SCENES, SAEKI_SCENES } from '../js/meeting_scenes.js';
@@ -143,6 +144,26 @@ test('「不死身」の隊員は負傷しにくい', () => {
   };
   assert.equal(injured([]), true);
   assert.equal(injured([{ id: 'fujimi', warEffect: { injuryRateMul: 0.5 } }]), false);
+});
+
+test('鷲尾は「不死身」を持たずに入り、40週目からの任務で、まれに1回だけ覚える', () => {
+  const washio = createWashio('前田');
+  assert.deepEqual(washio.abilities, []);
+  const roll = (week, team, value) => rollRareAbility({ week, team }, () => value);
+  const { fromWeek, chance } = RARE_MISSION_ABILITY;
+  assert.equal(fromWeek, 40);
+  assert.equal(roll(fromWeek - 1, [washio], 0), null);
+  assert.equal(roll(fromWeek, [washio], chance), null);
+  assert.equal(roll(fromWeek, createHeroAndTeam('前田', '遊'), 0), null);
+  assert.equal(roll(fromWeek, [{ ...washio, abilities: [ABILITY_DEFS.fujimi] }], 0), null);
+
+  // 1か所だけ 0 が出る運を順に試し、任務の結果まで届くことを確かめる
+  const learnt = (week) => Array.from({ length: 40 }, (_, lucky) => {
+    let calls = 0;
+    return doMission(start({ week, team: [createWashio('前田')] }), 'safe', () => (calls++ === lucky ? 0 : 0.99));
+  }).filter(({ team }) => team[0].abilities.some(({ id }) => id === 'fujimi'));
+  assert.equal(learnt(fromWeek - 1).length, 0);
+  assert.deepEqual(learnt(fromWeek).map(({ lastMission }) => lastMission.gainedAbility.ability.id), ['fujimi']);
 });
 
 test('拠点には、主人公の立ち絵が出る', () => {
@@ -300,6 +321,7 @@ test('どの会話も飛ばせて、もらえるもののページから、最�
     { id: 'hayase', step: 0 },
     { id: 'trade', step: 0 },
     ...DASH_SCENES.map((_, step) => ({ id: 'dash', step })),
+    { id: 'dash', step: 2, isBonus: true },
   ];
   events.forEach((event) => {
     const open = () => start({ screen: 'event', event: { ...event, page: 0 }, eventCounts: { washio: 3, smoke: 2 } });
@@ -389,7 +411,7 @@ const withHayase = (pos, extra = {}) => start({
   team: [...createHeroAndTeam('前田', pos), createHayase('前田')], ...extra,
 });
 
-['遊', '投'].forEach((pos) => test(`早瀬と2回走ったあと、低い確率の3回目で、主人公だけが「神速」を覚える（${pos}）`, () => {
+['遊', '投'].forEach((pos) => test(`早瀬と走る3回目は、40週目から低い確率で起き、主人公はさらに低い確率で「神速」を覚える（${pos}）`, () => {
   const state = withHayase(pos);
   const before = heroAbilities(state);
   finish(meet(state)); // 1・2回目は、運に関係なく起きる
@@ -399,8 +421,17 @@ const withHayase = (pos, extra = {}) => start({
   finish(meet(state));
   assert.deepEqual([state.eventCounts.dash, state.luck, heroAbilities(state)], [2, 3, before]);
   state.week = 58;
-  assert.equal(dueEvent(state, () => DASH_ABILITY_CHANCE), null);
-  finish(closeMissionResult(state, () => DASH_ABILITY_CHANCE - 0.001));
+  assert.equal(dueEvent(state, () => DASH_THIRD_CHANCE), null);
+  assert.equal(dueEvent(state, () => DASH_THIRD_CHANCE - 0.001), 'dash');
+  assert.deepEqual([DASH_THIRD_WEEK - 1, DASH_THIRD_WEEK].map((week) => dueEvent({ ...state, week, eventFlags: {}, eventCounts: { ...state.eventCounts, march: 1, snow: 1 } }, () => 0) === 'dash'), [false, true]);
+
+  const unlucky = structuredClone(state);
+  const rolls = [0, DASH_ABILITY_CHANCE]; // 話は起きるが、能力は覚えない
+  finish(closeMissionResult(unlucky, () => rolls.shift() ?? 0.99));
+  assert.deepEqual([unlucky.eventCounts.dash, heroAbilities(unlucky)], [3, before]);
+  assert.ok(unlucky.team.find(({ id }) => id === 'hayase').abilities.some(({ id }) => id === 'idaten'));
+
+  finish(closeMissionResult(state, () => 0));
   assert.deepEqual(heroAbilities(state), [...before, 'shinsoku']);
   assert.ok(state.team.slice(1).every(({ abilities = [] }) => !abilities.some(({ id }) => id === 'shinsoku')));
   assert.equal(dueEvent({ ...state, week: 70 }, () => 0), null);
@@ -437,13 +468,15 @@ test('早瀬と走る話の1・2回目は、着任が遅れても、第2戦ま�
   });
 });
 
-test('早瀬がいないときや、もう神速を覚えた人には、走る話は起きない', () => {
+test('早瀬がいなければ、走る話は起きない。もう神速を覚えていても、3回目で早瀬は強くなる', () => {
   const lucky = () => 0;
   assert.equal(dueEvent({ ...withHayase('遊'), team: createHeroAndTeam('前田', '遊') }, lucky), null);
   const learnt = withHayase('遊');
   learnt.eventCounts.dash = 2;
   learnt.team[0].abilities = [ABILITY_DEFS.shinsoku];
-  assert.equal(dueEvent(learnt, lucky), null);
+  finish(closeMissionResult(learnt, lucky));
+  assert.equal(heroAbilities(learnt).filter((id) => id === 'shinsoku').length, 1);
+  assert.ok(learnt.team.find(({ id }) => id === 'hayase').abilities.some(({ id }) => id === 'idaten'));
 });
 
 test('最初の試合までに、平田から体力が回復する握り飯を2つもらい、道具袋から食べられる', () => {

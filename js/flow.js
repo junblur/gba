@@ -1,5 +1,5 @@
 import { addAbility, calcWarEffect } from './abilities.js';
-import { rollMissionAbility } from './ability_awards.js';
+import { rollMissionAbility, rollRareAbility } from './ability_awards.js';
 import { getScheduledMatchForWeek, ROYAL_MATCH_SCHEDULE } from './royal_match.js';
 import {
   BOMB,
@@ -354,6 +354,12 @@ export function doMission(state, riskId, rng = Math.random) {
         logs.push(`${member.name} が特殊能力「${ability.name}」${ability.type === 'red' ? 'になった…' : 'を取得！'}`);
       }
     }
+  }
+
+  const rare = !gainedAbility && rollRareAbility(state, rng);
+  if (rare && addAbility(rare.member, rare.ability.id)) {
+    gainedAbility = { name: rare.member.name, ability: rare.ability };
+    logs.push(`${rare.member.name} が特殊能力「${rare.ability.name}」を取得！`);
   }
 
   const found = isCurse && searchTool(state, rng);

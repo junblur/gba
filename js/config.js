@@ -119,6 +119,8 @@ export const MISSIONS = {
 
 // 任務で能力が付いたとき、良い能力になる割合と、そのレア度の割合（甲と特は出ない。作者の指定）
 export const MISSION_ABILITY = { good: 0.7, ranks: { hei: 0.8, otsu: 0.2 } };
+// 40週目からの任務で、その人だけがまれに覚える能力（作者の指定）。chance は、任務1回ごとの確率
+export const RARE_MISSION_ABILITY = { memberId: 'washio', ability: 'fujimi', fromWeek: 40, chance: 0.002 };
 
 // 負傷・病気の回復週数（仮）
 export const STATUS_DEFAULT = '元気';

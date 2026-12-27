@@ -1,6 +1,6 @@
 // 特殊能力のもらい方。任務ではまれに、試合では活躍した隊員がもらう。割合はすべてここで決める（任務の割合だけ config.js）
 import { ABILITY_DEFS, addAbility } from './abilities.js';
-import { MISSION_ABILITY } from './config.js';
+import { MISSION_ABILITY, RARE_MISSION_ABILITY } from './config.js';
 import { rankDeeds } from './match_deeds.js';
 
 export const MEDAL = 'kunshou'; // 生還勲章。次のプレイにも引き継ぐ
@@ -51,6 +51,14 @@ export function rollMissionAbility(member, random = Math.random) {
   if (random() < MISSION_ABILITY.good) return rollGood(member, role, MISSION_ABILITY.ranks, random);
   const pool = DEFS.filter(({ isEarned }) => isEarned).filter(isLearnable(member, role));
   return pool.length > 0 ? pick(pool, random) : null;
+}
+
+// 鷲尾の「不死身」。部隊にいて、まだ覚えていないときだけ。覚えなければ null
+export function rollRareAbility({ week, team = [] }, random = Math.random) {
+  const { memberId, ability, fromWeek, chance } = RARE_MISSION_ABILITY;
+  const member = week >= fromWeek && team.find(({ id }) => id === memberId);
+  if (!member || hasAbility(member, ability) || random() >= chance) return null;
+  return { member, ability: ABILITY_DEFS[ability] };
 }
 
 // 試合のごほうびの能力。[{ title, memberId, name, abilityId }]。試合が終わったときに1回だけ決めて、match.awards に残す

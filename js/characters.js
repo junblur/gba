@@ -185,7 +185,7 @@ const WASHIO_MEMBER = {
   arm: 68,
   defense: 64,
   errorAvoid: 58,
-  abilities: [ABILITY_DEFS.fujimi],
+  abilities: [], // 「不死身」は、40週目からの任務でまれに覚える（ability_awards.js の rollRareAbility）
   personality: '何度撃墜されても帰ってくる。人の命を軽く見る上層部には冷ややか。',
   lines: {
     base: '「空も地べたも同じさ。生きて帰った奴の勝ちだ。」',
