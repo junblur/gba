@@ -14,7 +14,7 @@ test('戦線にいるときは、その戦線の音を流す', () => {
 });
 
 test('試合と、途中で帰る終幕では、前の音を止める', () => {
-  ['royal_match', 'match_reward', 'ending', 'gameover', 'create_hero'].forEach((screen) => {
+  ['royal_match', 'match_reward', 'ending', 'create_hero'].forEach((screen) => {
     assert.equal(ambienceFor({ screen, front: 'north' }, 'north'), null, screen);
   });
 });
@@ -24,10 +24,11 @@ test('戦線を選ぶ地図は司令本部、手術の画面は軍医の孤島�
   assert.equal(ambienceFor({ screen: 'clinic', front: 'north' }, 'hq'), 'karakuri');
 });
 
-test('帰還は天幕の中、爆撃は編隊のうなり、結末の道はひぐらしにする', () => {
+test('帰還は天幕の中、爆撃は編隊のうなり、ゲームオーバーは雨、結末の道はひぐらしにする', () => {
   assert.equal(ambienceFor({ screen: 'mission_result', front: 'north' }, 'north'), 'tent');
   assert.equal(ambienceFor({ screen: 'bomb', front: 'south' }, 'south'), 'bomb');
   assert.equal(ambienceFor({ screen: 'bomb_fall', front: 'south' }, 'bomb'), 'bomb');
+  assert.equal(ambienceFor({ screen: 'gameover', front: 'south' }, 'bomb'), 'rain');
   assert.equal(ambienceFor({ screen: 'ending', week: 201 }, 'hq'), 'homeward');
   assert.equal(ambienceFor({ screen: 'ending', week: 60 }, 'hq'), null);
 });

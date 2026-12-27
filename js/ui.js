@@ -31,6 +31,7 @@ import { denTile } from './ui_den.js';
 import { previewFront, renderWarMap } from './ui_map.js';
 import { SHELTERS, renderBombFallStage, renderBombStage } from './ui_bomb.js';
 import { renderEventDock, renderEventStage, renderStageHero } from './ui_event.js';
+import { renderGameover } from './ui_gameover.js';
 import { renderStatusHeader } from './ui_hud.js';
 import { isHomeward } from './homeward.js';
 import { renderHomeward } from './ui_homeward.js';
@@ -565,20 +566,21 @@ export function renderMemberDetailScreen(state) {
 }
 
 export function renderEndScreen(state, isGameOver) {
-  if (!isGameOver && isHomeward(state)) return renderHomeward(state);
+  if (isGameOver) return renderGameover(state);
+  if (isHomeward(state)) return renderHomeward(state);
   return `
     <section class="game-screen">
       ${renderStatusHeader(state)}
-      <div class="game-stage ${isGameOver ? 'stage-bomb' : 'stage-command'}">
+      <div class="game-stage stage-command">
         <div class="result-log" style="text-align:center;">
-          <div style="font-size:16px; margin-bottom:6px;">${isGameOver ? 'ゲームオーバー' : '生還・クリア'}</div>
+          <div style="font-size:16px; margin-bottom:6px;">生還・クリア</div>
           <div>${state.message}</div>
           <div style="margin-top:6px;">最終評価：${state.rating} ／ 士気：${state.morale}</div>
         </div>
       </div>
-      ${renderMessageBox(isGameOver ? 'また挑戦してくれ。' : 'よく生き抜いた！')}
+      ${renderMessageBox('よく生き抜いた！')}
       <div class="cmd-dock">
-        ${isGameOver ? '' : '<button class="tile-btn tile-wide vs-open" data-action="versus-open"><span class="tile-char">部隊を残して対戦する</span></button>'}
+        <button class="tile-btn tile-wide vs-open" data-action="versus-open"><span class="tile-char">部隊を残して対戦する</span></button>
         <button class="tile-btn tile-wide is-cursor" data-action="restart"><span class="tile-char">最初からやり直す</span></button>
       </div>
     </section>

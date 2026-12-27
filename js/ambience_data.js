@@ -15,4 +15,5 @@ export const AMBIENCE_SOUNDS = {
   bomb: { src: 'sound/bomb.m4a?v=ecf3fd3e', volume: 0.245 },
   homeward: { src: 'sound/homeward.m4a?v=6338eeba', volume: 0.109 },
   den: { src: 'sound/den.m4a?v=44d2a244', volume: 0.364 },
+  rain: { src: 'sound/rain.m4a?v=cd4bb870', volume: 0.069 },
 };

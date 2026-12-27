@@ -1,3 +1,4 @@
+import { gameoverMessage } from './gameover.js';
 import { addAbility, calcWarEffect } from './abilities.js';
 import { rollMissionAbility, rollRareAbility } from './ability_awards.js';
 import { getScheduledMatchForWeek, ROYAL_MATCH_SCHEDULE } from './royal_match.js';
@@ -424,7 +425,7 @@ function passWeek(state, rng, before, gains = []) {
 
   if (state.stamina <= 0) {
     state.screen = 'gameover';
-    state.message = '体力が尽きてしまった…';
+    state.message = gameoverMessage(state, 'stamina');
     return state;
   }
 
@@ -536,7 +537,7 @@ export function resolveBomb(state, choiceIndex, rng = Math.random) {
 
   if (state.stamina <= 0) {
     state.screen = 'gameover';
-    state.message = '爆撃により体力が尽きた…';
+    state.message = gameoverMessage(state, 'bomb');
     return state;
   }
 

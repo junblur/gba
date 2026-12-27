@@ -288,6 +288,21 @@ def den(rng):
     return air + echo(rng, drops, 1.4, .8) + wicks
 
 
+def rain(rng):
+    """ゲームオーバーの、雨の補給地。降りつづく雨と、天幕と水たまりを打つ粒。"""
+    fall = band(rng, 700, 6500, -1) * sway(rng, .3, .7) * .34 + band(rng, 150, 700, -1) * sway(rng, .25, .6) * .16
+    canvas, pools = np.zeros(N), np.zeros(N)
+    t = np.arange(int(.05 * SR)) / SR
+    for start in rng.uniform(0, SEC, 900):  # 天幕の布を打つ、低く短い音
+        tap = np.sin(2 * np.pi * rng.uniform(170, 420) * t) + rng.standard_normal(len(t)) * .35
+        put(canvas, start, tap * np.exp(-t * rng.uniform(90, 160)) * rng.uniform(.1, 1) ** 2 * .5)
+    s = np.arange(int(.14 * SR)) / SR
+    for start in rng.uniform(0, SEC, 60):   # 水たまりに落ちるしずく
+        f = rng.uniform(650, 1500)
+        put(pools, start, np.sin(2 * np.pi * (f * s + f * 1.5 * s ** 2)) * np.exp(-s * rng.uniform(40, 75)) * rng.uniform(.15, 1) ** 2 * .45)
+    return fall + canvas + echo(rng, pools, .3, .3)
+
+
 def loudness(x):
     """耳の感じ方に合わせた大きさ（A特性）。"""
     f = np.fft.rfftfreq(len(x), 1 / SR) ** 2
@@ -352,6 +367,7 @@ SOUNDS = {
     'bomb': (113, bomb, 1),
     'homeward': (127, homeward, .8),
     'den': (131, den, .9),
+    'rain': (137, rain, .8),
 }
 
 if __name__ == '__main__':

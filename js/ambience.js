@@ -10,14 +10,14 @@ const KEEPING_SCREENS = ['roster', 'member_detail', 'upgrade', 'smoke_insert', '
 // いまいる戦線の音を流す画面
 const FRONT_SCREENS = ['base', 'mission_select'];
 // 戦線に関係なく、決まった音を流す画面。戦線を選ぶ地図は司令本部で見ていて、帰還の画面は天幕の中
-const SCREEN_PLACES = { command: 'hq', clinic: 'karakuri', den: 'den', mission_result: 'tent', bomb: 'bomb', bomb_fall: 'bomb' };
+const SCREEN_PLACES = { command: 'hq', clinic: 'karakuri', den: 'den', mission_result: 'tent', bomb: 'bomb', bomb_fall: 'bomb', gameover: 'rain' };
 
 // 景色と違う音を流す会話。大空襲の直前は、空襲警報
 const EVENT_SOUNDS = { siren: 'siren' };
 
 const soundOf = (place) => (Object.hasOwn(AMBIENCE_SOUNDS, place) ? place : null);
 
-// 流す音の名前。試合やゲームオーバーなどでは null（無音）。previous は、いま流している音
+// 流す音の名前。試合や途中帰還の終幕などでは null（無音）。previous は、いま流している音
 export function ambienceFor(state, previous = null) {
   if (KEEPING_SCREENS.includes(state.screen)) return previous;
   if (isHomeward(state)) return 'homeward'; // 結末の、夕焼けの道
