@@ -3,6 +3,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import { createBugle } from '../js/bugle.js';
+import { ALARM_SOUNDS } from '../js/alarm_data.js';
 import { BUGLE_SOUNDS } from '../js/bugle_data.js';
 import { MISSIONS } from '../js/config.js';
 import { createMatchSound } from '../js/match_sound.js';
@@ -67,5 +68,5 @@ test('音を入にする前に拠点を開いていても、入にしたとき�
   sound.prepareBugle();
   assert.equal(loads.length, 0);
   await sound.setOn(true);
-  assert.equal(loads.length, Object.keys(BUGLE_SOUNDS).length);
+  assert.equal(loads.length, Object.keys({ ...BUGLE_SOUNDS, ...ALARM_SOUNDS }).length);
 });

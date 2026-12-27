@@ -25,7 +25,8 @@ import { bgmFor } from './bgm.js';
 import { boardCues } from './match_cues.js';
 import { createMatchSound } from './match_sound.js';
 import { ambienceFor } from './ambience.js';
-import { preloadSortie, startSortie } from './sortie.js';
+import { alarmOf } from './alarm.js';
+import { createInserts, preloadInserts } from './insert.js';
 import { loadSoundSwitch, saveSoundSwitch, startOnFirstTap } from './sound_switch.js';
 import { hasMedal, rollMatchAwards, withMedal } from './ability_awards.js';
 import { rollTalent } from './talent.js';
@@ -138,6 +139,7 @@ function saveState(state) {
 let state = loadVersus() ?? loadState();
 let soundEnabled = loadSoundSwitch();
 const matchSound = createMatchSound();
+const inserts = createInserts({ sound: matchSound, render: () => render() });
 const smokeShow = createSmokeShow({ sound: matchSound });
 let ambienceName = null; // いまの場面の環境音
 const enlistment = createEnlistment({ submit: enlistHero });
@@ -145,7 +147,6 @@ let formView = 'bat'; // フォームの見本に出す動き
 let stopPreview = () => {};
 let cursorIndex = 0;
 let activeDuel = null;
-let activeSortie = null; // 出撃の差し込みを出している間だけ入る
 let activeBoard = null; // 得点ボードを出している間だけ入る
 let isBoardWaiting = false; // 打席の結果のあとに、得点ボードを出す
 let stopIdle = () => {};
@@ -249,7 +250,7 @@ function render() {
   matchSound.setBgm(bgmFor(state));
   matchSound.setBomb({ bomb: {}, bomb_fall: state.bomb }[state.screen] ?? null);
   if (['base', 'mission_select'].includes(state.screen)) {
-    preloadSortie(document.body, state.front);
+    preloadInserts(document.body, state.front);
     matchSound.prepareBugle();
   }
   stopPreview();
@@ -267,21 +268,6 @@ function showIdleDuel() {
     ownCatcherId: getOwnCatcherOnField(state, match)?.id,
     rivalFace: rivalFaceOnField(match),
     forms: getFormsOnField(state, match),
-  });
-}
-
-// 任務を選んだあと、結果の画面へ進む前に、行軍の差し込みを見せる
-function presentSortie({ front, riskId }) {
-  matchSound.playBugle(riskId);
-  activeSortie = startSortie({
-    screen: document.querySelector('.game-screen'),
-    front,
-    riskId,
-    onDone: (isSkipped) => {
-      activeSortie = null;
-      if (isSkipped) matchSound.stopBugle();
-      render();
-    },
   });
 }
 
@@ -418,10 +404,7 @@ function handleAction(action, target) {
     enlistment.skip();
     return;
   }
-  if (activeSortie) {
-    activeSortie.tap();
-    return;
-  }
+  if (inserts.tap()) return;
   if (activeBoard) {
     activeBoard.tap();
     return;
@@ -448,6 +431,7 @@ function handleAction(action, target) {
   }
 
   let playToShow = null;
+  const screenBefore = state.screen;
   let sortie = null; // これから見せる出撃（選んだときの戦線と任務）
   let hasSkipped = false; // 映像なしで試合が進んだ
   switch (action) {
@@ -772,7 +756,8 @@ function handleAction(action, target) {
 
   prepareMatch();
   saveState(state);
-  if (sortie) presentSortie(sortie);
+  const alarm = alarmOf(screenBefore, state);
+  if (sortie || alarm) inserts.show({ sortie, alarm });
   else if (playToShow) presentPlay(playToShow);
   else if (hasSkipped && hasBoard(state.royalMatch)) presentBoard();
   else renderWithNews();

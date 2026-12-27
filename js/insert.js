@@ -1,0 +1,71 @@
+// 画面の中央に帯を出す差し込み。任務へ出るとき（sortie.js）と、爆撃が来たとき（alarm.js）に使う
+import { ALARM_MS, renderAlarm } from './alarm.js';
+import { placeClass, renderSortie, SORTIE_MS } from './sortie.js';
+
+const TAP_GUARD_MS = 350; // 直前のボタンを続けて押してしまっても、すぐには飛ばさない
+
+// 拠点にいるあいだに、帯の絵を先に読んでおく。始まってから読むと、間に合わずに空の帯になることがある
+export function preloadInserts(root, front) {
+  const place = placeClass(front);
+  if (root.querySelector(`.so-preload .${place}`)) return;
+  root.querySelector('.so-preload')?.remove();
+  const holder = document.createElement('div');
+  holder.className = 'so-preload';
+  holder.setAttribute('aria-hidden', 'true');
+  const people = ['is-hirata', 'is-hero'].map((who) => `<span class="so-walker ${who}"><b></b></span><span class="al-runner ${who}"></span>`).join('');
+  holder.innerHTML = `<span class="so-band ${place}"></span>${people}<i class="al-siren"></i><i class="al-plane"></i>`;
+  root.append(holder);
+}
+
+export function startInsert({ screen, html, totalMs, onDone, now = () => performance.now() }) {
+  const holder = document.createElement('div');
+  holder.innerHTML = html;
+  const insert = holder.firstElementChild;
+  screen.append(insert);
+  const startedAt = now();
+  const finish = (isSkipped) => {
+    clearTimeout(timer);
+    insert.remove();
+    onDone(isSkipped);
+  };
+  const timer = setTimeout(() => finish(false), totalMs);
+  return {
+    tap() {
+      if (now() - startedAt >= TAP_GUARD_MS) finish(true);
+    },
+  };
+}
+
+// 出撃は次の画面へ進む前に、敵襲は爆撃の画面に重ねて見せる。任務のすぐあとに爆撃が来たら、続けて出す
+export function createInserts({ sound, render, start = startInsert, screenOf = () => document.querySelector('.game-screen') }) {
+  let active = null; // 差し込みを出している間だけ入る
+
+  const play = (soundName, html, totalMs, onEnd = () => {}) => {
+    sound.playBugle(soundName);
+    active = start({
+      screen: screenOf(), html, totalMs,
+      onDone: (isSkipped) => {
+        active = null;
+        if (isSkipped) sound.stopBugle();
+        onEnd();
+      },
+    });
+  };
+  const showNext = (alarm) => {
+    render();
+    if (alarm) play(alarm.kind, renderAlarm(alarm), ALARM_MS[alarm.kind]);
+  };
+
+  return {
+    // 差し込みの間に押したら、飛ばして true
+    tap() {
+      if (!active) return false;
+      active.tap();
+      return true;
+    },
+    show({ sortie, alarm }) {
+      if (sortie) play(sortie.riskId, renderSortie(sortie.front, sortie.riskId), SORTIE_MS, () => showNext(alarm));
+      else showNext(alarm);
+    },
+  };
+}
