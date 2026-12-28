@@ -79,9 +79,10 @@ import { performSurgery, renderClinicScreen } from './ui_clinic.js';
 import { createDenHandler, renderDenScreen } from './ui_den.js';
 import { isLineupTab, renderLineupScreen } from './ui_lineup.js';
 import { renderSubstitutionScreen } from './ui_substitution.js';
-import { keepClearedTeam, loadVersus, savedTeams, versusMatch, VERSUS_KEY } from './versus.js';
+import { closeVersus, keepClearedTeam, loadVersus, savedTeams, versusMatch, VERSUS_KEY } from './versus.js';
 import { createEnlistment, renderEnlistScreen } from './ui_enlist.js';
 import { createSmokeShow, renderSmokeScreen, SMOKE_CLOSED } from './ui_smoke.js';
+import { keepBroken, rescueState, startSafely } from './rescue.js';
 import { createVersusHandler, renderVersusScreen } from './ui_versus.js';
 
 const STORAGE_KEY = 'quietfront.save.v1';
@@ -795,6 +796,19 @@ window.addEventListener('resize', () => {
   showIdleDuel();
 });
 
-prepareMatch();
-if (isMatchOver()) leaveMatch(); // 試合が終わったところで閉じていたら、ごほうびから始める
-else render();
+startSafely({
+  start() {
+    prepareMatch();
+    if (isMatchOver()) leaveMatch(); // 試合が終わったところで閉じていたら、ごほうびから始める
+    else render();
+  },
+  repair() {
+    keepBroken(state.versus ? VERSUS_KEY : STORAGE_KEY);
+    if (state.versus) {
+      closeVersus();
+      state = loadState();
+    } else state = rescueState(state);
+    saveState(state);
+  },
+  isFresh: import.meta.url.includes('?b='),
+});
