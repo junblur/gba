@@ -30,7 +30,7 @@ test('試合でも、持久力の差が残りの体力に出て、粘リ腰が�
     state.team[0] = { ...state.team[0], staminaStat, abilities: [ABILITY_DEFS.nebarigoshi] };
     const match = createRoyalMatchState(state);
     const tactic = { id: 'auto_def', name: 'おまかせ', lv: 4 };
-    Object.assign(match, { half: 'bottom', inningNum: 7, outs: 0, runners: 'なし', runnerNames: [null, null, null], activePitcherName: '前田', done: false, enemyPlan: null, logs: [], tactics: [tactic] });
+    Object.assign(match, { half: 'bottom', inningNum: 9, outs: 0, runners: 'なし', runnerNames: [null, null, null], activePitcherName: '前田', done: false, enemyPlan: null, logs: [], tactics: [tactic] });
     match.stamina.team = stamina;
     applyMatchTactic(state, match, tactic.id);
     return match;
@@ -50,7 +50,7 @@ test('慰問ノ華は、先頭9人の誰かが持っていれば、投げてい�
     const match = createRoyalMatchState({ ...state, team });
     const tactic = { id: 'auto_def', name: 'おまかせ', lv: 4 };
     const pitcher = team.find((member) => member.pos === '投');
-    Object.assign(match, { half: 'bottom', inningNum: 7, outs: 0, runners: 'なし', runnerNames: [null, null, null], activePitcherName: pitcher.name, done: false, enemyPlan: null, logs: [], tactics: [tactic] });
+    Object.assign(match, { half: 'bottom', inningNum: 9, outs: 0, runners: 'なし', runnerNames: [null, null, null], activePitcherName: pitcher.name, done: false, enemyPlan: null, logs: [], tactics: [tactic] });
     match.stamina.team = 100;
     applyMatchTactic({ ...state, team }, match, tactic.id);
     return match.stamina.team;
