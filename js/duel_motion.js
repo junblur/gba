@@ -5,7 +5,6 @@ import { buntForm, CONTACT_MS, resetBunt, resetStance, stanceForm, swingForm, ta
 import { RELEASE_MS, resetSet, setForm, STRIDE_MS, throwForm } from './pitching_form.js';
 
 export const TIMING = { release: RELEASE_MS, contact: CONTACT_MS, flight: 600, react: 380, end: 1500 };
-const SWING_START = TIMING.contact - 130;
 const LATE_SWING_MS = 75; // 三振のときの振り遅れ
 
 const BATTER_FACES = { strikeout: 'cry', out: 'shock', error: 'smirk', walk: 'smirk', single: 'smirk', double: 'smirk', homerun: 'smirk' };
@@ -100,7 +99,7 @@ function buntPose(play, ms) {
 
 function batterFace(kind, ms) {
   if (kind === 'walk') return ms < TIMING.contact + TIMING.react ? 'base' : BATTER_FACES.walk;
-  if (ms < SWING_START) return 'base';
+  if (ms < TIMING.contact) return 'base'; // 当たる瞬間まで、目を開けて球を見る
   return ms < TIMING.contact + TIMING.react ? 'kiai' : BATTER_FACES[kind];
 }
 
@@ -151,7 +150,7 @@ function pitchBatterForm(call, ms, bunt, style) {
 
 // 決着しなかった1球の姿勢。bunt は、バントの作戦のときだけ渡す
 export function pitchPose(pitch, isOwnBatting, ms, bunt = null, forms = {}) {
-  const isSwinging = !bunt && HAS_SWING[pitch.call] && ms >= SWING_START && ms < TIMING.contact + TIMING.react;
+  const isSwinging = !bunt && HAS_SWING[pitch.call] && ms >= TIMING.contact && ms < TIMING.contact + TIMING.react;
   return {
     isOwnBatting,
     batter: { ...forms.batter, face: isSwinging ? 'kiai' : 'base', hop: 0, form: pitchBatterForm(pitch.call, ms, bunt, forms.batter) },
