@@ -35,8 +35,8 @@ export const ROYAL_MATCH_SCHEDULE = [
   { week: 40, title: '駐屯地対抗戦', enemyTeam: '北嶺守備隊', enemyPower: 53, shownPower: 48 },
   { week: 76, title: '地区予選・御前試合', enemyTeam: '鉄甲連隊', enemyPower: 61, shownPower: 53 },
   { week: 104, title: '百年記念・御前試合', enemyTeam: '近衛独立隊', enemyPower: 72, shownPower: 56 },
-  { week: 156, title: '決戦前夜・御前試合', enemyTeam: '黒鉄大隊', enemyPower: 75, shownPower: 58 },
-  { week: 200, title: '御前大試合', enemyTeam: '帝国選抜隊', enemyPower: 78, shownPower: 60 },
+  { week: 156, title: '決戦前夜・御前試合', enemyTeam: '黒鉄大隊', enemyPower: 73, shownPower: 58 },
+  { week: 200, title: '御前大試合', enemyTeam: '帝国選抜隊', enemyPower: 76, shownPower: 60 },
 ];
 
 export { ATK_TACTICS, DEF_TACTICS };
@@ -288,7 +288,8 @@ function getCurrentBatterName(state, m) {
 function shouldStopForIntervention(state, m) {
   if (m.done) return false;
   if (m.isSameBatter) return true; // 盗塁などのあと、同じ打者への指示を続ける
-  if (m.inningNum >= 7) return true;
+  if (m.inningNum >= 9) return true; // 9回と延長は、全部の打席
+  if (m.inningNum >= 7 && m.runners !== 'なし') return true;
   if (m.inningNum >= 4 && isScoringPosition(m.runners)) return true;
 
   const batterName = getCurrentBatterName(state, m);
