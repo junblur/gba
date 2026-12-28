@@ -43,12 +43,13 @@
   };
   const tries = readTries();
 
-  const fail = () => {
+  const fail = (problem) => {
     if (!note.isConnected || hasFailed) return;
     hasFailed = true;
     if (tries >= WAITS_MS.length) {
       saveTries(0);
       note.textContent = 'うまく読み込めませんでした。少し待ってから、もう一度開いてください。記録は消えていません。';
+      if (problem?.message) note.append(`（${problem.message}）`); // 知らせてもらえば、原因がわかる
       return;
     }
     saveTries(tries + 1);

@@ -15,7 +15,7 @@ const settle = () => new Promise((resolve) => { setTimeout(resolve, 5); });
 function boot({ tries = 0, isOffline = false, hasStorage = true } = {}) {
   const log = { fetched: [], waits: [], added: [] };
   const store = { 'gaiya.boot-tries': String(tries) };
-  const note = { isConnected: true, textContent: '' };
+  const note = { isConnected: true, textContent: '', append(text) { this.textContent += text; } };
   const style = { href: 'style.css' };
   const handlers = {};
   const storage = { getItem: (key) => store[key] ?? null, setItem: (key, value) => { store[key] = String(value); } };
@@ -86,4 +86,10 @@ test('回数を覚えられない端末では、くり返さない', async () =>
   await settle();
   assert.deepEqual(log.waits, []);
   assert.match(note.textContent, /もう一度開いて/);
+});
+
+test('あきらめるときは、原因も添える', () => {
+  const { handlers, note } = boot({ tries: 3 });
+  handlers.error({ message: 'x is undefined' });
+  assert.match(note.textContent, /もう一度開いて.*（x is undefined）$/);
 });
