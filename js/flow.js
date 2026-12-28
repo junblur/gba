@@ -15,6 +15,7 @@ import {
 } from './config.js';
 import { changeLine, missionToll, passHardWeek, restGain, returnHome, successRate } from './hardship.js';
 import { illnessExtra, illnessName, isTough, isUnwell, passIllWeek, rollHeroIllness } from './illness.js';
+import { growthRate } from './form_growth.js';
 import { searchTool, toolWarBonus } from './island.js';
 import { pitchName } from './pitch_types.js';
 import { arriveClinic, CLINIC, hideClinic, openClinic, rollClinic } from './clinic.js';
@@ -99,7 +100,7 @@ function baseUpgradeCost(hero, statKey) {
 
 // 主人公の能力（軍扇ノ才）があれば、割り引く。端数は切り上げる
 export const getUpgradeCost = (hero, statKey) => (hero
-  ? Math.ceil(baseUpgradeCost(hero, statKey) * calcWarEffect(hero).upgradeCostMul)
+  ? Math.ceil(Number((baseUpgradeCost(hero, statKey) * calcWarEffect(hero).upgradeCostMul * growthRate(hero, statKey)).toFixed(6)))
   : 999);
 
 // hands は { throws, bats }（player_forms.js）。talent は運で決めた素質（talent.js）で、渡さなければ下の決まった値になる

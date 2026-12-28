@@ -1,4 +1,5 @@
 // 主人公のフォームを変える画面
+import { growthNames } from './form_growth.js';
 import { FORM_CHOICES, FORM_NOTES, formOf, handLabel } from './player_forms.js';
 
 const renderChips = (choices, current, attrs) => Object.entries(choices).map(([id, text]) =>
@@ -9,6 +10,13 @@ const PITCHER_GROUPS = ['pitchArm', 'stance', 'method'];
 const FIELDER_GROUPS = ['stance', 'method'];
 export const formGroupsOf = ({ pos }) => (pos === '投' ? PITCHER_GROUPS : FIELDER_GROUPS);
 
+function renderGrowth(key, form) {
+  const { easy, hard } = growthNames(key, form);
+  if (!easy.length && !hard.length) return '';
+  const row = (mark, text, names) => (names.length ? `<span><i class="upgrade-mark is-${mark}">${text}</i>${names.join('・')}</span>` : '');
+  return `<p class="fm-growth">${row('easy', '上げやすい', easy)}${row('hard', '上げにくい', hard)}</p>`;
+}
+
 function renderGroup(member, key) {
   const current = formOf(member)[key];
   const { gloss } = FORM_CHOICES[key][current];
@@ -18,6 +26,7 @@ function renderGroup(member, key) {
       <div class="create-label">${GROUPS[key]}${gloss ? `<small>${gloss}</small>` : ''}</div>
       <div class="fm-chips">${renderChips(names, current, `data-action="set-form" data-form="${key}"`)}</div>
       <p class="fm-note">${FORM_NOTES[key][current]}</p>
+      ${renderGrowth(key, current)}
     </div>
   `;
 }
