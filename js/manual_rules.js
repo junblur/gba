@@ -47,16 +47,32 @@ export function qualityOf(off, zones, isRepeated = false) {
   return ['perfect', 'good', 'sweet'][Math.min(2, level + (isRepeated ? 1 : 0))];
 }
 
+// ---- 守る ----
+const DIVE_MS = { catch: 22, stop: 85 }; // ずれがこれ以下なら、好捕・前で止める
+const CLOSE_SHARE = { single: 0.75, double: 0.6 }; // 安打のうち、飛びつけば届く、きわどい打球の割合
+
+export const DIVE_TRADE = 1.25; // 飛びついて捕れる分だけ、安打性の当たりを増やす。好捕を使わない人と、勝ちやすさをそろえる
+
+// 飛びつける打球か。r は 0〜1 の乱数
+export const isClosePlay = (play, r) => Boolean(play?.field?.isDivable) && !play.isOwnBatting && r < (CLOSE_SHARE[play.kind] ?? 0);
+export const diveWide = (defense = 40) => clamp(1 + (defense - 50) * 0.009, 0.75, 1.45);
+export function diveOf(gapMs, wide) {
+  if (gapMs === null) return 'miss';
+  const gap = Math.abs(gapMs) / wide;
+  return gap <= DIVE_MS.catch ? 'catch' : gap <= DIVE_MS.stop ? 'stop' : 'miss';
+}
+
 // ---- 打席の確率に効かせる ----
 const SURE = { strikeout: 0, hit: 0, homer: 0, walk: 0 };
-export function skillOdds({ touch, isBall, quality, aimed }, odds) {
+export function skillOdds({ touch, isBall, quality, aimed, isDiving }, odds) {
   if (touch === 'miss' || (touch === 'take' && !isBall)) return { ...SURE, strikeout: 1 };
   if (touch === 'take') return { ...SURE, walk: 1 };
   const { strikeout = 0, hit, homer, walk = 0 } = touch ? TOUCH_ODDS[touch] : QUALITY_ODDS[quality];
+  const trade = isDiving ? DIVE_TRADE : 1;
   const read = aimed === 'hit' ? AIM_ODDS : { hit: 1, homer: 1 };
   return {
     strikeout: Math.min(0.6, odds.strikeout * strikeout),
-    hit: clamp(odds.hit * hit * read.hit, 0.02, 0.8),
+    hit: clamp(odds.hit * hit * read.hit * trade, 0.02, 0.8),
     homer: Math.min(0.5, odds.homer * homer * read.homer),
     walk: Math.min(0.4, odds.walk * walk),
   };

@@ -38,7 +38,7 @@ export function describeEffect(play) {
     tone: (play.isGood ?? !isOut) === play.isOwnBatting ? 'good' : 'bad',
     title: isDecisivePlay(play) ? '勝ち越し！' : play.label ?? PLAY_LABELS[play.kind],
     gloss: play.error ? ERROR_KINDS[play.error.kind].gloss : '',
-    detail: `${play.error?.name ?? play.batterName}${play.runs > 0 ? `　${play.runs}点` : ''}`,
+    detail: `${play.error?.name ?? play.diver ?? play.batterName}${play.runs > 0 ? `　${play.runs}点` : ''}`,
     particleCount: PARTICLE_COUNT[tier],
   };
 }

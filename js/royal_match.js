@@ -2,6 +2,7 @@
 // 御前試合（監督指示型ステートマシン）
 // 1打席/場面単位で進行し、戦術カード・伝令・選手交代・特能/一服バフを反映する
 
+import { createRng } from './rng.js';
 import { rollPitchCalls } from './pitch_sequence.js';
 import { formEffects, formsFor, isLeftBatter } from './player_forms.js';
 import { ballEffect, rivalPitches, stuffBonus, throwChosen, throwPitch } from './pitch_types.js';
@@ -521,6 +522,8 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   let runsScored = 0;
   let label = '';
   let error = null; // 守る側の失策。{ name, at, kind }
+  let isDivable = false; // 飛びつけば届くかもしれない、ふつうの安打
+  let dive = null; // 自操作式で、飛びついた守備。{ result, from }
   const outsBefore = m.outs;
 
   if (special) {
@@ -536,16 +539,19 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     outcomeText = `${m.inning}：${batterName} 三振（${m.outs}死）`;
   } else if (r < kProb + hitProb) {
     const isHr = Math.random() < hrProb;
-    const is2b = !isHr && Math.random() < odds.double;
+    const wasDouble = !isHr && Math.random() < odds.double;
+    // 単打でも、2塁の走者は生還できることがある
+    const wasDash = !isHr && !wasDouble && bases[1] && Math.random() < odds.score;
+    isDivable = !isHr;
+    dive = isHr || !skill?.dive ? null : { result: skill.dive, from: wasDouble ? 'double' : 'single' }; // 自操作式の守備。捕れば凡退、止めれば単打
+    const is2b = wasDouble && dive?.result !== 'stop';
     const basesMoved = isHr ? 4 : is2b ? 2 : 1;
     kind = isHr ? 'homerun' : is2b ? 'double' : 'single';
 
     const nextBases = [false, false, false];
     for (let i = 2; i >= 0; i--) {
       if (!bases[i]) continue;
-      // 単打でも、2塁の走者は生還できることがある
-      const isDash = basesMoved === 1 && i === 1 && Math.random() < odds.score;
-      const dest = i + 1 + basesMoved + (isDash ? 1 : 0);
+      const dest = i + 1 + basesMoved + (i === 1 && wasDash && dive?.result !== 'stop' ? 1 : 0);
       if (dest >= 4) runsScored += 1;
       else nextBases[dest - 1] = true;
     }
@@ -555,6 +561,14 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     m.runners = formatRunners(nextBases);
     const kindLabel = isHr ? '本塁打' : is2b ? '二塁打' : '安打';
     outcomeText = `${m.inning}：${batterName} ${kindLabel}！${runsScored > 0 ? `${runsScored}点` : ''}`;
+    if (dive?.result === 'catch') {
+      kind = 'out';
+      label = '好捕';
+      runsScored = 0;
+      m.outs += 1;
+      m.runners = formatRunners(bases);
+      outcomeText = `${m.inning}：${batterName} 好捕に倒れる！（${m.outs}死）`;
+    }
   } else if (r < kProb + hitProb + walkProb) {
     kind = 'walk';
     const walked = walkRunners(bases);
@@ -623,6 +637,8 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     outAt: special?.outAt ?? (label === '併殺打' ? 0 : null),
     roll: [Math.random(), Math.random(), Math.random()],
     ...(error ? { errorAt: error.at, errorKind: error.kind } : {}),
+    ...(isDivable ? { isDivable } : {}),
+    ...(dive ? { dive } : {}),
   };
   const enemyLeadsAtEnd = m.inningNum >= 9 && m.score.enemy > m.score.team;
   if (enemyLeadsAtEnd && (m.half === 'bottom' || m.outs >= 3)) {
@@ -652,6 +668,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     rivalFace,
     pitches,
     lastPitch,
+    ...(dive?.result === 'catch' ? { diver: skill.diver } : {}), // 飛びついて捕った隊員。結果の札に名前を出す
     forms,
     pitchesBefore,
     field,
@@ -718,6 +735,10 @@ export function advanceUntilInterventionOrEnd(state, m, sinceInning = m.inningNu
 // side は、バントを転がす方向。選ばなければ、いちばん良い方向になる
 // skill は、自操作式の腕前（manual_rules.js）。作戦式では null
 export function applyMatchTactic(state, m, tacticId, side = null, skill = null) {
+  if (Number.isInteger(skill?.seed)) { // 先に見た打席（previewPlay）と、同じ乱数で進める
+    const { seed, ...rest } = skill;
+    return withSeed(seed, () => applyMatchTactic(state, m, tacticId, side, rest));
+  }
   if (!m || m.done || needsDefense(m)) return m;
   const tactic = [...(m.tactics ?? []), ...extraTactics(m)].find((t) => t.id === tacticId) || { id: tacticId, name: '指示', lv: 4 };
   m.logs.push(`【指示】${tactic.name}（Lv.${tactic.lv}）`);
@@ -727,6 +748,24 @@ export function applyMatchTactic(state, m, tacticId, side = null, skill = null) 
   const { inningNum } = m;
   m.instructedPlay = simulateOnePlateAppearance(state, m, tactic, 0, 0, side, skill);
   return advanceUntilInterventionOrEnd(state, m, inningNum);
+}
+
+// 乱数を種から作って run を動かす。終わったら、元の乱数に戻す
+function withSeed(seed, run) {
+  const { random } = Math;
+  Math.random = createRng(seed).next;
+  try {
+    return run();
+  } finally {
+    Math.random = random;
+  }
+}
+
+// 自操作式の守備で、打球が飛ぶ前に、その打席の結果を先に見る。試合は変えない。同じ種で applyMatchTactic を呼べば、同じ打球になる
+export function previewPlay(state, m, tacticId, skill) {
+  const copy = structuredClone({ ...state, royalMatch: null });
+  const match = structuredClone(m);
+  return applyMatchTactic(copy, match, tacticId, null, skill)?.instructedPlay ?? null;
 }
 
 // 確かめる欄を閉じる。「使う」を押したときだけ、固有の技を使う。「一気」なら、決着まで進める

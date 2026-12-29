@@ -78,6 +78,9 @@ export function createPlayTimeline(play, holdMs = 0) {
   return {
     calls: laid.map(({ pitch, callMs }) => ({ pitch, atMs: callMs })),
     contactMs,
+    fieldMs,
+    plan,
+    diveMs: plan?.diveMs != null ? fieldMs + plan.diveMs : null,
     resultMs: plan ? fieldMs + plan.resultMs : contactMs,
     durationMs: plan ? fieldMs + plan.endMs : contactMs + holdMs + TIMING.end,
     poseAt,
@@ -138,7 +141,8 @@ export function startDuel({ root, play, holdMs, fromMs = 0, turn = null, onTurn,
   const endMs = timeline.durationMs + (turn ? LINGER_MS : 0);
   const looks = looksOf(play);
   // 自操作式では、打つ側は当たる瞬間から、投げる側は投げ始めから再生する
-  let elapsedMs = play.manual?.isSeen ? timeline.contactMs : fromMs;
+  // 飛びつく守備を見せたあとは、球が落ちる瞬間から
+  let elapsedMs = play.manual?.isSeen ? timeline.contactMs : play.isDiveSeen && timeline.diveMs ? timeline.diveMs : fromMs;
   let sounds = cuesOf(play, timeline, turn, resultMs).filter(({ atMs }) => atMs >= elapsedMs);
   let lastMs = null;
   let nextCall = 0;

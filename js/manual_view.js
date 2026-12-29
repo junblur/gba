@@ -4,8 +4,8 @@ import { swingForm } from './batting_form.js';
 import { getControl } from './control_switch.js';
 import { AIM_WIDE, aimResult, courseName } from './course.js';
 import { idlePose, MITT_SPOTS, pitchPose, playPose, TIMING } from './duel_motion.js';
-import { gaugeZones, isRead, qualityOf, swingWide, touchOf } from './manual_rules.js';
-import { looksOf, paintDuel } from './match_scene.js';
+import { diveOf, gaugeZones, isRead, qualityOf, swingWide, touchOf } from './manual_rules.js';
+import { createPlayTimeline, looksOf, paintDuel } from './match_scene.js';
 import { bendOf, pitchTypeOf } from './pitch_types.js';
 
 const START_MS = -900; // 作戦を選んでから、投手が動き始めるまでの間。構えて待つ
@@ -19,6 +19,9 @@ const BALL_SEEN = 0.4; // 外れる球は、ここまで飛んだら見分けら
 const BALL_SPOT = 0;
 const GAUGE_MS = 270;
 const MAX_BALLS = 6;
+const DIVE_SLOW_MS = 1700; // きわどい打球が落ちるまでを、この長さにのばす
+const DIVE_DEAF_MS = 300; // 画面が変わった直後の、思わず押した分は受け取らない
+const DIVE_LATE_MS = 180; // 落ちたあとも、少しのあいだは押せる
 
 const flightOf = (kmh) => FLIGHT.ms * (FLIGHT.kmh / (kmh || FLIGHT.kmh)) ** FLIGHT.rate;
 
@@ -207,6 +210,42 @@ export function startThrow({ root, ids, pitcher, thrown, onDone, onCancel }) {
   return { stop };
 }
 
+// 守る。きわどい打球に、飛びつく。play は飛びついて捕ったことにした打席、wide は守る人の上手さ。onDone('catch'・'stop'・'miss')
+export function startDive({ root, ids, play, fromMs, holdMs, wide, who, onSound = () => {}, onDone }) {
+  const timeline = createPlayTimeline(play, holdMs);
+  const { plan, fieldMs } = timeline;
+  const looks = looksOf(ids);
+  const slowFromMs = fieldMs - fromMs; // ここから、ゆっくりになる
+  const arriveMs = slowFromMs + DIVE_SLOW_MS;
+  const landAt = plan.ball[0].to;
+  let pressedMs = null;
+  let hasSounded = false;
+  let isSlow = false;
+  setPanel(root, '<p class="mn-guide">投げた！　さあ、どうだ……</p>', '……'); // きわどい打球とは、飛ぶまで知らせない
+  const showGuide = () => {
+    setPanel(root, `<p class="mn-guide mn-dive"><b>きわどい打球！</b><br>大きな輪が、小さな輪に重なる時に<b>「捕れ！」</b><br><i class="mn-ballnote">飛びつくのは、<span></span></i></p>`, '捕れ！');
+    const name = root.querySelector('.mn-dive span');
+    if (name) name.textContent = who; // 名前は、選手が自由に付けられる
+  };
+  const stop = () => { frames.stop(); unlisten(); };
+  const finish = () => { stop(); onDone(diveOf(pressedMs === null ? null : pressedMs - arriveMs, wide)); };
+  const frames = runFrames((ms) => {
+    if (!hasSounded && ms + fromMs >= timeline.contactMs) { hasSounded = true; onSound('hit', 0.95); }
+    if (ms < slowFromMs) { paintDuel(root, { ...timeline.poseAt(ms + fromMs), ...looks }); return; }
+    if (!isSlow) { isSlow = true; showGuide(); }
+    const left = (arriveMs - ms) / DIVE_SLOW_MS; // 0 になった時が、押す時
+    const pose = { plan, isOwnBatting: false, ms: plan.diveMs * Math.min(0.995, 1 - left) };
+    if (pressedMs === null) pose.ring = { at: landAt, size: RING.size, outer: RING.size + Math.max(0, left) * RING.spread, color: Math.abs(arriveMs - ms) < RING.nowMs ? 'now' : 'wait' };
+    paintDuel(root, { field: pose });
+    if (ms >= arriveMs + (pressedMs === null ? DIVE_LATE_MS : 0)) finish();
+  });
+  const unlisten = listenPress(root, () => {
+    const ms = frames.now();
+    if (pressedMs === null && ms > slowFromMs + DIVE_DEAF_MS) pressedMs = ms;
+  });
+  return { stop };
+}
+
 // 腕前のひとことを、打席の絵の上に出す
 export const hideSkillWord = (root) => root.querySelector('.mn-word')?.remove();
 export function showSkillWord(root, word) {
@@ -216,8 +255,10 @@ export function showSkillWord(root, word) {
 }
 
 // 結果の前に出す、ひとこと
+const DIVE_WORDS = { catch: '好捕！', stop: 'よく止めた！', miss: 'あと一歩……' };
 const QUALITY_WORDS = { perfect: 'ねらいどおりの球！', good: 'まずまずの球', sweet: '甘い球になった…' };
-export function skillWord({ touch, isBall, gapMs, quality, isRepeated, aimed }) {
+export function skillWord({ touch, isBall, gapMs, quality, isRepeated, aimed, dive }) {
+  if (dive) return DIVE_WORDS[dive];
   if (quality) return isRepeated ? '同じ球が続いて、読まれた…' : QUALITY_WORDS[quality];
   if (touch === 'take') return isBall ? 'よく見た！' : '見のがした…';
   if (isBall && touch === 'miss') return '外れた球に手を出した…';

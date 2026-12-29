@@ -655,7 +655,7 @@ export function composePark(width, enemyTeam) {
 
 // 自操作式の目印。小さな輪が打つ所で、大きな輪がちぢんで重なった時が、振る時。青い輪は、外れる球
 const RING_COLORS = { spot: [255, 255, 255, 255], wait: [255, 217, 79, 255], now: [255, 59, 31, 255], ball: [70, 150, 255, 255] };
-function drawRing(img, x, y, { size, outer, color }) {
+export function drawRing(img, x, y, { size, outer, color }) {
   const circle = (radius, color) => {
     const steps = Math.ceil(radius * 10);
     for (let i = 0; i < steps; i += 1) {

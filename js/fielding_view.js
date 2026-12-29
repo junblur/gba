@@ -1,5 +1,6 @@
 // 打ったあとの、上から見たグラウンドの絵。動きは fielding.js が決める
 import { barePatch, filledHole, parkOf, puddle } from './ballparks.js';
+import { drawRing } from './duel_view.js';
 import { fieldPose } from './fielding.js';
 import { teamStyle } from './team_colors.js';
 
@@ -266,7 +267,8 @@ function drawMark(img, { isOut, isMiss, at, sinceMs }) {
   })));
 }
 
-export function composeField({ plan, ms, isOwnBatting }, width, enemyTeam) {
+// ring は、飛びつく所の目印の輪（{ at, size, outer, color }）
+export function composeField({ plan, ms, isOwnBatting, ring }, width, enemyTeam) {
   const base = background(width, parkOf(enemyTeam));
   const img = { w: base.w, h: base.h, data: base.data.slice() };
   const { cap, capShade, brim, cloth, clothShade, shoe } = teamStyle(enemyTeam).colors;
@@ -283,5 +285,9 @@ export function composeField({ plan, ms, isOwnBatting }, width, enemyTeam) {
   ellipse(img, x, y - lift - 2, size + 1, size + 1, INK);
   ellipse(img, x, y - lift - 2, size, size, COLORS.ball);
   marks.forEach((mark) => drawMark(img, mark));
+  if (ring) {
+    const [ringX, ringY] = project(img.w, ring.at);
+    drawRing(img, ringX, ringY - 6, ring);
+  }
   return img;
 }
