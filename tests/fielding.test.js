@@ -90,3 +90,46 @@ test('弾道が低い打者の凡退はゴロが多く、高い打者はフラ�
   assert.deepEqual([1, 2, 3, 4].map(groundShare), [70, 50, 40, 30]);
   assert.equal(groundShare(undefined), 50);
 });
+
+test('球に関わらない人も動き、守る人どうしは、ほとんど重ならない', () => {
+  let crowded = 0;
+  let moved = 0;
+  for (const play of inField) {
+    const plan = planField(play);
+    const [start, end] = [0, plan.resultMs].map((ms) => fieldPose(plan, ms).people);
+    const far = (a, b) => Math.hypot(a.at[0] - b.at[0], a.at[1] - b.at[1]);
+    moved += end.filter((one, i) => far(one, start[i]) > 2).length;
+    crowded += end.some((one, i) => end.slice(i + 1).some((other) => far(one, other) < 4)) ? 1 : 0;
+  }
+  assert.ok(moved / inField.length > 4, `動く人 ${moved / inField.length}`);
+  assert.ok(crowded / inField.length < 0.05, `重なり ${crowded / inField.length}`);
+});
+
+test('捕る人は、捕る瞬間に捕る姿勢をする。きわどい塁では、すべりこむ', () => {
+  let slides = 0;
+  for (const play of inField.slice(0, 600)) {
+    const plan = planField(play);
+    for (const { name, atMs } of plan.catches) {
+      const person = fieldPose(plan, atMs).people.find((one) => one.name === name);
+      assert.ok(person.catching || person.isThrowing, `${play.label ?? play.kind} ${name}`);
+    }
+    for (let ms = 0; ms < plan.endMs; ms += 120) slides += fieldPose(plan, ms).runners.filter(({ isSliding }) => isSliding).length;
+  }
+  assert.ok(slides > 0);
+});
+
+test('一塁手がゴロを捕ったら投手が1塁へ。外野からの遠い返球には、中継が入る', () => {
+  let toPitcher = 0;
+  let relays = 0;
+  for (const play of inField) {
+    const { ball } = planField(play);
+    const throws = ball.filter(({ thrower }) => thrower);
+    const [first, second] = throws;
+    if (first?.thrower === '一' && !play.bunt && play.kind === 'out' && first.to[0] === 82) {
+      const person = fieldPose(planField(play), first.t1).people.find(({ name }) => name === '投');
+      if (Math.hypot(person.at[0] - 82, person.at[1] - 61) < 2) toPitcher += 1;
+    }
+    if (['左', '中', '右'].includes(first?.thrower) && second && ['遊', '二', '三', '一'].includes(second.thrower)) relays += 1;
+  }
+  assert.ok(toPitcher > 0 && relays > 0, `${toPitcher} ${relays}`);
+});
