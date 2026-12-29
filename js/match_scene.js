@@ -125,7 +125,7 @@ export function startIdle(root, isOwnBatting, ids = {}, startMs = performance.no
   const looks = looksOf(ids);
   let timerId = null;
   const paint = () => {
-    const ms = performance.now() - startMs;
+    const ms = Math.max(0, performance.now() - startMs); // にらみ合い（climax.js）のあいだは、まだ始まらない
     paintDuel(root, { ...idlePose(isOwnBatting, ms, ids.forms), ...looks });
     timerId = setTimeout(paint, ms < ROUTINE_MS ? ROUTINE_INTERVAL_MS : IDLE_INTERVAL_MS);
   };

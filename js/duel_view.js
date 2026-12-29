@@ -775,3 +775,13 @@ export function composeDuel(pose, width, enemyTeam, windMs = 0) {
   if (pose.ring) drawRing(img, ballPoint('plate', at, img.w).x, ballPoint('plate', at, img.w).y, pose.ring);
   return isPan ? cropImage(img, Math.round(walkX - (width * CAMERA_AT + (at.batter - width * CAMERA_AT) * walk.share)), width) : img;
 }
+
+// 正面を向いた胸から上。にらみ合い（climax.js）が使う。look は自軍の絵の名前か、相手なら null
+export function composeFace(look, rivalFace, enemyTeam, { width, height }) {
+  const img = { w: width, h: height, data: new Uint8ClampedArray(width * height * 4), rival: teamStyle(enemyTeam) };
+  const team = look ?? RIVAL_LOOK;
+  const neck = height - 13;
+  blit(img, partName('core_front', team), width / 2, neck);
+  blit(img, batterHead(team, 'base', false, rivalFace), width / 2, neck);
+  return img;
+}

@@ -1,4 +1,5 @@
 // 試合の画面の動き。構えて待つ姿、打席の映像、得点ボード、自操作式（manual_view.js）を、1つずつ順に見せる
+import { CLIMAX_CUES, CLIMAX_MS, climaxLine, isClimax, showClimax } from './climax.js';
 import { clutchOf, showClutch } from './clutch_routines.js';
 import { startBoard } from './board_view.js';
 import { jingleFor } from './bgm.js';
@@ -10,14 +11,16 @@ import { hideSkillWord, showSkillWord, skillWord, startAim, startDive, startSwin
 import { boardCues } from './match_cues.js';
 import { classifyPlay, HOLD_MS, NEWS_GAP_MS, showChange, showMatchEffect, showNews } from './match_effects.js';
 import { rollWait } from './pitch_plan.js';
-import { enemyBatterOf } from './rivals.js';
+import { lookOf } from './player_looks.js';
+import { enemyBatterOf, enemyPitcherOf } from './rivals.js';
 import { createPlayTimeline, startDuel, startIdle } from './match_scene.js';
 import { showPitchCall, showPitchTag } from './pitch_call.js';
 import { hasBoard } from './recap.js';
-import { rivalFaceOnField } from './rival_faces.js';
+import { rivalFaceOf, rivalFaceOnField } from './rival_faces.js';
 import { battingStatsOf, getFormsOnField, getOwnCatcherOnField, getMatchTeam, getOwnMemberOnField, previewPitch, previewPlay } from './royal_match.js';
 import { describeChange } from './scoreboard.js';
 import { isSmallBall } from './small_ball.js';
+import { OWN_TEAM_COLOR, teamStyle } from './team_colors.js';
 import { closeTurn, openTurn, showTurn, turningPointOf } from './turning_point.js';
 
 const MANUAL_FROM_MS = 420; // 自操作式で投げたあと、映像を始める時刻
@@ -38,16 +41,40 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
   let manual = null; // 球を待っている間・しるしを動かしている間の画面
 
   // いまの打者が打席に入った時刻。画面を描き直しても、所作は最初からやり直さない
-  let entry = { key: '', startMs: 0 };
+  let entry = { key: '', startMs: 0, isClimax: false };
+  let climax = null; // にらみ合いを見せている間だけ入る
   function entryStartMs(match) {
     const key = [getState().week, match.inningNum, match.half, match.batterIndex, match.enemyBatterIndex, getOwnMemberOnField(getState(), match)?.id].join('/');
-    if (key !== entry.key) entry = { key, startMs: performance.now() };
+    if (key !== entry.key) {
+      const isTop = isClimax(match);
+      if (isTop) match.climaxKey = key; // 1試合に1回だけ
+      entry = { key, startMs: performance.now() + (isTop ? CLIMAX_MS : 0), isClimax: isTop }; // にらみ合いが終わってから、打席に向かう
+    }
     return entry.startMs;
+  }
+
+  // 天王山。打者と投手がにらみ合う。画面を描き直しても、続きから見せる
+  function showStare(match, isNew) {
+    const own = getOwnMemberOnField(getState(), match);
+    const foe = match.half === 'top' ? enemyPitcherOf(match) : enemyBatterOf(match);
+    const people = [{ name: own.name, look: lookOf(own.id), color: OWN_TEAM_COLOR }, { name: foe.name, look: null, rivalFace: rivalFaceOf(match, foe), color: teamStyle(match.enemyTeam).main }];
+    const [batter, pitcher] = match.half === 'top' ? people : [...people].reverse();
+    if (isNew) {
+      sound.duckBgm();
+      CLIMAX_CUES.forEach(([name, volume, ms]) => sound.play(name, volume, ms));
+    }
+    climax = showClimax(document.querySelector('.rm-field-stage'), { batter, pitcher, line: climaxLine(match), enemyTeam: match.enemyTeam }, CLIMAX_MS - (entry.startMs - performance.now()), () => {
+      sound.unduckBgm();
+      entry.startMs = Math.min(entry.startMs, performance.now()); // 途中で押したら、すぐ打席に向かう
+      showIdle();
+    });
   }
 
   function showIdle() {
     stopIdle();
     stopIdle = () => {};
+    climax?.close();
+    climax = null;
     if (activeDuel || manual || !document.querySelector('.rm-scene')) return;
     const match = getState().royalMatch;
     if (!match) return;
@@ -63,7 +90,9 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     }, startMs);
     const clutch = clutchOf(match);
     if (!clutch) return;
-    if (isNew) [0, 750].forEach((ms) => sound.play('heart', 0.7, ms));
+    if (entry.isClimax && startMs > performance.now()) {
+      showStare(match, isNew);
+    } else if (isNew) [0, 750].forEach((ms) => sound.play('heart', 0.7, ms));
     showClutch(document.querySelector('.rm-scene'), clutch, performance.now() - startMs, getFormsOnField(getState(), match).batter);
   }
 
@@ -199,6 +228,10 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
 
   // 画面を押したとき。映像やボードを先へ進めるのに使ったら true
   function tap() {
+    if (climax) { // にらみ合いの間は、どこを押しても、先へ進めるだけにする
+      climax.finish();
+      return true;
+    }
     if (manual) return true; // 自操作式の間は、manual_view.js が受け取る
     if (activeBoard) {
       activeBoard.tap();
