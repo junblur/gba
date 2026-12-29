@@ -1,4 +1,5 @@
 // 試合の画面の動き。構えて待つ姿、打席の映像、得点ボード、自操作式（manual_view.js）を、1つずつ順に見せる
+import { clutchOf, showClutch } from './clutch_routines.js';
 import { startBoard } from './board_view.js';
 import { jingleFor } from './bgm.js';
 import { getControl } from './control_switch.js';
@@ -51,12 +52,19 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     const match = getState().royalMatch;
     if (!match) return;
     hideSkillWord(document);
+    const lastKey = entry.key;
+    const startMs = entryStartMs(match);
+    const isNew = entry.key !== lastKey;
     stopIdle = startIdle(document, match.half === 'top', {
       ownMemberId: getOwnMemberOnField(getState(), match)?.id,
       ownCatcherId: getOwnCatcherOnField(getState(), match)?.id,
       rivalFace: rivalFaceOnField(match),
       forms: getFormsOnField(getState(), match),
-    }, entryStartMs(match));
+    }, startMs);
+    const clutch = clutchOf(match);
+    if (!clutch) return;
+    if (isNew) [0, 750].forEach((ms) => sound.play('heart', 0.7, ms));
+    showClutch(document.querySelector('.rm-scene'), clutch, performance.now() - startMs, getFormsOnField(getState(), match).batter);
   }
 
   // 指示のない打席を、得点ボードで見せてから、次の出番に進む

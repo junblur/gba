@@ -15,6 +15,7 @@ const READY_MS = 1360; // 振り始める直前の姿勢
 export const SWING_LEAD_MS = TIMING.contact - READY_MS; // 押してから、バットが球の所へ来るまで
 const EARLY_MS = 60; // 手を離れるこれより前に押しても、まだ振らない
 const LOST_MS = 300; // これより長く止まったら（ほかのアプリを見ていたなど）、時計を止めていたことにする
+const LOST_STEP_MS = 100; // そのときも、少しだけは進める。まったく進めないと、とても重い端末で、ずっと終わらなくなる
 const RING = { size: 9, spread: 50, nowMs: 45 };
 const BALL_SEEN = 0.4; // 外れる球は、ここまで飛んだら見分けられる（ミットが動き終わり、輪が青くなる）
 const BALL_SPOT = 0;
@@ -75,7 +76,7 @@ function runFrames(draw) {
   let lastMs = null;
   let frameId = requestAnimationFrame(function tick(now) {
     startMs ??= now;
-    if (lastMs !== null && now - lastMs > LOST_MS) startMs += now - lastMs;
+    if (lastMs !== null && now - lastMs > LOST_MS) startMs += now - lastMs - LOST_STEP_MS;
     lastMs = now;
     frameId = requestAnimationFrame(tick);
     draw(now - startMs);
