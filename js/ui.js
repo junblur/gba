@@ -48,6 +48,7 @@ import { renderResultStage } from './ui_result.js';
 import { renderScoreboard } from './ui_scoreboard.js';
 import { battingLabel, handLabel, pitchingLabel } from './player_forms.js';
 import { renderFormScreen } from './ui_forms.js';
+import { growthOf } from './form_growth.js';
 import { upgradeGroupsOf } from './upgrade_menu.js';
 import { renderBatterPlate, renderPitcherPlate } from './ui_nameplate.js';
 
@@ -215,13 +216,16 @@ export function renderUpgradeScreen(state) {
   const pts = state.points ?? 0;
   if (!hero) return renderBaseScreen(state);
 
+  const MARKS = { easy: '得意', hard: '苦手' }; // いまのフォームで、上げやすい能力と上げにくい能力
   const renderRow = (s) => {
     const cost = getUpgradeCost(hero, s.key);
+    const growth = s.max ? null : growthOf(hero, s.key);
     return `
         <div class="upgrade-row">
           <div class="upgrade-info">
             <span class="upgrade-name">${s.label}</span>
             <span class="upgrade-val">${s.disp ?? renderRankBadge(s.rank)}</span>
+            ${growth ? `<i class="upgrade-mark is-${growth}">${MARKS[growth]}</i>` : ''}
           </div>
           <button class="upgrade-btn" data-action="upgrade-hero" data-stat="${s.key}" ${pts < cost || s.max ? 'disabled' : ''}>
             ${s.max ? 'MAX' : `${s.btn}（${cost}pt）`}

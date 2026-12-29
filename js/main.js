@@ -32,6 +32,7 @@ import { createStampShow } from './ui_result.js';
 import { loadSoundSwitch, saveSoundSwitch, startOnFirstTap } from './sound_switch.js';
 import { hasMedal, rollMatchAwards, withMedal } from './ability_awards.js';
 import { rollTalent } from './talent.js';
+import { applyStrength } from './strengths.js';
 import { giveMatchReward, rewardOf } from './match_reward.js';
 import { beforeRecap, hasBoard } from './recap.js';
 import { renderRewardScreen } from './ui_reward.js';
@@ -373,9 +374,9 @@ function finishRoyalMatch() {
 
 // 音の入／切。打席や得点ボードの途中でも、画面を描き直さずに切り替える
 // 入隊届が受理されたら、部隊をそろえて話を始める
-function enlistHero({ name, pos, hands }) {
+function enlistHero({ name, pos, hands, strength, ball }) {
   const keepsMedal = hasMedal(state);
-  const recruits = createHeroAndTeam(name, pos, hands, rollTalent(pos));
+  const recruits = createHeroAndTeam(name, pos, hands, applyStrength(rollTalent(pos), strength, ball));
   state = { ...createBlankState(keepsMedal), team: keepsMedal ? withMedal(recruits) : recruits };
   startStory(state);
   cursorIndex = 0;
@@ -503,6 +504,7 @@ function handleAction(action, target) {
     }
     case 'pick-hand':
     case 'pick-pos':
+    case 'pick-strength':
       enlistment.pick(target.dataset);
       break;
     case 'open-forms':

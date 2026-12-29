@@ -12,9 +12,26 @@ function setup(isStill = false) {
 
 test('選んだ守備と利き手だけが丸で囲まれ、賞罰には受け継いだ勲章が出る', () => {
   const html = renderEnlistScreen({ name: '前田', pos: '遊', hands: { throws: 'L', bats: 'S' } });
-  assert.deepEqual([...html.matchAll(/is-chosen"[^>]*>(.)</g)].map(([, text]) => text), ['遊', '左', '両']);
+  assert.deepEqual([...html.matchAll(/is-chosen"[^>]*>(.)/g)].map(([, text]) => text), ['遊', '左', '両', '巧']);
   assert.match(html, /en-honor">なし/);
   assert.match(renderEnlistScreen(undefined, true), /en-honor">生還勲章/);
+});
+
+test('得手を選ぶと、欄の下に効き目が出る。魔球のときだけ、球種も選べる', () => {
+  const { enlistment } = setup();
+  const show = () => renderEnlistScreen(enlistment.draft());
+  assert.match(show(), /得手を丸で囲め/);
+  assert.doesNotMatch(show(), /data-ball/);
+  enlistment.pick({ strength: 'breaking' });
+  enlistment.pick({ ball: 'シンカー' });
+  assert.match(show(), /沈球（シンカー）がLv2から始まる/);
+  assert.equal(show().match(/data-ball=/g).length, 6);
+  enlistment.pick({ pos: '遊' });
+  assert.equal(enlistment.draft().strength, 'meet', '投手の得手は、野手では選べない');
+  assert.doesNotMatch(show(), /data-ball/);
+  enlistment.pick({ strength: 'speed' });
+  enlistment.pick({ pos: '捕' });
+  assert.equal(enlistment.draft().strength, 'speed', '野手どうしなら、そのまま');
 });
 
 test('名前に記号が入っても、欄が崩れない', () => {
@@ -27,7 +44,8 @@ test('守備や利き手を選んでも、書きかけの名前が残る', () =>
   input.value = ' 山本 ';
   enlistment.pick({ pos: '捕' });
   enlistment.pick({ hand: 'bats', value: 'L' });
-  assert.deepEqual(enlistment.draft(), { name: '山本', pos: '捕', hands: { throws: 'R', bats: 'L' } });
+  const { name, pos, hands } = enlistment.draft();
+  assert.deepEqual({ name, pos, hands }, { name: '山本', pos: '捕', hands: { throws: 'R', bats: 'L' } });
 });
 
 test('判を見せてから1回だけ入隊する。すぐの2度押しでは飛ばず、少したてば飛ばせる', (t) => {

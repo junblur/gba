@@ -1407,6 +1407,11 @@ body {
 .stage-hero.is-karakuri { left: 8px; width: calc(var(--dot) * 76); }
 .upgrade-group { margin-top: 4px; padding: 2px 8px; border-radius: 3px; background: var(--olive-top); color: #fff; font-size: 11px; font-weight: 900; }
 .upgrade-group:first-child { margin-top: 0; }
+.upgrade-mark { padding: 1px 4px; border: 1px solid #111; border-radius: 3px; font-size: 10px; font-style: normal; font-weight: 900; line-height: 1.3; white-space: nowrap; }
+.upgrade-mark.is-easy { background: #c0392b; color: #fff; }
+.upgrade-mark.is-hard { background: #3b5f8a; color: #fff; }
+.fm-growth { display: flex; flex-direction: column; gap: 3px; margin: 4px 0 0; font-size: 11px; font-weight: 700; line-height: 1.5; }
+.fm-growth .upgrade-mark { margin-right: 5px; }
 
 /* 守備交代では、守れる位置の下に守る力も出す。控えは名前の下 */
 .od-stats.is-fielding { display: grid; justify-items: end; line-height: 1.2; }
@@ -1767,6 +1772,12 @@ body {
 .en-name { flex: 1; min-width: 0; height: 40px; padding: 0 6px; border: 0; border-radius: 0; background: transparent; color: #17120b; font: 900 20px/1.2 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", serif; letter-spacing: 0.12em; -webkit-appearance: none; appearance: none; }
 .en-name::placeholder { color: #9a8c68; font-weight: 600; }
 .en-label small { display: block; font-size: 10px; font-weight: 700; color: #7a5c1c; }
+.en-choice.en-wide { flex: 1 1 auto; font-size: 16px; white-space: nowrap; background-size: 100% 32px; }
+.en-choice.en-wide.is-chosen { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 32' preserveAspectRatio='none'%3E%3Cpath vector-effect='non-scaling-stroke' d='M56 3.500C20 .8 2 8 2 16.500C2 25 22 30.300 52 30C82 29.700 98 24 98 15.500C98 7.500 78 2.800 44 3.600' fill='none' stroke='%231c1712' stroke-width='2.400' stroke-linecap='round'/%3E%3C/svg%3E"); }
+.en-row[aria-label="得手"] .en-label { flex-basis: 40px; }
+.en-balls .en-choices { display: grid; grid-template-columns: repeat(3, 1fr); }
+.en-choice small { display: block; margin-top: 2px; font-size: 9px; font-weight: 700; letter-spacing: 0; }
+.en-balls .en-choice.en-wide { height: 38px; font-size: 15px; background-size: min(92px, 100%) 37px; }
 .en-honor { padding-left: 6px; font-size: 16px; font-weight: 800; }
 .en-paper .en-oath { margin: 9px 2px 3px 84px; font-size: 13px; font-weight: 700; text-align: right; }
 .en-seal { position: absolute; top: 12px; right: 13px; display: none; place-items: center; width: 50px; height: 50px; border: 3px solid #c0261c; border-radius: 50%; color: #c0261c; font: 900 18px/1 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", serif; }
