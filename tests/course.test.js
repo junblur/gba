@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { renderAimMark, setControl } from '../js/control_switch.js';
 import { AIM_WIDE, aimResult, courseName, courseOffset, rollCourse } from '../js/course.js';
 import { composeDuel } from '../js/duel_view.js';
 import { idlePose, playPose, TIMING } from '../js/duel_motion.js';
@@ -47,4 +48,14 @@ test('枠と、来た場所の球を描ける。ひとことは、狙いに合�
   composeDuel({ ...idlePose(true, 9000), zone: { aim: null } }, 290, TEAM_NAMES[0]);
   assert.equal(skillWord({ touch: 'good', gapMs: 10, aimed: 'hit' }), '読みどおり！');
   assert.equal(skillWord({ touch: 'graze', gapMs: 60, aimed: 'far' }), '狙いを外された…');
+});
+
+test('九マスの印は、自操作式で狙いが有のとき、狙える作戦の札だけに付く', () => {
+  setControl({ isManual: true, hasAim: true });
+  assert.ok(['contact', 'swing', 'center', 'pull', 'opposite', 'grounder', 'auto_atk'].every((id) => renderAimMark(id)));
+  assert.ok(['bunt', 'squeeze', 'safety', 'steal', 'hit_and_run'].every((id) => !renderAimMark(id)));
+  setControl({ hasAim: false });
+  assert.equal(renderAimMark('contact'), '');
+  setControl({ isManual: false, hasAim: true });
+  assert.equal(renderAimMark('contact'), '');
 });
