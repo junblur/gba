@@ -7,12 +7,16 @@ import { MATCH_REWARDS } from './match_reward.js';
 
 const LATE_INNING = 7; // 終盤の曲は、ここから
 const FADE_SEC = 0.8;
+// 拠点の曲を流す画面。名簿や強化を開いても、とぎれない
+const CAMP_SCREENS = ['base', 'mission_select', 'roster', 'member_detail', 'forms', 'upgrade', 'smoke_insert'];
+const QUIET_FRONT = 'curse'; // 鬼哭島では曲を流さず、風の音だけを聞かせる
 const DUCK = { volume: 0.1, downSec: 0.25, upSec: 1.2 };
 
-// 流す曲の名前。結末の帰り道と、試合中だけ流し、ほかは null。isEndHidden は、最後の結果をまだ見せている途中（「試合終了」が出るまで曲を続ける）
+// 流す曲の名前。拠点・試合中・結末の帰り道で流し、ほかは null。isEndHidden は、最後の結果をまだ見せている途中（「試合終了」が出るまで曲を続ける）
 export function bgmFor(state, isEndHidden = false) {
   if (isHomeward(state)) return 'homeward';
-  const { screen, royalMatch } = state;
+  const { screen, royalMatch, front } = state;
+  if (CAMP_SCREENS.includes(screen)) return front === QUIET_FRONT ? null : 'camp';
   if (screen !== 'royal_match' || !royalMatch || (royalMatch.done && !isEndHidden)) return null;
   const isLate = royalMatch.inningNum >= LATE_INNING;
   if (MATCH_REWARDS[royalMatch.enemyTeam]?.isFinal) return isLate ? 'finalLate' : 'final'; // 最終戦だけの曲
@@ -38,6 +42,7 @@ export function createBgm({ context, output, load = fetchSound }) {
   let wanted = null;
   let playing = null;
   const buffers = new Map();
+  const stoppedAt = new Map(); // 続きから鳴らす曲の、止めた所（曲の頭からの秒）
   const bus = context.createGain(); // 小さくするときは、曲ごとでなく、ここで変える
   bus.connect(output);
 
@@ -48,6 +53,7 @@ export function createBgm({ context, output, load = fetchSound }) {
 
   const start = (name, buffer) => {
     const { volume, startSec, endSec } = BGM[name];
+    const fromSec = stoppedAt.get(name) ?? startSec;
     const source = context.createBufferSource();
     const gain = context.createGain();
     Object.assign(source, { buffer, loop: true, loopStart: startSec, loopEnd: endSec });
@@ -55,11 +61,13 @@ export function createBgm({ context, output, load = fetchSound }) {
     ramp(gain, volume, FADE_SEC, context.currentTime);
     source.connect(gain);
     gain.connect(bus);
-    source.start(0, startSec);
-    return { name, source, gain };
+    source.start(0, fromSec);
+    return { name, source, gain, fromSec, startedAt: context.currentTime };
   };
 
-  const stop = ({ source, gain }) => {
+  const stop = ({ name, source, gain, fromSec, startedAt }) => {
+    const { startSec, endSec, isResumed } = BGM[name];
+    if (isResumed) stoppedAt.set(name, startSec + ((fromSec - startSec + context.currentTime - startedAt) % (endSec - startSec)));
     ramp(gain, 0, FADE_SEC, context.currentTime);
     source.stop(context.currentTime + FADE_SEC);
   };
