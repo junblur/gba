@@ -1,6 +1,7 @@
 // 病気。戦線ごとのかかりやすさと、治るまで毎週続く害。休養で必ず治る（作者の指定）。割合と害は、すべてここで決める
 import { calcWarEffect } from './abilities.js';
 import { STATUS_DEFAULT, STATUS_INJURED, STATUS_TIRED } from './config.js';
+import { guardLuck, guardNote } from './war_abilities.js';
 
 const COLD = '風邪';
 const HERO = 'hero';
@@ -79,5 +80,7 @@ export function passIllWeek(state, rng) {
   const changes = Object.fromEntries(Object.entries(illness.toll)
     .map(([key, amount]) => [key, Math.max(lowest(key), (state[key] ?? 0) + halved(state, amount))]));
   const hasLostLuck = illness.luckLoss && rng() < illness.luckLoss * calcWarEffect(heroOf(state)).diseasePenaltyMul;
-  return { changes: hasLostLuck ? { ...changes, luck: Math.max(0, (state.luck ?? 0) - 1) } : changes, note: illness.note };
+  const guard = hasLostLuck ? guardLuck(state, rng) : null;
+  const luck = hasLostLuck && !guard ? { luck: Math.max(0, (state.luck ?? 0) - 1) } : {};
+  return { changes: { ...changes, ...luck }, note: [illness.note, guardNote(guard)].filter(Boolean).join('') };
 }

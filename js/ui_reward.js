@@ -2,7 +2,7 @@
 import { ABILITY_DEFS } from './abilities.js';
 import { ITEM_DEFS } from './items.js';
 import { renderItemIcon } from './item_icon.js';
-import { ACE_GROWTH, MATE_GROWTH, moraleOf, needsAce, rewardOf } from './match_reward.js';
+import { ACE_GROWTH, MATE_GROWTH, moraleOf, needsAce, rewardOf, triumphOf } from './match_reward.js';
 import { pitchTypeOf } from './pitch_types.js';
 import { renderAbilityBadge, renderAbilityIcon, renderRankMark } from './ui_ability.js';
 import { renderStageHero } from './ui_event.js';
@@ -23,6 +23,7 @@ export function renderRewardScreen(state) {
   const look = LOOKS[reward.result];
   const before = state.points ?? 0;
   const morale = moraleOf(match);
+  const triumph = triumphOf(state, match);
   const rows = [
     ...reward.lines.map(({ label, points }) => ({ label, value: `経験点 +${points}` })),
     ...reward.items.map(({ id, count }) => ({ icon: renderItemIcon(id), label: ITEM_DEFS[id].name, note: ITEM_DEFS[id].desc, value: `×${count}`, className: 'is-item' })),
@@ -36,7 +37,9 @@ export function renderRewardScreen(state) {
       const mate = state.team.find((member) => member.id === id);
       return { label: `${escapeText(mate?.name)}が、${isNew ? '新しい球を覚えた' : '球を磨いた'}`, note: `${gloss}。${note}`, value: `${name} Lv${lv}`, className: 'is-item' };
     }),
-    { label: '士気', value: morale > 0 ? `+${morale}` : `${morale}`, className: morale > 0 ? '' : 'is-down' },
+    triumph
+      ? { label: `士気（${triumph.name}）`, value: `+${morale + triumph.morale}　ツキ +${triumph.luck}` }
+      : { label: '士気', value: morale > 0 ? `+${morale}` : `${morale}`, className: morale > 0 ? '' : 'is-down' },
   ];
   return `
     <section class="game-screen">

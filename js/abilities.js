@@ -5,7 +5,7 @@ import { WEAK_ABILITIES } from './ability_weak.js';
 
 // type は gold（異名）・blue（特技）・red（弱点）。rank はレア度（hei・otsu・kou・toku）か unique（固有）で、弱点にはない
 export const ABILITY_DEFS = Object.fromEntries(Object.entries({ ...RANKED_ABILITIES, ...UNIQUE_ABILITIES, ...WEAK_ABILITIES })
-  .map(([id, def]) => [id, { id, bonus: {}, warEffect: {}, ...def }]));
+  .map(([id, def]) => [id, { id, bonus: {}, warEffect: {}, teamEffect: {}, ...def }]));
 
 /**
  * 選手に特殊能力を追加（重複防止）
@@ -33,9 +33,9 @@ export function removeAbility(member, abilityId) {
 
 /**
  * 試合用：指定トリガー（1つ、または配列）での能力補正を合算
- * suppressRed === true（一服バフ中など）のときは赤特を無効化
+ * suppressRed === true（一服バフ中など）のときは赤特を無効化。scales は、条件ごとの倍率（走者の数など）
  */
-export function calcAbilityBonus(member, trigger, { suppressRed = false } = {}) {
+export function calcAbilityBonus(member, trigger, { suppressRed = false, scales = {} } = {}) {
   const total = {};
   if (!member || !Array.isArray(member.abilities)) return total;
   const triggers = ['always', 'passive', ...[trigger].flat()];
@@ -47,7 +47,7 @@ export function calcAbilityBonus(member, trigger, { suppressRed = false } = {}) 
     if (!triggers.includes(def.trigger)) continue;
 
     for (const [key, val] of Object.entries(def.bonus || {})) {
-      total[key] = (total[key] || 0) + val;
+      total[key] = (total[key] || 0) + val * (scales[def.trigger] ?? 1);
     }
   }
   return total;

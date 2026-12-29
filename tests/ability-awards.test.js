@@ -32,8 +32,9 @@ test('どの能力にも、レア度か弱点の区分と、1行に収まる具�
 
 test('どの能力にも、試合か戦場で働く効果がある', () => {
   const WORKING = ['injuryRateMul', 'bombAvoidAdd', 'surviveInstantDeathOnce', 'upgradeCostMul', 'successRateAdd'];
+  const TEAM = ['successFood', 'luckGuard', 'luckUpAdd', 'weeklyMorale', 'restMorale', 'winMorale']; // 隊の誰かが持てば働く（new-abilities.test.js）
   const CONDITION = 'choushi_kyokutan'; // 調子として働く
-  const idle = DEFS.filter(({ id, bonus, warEffect }) => id !== CONDITION && Object.keys(bonus).length === 0 && !Object.keys(warEffect).some((key) => WORKING.includes(key)));
+  const idle = DEFS.filter(({ id, bonus, warEffect, teamEffect }) => id !== CONDITION && Object.keys(bonus).length === 0 && !Object.keys(warEffect).some((key) => WORKING.includes(key)) && !Object.keys(teamEffect).some((key) => TEAM.includes(key)));
   assert.deepEqual(idle.map(({ id }) => id), []);
 });
 

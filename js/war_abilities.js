@@ -1,4 +1,5 @@
-// 主人公の特殊能力が、任務・帰還・爆撃にどう効くか。隊員が持っていても、任務の側には効かない。数字は能力の定義（warEffect）にある
+// 特殊能力が、任務・休養・帰還・爆撃・試合のあとにどう効くか。数字は能力の定義にある。
+// warEffect は、主人公が持つときだけ働く。teamEffect は、隊の誰かが持てば働き、何人いても1人分だけ
 import { ABILITY_DEFS, calcWarEffect } from './abilities.js';
 import { TOUR_WEEKS } from './config.js';
 
@@ -11,6 +12,21 @@ export const heroWarEffect = (state) => calcWarEffect(heroOf(state));
 const nameOf = (state, key) => (heroOf(state)?.abilities ?? [])
   .map((ability) => ABILITY_DEFS[ability?.id ?? ability] ?? ability)
   .find(({ warEffect }) => warEffect?.[key])?.name;
+
+// 隊の誰かが持つ、その効果の能力。{ name, value }。いなければ null
+export function teamKeeper({ team }, key) {
+  const def = (team ?? []).flatMap(({ abilities = [] }) => abilities)
+    .map((ability) => ABILITY_DEFS[ability?.id ?? ability]).find((ability) => ability?.teamEffect[key]);
+  return def ? { name: def.name, value: def.teamEffect[key] } : null;
+}
+export const teamEffect = (state, key) => teamKeeper(state, key)?.value ?? 0;
+
+// ツキが減るところを防いだら、その能力の名前。防げなければ null。持つ人がいないときは、乱数を使わない
+export function guardLuck(state, rng) {
+  const keeper = (state.luck ?? 0) > 0 ? teamKeeper(state, 'luckGuard') : null;
+  return keeper && rng() < keeper.value ? keeper.name : null;
+}
+export const guardNote = (name) => (name ? `「${name}」でツキを守った！` : null);
 
 // 任務の成功率に足す分
 export function abilityRate(state, riskId) {
@@ -26,7 +42,7 @@ export function withAbilities(state, mission) {
   return {
     ...mission,
     failStamina: Math.min(0, mission.failStamina + failStaminaSave),
-    luckUp: mission.luckUp + luckUpAdd,
+    luckUp: mission.luckUp + luckUpAdd + teamEffect(state, 'luckUpAdd'),
     luckDown: mission.luckDown + luckDownAdd,
   };
 }

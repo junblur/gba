@@ -2,7 +2,7 @@
 import { ACTIONS, FULL_LUCK, GLOOM, HUNGER, LUCK_ODDS, MISSIONS, RETURN_HOME, SUCCESS_LIMITS, WEEKLY_MORALE } from './config.js';
 import { isUnwell } from './illness.js';
 import { toolWarBonus } from './island.js';
-import { abilityRate, heroWarEffect } from './war_abilities.js';
+import { abilityRate, heroWarEffect, teamEffect } from './war_abilities.js';
 
 const MAX_VALUE = 100;
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -30,7 +30,7 @@ export function missionToll({ stamina, failStamina, luckUp, luckDown }, isSucces
 
 // 1週が過ぎたときの消耗。飢えと、士気の低さは、体力にひびく
 export function passHardWeek(state) {
-  const tired = { ...state, ...changed(state, { morale: WEEKLY_MORALE }) };
+  const tired = { ...state, ...changed(state, { morale: Math.min(0, WEEKLY_MORALE + teamEffect(state, 'weeklyMorale')) }) };
   const isHungry = tired.food <= 0;
   const hungry = isHungry ? { ...tired, ...changed(tired, HUNGER) } : tired;
   const isGloomy = hungry.morale <= GLOOM.at;
@@ -47,7 +47,8 @@ export const restGain = ({ food }) => (food <= 0 ? ACTIONS.rest.hungryStamina : 
 
 // 派遣から戻ったときの、体力・ツキ・食糧
 export const homeStamina = (state) => RETURN_HOME.stamina + heroWarEffect(state).returnStaminaAdd;
-export const returnHome = (state) => changed(state, { ...RETURN_HOME, stamina: homeStamina(state) });
+// isLuckKept なら、ツキは減らない
+export const returnHome = (state, isLuckKept = false) => changed(state, { ...RETURN_HOME, stamina: homeStamina(state), ...(isLuckKept && { luck: 0 }) });
 
 // 1週で実際にどれだけ変わったかを「体力 -12／食糧 +2」のように並べる。変わらなかったものは書かない
 export function changeLine(before, after) {

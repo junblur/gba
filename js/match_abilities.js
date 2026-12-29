@@ -1,16 +1,28 @@
 // 御前試合で、特殊能力がどの場面で効くかを決めて、補正を合計する
 import { ABILITY_DEFS, calcAbilityBonus } from './abilities.js';
+import { formOf, isLeftBatter } from './player_forms.js';
 
 const EARLY_INNINGS = 2;
 const LATE_INNING = 7;
 const LAST_INNING = 9;
 const FIRST_AND_SIXTH = [1, 6];
 const QUICK_BATTERS = 3; // 登板直後とみなす、打者の人数
+const FULL_BASES = 3;
 const LAST_OUT = 2; // あと1つで攻撃が終わるアウトの数
 export const LINEUP_SIZE = 9;
 const DEFAULT_SPEED = 40;
-export const POWER_SWINGS = ['swing', 'pull'];
-export const CONTACT_SWINGS = ['contact', 'opposite'];
+// 選んだカードで効く条件と、そのカード
+const ATTACK_CARDS = {
+  power_swing: ['swing', 'pull'], contact: ['contact', 'opposite'],
+  card_pull: ['pull'], card_opposite: ['opposite'], card_center: ['center'], card_grounder: ['grounder'],
+  card_bunt: ['bunt', 'squeeze', 'safety'], card_hit_and_run: ['hit_and_run'],
+};
+const DEFENSE_CARDS = {
+  card_low_ball: ['low_ball'], card_inside: ['inside'], card_outside: ['outside'],
+  card_strikeout: ['strikeout'], card_changeup: ['changeup'], card_to_contact: ['pitch_to_contact'],
+};
+export const CARD_TRIGGERS = { ...ATTACK_CARDS, ...DEFENSE_CARDS };
+const cardTriggers = (cards, tacticId) => Object.keys(cards).filter((trigger) => cards[trigger].includes(tacticId));
 
 // 「調子極端」の選手が、試合ごとに絶好調・絶不調になる割合と、その強さ
 const CONDITION_ABILITY = 'choushi_kyokutan';
@@ -57,6 +69,23 @@ const inningTriggers = (inning) => [
   FIRST_AND_SIXTH.includes(inning) && 'first_and_sixth',
   inning === LATE_INNING && 'seventh',
 ];
+// 打者と投手の組み合わせで決まる場面。matchup（matchup.js）がなければ、どれも働かない
+const LOW_ARMS = ['side', 'under'];
+function pitcherFormTriggers(pitcher) {
+  if (!pitcher) return [];
+  const { throws, pitchArm } = formOf(pitcher);
+  return [throws === 'L' && 'vs_lefty', LOW_ARMS.includes(pitchArm) ? 'vs_lower' : 'vs_upper'];
+}
+function batterFormTriggers({ batter, pitcher } = {}) {
+  if (!batter) return [];
+  return [isLeftBatter(batter, pitcher) && 'vs_left_batter', formOf(batter).method !== 'normal' && 'vs_odd_form'];
+}
+// 走者の数や、相手の調子の良さに応じて、大きくなる能力の倍率。foe は相手（batter か pitcher）
+const scalesOf = ({ runnerCount = 0, matchup }, foe) => ({
+  per_runner: runnerCount, foe_condition: Math.max(0, matchup?.conditions?.[foe] ?? 0),
+});
+const scaleTriggers = (scene, foe) => Object.entries(scalesOf(scene, foe)).filter(([, times]) => times > 0).map(([trigger]) => trigger);
+
 export const isLateTrailing = ({ inning, lead }) => inning >= LATE_INNING && lead < 0;
 
 export function batterTriggers(scene) {
@@ -74,13 +103,17 @@ export function batterTriggers(scene) {
     isOnThird && 'runner_on_third',
     outs === LAST_OUT && 'two_outs',
     isLateTrailing(scene) && 'late_trailing',
-    POWER_SWINGS.includes(tacticId) && 'power_swing',
-    CONTACT_SWINGS.includes(tacticId) && 'contact',
+    scene.runnerCount === FULL_BASES && 'bases_loaded',
+    scene.hasReached && 'after_reach',
+    ...cardTriggers(ATTACK_CARDS, tacticId),
+    ...pitcherFormTriggers(scene.matchup?.pitcher),
+    ...scaleTriggers(scene, 'pitcher'),
   ].filter(Boolean);
 }
 
 // facedCount は、いまの投手がこの登板で相手にした打者の人数
-export function pitcherTriggers({ inning, isScoring, hasRunner, outs, facedCount }) {
+export function pitcherTriggers(scene) {
+  const { inning, isScoring, hasRunner, outs, facedCount, tacticId } = scene;
   return [
     facedCount < QUICK_BATTERS && 'quick_draw',
     ...inningTriggers(inning),
@@ -89,6 +122,9 @@ export function pitcherTriggers({ inning, isScoring, hasRunner, outs, facedCount
     outs === LAST_OUT && 'two_outs_pitch',
     inning >= LATE_INNING && 'late_pitch',
     inning <= EARLY_INNINGS ? 'early_inning' : 'awake',
+    ...cardTriggers(DEFENSE_CARDS, tacticId),
+    ...batterFormTriggers(scene.matchup),
+    ...scaleTriggers(scene, 'batter'),
   ].filter(Boolean);
 }
 
@@ -114,7 +150,7 @@ function teamBonus(lineup, pitcher, options) {
 const rallyAbilities = (lineup, scene) => (isLateTrailing(scene)
   ? lineup.flatMap(abilitiesOf).filter(({ trigger }) => trigger === 'team_rally') : []);
 
-// 自軍の打席。返り値は { bonus: { meet, power }, labels }
+// 自軍の打席。返り値は { bonus: { meet, power, walkDrawn, swingMiss（三振の増え方） }, labels }
 export function battingBonus({ team, batter, pitcher, scene }) {
   const options = { suppressRed: scene.suppressRed };
   const triggers = batterTriggers(scene);
@@ -123,7 +159,7 @@ export function battingBonus({ team, batter, pitcher, scene }) {
   const rally = rallyAbilities(lineup, scene);
   return {
     bonus: addUp([
-      calcAbilityBonus(batter, [...triggers, ALWAYS_SWIFT], options),
+      calcAbilityBonus(batter, [...triggers, ALWAYS_SWIFT], { ...options, scales: scalesOf(scene, 'pitcher') }),
       teamBonus(lineup, pitcher, options),
       ...rally.map(({ bonus }) => bonus),
       { meet: swing, power: swing },
@@ -140,7 +176,7 @@ function fieldingOf(lineup, { isScoring }, options) {
   return { bonus: { defense }, labels: abilities.filter(({ trigger }) => trigger === 'clutch').map(({ name }) => name) };
 }
 
-// 自軍の守り。返り値は { bonus: { control, enemyMeet, enemyPower, defense }, labels }
+// 自軍の守り。返り値は { bonus: { control, enemyMeet, enemyPower, defense, strikeout }, labels }
 export function pitchingBonus({ team, pitcher, scene }) {
   const options = { suppressRed: scene.suppressRed };
   const triggers = pitcherTriggers(scene);
@@ -152,7 +188,7 @@ export function pitchingBonus({ team, pitcher, scene }) {
   const closing = scene.inning >= LATE_INNING ? abilitiesOf(catcher).filter(({ trigger }) => trigger === 'catcher_late') : [];
   return {
     bonus: addUp([
-      calcAbilityBonus(pitcher, triggers, options),
+      calcAbilityBonus(pitcher, triggers, { ...options, scales: scalesOf(scene, 'batter') }),
       calcAbilityBonus(calling, 'catcher', options),
       ...closing.map(({ bonus }) => bonus),
       { control: conditionOf(pitcher, scene) * CONDITION_SWING },

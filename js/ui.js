@@ -31,6 +31,7 @@ import { moveOnField } from './unique_moves.js';
 import { canSendMessenger, messagesLeft } from './messengers.js';
 import { renderMessengerScreen } from './ui_messenger.js';
 import { ownAbilities, rivalAbilities } from './ability_show.js';
+import { extraLevelOf } from './matchup.js';
 import { renderAbilityScreen, renderAbilityStrip, renderCardMark } from './ui_ability_show.js';
 import { CONFIRM_DOCK, CONFIRM_PROMPT, renderConfirmPanel, renderRushPanel, RUSH_DOCK, RUSH_PROMPT } from './ui_confirm.js';
 import { pitchName } from './pitch_types.js';
@@ -630,7 +631,7 @@ export function renderRoyalMatchScreen(state) {
   const isRushAsked = m.confirm === 'rush' && !m.done && !isWaitingDefense;
   const isConfirming = m.confirm === 'unique' && !m.done && !isWaitingDefense;
   const isShowingAll = Boolean(m.isShowingAll) && cards.length > 0 && !isAiming && !isChoosingShift && !isConfirming && !isRushAsked;
-  const extras = isShowingAll ? extraTactics(m) : []; // 「全作戦」を開いたときだけ、引いた4枚のあとに並べる
+  const extras = isShowingAll ? extraTactics(m, extraLevelOf(ownMember)) : []; // 「全作戦」を開いたときだけ、引いた4枚のあとに並べる
   const cardsHtml = isRushAsked
     ? renderRushPanel()
     : isConfirming
@@ -688,7 +689,7 @@ export function renderRoyalMatchScreen(state) {
           <canvas role="img" aria-label="投手と打者の対戦"></canvas>
         </div>
 
-        <div class="rm-matchup">${cards.length ? renderAbilityStrip(abilities, rivalAbilities(m)) : ''}
+        <div class="rm-matchup">${cards.length ? renderAbilityStrip(abilities, rivalAbilities(m, state)) : ''}
           ${renderBatterPlate(currentBatter, m.pinch?.[currentBatter.id] ?? currentBatter.pos ?? '野', isAtk ? battingStatsOf(currentBatter) : enemyBattingStats(m, currentBatter))}
           ${renderPitcherPlate(isWaitingDefense ? null : activePitcher, (isAtk ? m.pitchCount?.enemy : m.pitchCount?.team) ?? 0, isAtk ? enemyPitchingStats(m) : pitchingStatsOf(activePitcher), isAtk ? m.stamina.enemy : m.stamina.team)}
         </div>

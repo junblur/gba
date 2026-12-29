@@ -1,6 +1,8 @@
 // 御前試合のごほうび。経験点と道具の量は、ここだけで決める
 import { giveAwards } from './ability_awards.js';
 import { addItem } from './items.js';
+import { FULL_LUCK } from './config.js';
+import { teamEffect, teamKeeper } from './war_abilities.js';
 import { giveMatePitches, rollMatePitches } from './mate_pitches.js';
 
 // 最後の試合（帝国選抜隊）は、もう使う場面がないので、経験点も道具もない。能力だけをもらう（ability_awards.js）
@@ -50,6 +52,12 @@ export const rollMateGrowth = (state, match) => (rewardOf(match)?.isFinal === fa
 
 export const moraleOf = ({ score }) => (score.team > score.enemy ? MORALE.win : MORALE.other);
 
+// 勝ったときに、隊の誰かの能力（凱旋）で増える士気とツキ。{ name, morale, luck }。なければ null。最後の試合のあとは、もう使わない
+export function triumphOf(state, match) {
+  const keeper = rewardOf(match)?.isFinal === false && match.score.team > match.score.enemy ? teamKeeper(state, 'winMorale') : null;
+  return keeper ? { name: keeper.name, morale: keeper.value, luck: teamEffect(state, 'winLuck') } : null;
+}
+
 // 最後までベンチにいた隊員は、試合に出ていない
 function growMates(team = [], bench = []) {
   const growthOf = ({ pos }, key) => (needsAce({ team }) && pos === '投' && ACE_STATS.includes(key) ? ACE_GROWTH : MATE_GROWTH);
@@ -63,7 +71,9 @@ function growMates(team = [], bench = []) {
 
 export function giveMatchReward(state, match) {
   const reward = rewardOf(match);
-  state.morale = Math.max(0, Math.min(100, (state.morale ?? 50) + moraleOf(match)));
+  const triumph = triumphOf(state, match);
+  state.morale = Math.max(0, Math.min(100, (state.morale ?? 50) + moraleOf(match) + (triumph?.morale ?? 0)));
+  if (triumph) state.luck = Math.min(FULL_LUCK, (state.luck ?? 0) + triumph.luck);
   if (!reward) return state;
   state.points = (state.points ?? 0) + reward.points;
   reward.items.forEach(({ id, count }) => addItem(state, id, count));

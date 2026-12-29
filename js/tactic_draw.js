@@ -34,10 +34,10 @@ function usableTactics(m) {
   return m.half === 'top' ? ATK_TACTICS.filter(({ id }) => isTacticUsable(id, scene)) : DEF_TACTICS;
 }
 
-// 「全作戦」で選べる、引いた4枚のほかの作戦。今日は冴えていないので、レベルは低い
+// 「全作戦」で選べる、引いた4枚のほかの作戦。今日は冴えていないので、レベルは低い（lv は matchup.js の extraLevelOf）
 export const EXTRA_LEVEL = 3;
-export const extraTactics = (m) => (m.tactics?.length
-  ? usableTactics(m).filter(({ id }) => !m.tactics.some((card) => card.id === id)).map((tactic) => ({ ...tactic, lv: EXTRA_LEVEL }))
+export const extraTactics = (m, lv = EXTRA_LEVEL) => (m.tactics?.length
+  ? usableTactics(m).filter(({ id }) => !m.tactics.some((card) => card.id === id)).map((tactic) => ({ ...tactic, lv }))
   : []);
 
 export function drawTactics(state, m) {

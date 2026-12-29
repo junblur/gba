@@ -16,7 +16,7 @@ import {
 } from './config.js';
 import { changeLine, homeStamina, missionToll, passHardWeek, restGain, returnHome, successRate } from './hardship.js';
 import { illnessExtra, illnessName, isTough, isUnwell, passIllWeek, rollHeroIllness } from './illness.js';
-import { abilityMorale, abilityNotes, heroWarEffect, luckKeeper, withAbilities } from './war_abilities.js';
+import { abilityMorale, abilityNotes, guardLuck, guardNote, heroWarEffect, luckKeeper, teamKeeper, withAbilities } from './war_abilities.js';
 import { growthRate } from './form_growth.js';
 import { searchTool, toolWarBonus } from './island.js';
 import { pitchName, SPECIAL_BALLS } from './pitch_types.js';
@@ -319,9 +319,11 @@ export function doMission(state, riskId, rng = Math.random) {
 
   const toll = missionToll(withAbilities(state, m), isSuccess, rng);
   state.stamina = clamp(state.stamina + toll.stamina, 0, 100);
-  state.luck = clamp((state.luck ?? 0) + toll.luck, 0, FULL_LUCK);
+  const guard = toll.luck < 0 ? guardLuck(state, rng) : null;
+  state.luck = clamp((state.luck ?? 0) + (guard ? 0 : toll.luck), 0, FULL_LUCK);
 
-  const foodEarned = isSuccess ? randInt(rng, m.foodGain[0], m.foodGain[1]) : 0;
+  const cook = isSuccess ? teamKeeper(state, 'successFood') : null;
+  const foodEarned = isSuccess ? randInt(rng, m.foodGain[0], m.foodGain[1]) + (cook?.value ?? 0) : 0;
   const ratingEarned = isSuccess ? randInt(rng, m.ratingGain[0], m.ratingGain[1]) : 0;
   const moraleEarned = isSuccess ? randInt(rng, m.moraleGain[0], m.moraleGain[1]) : m.failMorale;
   const moraleChange = moraleEarned + abilityMorale(state, isSuccess);
@@ -335,7 +337,7 @@ export function doMission(state, riskId, rng = Math.random) {
   state.morale = clamp(state.morale + moraleChange, 0, 100);
   state.points = (state.points ?? 0) + ptsEarned;
 
-  const logs = [`${isCurse ? '鬼哭島での' : ''}任務（${m.label}）${isSuccess ? 'に成功した！' : 'に失敗した……。'}`, ...abilityNotes(state, isSuccess)];
+  const logs = [`${isCurse ? '鬼哭島での' : ''}任務（${m.label}）${isSuccess ? 'に成功した！' : 'に失敗した……。'}`, ...abilityNotes(state, isSuccess), cook && `「${cook.name}」で食糧 +${cook.value}`, guardNote(guard)].filter(Boolean);
   if (starved) logs.push('食糧不足で体力を余分に削られた…');
 
   let gainedAbility = null;
@@ -405,13 +407,14 @@ export function doRest(state, rng = Math.random) {
   state.stamina = clamp(state.stamina + restGain(state), 0, 100);
   state.hasRested = true;
   state.food = clamp(state.food + food, 0, 100);
-  state.morale = clamp(state.morale + morale, 0, 100);
+  const song = teamKeeper(state, 'restMorale');
+  state.morale = clamp(state.morale + morale + (song?.value ?? 0), 0, 100);
   const healed = (state.team ?? []).filter(isUnwell);
   for (const member of healed) member.status = STATUS_DEFAULT;
   state.lastMission = {
     riskId: 'rest',
     label,
-    logs: [before.food > 0 ? '一週間、ゆっくり休んだ。' : '腹が減って、あまり休めなかった……。', ...healed.map(({ name }) => `${name} が元気になった！`)],
+    logs: [before.food > 0 ? '一週間、ゆっくり休んだ。' : '腹が減って、あまり休めなかった……。', ...(song ? [`「${song.name}」で士気上昇！`] : []), ...healed.map(({ name }) => `${name} が元気になった！`)],
     gainedAbility: null,
     troubleMember: null,
   };
@@ -532,7 +535,7 @@ export function resolveBomb(state, choiceIndex, rng = Math.random) {
     state.stamina = isEndured ? 1 : staminaAfterBomb(staminaBefore);
     if (isEndured) state.eventFlags = { ...state.eventFlags, hasEnduredBomb: true };
     const isUnlucky = rng() < BOMB.luckLossChance;
-    const keeper = isUnlucky && state.luck > 0 ? luckKeeper(state) : null;
+    const keeper = isUnlucky && state.luck > 0 ? luckKeeper(state) ?? guardLuck(state, rng) : null;
     const hasLostLuck = isUnlucky && !keeper;
     if (hasLostLuck) state.luck = clamp((state.luck ?? 0) - BOMB.luckLoss, 0, FULL_LUCK);
     const damage = isEndured ? '「九死一生」で、体力1で耐えた' : `体力 -${staminaBefore - state.stamina}`;
@@ -592,7 +595,8 @@ export function closeMissionResult(state, rng = Math.random) {
       state.message = '敵の包囲で帰還が延期された！あと2週耐えろ！';
       return state;
     }
-    Object.assign(state, returnHome(state));
+    const guard = guardLuck(state, rng);
+    Object.assign(state, returnHome(state, Boolean(guard)));
     if (Array.isArray(state.team)) {
       state.team.forEach((m) => {
         if (isUnwell(m) && rng() < 0.6) {
@@ -606,7 +610,7 @@ export function closeMissionResult(state, rng = Math.random) {
     state.screen = 'command';
     state.message = hasClinic ? '司令本部に帰還！ 霧の向こうに「軍医の孤島」が現れた！' : unlockedNow
       ? '司令本部に帰還！ 地図の右に「鬼哭島」が現れた！'
-      : `司令本部に帰還した。体力 +${homeStamina(state)}／ツキ ${RETURN_HOME.luck}。次の戦線を選べ！`;
+      : `司令本部に帰還した。体力 +${homeStamina(state)}／${guardNote(guard) ?? `ツキ ${RETURN_HOME.luck}。`}次の戦線を選べ！`;
     return isTeaDue(state, rng) ? openEvent(state, TEA, rng) : state;
   }
 

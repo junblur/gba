@@ -27,6 +27,7 @@ import { addRecap, startRecap } from './recap.js';
 import { countDeed } from './match_deeds.js';
 import { createLine, recordPlay } from './scoreboard.js';
 import { needsDefense } from './substitution.js';
+import { basesScene, extraLevelOf, highBallEdge, matchupOf, withReached } from './matchup.js';
 import { placeRunners, playSmallBall } from './small_ball.js';
 import { handleMessenger } from './messengers.js';
 import { ballChance, skillOdds } from './manual_rules.js';
@@ -349,8 +350,10 @@ function facedCountOf(m) {
   return m.faced.pitcher === m.activePitcherName ? m.faced.count : 0;
 }
 
-// いまの場面。特殊能力が働くかどうかを決める。試合の計算と、能力の表示（ability_show.js）の両方が使う
-export const sceneOf = (m, tacticId) => ({
+// いまの場面。特殊能力が働くかどうかを決める。試合の計算と、能力の表示（ability_show.js）の両方が使う。state を渡すと、打者と投手の組み合わせも入る
+export const sceneOf = (m, tacticId, state = null) => ({
+  ...basesScene(m),
+  ...(state && { matchup: matchupOf(m, getOwnMemberOnField(state, m)) }),
   inning: m.inningNum,
   isScoring: isScoringPosition(m.runners),
   hasRunner: m.runners !== 'なし',
@@ -368,7 +371,7 @@ const rivalThrower = (m, pitcher) => (m.isGuest ? pitcher : { ...pitcher, ...riv
 // 自操作式で打つとき、これから来る球を先に知る。applyMatchTactic の決め球と、必ず同じ球になる。
 // control は相手投手の制球、ballRate は外れた球が来る割合
 export function previewPitch(state, m, tacticId) {
-  const rival = enemyPitching(m, sceneOf(m, tacticId));
+  const rival = enemyPitching(m, sceneOf(m, tacticId, state));
   const control = rival.control + moveEffects(m, getOwnMemberOnField(state, m)?.name).enemyControl;
   const { rate } = fatigueOf(rival.pitcher, m.stamina.enemy);
   const rolls = [...(m.pitchRoll ?? [0.1, 0.5])];
@@ -391,7 +394,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   const ownCatcherId = ownCatcher?.id ?? null;
   const rivalFace = rivalFaceOnField(m);
 
-  const scene = sceneOf(m, chosenTactic?.id);
+  const scene = sceneOf(m, chosenTactic?.id, state);
   const batting = battingBonus({ team, batter: activeBatter, pitcher: activePitcher, scene });
   const pitching = pitchingBonus({ team, pitcher: activePitcher, scene });
   const batAbBonus = batting.bonus;
@@ -470,12 +473,15 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   const forms = formsFor(hitter, thrower, isOwnAttack ? chosenTactic?.id : null);
   const edge = formEffects({ batter: hitter, pitcher: thrower, pitch: lastPitch, tacticId: isOwnAttack ? chosenTactic?.id : null, course: isOwnAttack ? null : chosenTactic?.id });
   const ball = ballEffect(lastPitch);
-  kProb = clamp(kProb + edge.k + ball.k, 0.03, 0.5);
-  hitProb = clamp(hitProb + edge.hit + ball.hit, 0.07, 0.62);
+  const high = highBallEdge(hitter, lastPitch, forms, skill?.course);
+  abilityLabels.push(...high.labels);
+  const abilityK = isOwnAttack ? (batAbBonus.swingMiss ?? 0) + enemyPit.strikeout : (pitAbBonus.strikeout ?? 0) + enemyBat.swingMiss;
+  kProb = clamp(kProb + edge.k + ball.k + high.k + abilityK, 0.03, 0.5);
+  hitProb = clamp(hitProb + edge.hit + ball.hit + high.hit, 0.07, 0.62);
   walkProb = Math.max(0.02, walkProb + edge.walk);
   odds.dp *= edge.dp * ball.dp;
 
-  hrProb = Math.min(MAX_HOMER_RATE, hrProb * odds.homer * edge.homer * ball.homer);
+  hrProb = Math.min(MAX_HOMER_RATE, (hrProb + high.homer) * odds.homer * edge.homer * ball.homer);
   hitProb = Math.max(0.05, hitProb - walkProb * WALK_HIT_TRADE);
   if (isOwnAttack) walkProb += batAbBonus.walkDrawn || 0; // 安打を減らしたあとに足すので、凡退だけが減る
   const isRivalDefense = isOwnAttack && !m.isGuest;
@@ -623,7 +629,10 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   // その場面で働いた能力を、結果の文章に添える
   m.logs.push(outcomeText + abilityLabels.map((label) => `【${label}】`).join(''));
   tickBuffsOnTurn(m);
-  if (!special?.keepsBatter) spendMoves(m, m.half);
+  if (!special?.keepsBatter) {
+    m.reached = withReached(m.reached, isOwnBatting, kind);
+    spendMoves(m, m.half);
+  }
   m.pitchRoll = rollPitch();
 
   const outsAfterPlay = m.outs;
@@ -740,7 +749,7 @@ export function applyMatchTactic(state, m, tacticId, side = null, skill = null) 
     return withSeed(seed, () => applyMatchTactic(state, m, tacticId, side, rest));
   }
   if (!m || m.done || needsDefense(m)) return m;
-  const tactic = [...(m.tactics ?? []), ...extraTactics(m)].find((t) => t.id === tacticId) || { id: tacticId, name: '指示', lv: 4 };
+  const tactic = [...(m.tactics ?? []), ...extraTactics(m, extraLevelOf(getOwnMemberOnField(state, m)))].find((t) => t.id === tacticId) || { id: tacticId, name: '指示', lv: 4 };
   m.logs.push(`【指示】${tactic.name}（Lv.${tactic.lv}）`);
   m.aim = null;
   m.isShowingAll = false;

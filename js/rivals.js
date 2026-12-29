@@ -229,6 +229,7 @@ export function enemyBatting(m, scene) {
     meet: stats.meet + (bonus.meet ?? 0),
     power: stats.power + (bonus.power ?? 0),
     speed: stats.speed,
+    swingMiss: bonus.swingMiss ?? 0,
   };
 }
 
@@ -243,5 +244,6 @@ export function enemyPitching(m, scene) {
     ownMeet: bonus.enemyMeet ?? 0,
     ownPower: bonus.enemyPower ?? 0,
     defense: bonus.defense ?? 0,
+    strikeout: bonus.strikeout ?? 0,
   };
 }
