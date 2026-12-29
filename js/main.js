@@ -73,7 +73,8 @@ import {
 } from './ui.js';
 import { bestSide, BUNTS, SHIFTS } from './shift.js';
 import { getControl, setControl } from './control_switch.js';
-import { hideSkillWord, showSkillWord, skillWord, startSwing, startThrow } from './manual_view.js';
+import { hideSkillWord, showSkillWord, skillWord, startAim, startSwing, startThrow } from './manual_view.js';
+import { rollCourse } from './course.js';
 import { isSmallBall } from './small_ball.js';
 import { autoField, commitSubstitution, needsDefense, openSubstitution, pickSubstitute } from './substitution.js';
 import { nextHomePage } from './homeward.js';
@@ -342,7 +343,13 @@ function startManual(tacticId) {
   document.querySelector('.rm-field-stage')?.classList.add('is-manual');
   if (match.half === 'top') {
     const preview = previewPitch(state, match, tacticId);
-    manual = startSwing({ root: document, ids, tacticId, meet: battingStatsOf(own).meet, preview, isBall: Math.random() < preview.ballRate, onDone: finish });
+    const { batter, pitcher } = ids.forms;
+    const course = rollCourse(preview.pitch.type, { isLeftBatter: batter.isLeft, isLeftPitcher: pitcher.isLeft });
+    const swing = (aim) => {
+      manual = startSwing({ root: document, ids, tacticId, meet: battingStatsOf(own).meet, preview, isBall: Math.random() < preview.ballRate, course, aim, onDone: finish });
+    };
+    if (getControl().hasAim) manual = startAim({ root: document, ids, balls: preview.balls, onPick: swing, onCancel: () => { manual = null; render(); } });
+    else swing(undefined);
   } else {
     manual = startThrow({ root: document, ids, pitcher: own, thrown: match.thrown ?? [], onDone: finish, onCancel: () => { manual = null; render(); } });
   }
@@ -350,7 +357,7 @@ function startManual(tacticId) {
 
 // 自操作式の映像。打つ側は当たる瞬間から、投げる側は1球だけを見せる
 const manualPlay = (play, skill) => play && {
-  ...play, pitches: [], word: skillWord(skill), manual: skill.touch ? { isSeen: true, gapMs: skill.gapMs } : null,
+  ...play, pitches: [], word: skillWord(skill), manual: skill.touch ? { isSeen: true, gapMs: skill.gapMs, course: skill.isBall ? null : skill.course } : null,
 };
 
 function presentPlay(play) {
@@ -783,6 +790,9 @@ function handleAction(action, target) {
     case 'match-rush':
       Object.assign(state.royalMatch, { confirm: 'rush', aim: null, isChoosingShift: false });
       cursorIndex = 0;
+      break;
+    case 'match-aimmode':
+      setControl({ hasAim: !getControl().hasAim });
       break;
     case 'match-ring':
       setControl({ hasRing: !getControl().hasRing });

@@ -2,6 +2,7 @@
 // 押した結果（腕前）だけを onDone で返し、打席の計算と、そのあとの映像は、作戦式と同じものを使う
 import { swingForm } from './batting_form.js';
 import { getControl } from './control_switch.js';
+import { AIM_WIDE, aimResult, courseName } from './course.js';
 import { idlePose, MITT_SPOTS, pitchPose, playPose, TIMING } from './duel_motion.js';
 import { gaugeZones, isRead, qualityOf, swingWide, touchOf } from './manual_rules.js';
 import { looksOf, paintDuel } from './match_scene.js';
@@ -78,15 +79,46 @@ function runFrames(draw) {
   return { stop: () => cancelAnimationFrame(frameId), now: () => (startMs === null ? 0 : performance.now() - startMs) };
 }
 
-// 打つ。pitch は来る球、isBall は外れた球か。onDone({ touch, isBall, gapMs })
-export function startSwing({ root, ids, tacticId, meet, preview: { pitch, control }, isBall, onDone }) {
+// 打つ前に、狙う場所を九分割から選ぶ。balls は相手の持ち球。onPick(マスの番号。狙わないなら null)、作戦に戻るなら onCancel
+export function startAim({ root, ids, balls, onPick, onCancel }) {
+  const looks = looksOf(ids);
+  const { isLeft } = ids.forms.batter;
+  const names = ['直球', ...balls.map(({ name }) => pitchTypeOf(name).name)];
+  setPanel(root, `
+    <div class="mn-aim">
+      <div class="mn-zone">${Array.from({ length: 9 }, (_, cell) => `<button type="button" data-cell="${cell}" aria-label="${courseName(cell, isLeft)}"></button>`).join('')}</div>
+      <div class="mn-aimside">
+        <p class="mn-guide"><b>狙う場所</b>を押せ！<br><span>${isLeft ? '←内角　外角→' : '←外角　内角→'}</span><br>持ち球：${names.join('・')}<br><i class="mn-ballnote">直球は高め、落ちる球は低めに来やすい</i></p>
+        <button type="button" class="mn-back">作戦に戻る</button>
+      </div>
+    </div>`, '狙わずに待つ');
+  const stop = () => { frames.stop(); root.removeEventListener('click', choose, true); };
+  const choose = (event) => {
+    const button = event.target.closest?.('.mn-zone button, .mn-back, .mn-press, [data-action="pad-a"], [data-action="pad-b"]');
+    if (!button) return;
+    event.stopPropagation();
+    event.preventDefault();
+    stop();
+    if (button.matches('.mn-back, [data-action="pad-b"]')) onCancel();
+    else onPick(button.dataset.cell === undefined ? null : Number(button.dataset.cell));
+  };
+  root.addEventListener('click', choose, true);
+  const frames = runFrames((ms) => paintDuel(root, { ...idlePose(true, 9000 + ms, ids.forms), ...looks, zone: { aim: null } }));
+  return { stop };
+}
+
+// 打つ。pitch は来る球、isBall は外れた球か、course は来る場所、aim は狙った場所（null は狙わない、undefined は九分割を使わない）。
+// onDone({ touch, isBall, gapMs, course, aimed })
+export function startSwing({ root, ids, tacticId, meet, preview: { pitch, control }, isBall, course, aim, onDone }) {
+  const hasZone = aim !== undefined;
+  const aimed = isBall ? 'none' : aimResult(aim, course);
   const flightMs = flightOf(pitch.kmh);
   const arriveMs = arrivalOf(flightMs);
   const bend = bendOf(pitch);
   if (bend && ids.forms.pitcher.isLeft) bend.x *= -1;
   const looks = looksOf(ids);
   let pressedMs = null;
-  setPanel(root, `<p class="mn-guide">球が本塁に来る少し前に<b>「振る！」</b>${getControl().hasRing ? '<br>大きな輪が、小さな輪に重なる時だ' : ''}<br><i class="mn-ballnote">${getControl().hasRing ? '輪が青くなったら' : '捕手のミットが横に動いたら'}、外れる球。振るな！</i></p>`, '振る！');
+  setPanel(root, `<p class="mn-guide">${hasZone ? `狙い：<b>${aim === null ? 'なし' : courseName(aim, ids.forms.batter.isLeft)}</b><br>` : ''}球が本塁に来る少し前に<b>「振る！」</b>${getControl().hasRing ? '<br>大きな輪が、小さな輪に重なる時だ' : ''}<br><i class="mn-ballnote">${getControl().hasRing ? '輪が青くなったら' : '捕手のミットが横に動いたら'}、外れる球。振るな！</i></p>`, '振る！');
 
   const poseAt = (ms) => {
     if (ms + START_MS < 0) return idlePose(true, 9000, ids.forms); // 間
@@ -100,6 +132,8 @@ export function startSwing({ root, ids, tacticId, meet, preview: { pitch, contro
       const moved = Math.min(1, flown / BALL_SEEN);
       pose.mitt = { x: x * moved, y: y * moved };
     }
+    if (hasZone) pose.zone = { aim };
+    if (hasZone && !isBall) pose.course = course;
     if (pose.ball && bend) pose.ball = { ...pose.ball, bend };
     pose.batter = { ...pose.batter, face: 'base', form: manualSwing(at, pressedMs === null ? null : ms - pressedMs, ids.forms.batter) };
     const left = (arriveMs - SWING_LEAD_MS - ms) / flightMs; // 0 になった時が、押す時
@@ -114,7 +148,7 @@ export function startSwing({ root, ids, tacticId, meet, preview: { pitch, contro
     if (ms < arriveMs) return;
     stop();
     const gapMs = pressedMs === null ? null : pressedMs + SWING_LEAD_MS - arriveMs;
-    onDone({ touch: touchOf(gapMs, swingWide({ meet, control }, tacticId), isBall), isBall, gapMs });
+    onDone({ touch: touchOf(gapMs, swingWide({ meet, control }, tacticId) * AIM_WIDE[aimed], isBall), isBall, gapMs, aimed, ...(hasZone && { course }) });
   });
   const unlisten = listenPress(root, () => {
     const ms = frames.now();
@@ -177,11 +211,13 @@ export function showSkillWord(root, word) {
 
 // 結果の前に出す、ひとこと
 const QUALITY_WORDS = { perfect: 'ねらいどおりの球！', good: 'まずまずの球', sweet: '甘い球になった…' };
-export function skillWord({ touch, isBall, gapMs, quality, isRepeated }) {
+export function skillWord({ touch, isBall, gapMs, quality, isRepeated, aimed }) {
   if (quality) return isRepeated ? '同じ球が続いて、読まれた…' : QUALITY_WORDS[quality];
   if (touch === 'take') return isBall ? 'よく見た！' : '見のがした…';
   if (isBall && touch === 'miss') return '外れた球に手を出した…';
   const seconds = (Math.abs(gapMs) / 1000).toFixed(2);
+  if (aimed === 'hit' && ['core', 'good'].includes(touch)) return '読みどおり！';
   if (touch === 'core') return '芯でとらえた！';
+  if (aimed === 'far' && ['graze', 'miss'].includes(touch)) return '狙いを外された…';
   return `${seconds}秒 ${gapMs < 0 ? '早い' : '遅い'}`;
 }
