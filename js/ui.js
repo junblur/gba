@@ -220,10 +220,10 @@ export function renderUpgradeScreen(state) {
   const renderRow = (s) => {
     const cost = getUpgradeCost(hero, s.key);
     const growth = s.max ? null : growthOf(hero, s.key);
-    return `
+    return `${s.head ? `<div class="upgrade-way">${s.head}</div>` : ''}
         <div class="upgrade-row">
           <div class="upgrade-info">
-            <span class="upgrade-name">${s.label}</span>
+            <span class="upgrade-name">${s.label}${s.note ? `<small>${s.note}</small>` : ''}</span>
             <span class="upgrade-val">${s.disp ?? renderRankBadge(s.rank)}</span>
             ${growth ? `<i class="upgrade-mark is-${growth}">${MARKS[growth]}</i>` : ''}
           </div>

@@ -1,7 +1,7 @@
 // 主人公の素質。ゲームを始めるときに1回だけ、初めの能力値・球種・特殊能力を運で決める（作者の指定）。割合と幅は、すべてここで決める
 import { ABILITY_DEFS } from './abilities.js';
 import { isLearnable, roleOf } from './ability_awards.js';
-import { PITCH_TYPES } from './pitch_types.js';
+import { BASIC_BALLS } from './pitch_types.js';
 
 export const GENIUS_CHANCE = 0.01; // 天才型。初めから「軍扇ノ才」を持つ
 export const GOOD_CHANCE = 0.1; // 初めから、レア度の低い能力（丙）を1つ持つ
@@ -28,7 +28,7 @@ function rollTrajectory(shares, random) {
 
 function rollBalls(levels, random) {
   return levels.reduce((balls, lv) => {
-    const unused = Object.keys(PITCH_TYPES).filter((name) => !balls.some((ball) => ball.name === name));
+    const unused = BASIC_BALLS.filter((name) => !balls.some((ball) => ball.name === name));
     return [...balls, { name: pick(unused, random), lv }];
   }, []);
 }

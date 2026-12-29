@@ -27,12 +27,23 @@ export const RETURN_ALLOW_WEEK = 41;
 
 export const ALL_BREAKING_BALLS = [
   { key: 'slider', name: 'スライダー' },
+  { key: 'cutter', name: 'カットボール' },
   { key: 'curve', name: 'カーブ' },
+  { key: 'slow_curve', name: 'スローカーブ' },
+  { key: 'drop', name: 'ドロップ' },
   { key: 'fork', name: 'フォーク' },
-  { key: 'shoot', name: 'シュート' },
-  { key: 'sinker', name: 'シンカー' },
+  { key: 'sff', name: 'SFF' },
   { key: 'changeup', name: 'チェンジアップ' },
+  { key: 'sinker', name: 'シンカー' },
+  { key: 'slow_sinker', name: 'スローシンカー' },
+  { key: 'circle_change', name: 'サークルチェンジ' },
+  { key: 'shoot', name: 'シュート' },
+  { key: 'two_seam', name: 'ツーシーム' },
+  { key: 'sinking_fast', name: 'シンキングファスト' },
 ];
+
+// 新しい変化球を覚える経験点。6球までは同じで、7球目からは1球ごとに重くなる（レベル1をたくさん並べるだけで強くならないように）
+const NEW_BALL = { cost: 35, cheap: 6, step: 15 };
 
 function randInt(rng, min, max) {
   const r = typeof rng === 'function' ? rng() : Math.random();
@@ -88,7 +99,7 @@ function baseUpgradeCost(hero, statKey) {
     const list = hero.breakingBalls || [];
     const found = list.find((b) => b.name === bName);
     const lv = found ? found.lv : 0;
-    if (lv === 0) return 35; // 新規習得は重め
+    if (lv === 0) return NEW_BALL.cost + Math.max(0, list.length + 1 - NEW_BALL.cheap) * NEW_BALL.step; // 新規習得は重め
     return 25 + lv * 15; // Lvアップも段階的に重くなる
   }
   const v = hero[statKey] ?? 40;

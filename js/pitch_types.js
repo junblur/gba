@@ -4,14 +4,27 @@
 import { UNTRAINED } from './member_stats.js';
 
 const STRAIGHT = { name: '直球', gloss: '', speed: 1, bend: null };
+// way は曲がる向き（WAYS）。kin は、もとになった基本の球（フォームの得意・苦手は、もとの球と同じ）。kin のない6球が基本の球で、初めの素質や得手で持つのは、この6球だけ。
+// effect は、打席の決め球になったときの効き目。k（三振）・hit（安打）は確率への足し引き、homer（本塁打）・dp（併殺）は倍率。レベルが高いほど強く効く。note は、育成の画面に出す持ち味
+export const WAYS = { side: '横に曲がる球', curve: '曲がり落ちる球', drop: '真下に落ちる球', sink: '沈む球', jam: '食い込む球' };
 export const PITCH_TYPES = {
-  カーブ: { name: '曲球', gloss: 'カーブ', speed: 0.8, bend: { x: -9, y: 30, late: 2 } },
-  スライダー: { name: '滑球', gloss: 'スライダー', speed: 0.89, bend: { x: -30, y: 4, late: 4 } },
-  フォーク: { name: '落球', gloss: 'フォーク', speed: 0.9, bend: { x: 0, y: 28, late: 8 } },
-  シュート: { name: '逃球', gloss: 'シュート', speed: 0.95, bend: { x: 28, y: 4, late: 4 } },
-  シンカー: { name: '沈球', gloss: 'シンカー', speed: 0.88, bend: { x: 14, y: 27, late: 4 } },
-  チェンジアップ: { name: '緩球', gloss: 'チェンジアップ', speed: 0.77, bend: { x: 0, y: 14, late: 2 } },
+  カーブ: { name: '曲球', gloss: 'カーブ', way: 'curve', speed: 0.8, bend: { x: -9, y: 30, late: 2 }, effect: { k: 0.01, hit: -0.004 }, note: '三振と凡打をほどよく取る' },
+  スライダー: { name: '滑球', gloss: 'スライダー', way: 'side', speed: 0.89, bend: { x: -30, y: 4, late: 4 }, effect: { k: 0.02, hit: -0.004 }, note: '三振が増える' },
+  フォーク: { name: '落球', gloss: 'フォーク', way: 'drop', speed: 0.9, bend: { x: 0, y: 28, late: 8 }, effect: { k: 0.04, hit: -0.004, homer: 1.12 }, note: '三振が最も増える。長打に注意' },
+  シュート: { name: '逃球', gloss: 'シュート', way: 'jam', speed: 0.95, bend: { x: 28, y: 4, late: 4 }, effect: { homer: 0.85, dp: 1.15 }, note: '詰まらせて、長打を防ぐ' },
+  シンカー: { name: '沈球', gloss: 'シンカー', way: 'sink', speed: 0.88, bend: { x: 14, y: 27, late: 4 }, effect: { hit: -0.004, homer: 0.9, dp: 1.2 }, note: 'ゴロを打たせる' },
+  チェンジアップ: { name: '緩球', gloss: 'チェンジアップ', way: 'drop', speed: 0.77, bend: { x: 0, y: 14, late: 2 }, effect: { hit: -0.012, homer: 1.05 }, note: '緩急で、安打を減らす' },
+  カットボール: { name: '切球', gloss: 'カットボール', kin: 'スライダー', way: 'side', speed: 0.95, bend: { x: -14, y: 3, late: 8 }, effect: { k: -0.008, hit: -0.012, homer: 0.92 }, note: '芯を外して、凡打にする' },
+  スローカーブ: { name: '遅曲球', gloss: 'スローカーブ', kin: 'カーブ', way: 'curve', speed: 0.68, bend: { x: -12, y: 42, late: 2 }, effect: { k: 0.012, hit: -0.012, homer: 1.12 }, note: '大きな緩急。長打に注意' },
+  ドロップ: { name: '垂球', gloss: 'ドロップ', kin: 'カーブ', way: 'curve', speed: 0.82, bend: { x: -1, y: 38, late: 3 }, effect: { k: 0.028, homer: 1.05 }, note: '縦に割れて、三振が増える' },
+  SFF: { name: '速落球', gloss: 'SFF', kin: 'フォーク', way: 'drop', speed: 0.94, bend: { x: 0, y: 17, late: 10 }, effect: { k: 0.018, hit: -0.006, dp: 1.12 }, note: '三振もゴロも取れる' },
+  スローシンカー: { name: '遅沈球', gloss: 'スローシンカー', kin: 'シンカー', way: 'sink', speed: 0.72, bend: { x: 18, y: 34, late: 2 }, effect: { k: 0.01, hit: -0.012, homer: 1.08 }, note: '泳がせて、安打を減らす' },
+  サークルチェンジ: { name: '輪緩球', gloss: 'サークルチェンジ', kin: 'チェンジアップ', way: 'sink', speed: 0.78, bend: { x: 15, y: 17, late: 3 }, effect: { hit: -0.008, dp: 1.15 }, note: '間を外して、ゴロを打たせる' },
+  ツーシーム: { name: '微逃球', gloss: 'ツーシーム', kin: 'シュート', way: 'jam', speed: 0.97, bend: { x: 13, y: 4, late: 8 }, effect: { k: -0.01, hit: -0.006, homer: 0.85, dp: 1.2 }, note: '速いまま動き、打ち損じを誘う' },
+  シンキングファスト: { name: '沈速球', gloss: 'シンキングファスト', kin: 'シュート', way: 'jam', speed: 0.96, bend: { x: 9, y: 15, late: 8 }, effect: { k: -0.015, homer: 0.8, dp: 1.4 }, note: '併殺を取りやすい。三振は減る' },
 };
+export const BASIC_BALLS = Object.keys(PITCH_TYPES).filter((id) => !PITCH_TYPES[id].kin);
+export const kinOf = (id) => PITCH_TYPES[id]?.kin ?? id;
 export const pitchTypeOf = (id) => PITCH_TYPES[id] ?? STRAIGHT;
 export const pitchName = (id) => pitchTypeOf(id).name;
 
@@ -24,14 +37,14 @@ const RIVAL_PITCHES = {
   鉄甲連隊: { speedKmh: 141, breakingBalls: [{ name: 'シュート', lv: 3 }] },
   近衛独立隊: { speedKmh: 138, breakingBalls: [{ name: 'カーブ', lv: 4 }, { name: 'シンカー', lv: 3 }] },
   黒鉄大隊: { speedKmh: 148, breakingBalls: [{ name: 'フォーク', lv: 5 }, { name: 'シュート', lv: 3 }] },
-  帝国選抜隊: { speedKmh: 152, breakingBalls: [{ name: 'スライダー', lv: 5 }, { name: 'フォーク', lv: 5 }, { name: 'カーブ', lv: 4 }] },
+  帝国選抜隊: { speedKmh: 152, breakingBalls: [{ name: 'スライダー', lv: 5 }, { name: 'フォーク', lv: 5 }, { name: 'シンキングファスト', lv: 4 }] },
 };
 // 控え投手（rivals.js の reliever）の球
 const RELIEF_PITCHES = {
   第二遊撃隊: { speedKmh: 133, breakingBalls: [{ name: 'シュート', lv: 1 }] },
   北嶺守備隊: { speedKmh: 129, breakingBalls: [{ name: 'フォーク', lv: 3 }] },
-  鉄甲連隊: { speedKmh: 144, breakingBalls: [{ name: 'スライダー', lv: 1 }] },
-  近衛独立隊: { speedKmh: 135, breakingBalls: [{ name: 'スライダー', lv: 3 }, { name: 'チェンジアップ', lv: 3 }] },
+  鉄甲連隊: { speedKmh: 144, breakingBalls: [{ name: 'カットボール', lv: 1 }] },
+  近衛独立隊: { speedKmh: 135, breakingBalls: [{ name: 'スローカーブ', lv: 3 }, { name: 'チェンジアップ', lv: 3 }] },
 };
 export const rivalPitches = (enemyTeam, isRelief = false) => (isRelief && RELIEF_PITCHES[enemyTeam]) || (RIVAL_PITCHES[enemyTeam] ?? RIVAL_PITCHES.第二遊撃隊);
 
@@ -66,6 +79,14 @@ export function stuffBonus(pitcher, freshness = 1) {
     strikeout: Math.min(0.14, fast * 0.003 + levels * 0.005),
     hit: Math.max(-0.07, -(fast * 0.0012 + levels * 0.0025)),
   };
+}
+
+// 決め球の持ち味。レベル5で表のとおり、レベル1ではその4割だけ効く
+const NO_EFFECT = { k: 0, hit: 0, homer: 1, dp: 1 };
+export function ballEffect({ type, lv } = {}) {
+  const share = 0.25 + Math.min(7, lv ?? 1) * 0.15;
+  const effect = { ...NO_EFFECT, ...pitchTypeOf(type).effect };
+  return { k: effect.k * share, hit: effect.hit * share, homer: 1 + (effect.homer - 1) * share, dp: 1 + (effect.dp - 1) * share };
 }
 
 // ---- 映像 ----
