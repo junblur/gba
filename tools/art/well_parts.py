@@ -5,6 +5,7 @@
 - shaft.png: 夜の竹やぶから井戸の底までの、縦に長い断面
 - hero.png・hirata.png: 桶の縄にぶら下がる全身。横に2コマ（足が揺れる）。作者の絵の部品をドットのまま置き直す
 - lantern.png・bucket.png・fox.png（目が暗い面と、赤く光る面）
+- curtain.png: 最後に開く紅い幕の右半分。横に9コマ（well_curtain.py）
 """
 import math
 import os
@@ -18,6 +19,7 @@ import march_parts as march
 import talk_parts
 from front_brush import BAYER, mix, ramp, rgb
 from item_icons import outlined
+from well_curtain import curtain
 from well_den import fox_mask
 
 OUT = os.path.normpath(os.path.join(march.base.HERE, '..', '..', 'img', 'well'))
@@ -208,7 +210,7 @@ def main():
     os.makedirs(OUT, exist_ok=True)
     hirata = talk_parts.capped(hirata_parts.HIRATA)
     pictures = {
-        'shaft': shaft(), 'lantern': lantern(), 'bucket': bucket(), 'fox': fox(),
+        'shaft': shaft(), 'lantern': lantern(), 'bucket': bucket(), 'fox': fox(), 'curtain': curtain(),
         'hero': hanging(talk_parts.hero(), 'smirk', ((-6, 50), (56, 14))),
         'hirata': hanging(hirata, 'cry', ((-7, 12), (-5, 32))),
     }

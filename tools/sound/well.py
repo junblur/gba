@@ -10,9 +10,10 @@ import numpy as np
 
 from ambience import ROOT, SR, encode
 
-SEC = 3.9                                       # 差し込みは3.4秒。余韻は次の画面にかかる
+SEC = 5.3                                       # 差し込みは4.8秒。余韻は次の画面にかかる
 OUT_AT, TITLE_AT, EYES_AT = 2.31, 2.9, 2.99     # 提灯が消える・題字・目が光る
 MASKS_AT = (2.48, 2.58, 2.69, 2.79)
+OPEN_AT, OPEN_SEC = 3.65, .85                   # 紅い幕が開き始める・開き切るまで
 PEAK = .9
 
 
@@ -54,6 +55,17 @@ def clack():
     return (np.sin(2 * np.pi * 830 * t) + .6 * np.sin(2 * np.pi * 1310 * t)) * np.exp(-t * 70)
 
 
+def cloth(rng):
+    """重い布が、左右へ引かれてこすれる音。出だしは引っかかり、開き切ると、ふわりと止まる。"""
+    t = np.arange(int((OPEN_SEC + .3) * SR)) / SR
+    pull = np.interp(t, (0, .06, .2, .3, .6, OPEN_SEC, OPEN_SEC + .3), (0, .5, .32, .8, 1, .55, 0))
+    folds = .62 + .38 * np.sin(2 * np.pi * (7 * t + 5 * t ** 2)) ** 2   # ひだが、順に送られる
+    seconds = len(t) / SR
+    rustle = noise(rng, seconds, 900, 5200) + .55 * noise(rng, seconds, 240, 900)
+    thump = np.sin(2 * np.pi * 70 * t) * np.exp(-t * 16)
+    return rustle * pull * folds + thump * .5
+
+
 def hollow(rng, sound):
     """井戸の中の、こもった長い響き。"""
     t = np.arange(int(1.3 * SR)) / SR
@@ -75,12 +87,14 @@ def well(rng):
     for i, at in enumerate(MASKS_AT):
         add(near, clack() * (.34 + i * .05), at)
     add(near, drum(48) * 1.1, TITLE_AT)
+    add(near, cloth(rng) * .85, OPEN_AT)
     out += hollow(rng, near)
     wind = noise(rng, SEC, 180, 700) * (.10 + .05 * np.sin(2 * np.pi * .7 * t)) * np.clip(1.5 - t, .25, 1)
     deep = np.clip((t - .6) / 1.7, 0, 1)
     moan = np.sin(2 * np.pi * (92 * t - 7 * t ** 2)) + .7 * np.sin(2 * np.pi * (97.5 * t - 7 * t ** 2))
     glare = np.where(t > EYES_AT, np.sin(2 * np.pi * 466 * t) + np.sin(2 * np.pi * 494 * t), 0) * np.exp(-np.maximum(0, t - EYES_AT) * 3.2)
-    return (out + wind + moan * deep * .15 + glare * .07) * np.clip((SEC - t) / .5, 0, 1) * np.clip(t / .05, 0, 1)
+    calm = np.clip((OPEN_AT + .6 - t) / .8, 0, 1)   # 幕が開くと、うなりがやんで静かになる
+    return (out + wind * np.maximum(calm, .3) + moan * deep * calm * .15 + glare * .07) * np.clip((SEC - t) / .5, 0, 1) * np.clip(t / .05, 0, 1)
 
 
 if __name__ == '__main__':

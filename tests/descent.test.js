@@ -52,10 +52,27 @@ test('音は新しく、灯りが消える・面が浮かぶ・目が光る時�
   assert.equal(createHash('md5').update(read(path)).digest('hex').slice(0, 8), version, 'tools/sound/well.py を実行してください');
   const tool = read('tools/sound/well.py').toString();
   const css = read('style.css').toString();
-  const near = (sec, ratio) => assert.ok(Math.abs(sec * 1000 - ratio * DESCENT_MS) < 30, `${sec}秒`);
+  const drop = Number(renderDescent().match(/--drop:(\d+)ms/)[1]);
+  const near = (sec, ratio) => assert.ok(Math.abs(sec * 1000 - ratio * drop) < 30, `${sec}秒`);
   const [out, , eyes] = tool.match(/OUT_AT, TITLE_AT, EYES_AT = ([\d., ]+\d)/)[1].split(',').map(Number);
   near(out, Number(css.match(/@keyframes weOut .*? ([\d.]+)% \{ opacity: 1; \} 100%/)[1]) / 100);
   near(eyes, Number(css.match(/@keyframes weEyes .*? ([\d.]+)%, 100%/)[1]) / 100);
-  const masks = [...renderDescent().matchAll(/--at:(\d+)ms/g)].map(([, ms]) => Number(ms) / DESCENT_MS);
+  const masks = [...renderDescent().matchAll(/--at:(\d+)ms/g)].map(([, ms]) => Number(ms) / drop);
   tool.match(/MASKS_AT = \(([\d., ]+)\)/)[1].split(',').map(Number).forEach((sec, i) => near(sec, masks[i]));
+});
+
+test('紅い幕は、面と題字が消えてから開き、差し込みが終わる前に開き切る。音の時刻もそろっている', () => {
+  const css = read('style.css').toString();
+  const [openSec, openAt] = css.match(/weDraw ([\d.]+)s step-end ([\d.]+)s both/).slice(1).map(Number);
+  const [at, sec] = read('tools/sound/well.py').toString().match(/OPEN_AT, OPEN_SEC = ([\d.]+), ([\d.]+)/).slice(1).map(Number);
+  assert.deepEqual([at, sec], [openAt, openSec]);
+  const goneAt = (name) => Number(css.match(new RegExp(`@keyframes ${name} .*? ([\\d.]+)%, 100%`))[1]) / 100 * DESCENT_MS;
+  for (const name of ['weMasksOut', 'weTitleOut']) assert.ok(goneAt(name) <= openAt * 1000, name);
+  assert.ok((openAt + openSec) * 1000 < DESCENT_MS);
+});
+
+test('幕の後ろで始まるのは賭場の景色で、面と題字は幕より手前にある', () => {
+  const html = renderDescent();
+  const order = ['we-black', 'we-den', 'we-curtain is-left', 'we-masks', 'we-title'].map((name) => html.indexOf(`"${name}`) < 0 ? html.indexOf(name) : html.indexOf(`"${name}`));
+  assert.ok(order.every((place, i) => place > (order[i - 1] ?? 0)), order.join());
 });

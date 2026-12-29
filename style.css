@@ -2148,20 +2148,20 @@ body {
 /* 賭場へ入るときの差し込み（js/descent.js・tools/art/well_parts.py）。飛ばし方と札は、出撃の .so-* を使う */
 .we-band { position: relative; display: block; width: 100%; height: 236px; overflow: hidden; border: solid #120b10; border-width: 4px 0; box-shadow: 0 -3px 0 #6e222a, 0 3px 0 #6e222a; background: #07050a; image-rendering: pixelated; animation: weOpen var(--total) ease-out both; }
 .we-band i, .we-man, .we-shaft, .we-dark, .we-black { position: absolute; display: block; background-repeat: no-repeat; image-rendering: pixelated; }
-.we-shaft { left: 50%; top: 0; width: 420px; height: 640px; margin-left: -210px; background-image: url('img/well/shaft.png?v=eaaea24b'); animation: weFall var(--total) cubic-bezier(0.45, 0, 0.35, 1) both; }
+.we-shaft { left: 50%; top: 0; width: 420px; height: 640px; margin-left: -210px; background-image: url('img/well/shaft.png?v=eaaea24b'); animation: weFall var(--drop) cubic-bezier(0.45, 0, 0.35, 1) both; }
 .we-people { position: absolute; left: 50%; top: 0; width: 180px; height: 236px; margin-left: -90px; transform-origin: 50% -120px; animation: weSway 1.5s ease-in-out infinite alternate; }
-.we-people > * { animation: weDrop var(--total) cubic-bezier(0.3, 0.7, 0.4, 1) both; }
+.we-people > * { animation: weDrop var(--drop) cubic-bezier(0.3, 0.7, 0.4, 1) both; }
 .we-rope { left: 88px; top: -260px; width: 4px; height: 460px; background: repeating-linear-gradient(160deg, #a5794a 0 3px, #6b4829 3px 5px); box-shadow: -1px 0 0 #24170f, 1px 0 0 #24170f; }
 .we-bucket { left: 74px; top: 194px; width: 32px; height: 32px; background-image: url('img/well/bucket.png?v=b541bff8'); }
-.we-man { width: 96px; height: 100px; animation: weDrop var(--total) cubic-bezier(0.3, 0.7, 0.4, 1) both, weKick 0.5s steps(2) infinite; }
+.we-man { width: 96px; height: 100px; animation: weDrop var(--drop) cubic-bezier(0.3, 0.7, 0.4, 1) both, weKick 0.5s steps(2) infinite; }
 .we-man.is-hero { left: 11px; top: 96px; background-image: url('img/well/hero.png?v=eed5393c'); }
-.we-man.is-hirata { left: 73px; top: 22px; background-image: url('img/well/hirata.png?v=c65a81c7'); animation-duration: var(--total), 0.26s; }
+.we-man.is-hirata { left: 73px; top: 22px; background-image: url('img/well/hirata.png?v=c65a81c7'); animation-duration: var(--drop), 0.26s; }
 .we-lantern { left: 5px; top: 172px; width: 32px; height: 32px; background-image: url('img/well/lantern.png?v=632ba640'); }
-.we-dark { inset: 0; background: radial-gradient(circle at calc(50% - 68px) 188px, rgba(255, 170, 70, 0.2) 0 26px, rgba(6, 3, 12, 0.12) 74px, rgba(6, 3, 12, 0.74) 150px, rgba(6, 3, 12, 0.95) 240px); animation: weDark var(--total) linear both; }
-.we-black { inset: 0; background: #050308; animation: weOut var(--total) step-end both; }
-.we-fox { left: 50%; width: 26px; height: 28px; margin-left: -13px; background-image: url('img/well/fox.png?v=b8ef9b5a'); transform: translateX(var(--x)) scale(var(--scale)); animation: weFox 0.4s ease-out var(--at) both, weEyes var(--total) step-end both; }
-.we-title { right: auto; left: 50%; margin-left: -23px; padding: 9px 6px; border-color: #6e222a; background: #14090e; color: #f0dcc0; font-size: 28px; animation: weTitle var(--total) ease-in both; }
-@keyframes weOpen { 0% { clip-path: inset(50% 0 50% 0); } 7%, 96% { clip-path: inset(-3px 0 -3px 0); } 100% { clip-path: inset(50% 0 50% 0); } }
+.we-dark { inset: 0; background: radial-gradient(circle at calc(50% - 68px) 188px, rgba(255, 170, 70, 0.2) 0 26px, rgba(6, 3, 12, 0.12) 74px, rgba(6, 3, 12, 0.74) 150px, rgba(6, 3, 12, 0.95) 240px); animation: weDark var(--drop) linear both; }
+.we-black { inset: 0; background: #050308; animation: weOut var(--drop) step-end both; }
+.we-fox { left: 50%; width: 26px; height: 28px; margin-left: -13px; background-image: url('img/well/fox.png?v=b8ef9b5a'); transform: translateX(var(--x)) scale(var(--scale)); animation: weFox 0.4s ease-out var(--at) both, weEyes var(--drop) step-end both; }
+.we-title { right: auto; left: 50%; margin-left: -23px; padding: 9px 6px; border-color: #6e222a; background: #14090e; color: #f0dcc0; font-size: 28px; animation: weTitle var(--drop) ease-in both, weTitleOut var(--total) linear both; }
+@keyframes weOpen { 0% { clip-path: inset(50% 0 50% 0); } 5%, 100% { clip-path: inset(-3px 0 -3px 0); } }
 @keyframes weFall { 0%, 14% { transform: none; } 66%, 100% { transform: translateY(-404px); } }
 @keyframes weDrop { 0%, 9% { transform: translateY(-262px); } 30%, 100% { transform: none; } }
 @keyframes weSway { from { transform: rotate(-2.6deg); } to { transform: rotate(2.6deg); } }
@@ -2533,3 +2533,19 @@ body {
 @keyframes clZoom { 0%, 2% { transform: none; } 18%, 80% { transform: scale(1.32); } 100% { transform: none; } }
 @keyframes clWord { 0%, 4% { opacity: 0; transform: translateX(-50%) scale(1.7); } 12%, 78% { opacity: 1; transform: translateX(-50%) scale(1); } 92%, 100% { opacity: 0; transform: translateX(-50%) scale(1); } }
 @media (prefers-reduced-motion: reduce) { .cl-zoom canvas, .cl-word { animation: none; } .cl-word { display: none; } }
+
+/* 賭場へ入る差し込みの最後。狐の面のうしろに紅い幕が浮かび、左右に開いて賭場の中が見える（js/descent.js）。音は tools/sound/well.py の OPEN_AT とそろえる */
+.we-den, .we-glow, .we-rail, .we-masks { position: absolute; inset: 0; display: block; }
+.we-den { background: #2a2024 url('img/fronts/den.png?v=edf4d8a9') 50% 58% / 400px auto no-repeat; image-rendering: pixelated; animation: weDen var(--total) step-end both; }
+.we-glow { background: radial-gradient(ellipse at 50% 60%, rgba(255, 197, 110, 0.55), rgba(255, 150, 60, 0.12) 60%, transparent 80%); opacity: 0; animation: weGlow var(--total) linear both; }
+.we-band .we-curtain { top: 0; width: 200px; height: 236px; background-image: url('img/well/curtain.png?v=7ad743a9'); background-size: 1800px 236px; animation: weCurtain var(--total) linear both, weDraw 0.85s step-end 3.65s both; }
+.we-curtain.is-right { left: 50%; }
+.we-curtain.is-left { right: 50%; transform: scaleX(-1); }
+.we-rail { bottom: auto; height: 12px; border-bottom: 2px solid #160f16; background: linear-gradient(#a5794a 0 2px, #7a5433 2px 8px, #523622 8px); animation: weCurtain var(--total) linear both; }
+.we-masks { animation: weMasksOut var(--total) linear both; }
+@keyframes weDen { 0% { opacity: 0; } 75.5%, 100% { opacity: 1; } }
+@keyframes weGlow { 0%, 76% { opacity: 0; } 82% { opacity: 1; } 95%, 100% { opacity: 0; } }
+@keyframes weCurtain { 0%, 64.5% { opacity: 0; filter: brightness(0.35); } 71%, 100% { opacity: 1; filter: none; } }
+@keyframes weDraw { 0% { background-position-x: 0; } 16.5% { background-position-x: -200px; } 32.9% { background-position-x: -400px; } 44.7% { background-position-x: -600px; } 55.3% { background-position-x: -800px; } 65.9% { background-position-x: -1000px; } 76.5% { background-position-x: -1200px; } 88.2% { background-position-x: -1400px; } 100% { background-position-x: -1600px; } }
+@keyframes weMasksOut { 0%, 72% { opacity: 1; } 75%, 100% { opacity: 0; } }
+@keyframes weTitleOut { 0%, 72% { filter: none; } 75%, 100% { filter: opacity(0); } }
