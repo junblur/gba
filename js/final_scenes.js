@@ -34,9 +34,26 @@ export const RELEASE_SCENES = [
   },
 ];
 
+// 天城が名乗ってからのやりとり
+const NAMED = [
+  { who: AMAGI, put: { amagi: 'edge' }, face: { hirata: 'base', amagi: 'base', hero: 'base' }, text: '中尉の<em>天城</em>だ。……よくぞ、<em>全員で</em>来た。' },
+  { who: 'hero', text: '<em>全員</em>で、ですか？' },
+  { who: AMAGI, text: '……いや。よい試合にしよう。' },
+  { who: KURODA, put: { shishidou: 'off', kuroda: 'facing' }, face: { kuroda: 'base' }, text: '……あの九人の<em>背嚢</em>。隊の名が、全部ちがう。' },
+  { who: 'hirata', text: '<em>選抜隊</em>だから、当たり前ッスよ？' },
+  { who: KURODA, text: '……ああ。<em>そうだな</em>。' },
+];
+// 「沈まぬ球」（pitch_lesson_scenes.js）で、名乗る前の天城に会っていた人だけ
+const REUNION = [
+  { who: 'hero', put: { amagi: 'edge' }, face: { hero: 'shock', hirata: 'base' }, move: 'jump', text: 'あっ！ <em>あの夜の、中尉さん</em>！' },
+  { who: AMAGI, face: { amagi: 'smirk' }, text: '約束だ。今日は、<em>名乗ろう</em>。' },
+];
+
 export const MUSTER_SCENES = [
   {
     place: 'hq',
+    outcomeOf: ({ eventCounts }) => (eventCounts?.lesson_rise ? 'met' : 'hit'),
+    outcomes: { hit: { pages: NAMED }, met: { pages: [...REUNION, ...NAMED] } },
     pages: [
       { put: { hero: 'back', hirata: 'side', kuroda: 'facing' }, text: '御前大試合の朝。観客席に、<em>見覚えのある顔</em>がいた。' },
       { who: YUKIMURA, put: { yukimura: 'edge' }, text: '……冬を、越せた。<em>隊の全員</em>で、応援に来た。' },
@@ -48,12 +65,6 @@ export const MUSTER_SCENES = [
       { who: KURODA, face: { kuroda: 'smirk' }, text: 'よく狂う<em>時計</em>ですな。' },
       { who: SHISHIDOU, put: { kuroda: 'off', himuro: 'off', shishidou: 'mid' }, face: { hirata: 'shock', shishidou: 'base' }, move: 'jump', text: '<em>がはは！</em> にぎやかな隊だ！ 俺が獅子堂よ！' },
       { who: SHISHIDOU, face: { shishidou: 'kiai' }, text: '貴様らの<em>二百週</em>、この一振りで受けて立つ！' },
-      { who: AMAGI, put: { amagi: 'edge' }, face: { hirata: 'base' }, text: '中尉の<em>天城</em>だ。……よくぞ、<em>全員で</em>来た。' },
-      { who: 'hero', text: '<em>全員</em>で、ですか？' },
-      { who: AMAGI, text: '……いや。よい試合にしよう。' },
-      { who: KURODA, put: { shishidou: 'off', kuroda: 'facing' }, face: { kuroda: 'base' }, text: '……あの九人の<em>背嚢</em>。隊の名が、全部ちがう。' },
-      { who: 'hirata', text: '<em>選抜隊</em>だから、当たり前ッスよ？' },
-      { who: KURODA, text: '……ああ。<em>そうだな</em>。' },
     ],
     reward: { morale: 5, face: { hero: 'kiai', hirata: 'kiai', kuroda: 'kiai' }, text: '<em>最後の試合</em>が、始まる！ 士気 +5' },
   },

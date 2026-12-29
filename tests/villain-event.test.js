@@ -36,7 +36,7 @@ test('悪党の頼みごとは、約束の一球から4週あけて起き、ど�
 test('黒サソリ参上は、果たし状が届いたあと、西方で確率どおりに何度でも起きる', () => {
   // 先に選ばれる、ほかのくり返しの話を止める
   const others = Object.fromEntries(['food', 'find', 'leech', 'nicotine', 'marco', 'kiai', 'ace'].map((id) => [`${id}NextWeek`, 999]));
-  const due = (scene, roll) => dueEvent(start({ eventFlags: others, eventCounts: { ...DONE, rematch: 1, favor: 1 }, ...scene }), () => roll);
+  const due = (scene, roll) => dueEvent(start({ eventFlags: others, eventCounts: { ...DONE, rematch: 1, favor: 1, lesson_jam: 1 }, ...scene }), () => roll);
   assert.deepEqual([due({}, RAIDER_CHANCE - 0.01), due({}, RAIDER_CHANCE)], [RAIDER, null]);
   assert.notEqual(due({ front: 'south' }, 0), RAIDER);
   assert.notEqual(due({ eventCounts: { ...DONE, scorpion: 0 } }, 0), RAIDER);

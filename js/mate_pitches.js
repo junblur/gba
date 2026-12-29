@@ -5,7 +5,7 @@ import { PITCH_TYPES } from './pitch_types.js';
 
 const BENCH_CHANCE = 0.5; // 最後までベンチにいた投手が伸びる割合。試合に出れば、途中からでも必ず伸びる
 const NEW_CHANCE = 0.3; // 新しい球を覚える割合。そのほかは、レベルが上がる
-const MAX_BALLS = 4; // これだけ持っていたら、もう新しい球は覚えない
+const MAX_BALLS = 4; // これだけ持っていたら、もう新しい球は覚えない。教わった特別な球は数えない
 const MAX_LEVEL = 7;
 const NAMES = Object.keys(PITCH_TYPES).filter((id) => !PITCH_TYPES[id].isSpecial);
 const pick = (list, random) => list[Math.floor(random() * list.length)];
@@ -20,7 +20,7 @@ function newBallFor(member, balls, random) {
 function rollGrowth(member, random) {
   const balls = member.breakingBalls ?? [];
   const growing = balls.filter(({ lv }) => lv < MAX_LEVEL);
-  const canLearn = balls.length < MAX_BALLS;
+  const canLearn = balls.filter(({ name }) => !PITCH_TYPES[name]?.isSpecial).length < MAX_BALLS;
   if (canLearn && (growing.length === 0 || random() < NEW_CHANCE)) return { id: member.id, ball: newBallFor(member, balls, random), lv: 1, isNew: true };
   if (growing.length === 0) return null;
   const { name, lv } = pick(growing, random);

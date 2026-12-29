@@ -24,6 +24,7 @@ const PEOPLE = {
   himuro: { name: '氷室', ruby: 'ひむろ', lean: 14, isRight: true },
   shishidou: { name: '獅子堂', ruby: 'ししどう', lean: 14, isRight: true },
   amagi: { name: '天城', ruby: 'あまぎ', lean: 14, isRight: true },
+  officer: { name: '？？？', lean: 14, isRight: true, image: 'amagi' }, // 名乗る前の天城
   washio: { name: '鷲尾', ruby: 'わしお', lean: 14, isRight: true },
   teim: { name: 'テイム', lean: 14, isRight: true },
   touji: { name: '凍司', lean: 14, isRight: true },
@@ -83,9 +84,10 @@ const SPOTS = {
   himuro: { off: [114, 18], edge: [87, 20] },
   shishidou: { off: [114, 18], mid: [62, 14] },
   amagi: { off: [114, 18], edge: [87, 20] },
+  officer: { off: [114, 18], edge: [87, 20] },
   washio: { off: [114, 18], far: [87, 40], stand: [78, 18], near: [67, 12], mid: [62, 14], facing: [61, 14, -1], edge: [87, 24] },
   teim: { off: [116, 18], stand: [78, 18], edge: [87, 24], duel: [54, 12, -1], fallen: [57, -8] }, // duel は、右の奥の黒サソリと向き合う
-  touji: { off: [116, 18], far: [64, 48], mid: [62, 14], edge: [87, 24] }, // far は、焚き火の奥
+  touji: { off: [116, 18], far: [64, 48], mid: [62, 14], facing: [61, 14, -1], edge: [87, 24] }, // far は、焚き火の奥
   stranger: { off: [116, 18], far: [84, 44], stand: [79, 18], edge: [88, 22] },
   scorpion: { off: [124, 46], far: [86, 44], duel: [83, 30], stand: [80, 18] },
   // テイムが手に持つときの場所は、ここではなく heldSpot で決める

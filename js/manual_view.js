@@ -157,8 +157,14 @@ export function startSwing({ root, ids, tacticId, meet, preview: { pitch, contro
   return { stop };
 }
 
-// 投げられる球。レベルの高い順に、直球とあわせて6つまで
-export const ballsOf = (pitcher) => [null, ...[...(pitcher?.breakingBalls ?? [])].sort((a, b) => b.lv - a.lv).slice(0, MAX_BALLS - 1).map(({ name }) => name)];
+// 投げられる球。レベルの高い順に、直球とあわせて6つまで。教わった特別な球は、レベルが低くても必ず入れる
+export function ballsOf(pitcher) {
+  const known = [...(pitcher?.breakingBalls ?? [])].sort((a, b) => b.lv - a.lv);
+  const isSpecial = ({ name }) => Boolean(pitchTypeOf(name).isSpecial);
+  const specials = known.filter(isSpecial);
+  const others = known.filter((ball) => !isSpecial(ball)).slice(0, Math.max(0, MAX_BALLS - 1 - specials.length));
+  return [null, ...known.filter((ball) => specials.includes(ball) || others.includes(ball)).map(({ name }) => name)];
+}
 
 // 投げる。thrown は、これまでに投げた球（古い順）。onDone({ quality, ball, isRepeated })、作戦に戻るなら onCancel
 export function startThrow({ root, ids, pitcher, thrown, onDone, onCancel }) {

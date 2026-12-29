@@ -2341,3 +2341,7 @@ body {
 .cmd-dock .mn-press { height: 72px; background: linear-gradient(180deg, #f87171 0%, #b91c1c 100%); color: #fff; touch-action: none; -webkit-user-select: none; user-select: none; }
 .cmd-dock .mn-press .tile-char { color: #fff; font-size: 26px; }
 .mn-word { position: absolute; right: 0; bottom: 44px; left: 0; z-index: 3; width: fit-content; margin: 0 auto; padding: 3px 12px; border: 2px solid #111; border-radius: 4px; background: #fffbe6; color: #181810; font-size: 15px; font-weight: 900; }
+
+/* 敵情: 先発投手の決め球（特別な球） */
+.sc-finisher { display: flex; align-items: center; gap: 6px; margin: 4px 0; padding: 4px 6px; border: 2px solid #b71c1c; border-radius: 4px; background: #fff6d8; color: #111; font-size: 12px; }
+.sc-finisher b { font-size: 14px; }

@@ -38,14 +38,14 @@ export const pitchName = (id) => pitchTypeOf(id).name;
 
 const levelOf = ({ lv, level }) => lv ?? level ?? 1;
 
-// 相手の投手の球。rivals.js の部隊の名前ごと
+// 相手の先発の球。rivals.js の部隊の名前ごと。決め球に、特別な球を1つずつ持つ（試合のあとで教わる。pitch_lessons.js）
 const RIVAL_PITCHES = {
-  第二遊撃隊: { speedKmh: 131, breakingBalls: [{ name: 'カーブ', lv: 2 }] },
-  北嶺守備隊: { speedKmh: 134, breakingBalls: [{ name: 'スライダー', lv: 2 }, { name: 'チェンジアップ', lv: 2 }] },
-  鉄甲連隊: { speedKmh: 141, breakingBalls: [{ name: 'シュート', lv: 3 }] },
-  近衛独立隊: { speedKmh: 138, breakingBalls: [{ name: 'カーブ', lv: 4 }, { name: 'シンカー', lv: 3 }] },
-  黒鉄大隊: { speedKmh: 148, breakingBalls: [{ name: 'フォーク', lv: 5 }, { name: 'シュート', lv: 3 }] },
-  帝国選抜隊: { speedKmh: 152, breakingBalls: [{ name: 'スライダー', lv: 5 }, { name: 'フォーク', lv: 5 }, { name: 'シンキングファスト', lv: 4 }] },
+  第二遊撃隊: { speedKmh: 131, breakingBalls: [{ name: 'ナックルカーブ', lv: 2 }] },
+  北嶺守備隊: { speedKmh: 134, breakingBalls: [{ name: '高速スライダー', lv: 2 }, { name: 'チェンジアップ', lv: 2 }] },
+  鉄甲連隊: { speedKmh: 141, breakingBalls: [{ name: '高速シュート', lv: 3 }] },
+  近衛独立隊: { speedKmh: 138, breakingBalls: [{ name: 'カーブ', lv: 4 }, { name: '高速シンカー', lv: 3 }] },
+  黒鉄大隊: { speedKmh: 148, breakingBalls: [{ name: 'フォーク', lv: 5 }, { name: 'ナックル', lv: 3 }] },
+  帝国選抜隊: { speedKmh: 152, breakingBalls: [{ name: 'スライダー', lv: 5 }, { name: 'フォーク', lv: 5 }, { name: '昇球', lv: 4 }] },
 };
 // 控え投手（rivals.js の reliever）の球
 const RELIEF_PITCHES = {
@@ -55,6 +55,8 @@ const RELIEF_PITCHES = {
   近衛独立隊: { speedKmh: 135, breakingBalls: [{ name: 'スローカーブ', lv: 3 }, { name: 'チェンジアップ', lv: 3 }] },
 };
 export const rivalPitches = (enemyTeam, isRelief = false) => (isRelief && RELIEF_PITCHES[enemyTeam]) || (RIVAL_PITCHES[enemyTeam] ?? RIVAL_PITCHES.第二遊撃隊);
+// 相手の先発の決め球（特別な球）の名前
+export const rivalSpecial = (enemyTeam) => RIVAL_PITCHES[enemyTeam]?.breakingBalls.find(({ name }) => PITCH_TYPES[name].isSpecial)?.name ?? null;
 
 const STRAIGHT_WEIGHT = 5;
 const CHANGEUP_TACTIC = 2.2; // 緩急重視で、変化球を増やす倍率
