@@ -1562,7 +1562,7 @@ body {
 }
 
 /* 特殊能力の絵（js/ui_ability.js）。24ドット四方を、等倍で見せる */
-.ability-icon { flex: none; width: 24px; height: 24px; background: url("img/abilities.png?v=1f89727f") calc(var(--ability) * -24px) 0 no-repeat; image-rendering: pixelated; }
+.ability-icon { flex: none; width: 24px; height: 24px; background: url("img/abilities.png?v=1ea298cf") calc(var(--ability) * -24px) 0 no-repeat; image-rendering: pixelated; }
 .od-ability { display: flex; align-items: center; gap: 4px; line-height: 1.3; }
 .od-ability > :not(span:last-child) { flex: none; margin-right: 0; }
 .rw-paper li.is-ability { gap: 6px; }

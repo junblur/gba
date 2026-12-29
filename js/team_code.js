@@ -23,7 +23,8 @@ export const ABILITY_IDS = ('kouki_up teppeki power_hit sekkou juukenjutsu houju
   + 'shittou keidan okubyo ensen neoki kyouun choushi_kyokutan moody slow_start error_prone gopher fragile chouhan itten kitsunebi kitsunetsuki jinzou okami rouketsu '
   + 'left_hunter frontal flank crawl sapper left_seal indirect_fire lie_in_wait cook_duty jinx war_song detour breakthrough joint_charge bamboo_spear '
   + 'double_edge wave_attack form_seal minefield melee diversion victory_prayer cheer_lead resourceful envelopment all_out_attack massed_fire fearless providence triumph '
-  + 'desperate lone_wolf short_battle big_swing clumsy disobedient petrified timid_pitch flat_ball wild_fire shaken narrow_view conceit big_eater').split(' ');
+  + 'desperate lone_wolf short_battle big_swing clumsy disobedient petrified timid_pitch flat_ball wild_fire shaken narrow_view conceit big_eater '
+  + 'rough_warrior reckless night_fighter maggot free_pass maverick shoreline one_six foraging defeatist no_flak straggler false_report out_of_ammo code_leak').split(' ');
 export const BALL_NAMES = ['スライダー', 'カーブ', 'フォーク', 'シュート', 'シンカー', 'チェンジアップ',
   'カットボール', 'スローカーブ', 'ドロップ', 'SFF', 'スローシンカー', 'サークルチェンジ', 'ツーシーム', 'シンキングファスト',
   '高速スライダー', 'ナックルカーブ', 'ナックル', '高速シンカー', '高速シュート', '昇球'];

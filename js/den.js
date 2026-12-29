@@ -6,6 +6,7 @@ import { ABILITY_DEFS, addAbility } from './abilities.js';
 import { isLearnable, roleOf } from './ability_awards.js';
 import { WELL } from './events.js';
 import { isTwoWay } from './lineup.js';
+import { heroWarEffect } from './war_abilities.js';
 
 export const ENTRY_LUCK = 2; // 入るのに要るツキの星。入るだけでは減らない
 export const BET_LUCK = 1; // 1勝負で賭ける星。当たっても戻らない
@@ -52,7 +53,8 @@ export function dealBoard(hero, random = Math.random, bag = []) {
 export const isDenKnown = ({ front, eventCounts }) => front === 'curse' && (eventCounts?.[WELL] ?? 0) > 0;
 export const bagOf = ({ den }) => den?.bag ?? [];
 export const gamesLeft = ({ den }) => (den?.isClosed ? 0 : MAX_GAMES - (den?.played ?? 0));
-export const canEnterDen = (state) => isDenKnown(state) && gamesLeft(state) > 0 && (state.luck ?? 0) >= ENTRY_LUCK;
+export const entryLuck = (state) => ENTRY_LUCK + heroWarEffect(state).denEntryAdd; // 「木戸御免」の主人公は、少なくてよい
+export const canEnterDen = (state) => isDenKnown(state) && gamesLeft(state) > 0 && (state.luck ?? 0) >= entryLuck(state);
 export const canBet = (state) => gamesLeft(state) > 0 && (state.luck ?? 0) >= BET_LUCK;
 
 const isFresh = (hero, board) => Boolean(board) && Object.values(board).every((id) => !id || canLearn(hero, id));

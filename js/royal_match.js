@@ -12,7 +12,8 @@ import { getPositionFitRate } from './characters.js';
 import { toolBuffs } from './island.js';
 import { advanceOnError, ERROR_KINDS, errorHitTrade, errorText, fieldingSkill, rivalNine, rollError } from './fielding_skill.js';
 import { ATK_TACTICS, DEF_TACTICS } from './tactics.js';
-import { drawTactics, EXTRA_LEVEL, extraTactics } from './tactic_draw.js';
+import { applyQuirks, gambleCards, rollQuirks } from './tactic_quirks.js';
+import { drawTactics as drawCards, EXTRA_LEVEL, extraTactics } from './tactic_draw.js';
 import { formatRunners, getRunnerList, getRunnerNames, isScoringPosition, RUNNER_PATTERNS, walkRunners } from './runners.js';
 import { createRivalStaff, manageRival, pickRunPlan, reportSteal, runSpeedOf, stealGuard } from './rival_staff.js';
 import { rivalDefense } from './rival_defense.js';
@@ -469,7 +470,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   const forms = formsFor(hitter, thrower, isOwnAttack ? chosenTactic?.id : null);
   const edge = formEffects({ batter: hitter, pitcher: thrower, pitch: lastPitch, tacticId: isOwnAttack ? chosenTactic?.id : null, course: isOwnAttack ? null : chosenTactic?.id });
   const ball = ballEffect(lastPitch);
-  const high = highBallEdge(hitter, lastPitch, forms, skill?.course);
+  const high = highBallEdge(hitter, lastPitch, forms, skill?.course, isOwnAttack && suppressRed);
   abilityLabels.push(...high.labels);
   const abilityK = isOwnAttack ? (batAbBonus.swingMiss ?? 0) + enemyPit.strikeout : (pitAbBonus.strikeout ?? 0) + enemyBat.swingMiss;
   kProb = clamp(kProb + edge.k + ball.k + high.k + abilityK, 0.03, 0.5);
@@ -494,7 +495,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
       bases: runnerNames,
       outs: m.outs,
       batterName: activeBatter?.name ?? m.focusPlayer,
-      stats: { meet: teamMeet - (chosenTactic.meetMod || 0), speed: ownStats.speed, lv },
+      stats: { meet: teamMeet - (chosenTactic.meetMod || 0), speed: ownStats.speed + (batAbBonus.speed ?? 0), lv },
       speedOf: (name) => stealSpeedOf(team.find((x) => x.name === name)) + move.steal,
       hitProb,
       hrProb,
@@ -700,10 +701,13 @@ function readyOpponent(state, m) {
     isClose: m.inningNum >= 7 && Math.abs(m.score.team - m.score.enemy) <= 1,
   };
   m.enemyShift = m.half === 'top' ? pickEnemyShift(scene) : 'normal';
+  m.quirks = rollQuirks(m, getOwnMemberOnField(state, m));
   m.enemyPlan = m.half === 'bottom' ? pickEnemyPlan(scene) : null;
   if (m.enemyPlan && !m.enemyPlan.tacticId && !m.enemyPlan.hasSign) m.enemyPlan = pickRunPlan(m, scene.bases) ?? m.enemyPlan;
   m.enemyPlan = readPlan(m, m.enemyPlan, m.activePitcherName);
 }
+
+const drawTactics = (state, m) => gambleCards(drawCards(state, m), m, getOwnMemberOnField(state, m));
 
 const MAX_PASSED = 400; // 続けて飛ばす打席の上限（延長12回までの打席より多い）
 export function advanceUntilInterventionOrEnd(state, m, sinceInning = m.inningNum) {
@@ -745,13 +749,13 @@ export function applyMatchTactic(state, m, tacticId, side = null, skill = null) 
     return withSeed(seed, () => applyMatchTactic(state, m, tacticId, side, rest));
   }
   if (!m || m.done || needsDefense(m)) return m;
-  const tactic = [...(m.tactics ?? []), ...extraTactics(m, extraLevelOf(m, getOwnMemberOnField(state, m)))].find((t) => t.id === tacticId) || { id: tacticId, name: '指示', lv: 4 };
+  const member = getOwnMemberOnField(state, m);
+  const chosen = [...(m.tactics ?? []), ...extraTactics(m, extraLevelOf(m, member))].find((t) => t.id === tacticId) || { id: tacticId, name: '指示', lv: 4 };
+  const { tactic, meet, power, notices } = applyQuirks(m, member, chosen);
   m.logs.push(`【指示】${tactic.name}（Lv.${tactic.lv}）`);
-  m.aim = null;
-  m.isShowingAll = false;
-  m.notices = [];
+  Object.assign(m, { aim: null, isShowingAll: false, notices, quirks: null, boldId: null });
   const { inningNum } = m;
-  m.instructedPlay = simulateOnePlateAppearance(state, m, tactic, 0, 0, side, skill);
+  m.instructedPlay = simulateOnePlateAppearance(state, m, tactic, power, meet, side, skill);
   return advanceUntilInterventionOrEnd(state, m, inningNum);
 }
 

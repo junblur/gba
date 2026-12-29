@@ -31,6 +31,9 @@ export function removeAbility(member, abilityId) {
   return member.abilities.length !== before;
 }
 
+// 能力の働く場面と効き目。flip は、両面のある能力の、悪いほうの面
+export const facesOf = (def) => [def, def.flip].filter(Boolean);
+
 /**
  * 試合用：指定トリガー（1つ、または配列）での能力補正を合算
  * suppressRed === true（一服バフ中など）のときは赤特を無効化。scales は、条件ごとの倍率（走者の数など）
@@ -44,10 +47,10 @@ export function calcAbilityBonus(member, trigger, { suppressRed = false, scales 
     const def = typeof raw === 'string' ? ABILITY_DEFS[raw] : raw;
     if (!def) continue;
     if (suppressRed && def.type === 'red') continue;
-    if (!triggers.includes(def.trigger)) continue;
 
-    for (const [key, val] of Object.entries(def.bonus || {})) {
-      total[key] = (total[key] || 0) + val * (scales[def.trigger] ?? 1);
+    for (const { trigger: when, bonus } of facesOf(def)) {
+      if (!triggers.includes(when)) continue;
+      for (const [key, val] of Object.entries(bonus || {})) total[key] = (total[key] || 0) + val * (scales[when] ?? 1);
     }
   }
   return total;
@@ -73,6 +76,7 @@ export function calcWarEffect(member, { suppressRed = false } = {}) {
     diseasePenaltyMul: 1,
     upgradeCostMul: 1,
     successRateAdd: 0,
+    denEntryAdd: 0, // 賭場に入るのに要るツキ
     keepLuckInBomb: false,
     surviveInstantDeathOnce: false,
   };

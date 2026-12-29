@@ -103,7 +103,7 @@ export function commitSubstitution(state, m) {
   if (!m.sub || !isReady(state.team, m)) return false;
   const { team } = state;
   const { tab, outId, inId, lineup, isForced } = m.sub;
-  m.sub = null;
+  Object.assign(m, { sub: null, quirks: null }); // 前の隊員が見ていた嘘の布陣や漏洩を、入った隊員に残さない
   if (tab === 'field') {
     const entered = applyLineup(team, m, lineup).map((id) => nameOf(team, id));
     m.pinch = {};

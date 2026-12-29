@@ -1,6 +1,7 @@
 // いまの場面で、どの特殊能力が効いているかを調べる。試合の計算と同じ判定（match_abilities.js の〜Triggers）を使う。
 // state は now（この場面だから効く）・always（いつも効く）・card（カードしだい）・off（いまは効かない）
-import { abilitiesOf, batterTriggers, CARD_TRIGGERS, isLateTrailing, LINEUP_SIZE, pitcherTriggers } from './match_abilities.js';
+import { facesOf } from './abilities.js';
+import { abilitiesOf, batterTriggers, CARD_TRIGGERS, isLateTrailing, LINEUP_SIZE, NO_CARD, pitcherTriggers } from './match_abilities.js';
 import { fatigueOf } from './pitcher_stamina.js';
 import { runnerToGo } from './small_ball.js';
 import { enemyBatterOf, enemyPitcherOf, nineOf, TYPE_TACTICS } from './rivals.js';
@@ -14,9 +15,10 @@ const onlyWhen = (isOn) => (isOn ? 'now' : 'off');
 const always = () => 'always';
 
 // 打者か投手本人の能力で、場面（得点圏など）では決まらないもの。ここにも NOT_OWN にもない条件は、場面で決まる
+const HAND = { disobey: always, narrow_view: always, one_six: always, code_leak: always, false_report: always }; // 数字ではなく、手札や布陣に効くもの
 const OWN_RULES = {
-  batter: { always, swift: always, high_ball: always, extra_cards: always, lone_wolf: always, disobey: always, narrow_view: always },
-  pitcher: { always, extra_cards: always, narrow_view: always, stamina: always, fatigue: ({ isTired }) => onlyWhen(isTired) },
+  batter: { always, swift: always, high_ball: always, extra_cards: always, lone_wolf: always, ...HAND },
+  pitcher: { always, extra_cards: always, ...HAND, stamina: always, fatigue: ({ isTired }) => onlyWhen(isTired) },
 };
 // 先頭9人の誰かが持っていれば、味方のために効くもの
 const TEAM_RULES = {
@@ -34,14 +36,14 @@ const TEAM_RULES = {
 const NOT_OWN = ['defense', 'fielding', 'team_buff', 'team_rally', 'team_stamina', 'catcher', 'catcher_late', 'steal', 'stamina', 'fatigue'];
 const NEEDS_CATCHER = ['catcher', 'catcher_late'];
 
-const CARD_WEAKNESSES = ['disobey', 'narrow_view']; // 数字ではなく、手札に効く弱点
-const hasMatchEffect = ({ bonus, trigger }) => Object.keys(bonus ?? {}).length > 0 || CARD_WEAKNESSES.includes(trigger);
+const hasMatchEffect = ({ bonus, trigger }) => Object.keys(bonus ?? {}).length > 0 || trigger in HAND;
 
-function ownState({ trigger }, role, scene) {
+function ownState(ability, role, scene) {
+  const { trigger } = ability;
   if (trigger in OWN_RULES[role]) return OWN_RULES[role][trigger](scene);
   if (trigger in CARDS && !scene.tacticId) return 'card';
   const triggers = role === 'batter' ? batterTriggers(scene) : pitcherTriggers(scene);
-  return onlyWhen(triggers.includes(trigger));
+  return onlyWhen(facesOf(ability).some((face) => triggers.includes(face.trigger)));
 }
 
 // 味方のために効く能力か。投手の能力は登板中だけ、捕手の能力は捕手のときだけ
@@ -86,7 +88,7 @@ export function rivalAbilities(m, state = null) {
   const own = isBatting ? enemyBatterOf(m) : pitcher;
   const base = { ...sceneOf(m, null, state), suppressRed: false };
   const scene = isBatting
-    ? { ...base, lead: -base.lead, tacticId: TYPE_TACTICS[own.type] ?? 'none' }
+    ? { ...base, lead: -base.lead, tacticId: TYPE_TACTICS[own.type] ?? NO_CARD }
     : { ...base, lead: -base.lead, isTired: isTiredOut(pitcher, m.stamina.enemy) };
   const lineup = nineOf(m);
   return entriesOf({ lineup, own: lineup.find(({ name }) => name === own.name), pitcher: lineup.find(({ name }) => name === pitcher.name), scene, role: roleOf(isBatting) });

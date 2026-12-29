@@ -1,4 +1,5 @@
 // 試合画面の、守備シフトの図と、シフト選び・バントの方向選び
+import { seenShift } from './tactic_quirks.js';
 import { movesOf, SPOTS } from './field_positions.js';
 import { battingLabel, isLeftBatter, pitchingLabel } from './player_forms.js';
 import { aimBonus, BUNTS, rateAim, shiftName, SHIFTS, SIDES, suggestShifts } from './shift.js';
@@ -39,7 +40,7 @@ function renderField(shiftId, side, isOwn, isLeft) {
 // own は、画面に出ている自軍の隊員（攻撃中は打者、守備中は投手）
 export function renderShiftPanel(m, own) {
   if (m.half === 'top') {
-    const shiftId = m.enemyShift ?? 'normal';
+    const shiftId = seenShift(m);
     const pitcher = enemyPitcherOf(m);
     const isLeft = isLeftBatter(own, pitcher);
     return `
@@ -80,7 +81,7 @@ export function renderShiftCards(m, bases) {
 export function renderAimCards(m, bases) {
   const { tacticId, side } = m.aim;
   const cards = SIDES.map(({ id, name }) => {
-    const rating = rateAim(aimBonus(m.enemyShift ?? 'normal', id, tacticId, bases));
+    const rating = rateAim(aimBonus(seenShift(m), id, tacticId, bases));
     return `<button type="button" class="sh-side ${id === side ? 'is-active' : ''}" data-action="match-aim" data-side="${id}" aria-pressed="${id === side}">${name}${gloss(SIDE_GLOSS[id])}<em class="is-${rating}">${AIM_LABELS[rating]}</em></button>`;
   }).join('');
   return `<div class="sh-sides">${cards}<button type="button" class="sh-back" data-action="match-aim-cancel">戻る</button></div>`;

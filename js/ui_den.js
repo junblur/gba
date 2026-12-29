@@ -1,7 +1,7 @@
 // 鬼哭島の賭場の画面。左に平田と雑嚢、右に能力を並べた盤と丼を出す。決まりは den.js、演出の部品は ui_den_show.js
 import { ABILITY_DEFS } from './abilities.js';
 import { isFirstVisit } from './descent.js';
-import { bagOf, BET_LUCK, canBet, canEnterDen, ENTRY_LUCK, finishShow, gamesLeft, isBusy, leaveDen, moodOf, nextGame, openBowl, openDen, peekBag, peekCell, placeBet, SIDES, stopFirst } from './den.js';
+import { bagOf, BET_LUCK, canBet, canEnterDen, entryLuck, finishShow, gamesLeft, isBusy, leaveDen, moodOf, nextGame, openBowl, openDen, peekBag, peekCell, placeBet, SIDES, stopFirst } from './den.js';
 import { renderAbilityIcon } from './ui_ability.js';
 import { renderBag, renderSeven, renderShow, showMs } from './ui_den_show.js';
 import { renderStageHero } from './ui_event.js';
@@ -158,7 +158,7 @@ export function renderDenScreen(state, cursorIndex = 0) {
 // 拠点の「賭」のボタン。遊べないときは、わけを下に出す
 export function denTile(state) {
   const canEnter = canEnterDen(state);
-  const note = canEnter ? `あと${gamesLeft(state)}番` : gamesLeft(state) > 0 ? `ツキ${ENTRY_LUCK}から` : 'また次に';
+  const note = canEnter ? `あと${gamesLeft(state)}番` : gamesLeft(state) > 0 ? `ツキ${entryLuck(state)}から` : 'また次に';
   return { label: '賭', sub: note, action: 'den-enter', cls: 'tile-den', isOff: !canEnter };
 }
 

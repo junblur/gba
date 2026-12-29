@@ -83,7 +83,7 @@ export function startEffect(m, { id, name, line, member, side, turns, gloss, ico
   const rolled = side.gamble ? rolledText(effect) : '';
   if (effect) m.moves = [...(m.moves ?? []), { id, name, who: member.name, half: m.half, left: turns, isShared: Boolean(side.isShared), effect, ...(when ? { when } : {}), ...extra }];
   m.notices = [...(m.notices ?? []), { title: name, gloss, detail: rolled || member.name, text: `${member.name}「${line}」${rolled}`, isShown: false, ...(icon ? { icon } : {}) }];
-  if (side.resetsShift) m.enemyShift = 'normal';
+  if (side.resetsShift) Object.assign(m, { enemyShift: 'normal', quirks: { ...m.quirks, seenShift: null } });
   if (side.redraws) m.tactics = redraw().map((tactic) => ({ ...tactic, lv: Math.min(MAX_TACTIC_LEVEL, tactic.lv + 1) }));
   m.enemyPlan = readPlan(m, m.enemyPlan, member.name);
   return m;

@@ -1,5 +1,5 @@
 // 御前試合で、特殊能力がどの場面で効くかを決めて、補正を合計する
-import { ABILITY_DEFS, calcAbilityBonus } from './abilities.js';
+import { ABILITY_DEFS, calcAbilityBonus, facesOf } from './abilities.js';
 import { formOf, isLeftBatter } from './player_forms.js';
 
 const EARLY_INNINGS = 2;
@@ -24,6 +24,7 @@ const DEFENSE_CARDS = {
   card_strikeout: ['strikeout'], card_changeup: ['changeup'], card_to_contact: ['pitch_to_contact'],
 };
 export const CARD_TRIGGERS = { ...ATTACK_CARDS, ...DEFENSE_CARDS };
+export const NO_CARD = 'none'; // ねらいのない、相手の打者
 const cardTriggers = (cards, tacticId) => Object.keys(cards).filter((trigger) => cards[trigger].includes(tacticId));
 
 // 「調子極端」の選手が、試合ごとに絶好調・絶不調になる割合と、その強さ
@@ -97,7 +98,7 @@ export function batterTriggers(scene) {
   return [
     !hasRunner && 'no_runner',
     lead < 0 && 'trailing',
-    inning >= LATE_INNING && 'late',
+    inning >= LATE_INNING ? 'late' : 'before_late',
     inning >= LAST_INNING && lead <= 0 && 'last_chance',
     ...inningTriggers(inning),
     inning <= EARLY_INNINGS && 'quick_draw',
@@ -112,6 +113,7 @@ export function batterTriggers(scene) {
     'lone_wolf',
     ...leadTriggers(lead),
     ...cardTriggers(ATTACK_CARDS, tacticId),
+    tacticId && tacticId !== NO_CARD && !ATTACK_CARDS.power_swing.includes(tacticId) && 'not_power_swing',
     ...pitcherFormTriggers(scene.matchup?.pitcher),
     ...scaleTriggers(scene, 'pitcher'),
   ].filter(Boolean);
@@ -139,7 +141,8 @@ export function pitcherTriggers(scene) {
 // 結果の文章に付ける札。いつも効いている能力は出さず、その場面で働いたものだけを出す。otherRole は、いまは働かない役（打席なら投手の能力）
 function activeLabels(member, triggers, scene, otherRole) {
   const names = abilitiesOf(member)
-    .filter(({ type, trigger, role }) => triggers.includes(trigger) && trigger !== 'lone_wolf' && role !== otherRole && !(scene.suppressRed && type === 'red'))
+    .filter((def) => facesOf(def).some(({ trigger }) => triggers.includes(trigger)))
+    .filter(({ type, trigger, role }) => trigger !== 'lone_wolf' && role !== otherRole && !(scene.suppressRed && type === 'red'))
     .map(({ name }) => name);
   const condition = CONDITION_LABELS[conditionOf(member, scene)];
   return condition ? [...names, condition] : names;
@@ -212,4 +215,4 @@ export function pitchingBonus({ team, pitcher, scene }) {
 }
 
 // 走者として走るときの足の速さ。奪塁の能力の分を足す
-export const stealSpeedOf = (member) => (member?.speed ?? DEFAULT_SPEED) + (calcAbilityBonus({ abilities: abilitiesOf(member).filter(({ trigger }) => trigger === 'steal') }, 'steal').speed ?? 0);
+export const stealSpeedOf = (member) => (member?.speed ?? DEFAULT_SPEED) + (calcAbilityBonus(member, 'steal').speed ?? 0);

@@ -13,7 +13,7 @@ import { renderAbilityStrip } from '../js/ui_ability_show.js';
 const TOP = { half: 'top', inning: '5回表' };
 const BOTTOM = { half: 'bottom', inning: '5回裏' };
 // 打席や守りの計算（battingBonus・pitchingBonus）とは別の所で効く条件
-const ELSEWHERE = ['steal', 'fatigue', 'stamina', 'team_stamina', 'fielding', 'high_ball', 'extra_cards', 'disobey', 'narrow_view'];
+const ELSEWHERE = ['steal', 'fatigue', 'stamina', 'team_stamina', 'fielding', 'high_ball', 'extra_cards', 'disobey', 'narrow_view', 'one_six', 'code_leak', 'false_report'];
 
 // 弱点のない部隊で試合を始め、能力を消してから、選んだ場面にする
 function matchAt(over = {}, week = 104) {

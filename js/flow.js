@@ -16,7 +16,8 @@ import {
 } from './config.js';
 import { changeLine, homeStamina, missionToll, passHardWeek, restGain, returnHome, successRate } from './hardship.js';
 import { illnessExtra, illnessName, isTough, isUnwell, passIllWeek, rollHeroIllness } from './illness.js';
-import { abilityMorale, abilityNotes, guardLuck, guardNote, heroWarEffect, luckKeeper, teamKeeper, withAbilities } from './war_abilities.js';
+import { abilityMorale, abilityNotes, forage, guardLuck, guardNote, heroWarEffect, luckKeeper, teamKeeper, withAbilities } from './war_abilities.js';
+import { addItem } from './items.js';
 import { growthRate } from './form_growth.js';
 import { searchTool, toolWarBonus } from './island.js';
 import { pitchName, SPECIAL_BALLS } from './pitch_types.js';
@@ -323,10 +324,11 @@ export function doMission(state, riskId, rng = Math.random) {
   state.luck = clamp((state.luck ?? 0) + (guard ? 0 : toll.luck), 0, FULL_LUCK);
 
   const cook = isSuccess ? teamKeeper(state, 'successFood') : null;
-  const foodEarned = isSuccess ? randInt(rng, m.foodGain[0], m.foodGain[1]) + (cook?.value ?? 0) : 0;
+  const foraged = isSuccess ? forage(state, rng) : null;
+  const foodEarned = isSuccess ? randInt(rng, m.foodGain[0], m.foodGain[1]) + (cook?.value ?? 0) + (foraged?.food ?? 0) : 0;
   const ratingEarned = isSuccess ? randInt(rng, m.ratingGain[0], m.ratingGain[1]) : 0;
   const moraleEarned = isSuccess ? randInt(rng, m.moraleGain[0], m.moraleGain[1]) : m.failMorale;
-  const moraleChange = moraleEarned + abilityMorale(state, isSuccess);
+  const moraleChange = moraleEarned + abilityMorale(state, isSuccess) + (foraged?.morale ?? 0);
   const basePts =
     riskId === 'danger' ? randInt(rng, 9, 15) : riskId === 'normal' ? randInt(rng, 5, 10) : randInt(rng, 3, 6);
   const fullPts = isCurse ? basePts + 4 : basePts;
@@ -337,7 +339,8 @@ export function doMission(state, riskId, rng = Math.random) {
   state.morale = clamp(state.morale + moraleChange, 0, 100);
   state.points = (state.points ?? 0) + ptsEarned;
 
-  const logs = [`${isCurse ? '鬼哭島での' : ''}任務（${m.label}）${isSuccess ? 'に成功した！' : 'に失敗した……。'}`, ...abilityNotes(state, isSuccess), cook && `「${cook.name}」で食糧 +${cook.value}`, guardNote(guard)].filter(Boolean);
+  const logs = [`${isCurse ? '鬼哭島での' : ''}任務（${m.label}）${isSuccess ? 'に成功した！' : 'に失敗した……。'}`, ...abilityNotes(state, isSuccess), foraged?.note, cook && `「${cook.name}」で食糧 +${cook.value}`, guardNote(guard)].filter(Boolean);
+  if (foraged?.itemId) addItem(state, foraged.itemId);
   if (starved) logs.push('食糧不足で体力を余分に削られた…');
 
   let gainedAbility = null;

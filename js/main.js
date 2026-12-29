@@ -27,7 +27,7 @@ import { loadSoundSwitch, saveSoundSwitch, startOnFirstTap } from './sound_switc
 import { hasMedal, rollMatchAwards, rollOvercome, withMedal } from './ability_awards.js';
 import { rollTalent } from './talent.js';
 import { applyStrength } from './strengths.js';
-import { obeyOrder } from './disobey.js';
+import { obeyOrder, seenShift } from './tactic_quirks.js';
 import { giveMatchReward, rewardOf, rollMateGrowth } from './match_reward.js';
 import { beforeRecap, hasBoard } from './recap.js';
 import { renderRewardScreen } from './ui_reward.js';
@@ -568,11 +568,11 @@ function handleAction(action, target) {
       cursorIndex = 0;
       break;
     case 'match-tactic': {
-      const { tacticId, notice } = obeyOrder(state.royalMatch, state.royalMatch && getOwnMemberOnField(state, state.royalMatch), target.dataset.tacticId);
-      if (state.royalMatch) state.royalMatch.isShowingAll = false;
+      const { tacticId, notice, boldId } = obeyOrder(state.royalMatch, state.royalMatch && getOwnMemberOnField(state, state.royalMatch), target.dataset.tacticId);
+      if (state.royalMatch) Object.assign(state.royalMatch, { isShowingAll: false, boldId });
       if (state.royalMatch?.half === 'top' && tacticId in BUNTS) {
         // バントは、転がす方向を選んでから進める
-        state.royalMatch.aim = { tacticId, side: bestSide(state.royalMatch.enemyShift, tacticId, getRunnerNames(state.royalMatch)) };
+        state.royalMatch.aim = { tacticId, side: bestSide(seenShift(state.royalMatch), tacticId, getRunnerNames(state.royalMatch)) };
       } else if (state.royalMatch && stage.canPlayManually(tacticId)) {
         stage.startManual(tacticId, notice);
         return;

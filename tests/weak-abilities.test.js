@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ABILITY_DEFS } from '../js/abilities.js';
 import { OVERCOME_CHANCE, rollMissionAbility, rollOvercome } from '../js/ability_awards.js';
-import { obeyOrder } from '../js/disobey.js';
+import { obeyOrder } from '../js/tactic_quirks.js';
 import { createHeroAndTeam, ensureNineMembers } from '../js/flow.js';
 import { passHardWeek } from '../js/hardship.js';
 import { battingBonus, pitchingBonus } from '../js/match_abilities.js';
@@ -103,6 +103,6 @@ test('固有の隊員が初めから持つ弱点は、克服で消えない', ()
 test('新しい弱点は、任務で付くことがある', () => {
   const got = new Set(['遊', '投'].flatMap((pos) => Array.from({ length: 6000 }, () => rollMissionAbility({ id: 'hero', pos, abilities: [] })?.id)));
   const missing = Object.values(ABILITY_DEFS).filter(({ isEarned }) => isEarned).filter(({ id }) => !got.has(id));
-  assert.equal(Object.values(ABILITY_DEFS).filter(({ isEarned }) => isEarned).length, 21);
+  assert.equal(Object.values(ABILITY_DEFS).filter(({ isEarned }) => isEarned).length, 27);
   assert.deepEqual(missing.map(({ id }) => id), []);
 });

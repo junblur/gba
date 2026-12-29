@@ -2,6 +2,7 @@
 // warEffect は、主人公が持つときだけ働く。teamEffect は、隊の誰かが持てば働き、何人いても1人分だけ
 import { ABILITY_DEFS, calcWarEffect } from './abilities.js';
 import { TOUR_WEEKS } from './config.js';
+import { ITEM_DEFS } from './items.js';
 
 const LOW_STAMINA = 30; // 「背水」が効く体力
 
@@ -27,6 +28,16 @@ export function guardLuck(state, rng) {
   return keeper && rng() < keeper.value ? keeper.name : null;
 }
 export const guardNote = (name) => (name ? `「${name}」でツキを守った！` : null);
+
+// 任務に成功したときの「現地調達」。{ food, morale, itemId, note }。持つ人がいないときは null で、乱数を使わない
+const FORAGED = ['fruit', 'field_crop', 'enemy_ration'];
+export function forage(state, rng) {
+  const keeper = teamKeeper(state, 'forageFood');
+  if (!keeper) return null;
+  const itemId = rng() < teamEffect(state, 'forageItem') ? FORAGED[Math.floor(rng() * FORAGED.length)] : null;
+  const morale = teamEffect(state, 'forageMorale');
+  return { food: keeper.value, morale, itemId, note: `「${keeper.name}」で食糧 +${keeper.value}、士気 ${morale}。${itemId ? `${ITEM_DEFS[itemId].name}も見つけた！` : ''}` };
+}
 
 // 任務の成功率に足す分
 export function abilityRate(state, riskId) {
