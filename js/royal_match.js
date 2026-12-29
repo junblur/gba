@@ -4,7 +4,7 @@
 
 import { rollPitchCalls } from './pitch_sequence.js';
 import { formEffects, formsFor, isLeftBatter } from './player_forms.js';
-import { ballEffect, rivalPitches, stuffBonus, throwPitch } from './pitch_types.js';
+import { ballEffect, rivalPitches, stuffBonus, throwChosen, throwPitch } from './pitch_types.js';
 import { STATUS_DEFAULT } from './config.js';
 import { battingBonus, LINEUP_SIZE, pitchingBonus, rollConditions, stealSpeedOf } from './match_abilities.js';
 import { getPositionFitRate } from './characters.js';
@@ -26,6 +26,7 @@ import { createLine, recordPlay } from './scoreboard.js';
 import { needsDefense } from './substitution.js';
 import { isTacticUsable, placeRunners, playSmallBall } from './small_ball.js';
 import { handleMessenger } from './messengers.js';
+import { ballChance, skillOdds } from './manual_rules.js';
 import { bendOdds, moveEffects, readPlan, spendMoves, useMove } from './unique_moves.js';
 
 // enemyPower は試合での強さ。shownPower は画面に出す戦力で、文字が F・E・D・C・B・A になる（team_power.js）。
@@ -225,9 +226,9 @@ export function getOwnMemberOnField(state, m) {
 }
 
 // 画面に出ている打者と投手のフォーム
-export function getFormsOnField(state, m) {
+export function getFormsOnField(state, m, tacticId = null) {
   const own = getOwnMemberOnField(state, m);
-  return m.half === 'top' ? formsFor(own, enemyPitcherOf(m)) : formsFor(enemyBatterOf(m), own);
+  return m.half === 'top' ? formsFor(own, enemyPitcherOf(m), tacticId) : formsFor(enemyBatterOf(m), own);
 }
 
 // 打っている人が左の打席にいるか
@@ -399,7 +400,20 @@ export const sceneOf = (m, tacticId) => ({
   facedCount: facedCountOf(m),
 });
 
-function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 0, extraMeet = 0, side = null) {
+const rivalThrower = (m, pitcher) => (m.isGuest ? pitcher : { ...pitcher, ...rivalPitches(m.enemyTeam, m.enemyRelief) });
+
+// 自操作式で打つとき、これから来る球を先に知る。applyMatchTactic の決め球と、必ず同じ球になる。
+// control は相手投手の制球、ballRate は外れた球が来る割合
+export function previewPitch(state, m, tacticId) {
+  const rival = enemyPitching(m, sceneOf(m, tacticId));
+  const control = rival.control + moveEffects(m, getOwnMemberOnField(state, m)?.name).enemyControl;
+  const { rate } = fatigueOf(rival.pitcher, m.stamina.enemy);
+  const rolls = [...(m.pitchRoll ?? [0.1, 0.5])];
+  const pitch = throwPitch(rivalThrower(m, rival.pitcher), { tacticId, freshness: rate }, () => rolls.shift() ?? 0.5);
+  return { pitch, control: control * rate, ballRate: ballChance(walkChance(control * rate)) };
+}
+
+function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 0, extraMeet = 0, side = null, skill = null) {
   const team = getMatchTeam(state, m);
   const suppressRed = hasSuppressRed(m);
 
@@ -481,10 +495,11 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
 
   // 決め球と、利き手・フォームの得意不得意
   const isOwnAttack = m.half === 'top';
-  const [hitter, thrower] = isOwnAttack ? [activeBatter, m.isGuest ? enemyPit.pitcher : { ...enemyPit.pitcher, ...rivalPitches(m.enemyTeam, m.enemyRelief) }] : [enemyBatter, activePitcher];
+  const [hitter, thrower] = isOwnAttack ? [activeBatter, rivalThrower(m, enemyPit.pitcher)] : [enemyBatter, activePitcher];
   const throwing = { tacticId: chosenTactic?.id, freshness: (isOwnAttack ? enemyFatigue : ownFatigue).rate };
   const rolls = [...(m.pitchRoll ?? [0.1, 0.5])];
-  const lastPitch = throwPitch(thrower, throwing, () => rolls.shift() ?? 0.5);
+  const nextRoll = () => rolls.shift() ?? 0.5;
+  const lastPitch = skill && 'ball' in skill ? throwChosen(thrower, skill.ball, throwing, nextRoll) : throwPitch(thrower, throwing, nextRoll);
   const forms = formsFor(hitter, thrower, isOwnAttack ? chosenTactic?.id : null);
   const edge = formEffects({ batter: hitter, pitcher: thrower, pitch: lastPitch, tacticId: isOwnAttack ? chosenTactic?.id : null, course: isOwnAttack ? null : chosenTactic?.id });
   const ball = ballEffect(lastPitch);
@@ -502,6 +517,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   if (!(chosenTactic?.id in BUNTS)) hitProb = Math.max(0.05, hitProb + odds.hit);
 
   ({ strikeout: kProb, hit: hitProb, homer: hrProb, walk: walkProb, odds } = bendOdds({ strikeout: kProb, hit: hitProb, homer: hrProb, walk: walkProb }, odds, move));
+  if (skill) ({ strikeout: kProb, hit: hitProb, homer: hrProb, walk: walkProb } = skillOdds(skill, { strikeout: kProb, hit: hitProb, homer: hrProb, walk: walkProb })); // 自操作式の腕前
 
   const runnerNames = getRunnerNames(m);
   const ownSpecial = m.half === 'top' && chosenTactic
@@ -737,14 +753,15 @@ export function advanceUntilInterventionOrEnd(state, m, sinceInning = m.inningNu
  * 戦術カードを選択して1打席進め、次の介入場面まで進める
  */
 // side は、バントを転がす方向。選ばなければ、いちばん良い方向になる
-export function applyMatchTactic(state, m, tacticId, side = null) {
+// skill は、自操作式の腕前（manual_rules.js）。作戦式では null
+export function applyMatchTactic(state, m, tacticId, side = null, skill = null) {
   if (!m || m.done || needsDefense(m)) return m;
   const tactic = (m.tactics || []).find((t) => t.id === tacticId) || { id: tacticId, name: '指示', lv: 4 };
   m.logs.push(`【指示】${tactic.name}（Lv.${tactic.lv}）`);
   m.aim = null;
   m.notices = [];
   const { inningNum } = m;
-  m.instructedPlay = simulateOnePlateAppearance(state, m, tactic, 0, 0, side);
+  m.instructedPlay = simulateOnePlateAppearance(state, m, tactic, 0, 0, side, skill);
   return advanceUntilInterventionOrEnd(state, m, inningNum);
 }
 

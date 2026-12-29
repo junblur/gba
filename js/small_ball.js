@@ -161,6 +161,9 @@ const PLAYS = {
 // scene.guard は捕手が走者を刺す力、scene.shift は相手の守備シフト、scene.side はバントを転がす方向（どちらも shift.js）。
 // 作戦の結果。使えない場面や、ほかの作戦なら null（ふつうの打席にする）。
 // { kind, label, isGood, keepsBatter, actor, outs, outAt, bases, runs } を返す。outAt は、打者のほかにアウトになった走者のいた塁（0〜2）。keepsBatter なら同じ打者で続ける。bunt は、バントの絵の選び方
+// 走者を動かす作戦か（バント・盗塁など）。自操作式でも、今までどおりに進める
+export const isSmallBall = (id) => Object.hasOwn(PLAYS, id);
+
 export function playSmallBall(id, scene, random = Math.random) {
   if (!PLAYS[id] || !isTacticUsable(id, scene)) return null;
   const style = BUNT_STYLES[id];

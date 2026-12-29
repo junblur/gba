@@ -108,7 +108,7 @@ export function paintDuel(root, pose) {
 }
 
 // ownMemberId は自軍の打者か投手、ownCatcherId は自軍の捕手、rivalFace は相手の打者か捕手の顔
-function looksOf({ ownMemberId, ownCatcherId, rivalFace }) {
+export function looksOf({ ownMemberId, ownCatcherId, rivalFace }) {
   return { ownLook: lookOf(ownMemberId), catcherLook: lookOf(ownCatcherId), rivalFace };
 }
 
@@ -131,13 +131,14 @@ export function startIdle(root, isOwnBatting, ids = {}, startMs = performance.no
 
 // 1打席を再生する。turn は勝負どころ（turning_point.js）で、打つ少し前に onTurn を呼び、そこからゆっくり動かす。onCall は1球の判定ごとに（球の情報と、何球目か）、onLastPitch は最後の球が本塁に着いたときに、onResult は結果が出た瞬間に、onDone は再生の終わりに、1回ずつ呼ぶ。onSound は、音を鳴らす瞬間ごとに（match_cues.js）。
 // 画面は途中で描き直されるので、描く先は毎回 root から探す。
-export function startDuel({ root, play, holdMs, turn = null, onTurn, onSound = () => {}, onCall, onLastPitch, onResult, onDone }) {
+export function startDuel({ root, play, holdMs, fromMs = 0, turn = null, onTurn, onSound = () => {}, onCall, onLastPitch, onResult, onDone }) {
   const timeline = createPlayTimeline(play, holdMs);
   const resultMs = timeline.resultMs + waitMsOf(turn);
   const endMs = timeline.durationMs + (turn ? LINGER_MS : 0);
   const looks = looksOf(play);
-  let sounds = cuesOf(play, timeline, turn, resultMs);
-  let elapsedMs = 0;
+  // 自操作式では、打つ側は当たる瞬間から、投げる側は投げ始めから再生する
+  let elapsedMs = play.manual?.isSeen ? timeline.contactMs : fromMs;
+  let sounds = cuesOf(play, timeline, turn, resultMs).filter(({ atMs }) => atMs >= elapsedMs);
   let lastMs = null;
   let nextCall = 0;
   let hasResult = false;

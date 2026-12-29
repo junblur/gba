@@ -2293,3 +2293,25 @@ body {
 .upgrade-row .upgrade-btn, .upgrade-row .upgrade-val { flex: none; white-space: nowrap; }
 .upgrade-row { gap: 6px; }
 .upgrade-row .upgrade-info { min-width: 0; }
+
+/* 試合の操作（作戦式・自操作式）の切り替えと、自操作式の画面 */
+.ct-bar { display: flex; gap: 4px; margin-bottom: 5px; }
+.ct-bar button { flex: 1; min-height: 32px; border: 2px solid #111; border-radius: 4px; background: #e5dec0; color: #181810; font-size: 12px; font-weight: 900; }
+.ct-bar .ct-mode[aria-pressed="true"] { background: #fde047; border-color: #b45309; }
+.ct-bar .ct-ring { flex: 0 0 34%; background: #f8f3dc; }
+.rm-field-stage.is-manual .sh-panel { display: none; } /* 絵とボタンが、同時に見えるように */
+.mn-guide { margin: 0; padding: 8px 6px; color: #fff; font-size: 13px; font-weight: 700; line-height: 1.55; }
+.mn-guide b { color: #fde047; }
+.mn-ballnote { color: #8cc4ff; font-style: normal; }
+.mn-back { float: right; min-height: 30px; padding: 2px 8px; border: 2px solid #111; border-radius: 4px; background: #e5dec0; color: #181810; font-size: 11px; font-weight: 900; }
+.mn-balls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-bottom: 6px; }
+.mn-ball { min-height: 38px; border: 2px solid #111; border-radius: 4px; background: #fffbe6; color: #181810; font-size: 14px; font-weight: 900; }
+.mn-ball[aria-pressed="true"] { background: #fde047; border-color: #b45309; }
+.mn-ball i { display: block; color: #b91c1c; font-size: 9px; font-style: normal; line-height: 1; }
+.mn-gauge { position: relative; height: 30px; overflow: hidden; border: 2px solid #111; border-radius: 4px; background: #7f93a8; }
+.mn-good, .mn-perfect { position: absolute; top: 0; bottom: 0; left: 50%; background: #fde047; transform: translateX(-50%); }
+.mn-perfect { background: #dc2626; }
+.mn-mark { position: absolute; top: 0; bottom: 0; left: 50%; width: 8px; margin-left: -4px; border: solid #111; border-width: 0 2px; background: #fff; }
+.cmd-dock .mn-press { height: 72px; background: linear-gradient(180deg, #f87171 0%, #b91c1c 100%); color: #fff; touch-action: none; -webkit-user-select: none; user-select: none; }
+.cmd-dock .mn-press .tile-char { color: #fff; font-size: 26px; }
+.mn-word { position: absolute; right: 0; bottom: 44px; left: 0; z-index: 3; width: fit-content; margin: 0 auto; padding: 3px 12px; border: 2px solid #111; border-radius: 4px; background: #fffbe6; color: #181810; font-size: 15px; font-weight: 900; }

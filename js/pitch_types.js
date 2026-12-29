@@ -63,10 +63,19 @@ export function throwPitch(pitcher, { tacticId, freshness = 1 } = {}, random = M
   const choices = [[null, STRAIGHT_WEIGHT], ...balls.map((ball) => [ball, (2 + levelOf(ball) * 0.4) * share])];
   let rest = random() * choices.reduce((sum, [, weight]) => sum + weight, 0);
   const [ball] = choices.find(([, weight]) => (rest -= weight) < 0) ?? choices[0];
+  return pitchWith(pitcher, ball, freshness, random);
+}
+
+function pitchWith(pitcher, ball, freshness, random) {
   const top = topSpeedOf(pitcher?.speedKmh ?? UNTRAINED.speedKmh, freshness);
   const kmh = Math.round(top * pitchTypeOf(ball?.name).speed - random() * KMH_SPREAD);
   return { type: ball?.name ?? null, lv: ball ? levelOf(ball) : 0, kmh };
 }
+
+// 自操作式で選んだ球を投げる。type が null なら直球
+export const throwChosen = (pitcher, type, { freshness = 1 } = {}, random = Math.random) => (
+  pitchWith(pitcher, (pitcher?.breakingBalls ?? []).find(({ name }) => name === type) ?? null, freshness, random)
+);
 
 // 球速と変化球が、三振と安打の確率に効く分。始めたばかりの投手（132キロ・変化球の合計1）が疲れていないときを 0 とする。
 // 疲れると（freshness が下がると）、球速が落ち、変化球のキレも残りの元気と同じ割合になる

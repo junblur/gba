@@ -652,6 +652,24 @@ export function composePark(width, enemyTeam) {
   return img;
 }
 
+// 自操作式の目印。小さな輪が打つ所で、大きな輪がちぢんで重なった時が、振る時。青い輪は、外れる球
+const RING_COLORS = { spot: [255, 255, 255, 255], wait: [255, 217, 79, 255], now: [255, 59, 31, 255], ball: [70, 150, 255, 255] };
+function drawRing(img, x, y, { size, outer, color }) {
+  const circle = (radius, color) => {
+    const steps = Math.ceil(radius * 10);
+    for (let i = 0; i < steps; i += 1) {
+      const angle = (i / steps) * Math.PI * 2;
+      for (const r of [radius, radius + 1]) {
+        const px = Math.round(x + Math.cos(angle) * r);
+        const py = Math.round(y + Math.sin(angle) * r);
+        if (px >= 0 && py >= 0 && px < img.w && py < img.h) img.data.set(color, (py * img.w + px) * 4);
+      }
+    }
+  };
+  circle(size, RING_COLORS.spot);
+  circle(outer, RING_COLORS[color]);
+}
+
 // enemyTeam は対戦相手のチーム名。相手のユニフォームの色とマークが決まる。windMs は風の時刻（ミリ秒）
 export function composeDuel(pose, width, enemyTeam, windMs = 0) {
   const park = parkOf(enemyTeam);
@@ -682,5 +700,6 @@ export function composeDuel(pose, width, enemyTeam, windMs = 0) {
   drawSide(img, at.batter, isLeftBatter, (x) => drawBatter(img, batter, x, pose.batter, rivalFace));
   drawSide(img, at.pitcher, isLeftPitcher, (x) => drawPitcher(img, pitcher, x, pose.pitcher, pose.dust, enemyPitcherOf({ enemyTeam })?.look));
   if (isHit) drawBall(img, pose.ball, at);
+  if (pose.ring) drawRing(img, ballPoint('plate', at, img.w).x, ballPoint('plate', at, img.w).y, pose.ring);
   return img;
 }
