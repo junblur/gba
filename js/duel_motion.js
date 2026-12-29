@@ -1,8 +1,8 @@
 // 御前試合の1打席の動き。「結果と時刻 → 姿勢」だけを決める（描くのは duel_view.js）。
 // 打者は batting_form.js、投手は pitching_form.js にフォームがある。球の位置は画面の役割（投手・本塁など）から数える。時間はミリ秒。
 
-import { buntForm, CONTACT_MS, resetBunt, resetStance, stanceForm, swingForm, takeForm } from './batting_form.js';
-import { RELEASE_MS, resetSet, setForm, STRIDE_MS, throwForm } from './pitching_form.js';
+import { buntForm, CONTACT_MS, entryForm, resetBunt, resetStance, swingForm, takeForm } from './batting_form.js';
+import { RELEASE_MS, readyForm, resetSet, STRIDE_MS, throwForm } from './pitching_form.js';
 
 export const TIMING = { release: RELEASE_MS, contact: CONTACT_MS, flight: 600, react: 380, end: 1500 };
 const LATE_SWING_MS = 75; // 三振のときの振り遅れ
@@ -49,11 +49,14 @@ const mix = (a, b, q) => a + (b - a) * q;
 
 // 構えているあいだの、小さな揺れ
 // forms は { batter: { stance, swing, isLeft }, pitcher: { arm, isLeft } }。ないところは、右打ちの並行の構えと、右の上手投げ
+// ms は打席に入ってからの時間。自軍の人が先に所作をし、相手は少し遅れて始める
+export const RIVAL_WAIT_MS = 900;
 export function idlePose(isOwnBatting, ms = 0, forms = {}) {
+  const rivalMs = Math.max(0, ms - RIVAL_WAIT_MS);
   return {
     isOwnBatting,
-    batter: { ...forms.batter, face: 'base', hop: 0, form: stanceForm(ms, forms.batter) },
-    pitcher: { ...forms.pitcher, form: setForm(ms) },
+    batter: { ...forms.batter, face: 'base', hop: 0, form: entryForm(isOwnBatting ? ms : rivalMs, forms.batter) },
+    pitcher: { ...forms.pitcher, form: readyForm(isOwnBatting ? rivalMs : ms, forms.pitcher?.routine) },
     ball: null,
   };
 }

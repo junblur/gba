@@ -21,18 +21,22 @@ export const ABILITY_IDS = ('kouki_up teppeki power_hit sekkou juukenjutsu houju
   + 'ikkitousen dengeki fujimi goudan futoufukutsu shihei mujinzo kiki nankou hyakusen gaishuu gouchin shippuu hyappatsu kinjou zengun kunshou '
   + 'shien imon gunsen karakuri_arm secchu rappa juuhou reikan toyou idaten seikan shingari kishi hayauchi ichigeki kouki_weak_e kaifuku_slow_e '
   + 'shittou keidan okubyo ensen neoki kyouun choushi_kyokutan moody slow_start error_prone gopher fragile chouhan itten kitsunebi kitsunetsuki jinzou okami rouketsu').split(' ');
-export const BALL_NAMES = ['スライダー', 'カーブ', 'フォーク', 'シュート', 'シンカー', 'チェンジアップ',
-  'カットボール', 'スローカーブ', 'ドロップ', 'SFF', 'スローシンカー', 'サークルチェンジ', 'ツーシーム', 'シンキングファスト'];
+export const BALL_NAMES = ['スライダー', 'カーブ', 'フォーク', 'シュート', 'シンカー', 'チェンジアップ'];
 const POSITIONS = ['投', '捕', '一', '二', '三', '遊', '外'];
 const STATS = [
   ['trajectory', 1, 4], ['meet', 1, 100], ['power', 1, 100], ['speed', 1, 100], ['arm', 1, 100], ['defense', 1, 100], ['errorAvoid', 1, 100],
   ['speedKmh', 80, 165], ['control', 1, 100], ['staminaStat', 1, 100],
 ];
 // 主人公が選んだ利き手とフォーム。0 は「選んでいない」
-export const FORMS = [
+const HEAD_FORMS = [
   ['throws', ['R', 'L']], ['bats', ['R', 'L', 'S']], ['pitchArm', ['over', 'three', 'side', 'under']],
   ['stance', ['square', 'open', 'closed']], ['method', ['normal', 'kannushi', 'flamingo', 'pendulum', 'slide']],
 ];
+// 所作は、あとから足したので、中身のいちばん後ろに置く。前の版の合言葉には無い。選んでいなければ書かない
+const TAIL_FORMS = [
+  ['batRoutine', ['none', 'swing', 'plate', 'point', 'feet', 'bow']], ['pitchRoutine', ['none', 'salute', 'toss', 'arm', 'powder', 'breath']],
+];
+export const FORMS = [...HEAD_FORMS, ...TAIL_FORMS];
 const MAX_BALL_LEVEL = 7;
 const BALL_BASE = 8; // 変化球は、種類 × 8 + レベルの1バイト
 
@@ -75,6 +79,8 @@ function memberBytes(member, position, index) {
   ];
 }
 
+const formBytes = (forms, hero) => forms.map(([key, values]) => values.indexOf(hero?.[key]) + 1);
+
 // 打順の9人を先に、控えをそのあとに並べる
 export function encodeTeam({ team, savedLineup }) {
   const lineup = isUsableLineup(savedLineup, team) ? savedLineup : autoLineup(team);
@@ -84,8 +90,9 @@ export function encodeTeam({ team, savedLineup }) {
   const name = [...new TextEncoder().encode(cleanName(hero?.name))];
   const bytes = Uint8Array.from([
     name.length, ...name,
-    ...FORMS.map(([key, values]) => values.indexOf(hero?.[key]) + 1),
+    ...formBytes(HEAD_FORMS, hero),
     members.length, ...members.flatMap((member, i) => memberBytes(member, lineup.positions[member.id], i)),
+    ...(TAIL_FORMS.some(([key]) => hero?.[key]) ? formBytes(TAIL_FORMS, hero) : []),
   ]);
   const check = crc32(bytes);
   return PREFIX + bytesToB64Url(Uint8Array.from([...bytes, check >>> 24, (check >>> 16) & 255, (check >>> 8) & 255, check & 255]));
@@ -145,13 +152,16 @@ function readMember({ next, take }, heroName) {
   };
 }
 
+const readForms = (forms, reader) => Object.fromEntries(forms.map(([key, values]) => [key, values[reader.next(values.length) - 1]]).filter(([, value]) => value));
+
 function readTeam(bytes) {
   const reader = readerOf(bytes);
   const heroName = new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(reader.take(reader.next())));
   requireThat(isSafeName(heroName) && heroName === heroName.trim());
-  const forms = Object.fromEntries(FORMS.map(([key, values]) => [key, values[reader.next(values.length) - 1]]).filter(([, value]) => value));
+  const forms = readForms(HEAD_FORMS, reader);
   const count = reader.next(TEAM_SIZE.max);
   const rows = Array.from({ length: count }, () => readMember(reader, heroName));
+  if (!reader.isDone()) Object.assign(forms, readForms(TAIL_FORMS, reader));
   requireThat(reader.isDone() && count >= TEAM_SIZE.min);
   const members = rows.map(({ member }) => (member.id === 'hero' ? { ...member, ...forms } : member));
   requireThat(['id', 'name'].every((key) => new Set(members.map((member) => member[key])).size === count));

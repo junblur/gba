@@ -2,6 +2,7 @@
 // 動きそのものは batting_form.js と pitching_form.js が持つ
 import { METHODS, STANCES } from './batting_form.js';
 import { ARMS } from './pitching_form.js';
+import { BAT_ROUTINES, PITCH_ROUTINES } from './routines.js';
 
 export const THROWS = { R: '右', L: '左' };
 export const BATS = { R: '右', L: '左', S: '両' };
@@ -32,6 +33,24 @@ const RIVAL_FORMS = {
   速水: { pitchArm: 'three' }, 冬木: { throws: 'L', bats: 'L', pitchArm: 'over' }, 車谷: { pitchArm: 'side' }, 九重: { pitchArm: 'under' },
 };
 
+// 固有の隊員の所作（routines.js）。性格に合わせる
+const OWN_ROUTINES = {
+  hero: { batRoutine: 'none', pitchRoutine: 'none' },
+  hirata: { batRoutine: 'swing', pitchRoutine: 'arm' }, kuroda: { batRoutine: 'bow', pitchRoutine: 'salute' }, saeki: { batRoutine: 'plate', pitchRoutine: 'breath' },
+  gaspar: { batRoutine: 'point', pitchRoutine: 'arm' }, unique_pitcher: { batRoutine: 'feet', pitchRoutine: 'breath' }, unique_shortstop: { batRoutine: 'point', pitchRoutine: 'toss' },
+  washio: { batRoutine: 'feet', pitchRoutine: 'salute' }, hayase: { batRoutine: 'swing', pitchRoutine: 'salute' }, teim: { batRoutine: 'plate', pitchRoutine: 'toss' }, touji: { batRoutine: 'bow', pitchRoutine: 'powder' },
+};
+// ほかの人は、名前で決める（同じ人は、いつも同じ。所作のない人もいる）
+function routinesOf(member) {
+  const own = OWN_ROUTINES[member?.name === '早瀬' ? 'hayase' : member?.id]; // 早瀬は、相手のときも同じ
+  const seed = [...String(member?.name ?? '')].reduce((sum, letter) => sum + letter.codePointAt(0), 0);
+  const pick = (choices) => Object.keys(choices)[seed % Object.keys(choices).length];
+  return {
+    batRoutine: member?.batRoutine ?? own?.batRoutine ?? pick(BAT_ROUTINES),
+    pitchRoutine: member?.pitchRoutine ?? own?.pitchRoutine ?? pick(PITCH_ROUTINES),
+  };
+}
+
 const RECRUIT_BATS = ['R', 'L', 'R', 'R', 'S'];
 const RECRUIT_STANCES = ['square', 'open', 'closed'];
 
@@ -46,7 +65,7 @@ export function formOf(member) {
   const id = String(member?.id ?? '');
   const base = OWN_FORMS[id] ?? (/^(mob|bench)_/.test(id) ? recruitForm(id) : !id && RIVAL_FORMS[member?.name]) ?? {};
   const own = Object.fromEntries(Object.keys(DEFAULT).filter((key) => member?.[key]).map((key) => [key, member[key]]));
-  return { ...DEFAULT, ...base, ...own };
+  return { ...DEFAULT, ...base, ...own, ...routinesOf(member) };
 }
 
 // 両打は、投手の逆の打席に立つ
@@ -60,11 +79,11 @@ const TYPE_SWINGS = { slugger: 'power', contact: 'compact', speed: 'compact' };
 
 // 映像に渡す形（duel_motion.js の forms）。振り方の強弱は、自軍は作戦、相手は打者の型で決まる
 export function formsFor(batter, pitcher, tacticId = null) {
-  const { stance, method } = formOf(batter);
-  const { pitchArm: arm, throws } = formOf(pitcher);
+  const { stance, method, batRoutine } = formOf(batter);
+  const { pitchArm: arm, throws, pitchRoutine } = formOf(pitcher);
   return {
-    batter: { stance, method, swing: TACTIC_SWINGS[tacticId] ?? TYPE_SWINGS[batter?.type] ?? 'normal', isLeft: isLeftBatter(batter, pitcher) },
-    pitcher: { arm, isLeft: throws === 'L' },
+    batter: { stance, method, routine: batRoutine, swing: TACTIC_SWINGS[tacticId] ?? TYPE_SWINGS[batter?.type] ?? 'normal', isLeft: isLeftBatter(batter, pitcher) },
+    pitcher: { arm, routine: pitchRoutine, isLeft: throws === 'L' },
   };
 }
 
@@ -120,7 +139,11 @@ export const pitchingLabel = (member) => {
   const { throws, pitchArm } = formOf(member);
   return `${THROWS[throws]}の${ARMS[pitchArm].name.replace('投げ', '')}`;
 };
+// 所作は見た目だけで、強さは変わらない
+const notesOf = (routines) => Object.fromEntries(Object.entries(routines).map(([id, { gloss }]) => [id, gloss || 'すぐに構える']));
 export const FORM_NOTES = {
+  batRoutine: notesOf(BAT_ROUTINES),
+  pitchRoutine: notesOf(PITCH_ROUTINES),
   pitchArm: {
     over: '三振を取りやすいが、四球がやや増える', three: 'かたよりなし', side: '同じ利き手の打者に強く、逆の利き手に弱い', under: 'ゴロを打たせ、長打を防ぐ。三振は減る',
   },
@@ -129,4 +152,4 @@ export const FORM_NOTES = {
     normal: 'かたよりなし', kannushi: '安打も長打も増える。速い直球に振り遅れる', flamingo: '本塁打が増える。変化球に泳がされる', pendulum: '安打が増える。変化球に弱い', slide: '変化球に強く、三振しにくい。本塁打は減る',
   },
 };
-export const FORM_CHOICES = { pitchArm: ARMS, stance: STANCES, method: METHODS };
+export const FORM_CHOICES = { pitchArm: ARMS, pitchRoutine: PITCH_ROUTINES, stance: STANCES, method: METHODS, batRoutine: BAT_ROUTINES };

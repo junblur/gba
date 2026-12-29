@@ -112,14 +112,21 @@ function looksOf({ ownMemberId, ownCatcherId, rivalFace }) {
   return { ownLook: lookOf(ownMemberId), catcherLook: lookOf(ownCatcherId), rivalFace };
 }
 
-// 構えの絵を、小さく動かし続ける。ids は画面に出る人（looksOf を参照）。戻り値は止める関数
-export function startIdle(root, isOwnBatting, ids = {}) {
+// 所作のあいだは細かく、そのあとはゆっくり描き直す
+const ROUTINE_MS = 4000;
+const ROUTINE_INTERVAL_MS = 40;
+
+// 構えの絵を、小さく動かし続ける。startMs は、いまの打者が打席に入った時刻。ids は画面に出る人（looksOf を参照）。戻り値は止める関数
+export function startIdle(root, isOwnBatting, ids = {}, startMs = performance.now()) {
   const looks = looksOf(ids);
-  const startMs = performance.now();
-  const paint = () => paintDuel(root, { ...idlePose(isOwnBatting, performance.now() - startMs, ids.forms), ...looks });
+  let timerId = null;
+  const paint = () => {
+    const ms = performance.now() - startMs;
+    paintDuel(root, { ...idlePose(isOwnBatting, ms, ids.forms), ...looks });
+    timerId = setTimeout(paint, ms < ROUTINE_MS ? ROUTINE_INTERVAL_MS : IDLE_INTERVAL_MS);
+  };
   paint();
-  const timerId = setInterval(paint, IDLE_INTERVAL_MS);
-  return () => clearInterval(timerId);
+  return () => clearTimeout(timerId);
 }
 
 // 1打席を再生する。turn は勝負どころ（turning_point.js）で、打つ少し前に onTurn を呼び、そこからゆっくり動かす。onCall は1球の判定ごとに（球の情報と、何球目か）、onLastPitch は最後の球が本塁に着いたときに、onResult は結果が出た瞬間に、onDone は再生の終わりに、1回ずつ呼ぶ。onSound は、音を鳴らす瞬間ごとに（match_cues.js）。
