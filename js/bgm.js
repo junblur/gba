@@ -9,13 +9,16 @@ const LATE_INNING = 7; // 終盤の曲は、ここから
 const FADE_SEC = 0.8;
 // 拠点の曲を流す画面。名簿や強化を開いても、とぎれない
 const CAMP_SCREENS = ['base', 'mission_select', 'roster', 'member_detail', 'forms', 'upgrade', 'smoke_insert'];
+// 1つの画面だけで流す曲。入隊届「門出」と、試合前のオーダー「作戦会議」
+const SCREEN_TUNES = { create_hero: 'enlist', match_intro: 'order' };
 const QUIET_FRONT = 'curse'; // 鬼哭島では曲を流さず、風の音だけを聞かせる
 const DUCK = { volume: 0.1, downSec: 0.25, upSec: 1.2 };
 
-// 流す曲の名前。拠点・試合中・結末の帰り道で流し、ほかは null。isEndHidden は、最後の結果をまだ見せている途中（「試合終了」が出るまで曲を続ける）
+// 流す曲の名前。入隊届・拠点・試合前・試合中・結末の帰り道で流し、ほかは null。isEndHidden は、最後の結果をまだ見せている途中（「試合終了」が出るまで曲を続ける）
 export function bgmFor(state, isEndHidden = false) {
   if (isHomeward(state)) return 'homeward';
   const { screen, royalMatch, front } = state;
+  if (Object.hasOwn(SCREEN_TUNES, screen ?? '')) return SCREEN_TUNES[screen];
   if (CAMP_SCREENS.includes(screen)) return front === QUIET_FRONT ? null : 'camp';
   if (screen !== 'royal_match' || !royalMatch || (royalMatch.done && !isEndHidden)) return null;
   const isLate = royalMatch.inningNum >= LATE_INNING;

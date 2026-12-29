@@ -38,10 +38,17 @@ test('曲のファイルがあり、くり返す範囲の前後に余分があ�
   assert.match(await readFile(new URL('../sound/README.md', import.meta.url), 'utf8'), /FluidR3[\s\S]*Attribution 3\.0/);
 });
 
-test('拠点と、そこから開く画面では拠点の曲が続く。鬼哭島・任務の結果・会話・試合前では流れない', () => {
+test('拠点と、そこから開く画面では拠点の曲が続く。鬼哭島・任務の結果・会話では流れない', () => {
   for (const screen of ['base', 'mission_select', 'roster', 'member_detail', 'forms', 'upgrade']) assert.equal(bgmFor({ screen, front: 'south' }), 'camp', screen);
   assert.equal(bgmFor({ screen: 'base', front: 'curse' }), null);
-  for (const screen of ['mission_result', 'event', 'match_intro', 'bomb', 'gameover']) assert.equal(bgmFor({ screen, front: 'south' }), null, screen);
+  for (const screen of ['mission_result', 'event', 'bomb', 'gameover']) assert.equal(bgmFor({ screen, front: 'south' }), null, screen);
+});
+
+test('入隊届と、試合前のオーダーでは、それぞれの曲が流れる', () => {
+  assert.equal(bgmFor({ screen: 'create_hero' }), 'enlist');
+  assert.equal(bgmFor({ screen: 'match_intro', front: 'south' }), 'order');
+  assert.equal(bgmFor({ screen: 'match_intro', versus: {} }), 'order', '対戦の前も同じ');
+  assert.equal(bgmFor({}), null);
 });
 
 function fakeContext() {

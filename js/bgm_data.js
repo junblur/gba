@@ -8,6 +8,8 @@ export const BGM = {
   finalLate: { src: 'sound/bgm_final_late.m4a?v=45c3d434', volume: 0.34, startSec: 1, endSec: 49.6076 },
   homeward: { src: 'sound/bgm_homeward.m4a?v=e2bd842e', volume: 0.34, startSec: 1, endSec: 82.9200 },
   camp: { src: 'sound/bgm_camp.m4a?v=a0f68644', volume: 0.21, startSec: 1, endSec: 58.6000, isResumed: true },
+  enlist: { src: 'sound/bgm_enlist.m4a?v=43073177', volume: 0.27, startSec: 1, endSec: 65.0000 },
+  order: { src: 'sound/bgm_order.m4a?v=d67a8388', volume: 0.23, startSec: 1, endSec: 52.4286 },
 };
 // 試合終了の短い曲。頭の0.45秒は、太鼓の音とかさならないための間
 export const JINGLES = {
