@@ -6,6 +6,7 @@ import { AIM_WIDE, aimResult, courseName } from './course.js';
 import { idlePose, MITT_SPOTS, pitchPose, playPose, TIMING } from './duel_motion.js';
 import { diveOf, gaugeZones, isRead, qualityOf, swingWide, touchOf } from './manual_rules.js';
 import { createPlayTimeline, looksOf, paintDuel } from './match_scene.js';
+import { fitOfSpot, isSpotRead, spotEdge, spotZone, startSpot } from './pitch_plan.js';
 import { bendOf, pitchTypeOf } from './pitch_types.js';
 
 const START_MS = -900; // 作戦を選んでから、投手が動き始めるまでの間。構えて待つ
@@ -170,22 +171,33 @@ export function ballsOf(pitcher) {
 }
 
 // 投げる。thrown は、これまでに投げた球（古い順）。onDone({ quality, ball, isRepeated })、作戦に戻るなら onCancel
-export function startThrow({ root, ids, pitcher, thrown, onDone, onCancel }) {
+// plan は配球（{ wait, hint, spots }。wait は打者の待ち、spots はこれまでに投げた場所）。使わないなら null
+export function startThrow({ root, ids, pitcher, thrown, plan = null, onDone, onCancel }) {
   const balls = ballsOf(pitcher);
   let ball = balls.find((type) => !isRead(thrown, type)) ?? null;
-  const zones = gaugeZones(pitcher?.control ?? 50);
+  const sides = { isLeftBatter: ids.forms.batter.isLeft, isLeftPitcher: ids.forms.pitcher.isLeft };
+  let cell = plan ? startSpot(plan.spots) : null;
+  const zonesNow = () => gaugeZones(pitcher?.control ?? 50, plan ? spotZone(cell) : 1);
   const looks = looksOf(ids);
   const percent = (share) => `${share * 100}%`;
   const ballButtons = () => balls.map((type, i) => `<button type="button" class="mn-ball" data-ball="${i}" aria-pressed="${type === ball}">${type ? pitchTypeOf(type).name : '直球'}${isRead(thrown, type) ? '<i>読まれる</i>' : ''}</button>`).join('');
+  const MARKS = { good: '◎', bad: '△', plain: '' }; // 球と場所の相性
+  const spotButtons = () => Array.from({ length: 9 }, (_, spot) => `<button type="button" data-cell="${spot}" aria-pressed="${spot === cell}" aria-label="${courseName(spot, sides.isLeftBatter)}">${isSpotRead(plan.spots, spot) ? '<i>読</i>' : MARKS[fitOfSpot(ball, spot, sides)]}</button>`).join('');
+  const gaugeZonesHtml = () => {
+    const zones = zonesNow();
+    return `<i class="mn-good" style="width:${percent(zones.good)}"></i><i class="mn-perfect" style="width:${percent(zones.perfect)}"></i>`;
+  };
+  const guide = plan
+    ? `<div class="mn-aim"><div class="mn-zone is-small">${spotButtons()}</div><div class="mn-aimside"><p class="mn-guide"><b>${plan.hint}</b><br><span>${sides.isLeftBatter ? '←内角　外角→' : '←外角　内角→'}</span><br><i class="mn-ballnote">◎は球に合う所。四隅は難しいが、打たれにくい</i></p><button type="button" class="mn-back">作戦に戻る</button></div></div>`
+    : '<p class="mn-guide">球を選び、しるしが<b>まんなかの赤</b>に来たら<b>「投げる！」</b> <button type="button" class="mn-back">作戦に戻る</button></p>';
   setPanel(root, `
-    <div class="mn-balls">${ballButtons()}</div>
-    <div class="mn-gauge" aria-hidden="true"><i class="mn-good" style="width:${percent(zones.good)}"></i><i class="mn-perfect" style="width:${percent(zones.perfect)}"></i><i class="mn-mark"></i></div>
-    <p class="mn-guide">球を選び、しるしが<b>まんなかの赤</b>に来たら<b>「投げる！」</b> <button type="button" class="mn-back">作戦に戻る</button></p>`, '投げる！');
+    <div class="mn-balls">${ballButtons()}</div>${plan ? guide : ''}
+    <div class="mn-gauge" aria-hidden="true"><span class="mn-zones">${gaugeZonesHtml()}</span><i class="mn-mark"></i></div>${plan ? '' : guide}`, '投げる！');
 
   const markAt = (ms) => Math.sin(ms / GAUGE_MS);
   const stop = () => { frames.stop(); unlisten(); root.removeEventListener('click', choose, true); };
   const choose = (event) => {
-    const button = event.target.closest?.('.mn-ball, .mn-back');
+    const button = event.target.closest?.('.mn-ball, .mn-back, .mn-zone button');
     if (!button) return;
     event.stopPropagation();
     if (button.classList.contains('mn-back')) {
@@ -193,19 +205,24 @@ export function startThrow({ root, ids, pitcher, thrown, onDone, onCancel }) {
       onCancel();
       return;
     }
-    ball = balls[Number(button.dataset.ball)];
+    if (button.dataset.cell === undefined) ball = balls[Number(button.dataset.ball)];
+    else cell = Number(button.dataset.cell);
     root.querySelector('.mn-balls').innerHTML = ballButtons();
+    if (!plan) return;
+    root.querySelector('.mn-zone').innerHTML = spotButtons();
+    root.querySelector('.mn-zones').innerHTML = gaugeZonesHtml();
   };
   root.addEventListener('click', choose, true);
   const frames = runFrames((ms) => {
-    paintDuel(root, { ...idlePose(false, 9000 + ms, ids.forms), ...looks });
+    paintDuel(root, { ...idlePose(false, 9000 + ms, ids.forms), ...looks, ...(plan && { zone: { aim: cell } }) });
     const mark = root.querySelector('.mn-mark');
     if (mark) mark.style.left = `${50 + 50 * markAt(ms)}%`;
   });
   const unlisten = listenPress(root, () => {
-    const isRepeated = isRead(thrown, ball);
+    const isRepeated = isRead(thrown, ball) || (plan !== null && isSpotRead(plan.spots, cell));
+    const quality = qualityOf(markAt(frames.now()), zonesNow(), isRepeated);
     stop();
-    onDone({ quality: qualityOf(markAt(frames.now()), zones, isRepeated), ball, isRepeated });
+    onDone({ quality, ball, isRepeated, ...(plan && { spot: cell, course: quality === 'sweet' ? 4 : cell, edge: spotEdge({ ball, cell, wait: plan.wait, sides }) }) }); // 甘い球は、真ん中に入る
   });
   return { stop };
 }
@@ -257,9 +274,11 @@ export function showSkillWord(root, word) {
 // 結果の前に出す、ひとこと
 const DIVE_WORDS = { catch: '好捕！', stop: 'よく止めた！', miss: 'あと一歩……' };
 const QUALITY_WORDS = { perfect: 'ねらいどおりの球！', good: 'まずまずの球', sweet: '甘い球になった…' };
-export function skillWord({ touch, isBall, gapMs, quality, isRepeated, aimed, dive }) {
+export function skillWord({ touch, isBall, gapMs, quality, isRepeated, aimed, dive, edge }) {
   if (dive) return DIVE_WORDS[dive];
-  if (quality) return isRepeated ? '同じ球が続いて、読まれた…' : QUALITY_WORDS[quality];
+  if (quality && isRepeated) return '続けて投げて、読まれた…';
+  if (quality && edge && quality !== 'sweet') return edge.isWaited ? '待っていた所だ…！' : quality === 'perfect' ? '裏をかいた！' : QUALITY_WORDS.good;
+  if (quality) return QUALITY_WORDS[quality];
   if (touch === 'take') return isBall ? 'よく見た！' : '見のがした…';
   if (isBall && touch === 'miss') return '外れた球に手を出した…';
   const seconds = (Math.abs(gapMs) / 1000).toFixed(2);

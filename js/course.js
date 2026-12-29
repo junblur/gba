@@ -14,10 +14,12 @@ const HABITS = {
 };
 const HABIT_OF = { side: 'side', jam: 'jam', curve: 'low', drop: 'low', sink: 'low' };
 const MIRROR = { side: 'jam', jam: 'side' }; // 投手と打者の利き手がちがうと、曲がる向きが逆になる
-const habitOf = (type, isSameHand) => {
+// 球の向き。fast 直球、low 落ちる球、side 外へ逃げる球、jam 内へ食い込む球
+export const habitName = (type, isSameHand) => {
   const habit = HABIT_OF[pitchTypeOf(kinOf(type)).way] ?? 'fast';
-  return HABITS[isSameHand ? habit : MIRROR[habit] ?? habit];
+  return isSameHand ? habit : MIRROR[habit] ?? habit;
 };
+const habitOf = (type, isSameHand) => HABITS[habitName(type, isSameHand)];
 
 function pick(weights, random) {
   let rest = random() * weights.reduce((sum, weight) => sum + weight, 0);
@@ -34,6 +36,8 @@ export function rollCourse(type, { isLeftBatter = false, isLeftPitcher = false }
   const row = pick(rows, random);
   return row * 3 + sideAt(pick(cols, random), isLeftBatter);
 }
+
+export const courseSide = (cell, isLeftBatter = false) => ['in', 'mid', 'out'][sideAt(cell % 3, isLeftBatter)];
 
 export function courseName(cell, isLeftBatter = false) {
   const side = ['内角', '', '外角'][sideAt(cell % 3, isLeftBatter)];
