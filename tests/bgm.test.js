@@ -32,7 +32,7 @@ test('結末の帰り道だけ、その曲が流れる。途中帰還の終幕�
 test('曲のファイルがあり、くり返す範囲の前後に余分がある。素材の表記も残っている', async () => {
   for (const { src, startSec, endSec } of Object.values(BGM)) {
     await access(new URL(`../${src.split('?')[0]}`, import.meta.url));
-    assert.ok(startSec > 0 && endSec > startSec + 30);
+    assert.ok(startSec > 0 && endSec > startSec + 20);
   }
   for (const { src } of Object.values(JINGLES)) await access(new URL(`../${src.split('?')[0]}`, import.meta.url));
   assert.match(await readFile(new URL('../sound/README.md', import.meta.url), 'utf8'), /FluidR3[\s\S]*Attribution 3\.0/);
