@@ -157,7 +157,8 @@ export function createStoryPrep(state, random = Math.random) {
 /**
  * 御前試合Stateを生成する
  */
-export function createRoyalMatchState(state, preset = null, prep = null) {
+// pace は、進め方（isPeakOnly）
+export function createRoyalMatchState(state, preset = null, prep = null, pace = {}) {
   const sched = preset || getScheduledMatchForWeek(state.week) || {
     week: state.week || 1,
     title: '親善試合',
@@ -213,6 +214,8 @@ export function createRoyalMatchState(state, preset = null, prep = null) {
     resultText: '',
     needsIntervention: false,
     tactics: [],
+    isPeakOnly: Boolean(pace.isPeakOnly),
+    isRushing: false,
   };
 
   return advanceUntilInterventionOrEnd(state, mState);
@@ -300,6 +303,35 @@ function shouldStopForIntervention(state, m) {
   if (m.half === 'bottom' && isFocusPitching && m.runners !== 'なし') return true;
 
   return false;
+}
+
+// 「山場」で止まる場面。主人公の打席、7回からの接戦の得点圏、主人公が投げているときの得点圏
+const CLOSE_GAP = 2;
+function isPeak(state, m) {
+  if (m.half === 'top' && getCurrentBatterName(state, m) === m.focusPlayer) return true;
+  if (!isScoringPosition(m.runners)) return false;
+  if (m.inningNum >= 7 && Math.abs(m.score.team - m.score.enemy) <= CLOSE_GAP) return true;
+  return m.half === 'bottom' && m.activePitcherName === m.focusPlayer;
+}
+
+// 進め方（control_switch.js）で飛ばす場面か。isPeakOnly は山場だけ、isRushing は決着まで止まらない。
+// isFollowUp は、指示した盗塁などのすぐあとで、同じ打者が続くとき
+function isPassed(state, m, isFollowUp) {
+  if (m.isRushing) return true;
+  return Boolean(m.isPeakOnly) && !isFollowUp && !isPeak(state, m);
+}
+
+// 進め方で飛ばした打席は、「おまかせ」で指示したことにする。相手も伝令や固有戦術を使わないので、レベルを少し下げて、
+// 自分で「おまかせ」を選び続けたときと、勝ちやすさをそろえる
+const DELEGATED_LEVEL = 4;
+function playDelegated(state, m) {
+  readyOpponent(state, m);
+  const id = m.half === 'top' ? 'auto_atk' : 'auto_def';
+  const tactic = { ...[...ATK_TACTICS, ...DEF_TACTICS].find((t) => t.id === id), lv: DELEGATED_LEVEL };
+  const { notices } = m;
+  const play = simulateOnePlateAppearance(state, m, tactic);
+  m.notices = notices; // 飛ばした打席の知らせは、まとめて出さない
+  return play;
 }
 
 function tickBuffsOnTurn(m) {
@@ -723,12 +755,15 @@ function drawTactics(state, m) {
   return rollTactics(pool, 4, state.morale ?? 50, true);
 }
 
+const MAX_PASSED = 400; // 続けて飛ばす打席の上限（延長12回までの打席より多い）
 export function advanceUntilInterventionOrEnd(state, m, sinceInning = m.inningNum) {
   let guard = 0;
   startRecap(m, sinceInning);
-  while (!m.done && !needsDefense(m) && !shouldStopForIntervention(state, m) && guard < 120) {
+  while (!m.done && !needsDefense(m) && guard < MAX_PASSED) {
+    const isStop = shouldStopForIntervention(state, m);
+    if (isStop && !isPassed(state, m, guard === 0 && m.isSameBatter)) break;
     manageRival(m, false);
-    const play = simulateOnePlateAppearance(state, m, null);
+    const play = isStop ? playDelegated(state, m) : simulateOnePlateAppearance(state, m, null);
     addRecap(m, play, getRunnerList(m.runners));
     guard += 1;
   }
@@ -765,10 +800,16 @@ export function applyMatchTactic(state, m, tacticId, side = null, skill = null) 
   return advanceUntilInterventionOrEnd(state, m, inningNum);
 }
 
-// 確かめる欄を閉じる。「使う」を押したときだけ、固有の技を使う
+// 確かめる欄を閉じる。「使う」を押したときだけ、固有の技を使う。「一気」なら、決着まで進める
 export function useConfirmed(state, m, isUsing = true) {
-  if (isUsing && m.confirm === 'unique') useMove(m, getOwnMemberOnField(state, m), { redraw: () => drawTactics(state, m) });
+  const { confirm } = m;
   m.confirm = null;
+  if (isUsing && confirm === 'unique') useMove(m, getOwnMemberOnField(state, m), { redraw: () => drawTactics(state, m) });
+  if (isUsing && confirm === 'rush') {
+    m.isRushing = true;
+    m.notices = [];
+    advanceUntilInterventionOrEnd(state, m);
+  }
 }
 
 // 伝令に走らせる隊員を選ぶ画面（messengers.js）の操作

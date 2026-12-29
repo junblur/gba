@@ -20,7 +20,20 @@ export function renderConfirmPanel(m, { member }) {
   `;
 }
 
+// 「一気」を押したとき
+export const renderRushPanel = () => `
+  <div class="cf-panel">
+    <div class="cf-head"><b>一気に決着まで進める</b><em>途中で止まらない</em></div>
+    <div class="cf-effect">残りの打席は、すべて<strong>おまかせ</strong>で戦う。伝令・固有の技・選手の交代は、もう使えない</div>
+  </div>
+`;
+
 export const CONFIRM_PROMPT = '固有の技を使うか？';
+export const RUSH_PROMPT = '決着まで、一気に進めるか？';
+export const RUSH_DOCK = `
+  <button class="tile-btn tile-wide cf-no" data-action="match-confirm-cancel"><span class="tile-char">やめる</span></button>
+  <button class="tile-btn tile-wide is-cursor" data-action="match-confirm-use"><span class="tile-char">進める</span></button>
+`;
 export const CONFIRM_DOCK = `
   <button class="tile-btn tile-wide cf-no" data-action="match-confirm-cancel"><span class="tile-char">やめる</span></button>
   <button class="tile-btn tile-wide is-cursor" data-action="match-confirm-use"><span class="tile-char">使う</span></button>
