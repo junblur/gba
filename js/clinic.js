@@ -162,6 +162,7 @@ export function operate(state, id, rng = Math.random) {
 export function leaveClinic(state) {
   state.clinic = null;
   state.screen = 'command';
+  state.passage = 'home'; // 船で司令本部へ帰る（js/voyage.js）
   state.message = '島は、霧の向こうに消えた。次の戦線を選べ！';
   return state;
 }

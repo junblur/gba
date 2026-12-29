@@ -1,4 +1,4 @@
-// 画面の中央に帯を出す差し込み。任務へ出るとき（sortie.js）・爆撃が来たとき（alarm.js）・試合が終わったとき（finish.js）・手術（surgery.js）・賭場へ入るとき（descent.js）・休養するとき（bath.js）に使う
+// 画面の中央に帯を出す差し込み。任務へ出るとき（sortie.js）・爆撃が来たとき（alarm.js）・試合が終わったとき（finish.js）・手術（surgery.js）・賭場へ入るとき（descent.js）・休養するとき（bath.js）・船で渡るときと、迎えの船が来ないとき（voyage.js）に使う
 import { ALARM_MS, renderAlarm } from './alarm.js';
 import { BATH_MS, pickBath, renderBath } from './bath.js';
 import { DESCENT_MS, renderDescent } from './descent.js';
@@ -6,6 +6,7 @@ import { drawFinishPark, FINISH_MS, finishOf, renderFinish } from './finish.js';
 import { pressPrint, SIGN_MS } from './clinic_consent.js';
 import { renderSurgery, SURGERY_MS } from './surgery.js';
 import { placeClass, renderSortie, SORTIE_MS } from './sortie.js';
+import { passageScene, renderStranded, renderVoyage } from './voyage.js';
 
 const TAP_GUARD_MS = 350; // 直前のボタンを続けて押してしまっても、すぐには飛ばさない
 
@@ -13,12 +14,22 @@ const TAP_GUARD_MS = 350; // 直前のボタンを続けて押してしまって
 export function preloadInserts(root, front) {
   const place = placeClass(front);
   if (root.querySelector(`.so-preload .${place}`)) return;
-  root.querySelector('.so-preload:not(.fi-preload, .su-preload)')?.remove();
+  root.querySelector('.so-preload:not(.fi-preload, .su-preload, .vo-preload)')?.remove();
   const holder = document.createElement('div');
   holder.className = 'so-preload';
   holder.setAttribute('aria-hidden', 'true');
   const people = ['is-hirata', 'is-hero'].map((who) => `<span class="so-walker ${who}"><b></b></span><span class="al-runner ${who}"></span>`).join('');
   holder.innerHTML = `<span class="so-band ${place}"></span>${people}<i class="al-siren"></i><i class="al-plane"></i>${renderBath(front, 'cozy')}${front === 'curse' ? renderDescent() : ''}`;
+  root.append(holder);
+}
+
+// 拠点と戦線を選ぶ地図で、船の絵を読んでおく
+export function preloadVoyage(root) {
+  if (root.querySelector('.vo-preload')) return;
+  const holder = document.createElement('div');
+  holder.className = 'so-preload vo-preload';
+  holder.setAttribute('aria-hidden', 'true');
+  holder.innerHTML = `${renderVoyage('out')}${renderStranded()}`;
   root.append(holder);
 }
 
@@ -107,6 +118,11 @@ export function createInserts({ sound, render, pickRest = pickBath, start = star
     // 鬼哭島の賭場へ入るとき。井戸を下りてから、賭場の画面に替える
     descend(onEnd) {
       play('well', renderDescent(), DESCENT_MS, onEnd);
+    },
+    // 戦線や孤島へ渡るとき・司令本部へ帰るとき・迎えの船が来ないとき。終わってから、次の画面に替える
+    sail(kind) {
+      const { sound: soundName, html, totalMs } = passageScene(kind);
+      play(soundName, html, totalMs, render);
     },
     show({ sortie, alarm }) {
       if (sortie?.riskId === 'rest') bathe(sortie.front, () => showNext(alarm));

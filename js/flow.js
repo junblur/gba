@@ -203,7 +203,9 @@ export function ensureNineMembers(state) {
   return state;
 }
 
+// state.passage は、これから見せる船の差し込み（js/voyage.js）。画面が takePassage で1回だけ受け取り、セーブには残さない
 export function selectFront(state, frontId) {
+  state.passage = 'out';
   if (frontId === CLINIC) return arriveClinic(state).clinic && isDollsDue(state) ? openEvent(state, DOLLS) : state;
   hideClinic(state);
   state.front = frontId;
@@ -596,11 +598,13 @@ export function closeMissionResult(state, rng = Math.random) {
     if (rng() < 0.15) {
       state.tourWeeksLeft = 2;
       state.screen = 'base';
-      state.message = '敵の包囲で帰還が延期された！あと2週耐えろ！';
+      state.passage = 'stranded';
+      state.message = '迎えの船が来ない！ あと2週、持ちこたえろ！';
       return state;
     }
     const guard = guardLuck(state, rng);
     Object.assign(state, returnHome(state, Boolean(guard)));
+    state.passage = 'home';
     if (Array.isArray(state.team)) {
       state.team.forEach((m) => {
         if (isUnwell(m) && rng() < 0.6) {
@@ -630,6 +634,7 @@ export const startStory = (state) => openEvent(state, INTRO);
 function chooseFirstFront(state) {
   const [{ name, pos }] = state.team;
   state.screen = 'command';
+  state.passage = 'out'; // 補給基地から、司令本部へ渡る
   state.message = `${name}（${pos}）、入隊完了！派遣先を選べ！`;
   return state;
 }

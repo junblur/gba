@@ -21,7 +21,8 @@ import { createMatchSound } from './match_sound.js';
 import { ambienceFor } from './ambience.js';
 import { alarmOf } from './alarm.js';
 import { talkSoundOf } from './talk_sound.js';
-import { createInserts, preloadFinish, preloadInserts, preloadSurgery } from './insert.js';
+import { createInserts, preloadFinish, preloadInserts, preloadSurgery, preloadVoyage } from './insert.js';
+import { takePassage } from './voyage.js';
 import { createStampShow } from './ui_result.js';
 import { loadSoundSwitch, saveSoundSwitch, startOnFirstTap } from './sound_switch.js';
 import { hasMedal, rollMatchAwards, rollOvercome, withMedal } from './ability_awards.js';
@@ -204,6 +205,10 @@ function render() {
   matchSound.setBomb({ bomb: {}, bomb_fall: state.bomb }[state.screen] ?? null);
   if (['base', 'mission_select'].includes(state.screen)) {
     preloadInserts(document.body, state.front);
+    matchSound.prepareBugle();
+  }
+  if (['base', 'command', 'event', 'clinic'].includes(state.screen)) {
+    preloadVoyage(document.body);
     matchSound.prepareBugle();
   }
   if (state.screen === 'clinic') {
@@ -685,9 +690,11 @@ function handleAction(action, target) {
   }
 
   prepareMatch();
+  const passage = takePassage(state);
   saveState(state);
   const alarm = alarmOf(screenBefore, state);
-  if (sortie || alarm) inserts.show({ sortie, alarm });
+  if (passage) inserts.sail(passage);
+  else if (sortie || alarm) inserts.show({ sortie, alarm });
   else if (playToShow) stage.showPlay(playToShow);
   else if ((hasSkipped || isMatchOver()) && hasBoard(state.royalMatch)) stage.showBoard();
   else renderWithNews();

@@ -644,13 +644,14 @@ const BONUS_CHANCES = { [SMOKE]: SMOKE_ABILITY_CHANCE, [DASH]: DASH_ABILITY_CHAN
 // 能力も覚えるか、結果がどちらになるか、何をもらうかは始めに決めて残し、途中で読み込み直しても変わらないようにする
 export function openEvent(state, id = WASHIO, rng = Math.random) {
   const step = REPEATABLES[id] ? pickStep(state, id, rng) : Math.min(countOf(state, id), SCENES[id].length - 1);
-  const { bonus, hitChance, riskyFrom = 0, randomItems, outcomeFlag, outcomeOf } = SCENES[id][step];
+  const { bonus, hitChance, riskyFrom = 0, randomItems, outcomeFlag, outcomeOf, reward } = SCENES[id][step];
   const isLearnt = state.team?.some((member) => member.id === 'hero' && member.abilities?.some(({ id: owned }) => [bonus].flat().some((page) => page?.ability === owned)));
   const isBonus = Boolean(bonus) && !isLearnt && rng() < BONUS_CHANCES[id];
   const outcome = outcomeOf ? outcomeOf(state) : outcomeFlag ? state.eventFlags?.[outcomeFlag] : hitChance && (state.week < riskyFrom || rng() < hitChance ? 'hit' : 'miss');
   const item = randomItems?.[Math.floor(rng() * randomItems.length)];
   state.event = { id, step, page: 0, ...(isBonus && { isBonus }), ...(outcome && { outcome }), ...(item && { item }) };
   state.screen = 'event';
+  if (reward?.isLanded && state.front !== reward.marchesTo) state.passage = 'out'; // 着いたあとの話なので、先に船を見せる
   return state;
 }
 
@@ -694,8 +695,9 @@ function grow(member, { stats = {}, ability, loses }) {
   return ability ? learn(eased, ability) : eased;
 }
 
-// 命令で戦線を移る。残りの週は、次の試合か、until の週までに合わせる
-function marchTo(state, front, until = ROYAL_MATCH_SCHEDULE.find(({ week }) => week > state.week).week) {
+// 命令で戦線を移る。残りの週は、次の試合か、until の週までに合わせる。もうその戦線にいるときと、会話の前に着いているとき（isLanded）は、船を出さない
+function marchTo(state, front, until = ROYAL_MATCH_SCHEDULE.find(({ week }) => week > state.week).week, isLanded = false) {
+  if (!isLanded && state.front !== front) state.passage = 'out';
   state.front = front;
   state.hasRested = false;
   state.tourWeeksLeft = until - state.week;
@@ -703,7 +705,7 @@ function marchTo(state, front, until = ROYAL_MATCH_SCHEDULE.find(({ week }) => w
 }
 
 // ability は主人公が覚える能力、teaches は特別な球を覚える人（{ id, ball }）、cures は主人公のケガと病気が治る、grows は強くなるほかの隊員（{ id, stats, ability, loses }。2人以上なら配列）
-function giveReward(state, { food = 0, stamina = 0, luck = 0, points = 0, morale = 0, joins = null, trades = false, swaps = null, mendsTools = false, marchesTo = null, until, item = null, ability = null, teaches = null, cures = false, grows = [] }) {
+function giveReward(state, { food = 0, stamina = 0, luck = 0, points = 0, morale = 0, joins = null, trades = false, swaps = null, mendsTools = false, marchesTo = null, until, isLanded = false, item = null, ability = null, teaches = null, cures = false, grows = [] }) {
   state.food = Math.max(0, Math.min(MAX_FOOD, (state.food ?? 0) + food));
   if (stamina) state.stamina = Math.max(MIN_STAMINA, Math.min(MAX_STAMINA, state.stamina + stamina));
   if (luck > 0) state.luck = Math.max(state.luck ?? 0, Math.min(FULL_LUCK, (state.luck ?? 0) + luck));
@@ -714,7 +716,7 @@ function giveReward(state, { food = 0, stamina = 0, luck = 0, points = 0, morale
   if (trades) tradeForHayase(state);
   if (swaps) swapForAkai(state, swaps);
   if (mendsTools) state.items = mendTools(state.items);
-  if (marchesTo) marchTo(state, marchesTo, until);
+  if (marchesTo) marchTo(state, marchesTo, until, isLanded);
   if (item) addItem(state, item.id, item.count);
   if (cures) state.team = state.team.map((member) => (member.id === 'hero' ? { ...member, status: STATUS_DEFAULT } : member));
   if (ability) state.team = state.team.map((member) => (member.id === 'hero' ? learn(member, ability) : member));

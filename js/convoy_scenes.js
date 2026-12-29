@@ -93,6 +93,6 @@ export const RIDE_SCENES = [
       { who: TODOROKI, face: { todoroki: 'cry' }, text: 'あと、<em>百歩</em>だったのに……。' },
       { who: 'hero', face: { hero: 'smirk' }, text: '百歩なら、<em>歩けます</em>。助かりました。' },
     ],
-    reward: { stamina: 30, marchesTo: 'west', face: { hirata: 'smirk' }, text: '楽をして、<em>西方</em>に着いた！ 体力 +30' },
+    reward: { stamina: 30, marchesTo: 'west', isLanded: true, face: { hirata: 'smirk' }, text: '楽をして、<em>西方</em>に着いた！ 体力 +30' },
   },
 ];
