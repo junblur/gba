@@ -13,7 +13,6 @@ test('試合中だけ流れ、7回から終盤の曲になる', () => {
   assert.equal(bgmFor(inMatch({ inningNum: 12 })), 'late');
   assert.equal(bgmFor(inMatch({ done: true })), null);
   assert.equal(bgmFor(inMatch({ inningNum: 9, done: true }), true), 'late', '「試合終了」が出るまでは続ける');
-  assert.equal(bgmFor({ screen: 'base', royalMatch: null }), null);
 });
 
 test('最終戦だけ、別の曲が流れ、7回から速い曲になる', () => {
@@ -39,8 +38,14 @@ test('曲のファイルがあり、くり返す範囲の前後に余分があ�
   assert.match(await readFile(new URL('../sound/README.md', import.meta.url), 'utf8'), /FluidR3[\s\S]*Attribution 3\.0/);
 });
 
+test('拠点と、そこから開く画面では拠点の曲が続く。鬼哭島・任務の結果・会話・試合前では流れない', () => {
+  for (const screen of ['base', 'mission_select', 'roster', 'member_detail', 'forms', 'upgrade']) assert.equal(bgmFor({ screen, front: 'south' }), 'camp', screen);
+  assert.equal(bgmFor({ screen: 'base', front: 'curse' }), null);
+  for (const screen of ['mission_result', 'event', 'match_intro', 'bomb', 'gameover']) assert.equal(bgmFor({ screen, front: 'south' }), null, screen);
+});
+
 function fakeContext() {
-  const log = { started: [], stopped: 0, gains: [] };
+  const log = { from: [], started: [], stopped: 0, gains: [] };
   const context = {
     currentTime: 10,
     destination: {},
@@ -50,7 +55,7 @@ function fakeContext() {
       return { gain, connect() {} };
     },
     createBufferSource() {
-      return { connect() {}, start() { log.started.push([this.buffer, this.loop, this.loopStart, this.loopEnd]); }, stop() { log.stopped += 1; } };
+      return { connect() {}, start(at, fromSec) { log.from.push(fromSec); log.started.push([this.buffer, this.loop, this.loopStart, this.loopEnd]); }, stop() { log.stopped += 1; } };
     },
     decodeAudioData: async (bytes) => bytes,
     resume: async () => {},
@@ -132,4 +137,22 @@ test('試合が終わると、流れていた曲が止まり、短い曲が1回�
   sound.stopJingle();
   sound.stopJingle();
   assert.equal(log.stopped, 2);
+});
+
+test('拠点の曲は、止めたあとに続きから鳴る。試合の曲は、いつも頭から', async () => {
+  const { context, log } = fakeContext();
+  const bgm = createBgm({ context, output: {}, load: async (src) => src });
+  const { startSec, endSec } = BGM.camp;
+  for (const name of ['camp', 'match']) {
+    await bgm.play(name);
+    context.currentTime += 20;
+    await bgm.play(null);
+    context.currentTime += 5;
+  }
+  await bgm.play('match');
+  await bgm.play('camp');
+  context.currentTime += endSec - startSec; // ひと回りすると、同じ所に戻る
+  await bgm.play(null);
+  await bgm.play('camp');
+  assert.deepEqual(log.from.map((sec) => Number(sec.toFixed(3))), [1, 1, 1, 21, 21]);
 });
