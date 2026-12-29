@@ -1,5 +1,5 @@
 import { canRest } from './hardship.js';
-import { useItem } from './items.js';
+import { useBagItem } from './ration_use.js';
 import {
   createStoryPrep,
   applyMatchTactic,
@@ -508,9 +508,14 @@ function handleAction(action, target) {
       cursorIndex = 0;
       break;
     }
+    case 'bag-kind':
+      state.bagKind = target.dataset.kind;
+      state.itemNote = null;
+      cursorIndex = 0;
+      break;
     case 'use-item': {
       const itemId = target.dataset.itemId;
-      const res = useItem(state, itemId);
+      const res = useBagItem(state, itemId);
       state.itemNote = res?.msg ?? null;
       cursorIndex = 0;
       break;

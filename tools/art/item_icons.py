@@ -11,6 +11,7 @@ import os
 from PIL import Image, ImageDraw
 
 import summer_cap
+from item_shapes_new import SHAPES
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'img', 'items.png')
 SIZE = 32
@@ -424,6 +425,22 @@ ICONS = {
     'kikoku_boots_bad': boots((108, 98, 88), (76, 66, 62), (148, 138, 122), True),
     'kikoku_band_bad': band((150, 146, 142), (104, 98, 100), (192, 188, 182)),
     'kikoku_bat_bad': club((158, 138, 116), (112, 94, 82), (194, 176, 150), True),
+    'frozen_potato': SHAPES['frozen_potato'],
+    'dried_cod': SHAPES['dried_cod'],
+    'millet_dango': SHAPES['millet_dango'],
+    'dried_apricot': SHAPES['dried_apricot'],
+    'coconut': SHAPES['coconut'],
+    'green_banana': SHAPES['green_banana'],
+    'dried_fish': SHAPES['dried_fish'],
+    'glowing_mushroom': SHAPES['glowing_mushroom'],
+    'brown_sugar': SHAPES['brown_sugar'],
+    'tonic': SHAPES['tonic'],
+    'hardtack': SHAPES['hardtack'],
+    'sake': SHAPES['sake'],
+    'home_letter': SHAPES['home_letter'],
+    'bitter_pills': SHAPES['bitter_pills'],
+    'bandage': SHAPES['bandage'],
+    'paradise_herb': SHAPES['paradise_herb'],
     'leaflet': leaflet,
     'grenade': grenade,
     'candy': candy,

@@ -6,6 +6,7 @@ import { FIND_SCENES } from '../js/find_scenes.js';
 import { FOUND_THINGS, iconIndex } from '../js/item_icon.js';
 import { ITEM_DEFS } from '../js/items.js';
 import { renderRosterScreen } from '../js/ui.js';
+import { BAG_KINDS } from '../js/ui_bag.js';
 import { renderResultStage } from '../js/ui_result.js';
 import { renderRewardScreen } from '../js/ui_reward.js';
 
@@ -24,9 +25,10 @@ test('道具の絵は、ITEM_DEFS・FOUND_THINGS と同じ順で、全部の分�
   assert.deepEqual([png.readUInt32BE(16), png.readUInt32BE(20)], [ICON_SIZE * all.length, ICON_SIZE]);
 });
 
-test('道具袋の一覧には、持っている道具ごとに、その道具の絵が出る', () => {
-  const html = renderRosterScreen({ week: 5, stamina: 80, luck: 3, morale: 50, team: [], viewTab: 'items', items: ids.map((id) => ({ id, qty: 1 })) });
-  assert.deepEqual(iconsIn(html), ids);
+test('道具袋では、種類のボタンごとに、持っている道具とその絵が出る。どの道具も、どこかの種類に1回だけ出る', () => {
+  const bag = (bagKind) => renderRosterScreen({ week: 5, stamina: 80, luck: 3, morale: 50, team: [], viewTab: 'items', bagKind, items: ids.map((id) => ({ id, qty: 1 })) });
+  const shown = Object.keys(BAG_KINDS).flatMap((kind) => iconsIn(bag(kind)));
+  assert.deepEqual([...shown].sort(), [...ids].sort());
 });
 
 test('ごほうびの道具の行に、その道具の絵が出る', () => {

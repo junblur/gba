@@ -30,7 +30,7 @@ test('下の欄は、紙の1行目を繰り返さず、残りの週を伝える'
 test('道具袋は、使った道具の結果を出す', () => {
   const bag = (itemNote) => renderRosterScreen(state({ viewTab: 'items', items: [], itemNote }));
   assert.match(bag('握り飯を食べた。体力+20'), /握り飯を食べた。体力\+20/);
-  assert.match(bag(null), /使うと効果を発揮する/);
+  assert.match(bag(null), /道具を使うと、効果を発揮する/);
 });
 
 test('記録のないセーブでも、画面が出る', () => {

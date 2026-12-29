@@ -5,8 +5,7 @@ import { canRest, restGain, successRate } from './hardship.js';
 import { withAbilities } from './war_abilities.js';
 import { heroIllness } from './illness.js';
 import { renderStatusBadge } from './ui_status.js';
-import { ITEM_DEFS } from './items.js';
-import { renderItemIcon } from './item_icon.js';
+import { BAG_GUIDE, renderBag } from './ui_bag.js';
 import { renderAbilityBadge, renderAbilityIcon, renderRankMark } from './ui_ability.js';
 import { renderPortrait } from './ui_portrait.js';
 import { renderRosterTabs } from './ui_roster_tabs.js';
@@ -329,49 +328,6 @@ export function renderEventScreen(state) {
   `;
 }
 
-const BAG_GUIDE = 'タバコや食糧を使うと効果を発揮する。'; // 道具を使ったあとは、代わりに結果（state.itemNote）を出す
-
-function renderItemsTabHtml(state) {
-  const items = Array.isArray(state.items) ? state.items : [];
-  const rows = items
-    .map((entry) => {
-      const def = ITEM_DEFS[entry.id];
-      if (!def || ((entry.qty ?? 0) <= 0 && def.category === 'consumable')) return '';
-      const rowClass =
-        def.category === 'passive'
-          ? 'is-passive'
-          : def.category === 'curse'
-            ? 'is-curse'
-            : '';
-      const qtyHtml =
-        def.category === 'consumable'
-          ? `<span class="item-qty">×${entry.qty}</span>`
-          : `<span class="item-qty">[${def.category === 'curse' ? '厄' : '永続'}]</span>`;
-      const btnLabel = def.isTobacco ? '一服' : '使う';
-      const btnHtml =
-        def.category === 'consumable'
-          ? `<button type="button" class="item-use-btn" data-action="use-item" data-item-id="${def.id}">${btnLabel}</button>`
-          : '';
-      return `
-        <div class="item-row ${rowClass}">
-          ${renderItemIcon(def.id)}
-          <div class="item-info">
-            <div class="item-name">${def.name}${qtyHtml}</div>
-            <div class="item-desc">${def.desc}</div>
-          </div>
-          ${btnHtml}
-        </div>
-      `;
-    })
-    .join('');
-
-  return `
-    <div class="item-list">
-      ${rows || '<div class="item-desc">道具袋は空だ。</div>'}
-    </div>
-  `;
-}
-
 // canVersus は、残した部隊があって、対戦の画面を開けるとき true
 export function renderRosterScreen(state, canVersus = false) {
   const viewTab = state.viewTab === 'items' ? 'items' : 'team';
@@ -383,7 +339,7 @@ export function renderRosterScreen(state, canVersus = false) {
         ${renderStatusHeader(state)}
         <div class="roster-list">
           ${tabBar}
-          ${renderItemsTabHtml(state)}
+          ${renderBag(state)}
         </div>
         ${renderMessageBox(state.itemNote || BAG_GUIDE)}
         <div class="cmd-dock">

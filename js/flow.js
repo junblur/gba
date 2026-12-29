@@ -18,6 +18,7 @@ import { changeLine, homeStamina, missionToll, passHardWeek, restGain, returnHom
 import { illnessExtra, illnessName, isTough, isUnwell, passIllWeek, rollHeroIllness } from './illness.js';
 import { abilityMorale, abilityNotes, forage, guardLuck, guardNote, heroWarEffect, luckKeeper, teamKeeper, withAbilities } from './war_abilities.js';
 import { addItem } from './items.js';
+import { findRation } from './ration_find.js';
 import { growthRate } from './form_growth.js';
 import { searchTool, toolWarBonus } from './island.js';
 import { pitchName, SPECIAL_BALLS } from './pitch_types.js';
@@ -392,6 +393,8 @@ export function doMission(state, riskId, rng = Math.random) {
 
   const found = isCurse && searchTool(state, rng);
   if (found) logs.push(found);
+  const ration = isSuccess && findRation(state, m.id, rng);
+  if (ration) logs.push(ration);
 
   state.lastMission = {
     riskId: m.id,

@@ -2,6 +2,7 @@
 // 道具袋・配給タバコ・食べ物・勲章・鬼哭島アイテム定義と使用ロジック
 
 import { FULL_LUCK } from './config.js';
+import { RATION_DEFS } from './rations.js';
 
 export const ITEM_DEFS = {
   // ===== 配給タバコ（consumable / isTobacco: true）=====
@@ -154,6 +155,9 @@ export const ITEM_DEFS = {
     category: 'curse',
     desc: '芯の割れた木棒。試合で、味方の長打力 -10',
   },
+
+  // ===== 戦線の食べ物・体力や士気の物・治す物（使う処理は ration_use.js）=====
+  ...RATION_DEFS,
 };
 
 /**
