@@ -2559,3 +2559,13 @@ body {
 .is-puffing .tk-puff--3 { animation-delay: 0.95s; }
 @keyframes tk-puff { 0% { transform: translateY(8px) scale(0.6); opacity: 0; } 15% { opacity: 1; } 60% { transform: translateY(-10px) scale(1.5); opacity: 0.8; } 100% { transform: translateY(2px) scale(2); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .is-puffing .tk-puff { animation: none; } }
+
+/* 西方の3回続きの話（羊・飯盒・靴と、雨の道） */
+.stage-west_rain { background-image: url('img/fronts/west_rain.png?v=24c4f6f4'); }
+.tk-stage:not(.stage-west_rain) .go-rain { display: none; }
+.tk-stage .go-rain--near { z-index: 70; }
+.tk-actor:is([data-who="sheep"], [data-who^="herd_"]) { width: 52px; height: 42px; margin-left: -26px; }
+.tk-actor[data-who="sheep"] { z-index: 57 !important; }
+.tk-actor[data-who="tin"] { z-index: 58 !important; width: 26px; height: 24px; margin-left: -13px; transition: none; }
+.tk-actor[data-who="boot"] { z-index: 58 !important; width: 28px; height: 22px; margin-left: -14px; transition: none; }
+.tk-actor:is([data-who="sheep"], [data-who^="herd_"], [data-who="tin"], [data-who="boot"]) .tk-figure { background-size: 100% 100%; }

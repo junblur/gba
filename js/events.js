@@ -59,6 +59,7 @@ import { MANZAI_SCENES } from './manzai_scenes.js';
 import { BOND_SCENES, GASPAR_SCENES, INTRO_SCENES, KURODA_SCENES, SAEKI_SCENES } from './meeting_scenes.js';
 import { RESOLVE_SCENES, WASHIO_SCENES } from './rescue_scenes.js';
 import { SMOKE_SCENES } from './smoke_scenes.js';
+import { SHEEP_MATES, SHEEP_SCENES, SHEEP_WEEKS } from './sheep_scenes.js';
 import { ROYAL_MATCH_SCHEDULE } from './royal_match.js';
 
 export const INTRO = 'intro'; // 平田との出会い。入隊届を出した直後に、1回だけ
@@ -100,6 +101,7 @@ const GLOVE = 'glove'; // 御影少尉が、握手を断る。第4戦の直前
 const BARE = 'bare'; // 白手袋のわけを明かす。第4戦のすぐあと
 export const MIKAGE = 'mikage';
 const IS_MIKAGE_DRAWN = Object.hasOwn(TALK_VERSIONS, MIKAGE); // 会話の立ち絵（img/talk/mikage.png）がなければ、第4戦の話を起こさない
+export const SHEEP = 'sheep'; // 羊を連れた、西方の3回続きの話。1回目は西方への転戦命令で、2回目でもう4週とどまる
 const ALARM = 'alarm'; // 南方への転戦命令。大空襲の前の週に、必ず移る
 export const RAID_WEEK = 150;
 const RAID = 'raid'; // 大空襲。会話ではなく、爆撃が2回続く（flow.js の startRaid）。終わった印だけを eventCounts に残す
@@ -268,7 +270,7 @@ const MIN_STAMINA = 1; // 会話で体力が減っても、力尽きることは
 // outcomeOf: それまでの進み方（state）で結果を選ぶ話。outcomes の名前は、hit と miss でなくてよい
 // reward は、2ページに分けるなら配列
 // put と face は、変わる人だけを書く。場所と表情の名前は ui_event.js の SPOTS と FACES
-const SCENES = { ...LESSON_SCENES, [AMBUSH]: AMBUSH_SCENES, [AWARD]: AWARD_SCENES, [TOUJI]: TOUJI_SCENES, [BLOOD]: BLOOD_SCENES, [SNOWMAN]: SNOWMAN_SCENES, [AKAI]: AKAI_SCENES, [RELEASE]: RELEASE_SCENES, [MUSTER]: MUSTER_SCENES, [ROLLCALL]: ROLLCALL_SCENES, [SUMMONS]: SUMMONS_SCENES, [BRIDGE]: BRIDGE_SCENES, [MINUTES]: MINUTES_SCENES, [ALARM]: ALARM_SCENES, [SIREN]: SIREN_SCENES, [CLOCK]: CLOCK_SCENES, [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [CARGO]: CARGO_SCENES, [HAYASE]: HAYASE_SCENES, [FEAST]: FEAST_SCENES, [MARCH]: MARCH_SCENES, [SNOW]: SNOW_SCENES, [INVITE]: INVITE_SCENES, [GLOVE]: GLOVE_SCENES, [BARE]: BARE_SCENES, [THAW]: THAW_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [TANK]: TANK_SCENES, [MUD]: MUD_SCENES, [SHIELD]: SHIELD_SCENES, [RIDE]: RIDE_SCENES, [ROAST]: ROAST_SCENES, [TRUTH]: TRUTH_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [PAIR]: PAIR_SCENES, [BUDDY]: BUDDY_SCENES, [POWER]: GASPAR_POWER_SCENES, [WINGS]: WINGS_SCENES, [FAMILY]: FAMILY_SCENES, [CAPTAIN]: CAPTAIN_SCENES, [SCORPION]: SCORPION_SCENES, [TEIM]: TEIM_SCENES, [ISLAND]: ISLAND_SCENES, [DOLLS]: CLINIC_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES, [NICOTINE]: NICOTINE_SCENES, [WATCH]: WATCH_SCENES, [MARCO]: MARCO_SCENES, [KIAI]: KIAI_SCENES, [SHIMAZAKI]: SHIMAZAKI_SCENES, [TEA]: TEA_SCENES, [BONFIRE]: BONFIRE_SCENES, [CAT]: CAT_SCENES, [DUEL]: DUEL_SCENES, [WHISTLE]: WHISTLE_SCENES, [ACE]: ACE_SCENES, [ISLE_NIGHT]: ISLE_NIGHT_SCENES, [DARE]: DARE_SCENES, [WELL]: WELL_SCENES, [SHELF]: SHELF_SCENES, [REMATCH]: REMATCH_SCENES, [FAVOR]: FAVOR_SCENES, [RAIDER]: RAIDER_SCENES, [WRECK_COUNT]: COUNT_SCENES, [FLYING]: FLYING_SCENES, [NO_RIDE]: NIGHT_SCENES };
+const SCENES = { ...LESSON_SCENES, [SHEEP]: SHEEP_SCENES, [AMBUSH]: AMBUSH_SCENES, [AWARD]: AWARD_SCENES, [TOUJI]: TOUJI_SCENES, [BLOOD]: BLOOD_SCENES, [SNOWMAN]: SNOWMAN_SCENES, [AKAI]: AKAI_SCENES, [RELEASE]: RELEASE_SCENES, [MUSTER]: MUSTER_SCENES, [ROLLCALL]: ROLLCALL_SCENES, [SUMMONS]: SUMMONS_SCENES, [BRIDGE]: BRIDGE_SCENES, [MINUTES]: MINUTES_SCENES, [ALARM]: ALARM_SCENES, [SIREN]: SIREN_SCENES, [CLOCK]: CLOCK_SCENES, [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [CARGO]: CARGO_SCENES, [HAYASE]: HAYASE_SCENES, [FEAST]: FEAST_SCENES, [MARCH]: MARCH_SCENES, [SNOW]: SNOW_SCENES, [INVITE]: INVITE_SCENES, [GLOVE]: GLOVE_SCENES, [BARE]: BARE_SCENES, [THAW]: THAW_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [TANK]: TANK_SCENES, [MUD]: MUD_SCENES, [SHIELD]: SHIELD_SCENES, [RIDE]: RIDE_SCENES, [ROAST]: ROAST_SCENES, [TRUTH]: TRUTH_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [PAIR]: PAIR_SCENES, [BUDDY]: BUDDY_SCENES, [POWER]: GASPAR_POWER_SCENES, [WINGS]: WINGS_SCENES, [FAMILY]: FAMILY_SCENES, [CAPTAIN]: CAPTAIN_SCENES, [SCORPION]: SCORPION_SCENES, [TEIM]: TEIM_SCENES, [ISLAND]: ISLAND_SCENES, [DOLLS]: CLINIC_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES, [NICOTINE]: NICOTINE_SCENES, [WATCH]: WATCH_SCENES, [MARCO]: MARCO_SCENES, [KIAI]: KIAI_SCENES, [SHIMAZAKI]: SHIMAZAKI_SCENES, [TEA]: TEA_SCENES, [BONFIRE]: BONFIRE_SCENES, [CAT]: CAT_SCENES, [DUEL]: DUEL_SCENES, [WHISTLE]: WHISTLE_SCENES, [ACE]: ACE_SCENES, [ISLE_NIGHT]: ISLE_NIGHT_SCENES, [DARE]: DARE_SCENES, [WELL]: WELL_SCENES, [SHELF]: SHELF_SCENES, [REMATCH]: REMATCH_SCENES, [FAVOR]: FAVOR_SCENES, [RAIDER]: RAIDER_SCENES, [WRECK_COUNT]: COUNT_SCENES, [FLYING]: FLYING_SCENES, [NO_RIDE]: NIGHT_SCENES };
 
 // いまの出来事の場面。結果が分かれる話は、決まったほうの続きをつなげる
 function sceneOf({ id, step, outcome = 'hit' }) {
@@ -353,8 +355,12 @@ const isBareDue = (state) => state.week === ROYAL_MATCH_SCHEDULE[3].week + 1 && 
 // 第4戦の話で、いま起きるもの。なければ null
 export const dueGuard = (state) => (isBareDue(state) && BARE) || (isGloveDue(state) && GLOVE) || (isInviteDue(state) && INVITE) || null;
 const isAlarmDue = (state) => state.week === RAID_WEEK - 1 && countOf(state, ALARM) === 0 && areHere(state, ['hirata', KURODA]);
+const isSheepDue = (state) => {
+  const { from, to } = SHEEP_WEEKS[countOf(state, SHEEP)] ?? {};
+  return state.week >= from && state.week <= to && areHere(state, SHEEP_MATES);
+};
 // いま届く転戦命令。なければ null
-const dueOrder = (state) => (isCargoDue(state) && CARGO) || (isMarchDue(state) && MARCH) || (isRideDue(state) && RIDE) || (isAlarmDue(state) && ALARM) || null;
+const dueOrder = (state) => (isCargoDue(state) && CARGO) || (isMarchDue(state) && MARCH) || (isRideDue(state) && RIDE) || (isSheepDue(state) && SHEEP) || (isAlarmDue(state) && ALARM) || null;
 // 大空襲がこれから来るか。命令を受けていない途中のセーブでは来ない
 export const isRaidDue = (state) => state.week === RAID_WEEK && countOf(state, ALARM) > 0 && countOf(state, RAID) === 0;
 export const finishRaid = (eventCounts) => ({ ...eventCounts, [RAID]: 1 });

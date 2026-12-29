@@ -48,6 +48,12 @@ const PEOPLE = {
   pot: { name: '鍋', lean: 0 },
   noodles: { name: '干した麺', lean: 0 },
   hole: { name: '抜け穴', lean: 0 },
+  sheep: { name: '晩飯', lean: 0 },
+  herd_1: { name: '羊', lean: 0, image: 'sheep_pack' },
+  herd_2: { name: '羊', lean: 0, image: 'sheep_pack' },
+  herd_3: { name: '羊', lean: 0, image: 'sheep_pack' },
+  tin: { name: '飯盒', lean: 0 },
+  boot: { name: '靴', lean: 0 },
   unique_pitcher: { name: '泉水', lean: 0 },
   unique_shortstop: { name: '堰口', lean: 14, isRight: true },
   karakuri: { name: 'カラクリ', lean: 14, isRight: true },
@@ -66,7 +72,7 @@ const PEOPLE = {
 // duck は、伏せた所。体は描き足さず、画面の下へ沈める
 export const SPOTS = {
   hero: { off: [-14, 16], duck: [13, -16], back: [13, 24], leaving: [11, 26, -1], fallen: [13, -10], stand: [21, 16], near: [31, 10] },
-  hirata: { off: [-14, 20], duck: [37, -16], back: [46, 34], side: [37, 30], leaving: [34, 32, -1], fallen: [30, -6, -1], near: [45, 16], away: [114, 18], meet: [58, 16], close: [52, 12], mid: [62, 14], edge: [87, 24], crouch: [30, 12] },
+  hirata: { off: [-14, 20], duck: [37, -16], back: [46, 34], side: [37, 30], leaving: [34, 32, -1], fallen: [30, -6, -1], near: [45, 16], away: [114, 18], meet: [58, 16], close: [52, 12], mid: [62, 14], edge: [87, 24], crouch: [30, 12], low: [40, -8] }, // low は、座りこんだ所
   kuroda: { off: [114, 18], duck: [37, -16, -1], cover: [85, -16], edge: [87, 24], side: [37, 30, -1], far: [86, 38], stand: [79, 18], near: [70, 12], mid: [62, 14], facing: [61, 14, -1] }, // facing は、右の相手と向き合う
   saeki: { off: [114, 18], duck: [60, -16], side: [37, 30], stand: [79, 18], near: [72, 12], mid: [62, 14], edge: [87, 24] },
   gaspar: { off: [116, 18], duck: [79, -16], side: [38, 26], far: [84, 36], stand: [79, 18], near: [70, 12], mid: [62, 14], edge: [85, 24] },
@@ -115,6 +121,13 @@ export const SPOTS = {
   pot: { off: [114, 8], stove: [59, 8], fire: [71, 6] },
   noodles: { off: [50, -90], rope: [50, 74] },
   hole: { off: [84, -50], ground: [84, 8] },
+  // 晩飯と、荷を背負った羊。leaving は、右を向いて村へ行く
+  sheep: { off: [118, 4], side: [56, 4], pull: [57, 4], leaving: [66, 6, -1] },
+  herd_1: { off: [118, 4], left: [50, 4] },
+  herd_2: { off: [118, 8], middle: [66, 8], right: [78, 8] },
+  herd_3: { off: [118, 2], right: [92, 2] },
+  tin: { off: [62, -40], ground: [55, 16], close: [44, 6] },
+  boot: { off: [76, -40], ground: [69, 28] },
   unique_pitcher: { off: [114, 30], duck: [60, -16, -1], facing: [61, 14, -1], drink: [79, 18, -1], stand: [53, 32], side: [37, 30] },
   unique_shortstop: { off: [114, 18], duck: [60, -16], stand: [82, 18], edge: [87, 24], between: [62, 14] },
 };
@@ -178,9 +191,10 @@ export function renderEventStage(state) {
       <img class="tk-photo" src="${talkImage('photo')}" alt="母と子の写真" hidden>` : '';
   const spares = looksIn(state).map((name) => `<img src="${talkImage(name)}" alt="" hidden>`).join(''); // 途中で替わる絵。先に読み込んで、替わる瞬間に消えないようにする
   const puffs = hasPuffs(state) ? '<i class="tk-puff"></i><i class="tk-puff tk-puff--2"></i><i class="tk-puff tk-puff--3"></i>' : '';
+  const rain = stageClass === 'stage-west_rain' ? '<i class="go-rain"></i><i class="go-rain go-rain--near"></i>' : '';
   const snow = isCold ? '<i class="tk-snow"></i><i class="tk-snow tk-snow--near"></i>' : '';
   return `
-    <div class="tk-stage ${stageClass}" data-action="event-next">${snow}${puffs}${wreck}${tank}${actors}${photo}${spares}
+    <div class="tk-stage ${stageClass}" data-action="event-next">${snow}${rain}${puffs}${wreck}${tank}${actors}${photo}${spares}
       <div class="tk-sign" hidden></div>
       <div class="tk-bubble is-plain"><div class="tk-name"></div><div class="tk-text" role="status"></div><i class="item-icon tk-gift" aria-hidden="true" hidden></i><i class="tk-more" hidden></i></div>
     </div>`;

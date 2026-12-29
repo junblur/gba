@@ -13,7 +13,7 @@ from PIL import Image
 
 from clinic_isle import clinic_isle
 from depot import GLOW, depot, depot_night, night_sky
-from grave_rain import grave_rain
+from grave_rain import grave_rain, puddle, rain_sky, rainy
 from headquarters import headquarters
 from homeward import homeward
 from hq_dusk import hq_dusk
@@ -23,7 +23,7 @@ from front_brush import H, W, Brush, mix, ramp, rgb
 
 OUT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'img', 'fronts'))
 COLORS = 64
-RICH = {'north_night': {'colors': 96, 'kmeans': 3}, 'depot_night': {'colors': 96, 'kmeans': 3}, 'homeward': {'colors': 96, 'kmeans': 3}, 'hq_dusk': {'colors': 96, 'kmeans': 3}, 'den': {'colors': 96, 'kmeans': 3}, 'grave': {'colors': 160}}  # 灯りの色がにじまないよう、色を多めに残す絵
+RICH = {'north_night': {'colors': 96, 'kmeans': 3}, 'depot_night': {'colors': 96, 'kmeans': 3}, 'homeward': {'colors': 96, 'kmeans': 3}, 'hq_dusk': {'colors': 96, 'kmeans': 3}, 'den': {'colors': 96, 'kmeans': 3}, 'grave': {'colors': 160}, 'west_rain': {'colors': 96}}  # 灯りの色がにじまないよう、色を多めに残す絵
 
 
 def south():
@@ -241,17 +241,21 @@ def bamboo(b, x, y, height, lean, width, tones, leaves, seed):
         b.leaf(top[0], top[1], 12, r.uniform(0, 3.1), leaves[r.randint(1, 3)])
 
 
-def west():
-    """西方: 夕焼けの山岳密林。霧の谷、金色の仏塔、ぬかるんだ道。"""
-    b = Brush(31)
-    r = b.random
-    far, mid = ramp('#8c7a78', '#9c8a7e', '#b09a84', '#cbb08c'), ramp('#4f5a42', '#65694a', '#817c50', '#ab9a5c')
-    near, dark = ramp('#33402f', '#475438', '#667044', '#978f52'), ramp('#2a2f2c', '#353d32', '#434d38', '#5a6142')
+def west_sky(b):
     b.gradient(0, 124, ramp('#7f8fbe', '#a596b8', '#cc9fa6', '#e8ad8f', '#f6c488', '#fde0a2'))
     for cloud in ((76, 40, 1.35), (232, 30, 1.1), (160, 62, .75)):
         b.cloud(*cloud, tones=('#c08c98', '#f0b898', '#ffdcac'))
     b.draw.ellipse([118, 74, 148, 104], fill=rgb('#ffe9b4'))
     b.draw.ellipse([121, 77, 145, 101], fill=rgb('#fff8dc'))
+
+
+def west(sky=west_sky):
+    """西方: 夕焼けの山岳密林。霧の谷、金色の仏塔、ぬかるんだ道。"""
+    b = Brush(31)
+    r = b.random
+    far, mid = ramp('#8c7a78', '#9c8a7e', '#b09a84', '#cbb08c'), ramp('#4f5a42', '#65694a', '#817c50', '#ab9a5c')
+    near, dark = ramp('#33402f', '#475438', '#667044', '#978f52'), ramp('#2a2f2c', '#353d32', '#434d38', '#5a6142')
+    sky(b)
     haze = rgb('#fbd8a8')
     b.ridge(116, 44, *ramp('#c39a94', '#d8ae98'), 23)
     b.mist(112, 8, haze, 1)
@@ -312,6 +316,28 @@ def west():
             d = r.uniform(0, 52)
             b.leaf(cx + math.cos(a) * d, -8 + math.sin(a) * d * .8, 14, a + r.uniform(-.3, .3), dark[r.randint(0, 3)])
     return b.image
+
+
+def west_rain():
+    """雨の西方: 木も道も夕焼けの絵と同じ並びのまま、日が隠れ、わだちに水がたまる。"""
+    snapshot = {}
+
+    def sky(b):
+        west_sky(b)
+        state = b.random.getstate()
+        rain_sky(b)
+        b.random.setstate(state)  # このあとの木や草の並びを、夕焼けの絵と同じにする
+        snapshot.update(brush=b, sky=b.image.copy())
+
+    image = west(sky)
+    b, before = snapshot['brush'], snapshot['sky'].load()
+    for y in range(H):
+        for x in range(W):
+            if b.px[x, y] != before[x, y]:
+                b.px[x, y] = rainy(b.px[x, y])
+    for spot in ((186, 181, 15, 3), (112, 205, 26, 5), (206, 219, 32, 6), (150, 192, 12, 2)):
+        puddle(b, *spot)
+    return image
 
 
 def torii(b, x, y):
@@ -410,7 +436,7 @@ def curse():
     return b.image
 
 
-SCENES = {'south': south, 'north': north, 'north_night': north_night, 'west': west, 'curse': curse, 'depot': depot, 'depot_night': depot_night, 'tent': tent_inside, 'hq': headquarters, 'hq_dusk': hq_dusk, 'homeward': homeward, 'karakuri': clinic_isle, 'den': well_den, 'grave': grave_rain}
+SCENES = {'south': south, 'north': north, 'north_night': north_night, 'west': west, 'west_rain': west_rain, 'curse': curse, 'depot': depot, 'depot_night': depot_night, 'tent': tent_inside, 'hq': headquarters, 'hq_dusk': hq_dusk, 'homeward': homeward, 'karakuri': clinic_isle, 'den': well_den, 'grave': grave_rain}
 
 
 def main():

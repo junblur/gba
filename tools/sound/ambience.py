@@ -303,6 +303,21 @@ def rain(rng):
     return fall + canvas + echo(rng, pools, .3, .3)
 
 
+def west_rain(rng):
+    """雨の西方の道。葉を打つ雨と、竹から落ちるしずくと、泥の水たまり。虫も鳥も鳴かない。"""
+    fall = band(rng, 600, 6000, -1) * sway(rng, .3, .65) * .34 + band(rng, 120, 600, -1) * sway(rng, .2, .6) * .15
+    leaves, pools = np.zeros(N), np.zeros(N)
+    t = np.arange(int(.03 * SR)) / SR
+    for start in rng.uniform(0, SEC, 1100):  # 葉を打つ、短く乾いた音
+        tap = np.sin(2 * np.pi * rng.uniform(700, 1700) * t) * .4 + rng.standard_normal(len(t)) * .5
+        put(leaves, start, tap * np.exp(-t * rng.uniform(180, 320)) * rng.uniform(.1, 1) ** 2 * .4)
+    s = np.arange(int(.16 * SR)) / SR
+    for start in rng.uniform(0, SEC, 85):    # わだちの水たまりに落ちるしずく
+        f = rng.uniform(420, 1100)
+        put(pools, start, np.sin(2 * np.pi * (f * s + f * 1.5 * s ** 2)) * np.exp(-s * rng.uniform(35, 65)) * rng.uniform(.15, 1) ** 2 * .5)
+    return fall + leaves + echo(rng, pools, .4, .3)
+
+
 def loudness(x):
     """耳の感じ方に合わせた大きさ（A特性）。"""
     f = np.fft.rfftfreq(len(x), 1 / SR) ** 2
@@ -368,6 +383,7 @@ SOUNDS = {
     'homeward': (127, homeward, .8),
     'den': (131, den, .9),
     'rain': (137, rain, .8),
+    'west_rain': (139, west_rain, .8),
 }
 
 if __name__ == '__main__':
