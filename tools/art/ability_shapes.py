@@ -2,14 +2,6 @@
 from ability_brush import *  # noqa: F403
 
 
-# まだ絵のない能力に使う、仮の絵（封をした命令書）
-def sealed_order(d):
-    box(d, 5, 6, 18, 17, CREAM)
-    line(d, 5, 6, 11, 12, STONE_LIGHT)
-    line(d, 18, 6, 12, 12, STONE_LIGHT)
-    box(d, 10, 11, 13, 14, BROWN)
-
-
 # ===== 丙 =====
 def lit_bases(d):
     bases(d, (GOLD, GOLD, GOLD), WHITE)
