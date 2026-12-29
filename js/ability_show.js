@@ -15,12 +15,12 @@ const always = () => 'always';
 
 // 打者か投手本人の能力で、場面（得点圏など）では決まらないもの。ここにも NOT_OWN にもない条件は、場面で決まる
 const OWN_RULES = {
-  batter: { always, swift: always, high_ball: always, extra_cards: always },
-  pitcher: { always, extra_cards: always, stamina: always, fatigue: ({ isTired }) => onlyWhen(isTired) },
+  batter: { always, swift: always, high_ball: always, extra_cards: always, lone_wolf: always, disobey: always, narrow_view: always },
+  pitcher: { always, extra_cards: always, narrow_view: always, stamina: always, fatigue: ({ isTired }) => onlyWhen(isTired) },
 };
 // 先頭9人の誰かが持っていれば、味方のために効くもの
 const TEAM_RULES = {
-  batter: { team_buff: always, team_rally: (scene) => onlyWhen(isLateTrailing(scene)) },
+  batter: { lone_wolf: always, team_buff: always, team_rally: (scene) => onlyWhen(isLateTrailing(scene)) },
   pitcher: {
     defense: always,
     swift: always,
@@ -34,7 +34,8 @@ const TEAM_RULES = {
 const NOT_OWN = ['defense', 'fielding', 'team_buff', 'team_rally', 'team_stamina', 'catcher', 'catcher_late', 'steal', 'stamina', 'fatigue'];
 const NEEDS_CATCHER = ['catcher', 'catcher_late'];
 
-const hasMatchEffect = ({ bonus }) => Object.keys(bonus ?? {}).length > 0;
+const CARD_WEAKNESSES = ['disobey', 'narrow_view']; // 数字ではなく、手札に効く弱点
+const hasMatchEffect = ({ bonus, trigger }) => Object.keys(bonus ?? {}).length > 0 || CARD_WEAKNESSES.includes(trigger);
 
 function ownState({ trigger }, role, scene) {
   if (trigger in OWN_RULES[role]) return OWN_RULES[role][trigger](scene);
@@ -44,8 +45,9 @@ function ownState({ trigger }, role, scene) {
 }
 
 // 味方のために効く能力か。投手の能力は登板中だけ、捕手の能力は捕手のときだけ
-function helpsTeam({ trigger, role }, member, pitcher, rules) {
+function helpsTeam({ trigger, role }, member, { own, pitcher }, rules) {
   if (!(trigger in rules)) return false;
+  if (trigger === 'lone_wolf') return member !== own; // 本人の分は、打者の能力として出る
   if (NEEDS_CATCHER.includes(trigger)) return member.pos === '捕';
   if (trigger === 'fielding') return member !== pitcher; // 失策は、投手には起きない
   return trigger !== 'team_buff' || role !== 'pitcher' || member === pitcher;
@@ -59,7 +61,7 @@ function entriesOf({ lineup, own, pitcher, runner = null, scene, role }) {
   const rules = TEAM_RULES[role];
   return [
     ...pick(own, isMine, (ability) => ownState(ability, role, scene)),
-    ...lineup.flatMap((member) => pick(member, (ability) => helpsTeam(ability, member, pitcher, rules), ({ trigger }) => rules[trigger](scene))),
+    ...lineup.flatMap((member) => pick(member, (ability) => helpsTeam(ability, member, { own, pitcher }, rules), ({ trigger }) => rules[trigger](scene))),
     ...lineup.filter(({ name }) => name === runner).flatMap((member) => pick(member, ({ trigger }) => trigger === 'steal', () => 'card')),
   ];
 }
@@ -85,7 +87,7 @@ export function rivalAbilities(m, state = null) {
   const base = { ...sceneOf(m, null, state), suppressRed: false };
   const scene = isBatting
     ? { ...base, lead: -base.lead, tacticId: TYPE_TACTICS[own.type] ?? 'none' }
-    : { ...base, isTired: isTiredOut(pitcher, m.stamina.enemy) };
+    : { ...base, lead: -base.lead, isTired: isTiredOut(pitcher, m.stamina.enemy) };
   const lineup = nineOf(m);
   return entriesOf({ lineup, own: lineup.find(({ name }) => name === own.name), pitcher: lineup.find(({ name }) => name === pitcher.name), scene, role: roleOf(isBatting) });
 }

@@ -1,4 +1,5 @@
 // 御前試合のごほうび。経験点と道具の量は、ここだけで決める
+import { removeAbility } from './abilities.js';
 import { giveAwards } from './ability_awards.js';
 import { addItem } from './items.js';
 import { FULL_LUCK } from './config.js';
@@ -78,6 +79,7 @@ export function giveMatchReward(state, match) {
   state.points = (state.points ?? 0) + reward.points;
   reward.items.forEach(({ id, count }) => addItem(state, id, count));
   giveAwards(state, match.awards);
+  if (match.overcome) removeAbility(state.team.find(({ id }) => id === match.overcome.memberId), match.overcome.abilityId);
   if (!reward.isFinal) {
     growMates(state.team, match.bench);
     giveMatePitches(state, match.matePitches);

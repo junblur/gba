@@ -7,10 +7,14 @@ import { EXTRA_LEVEL } from './tactic_draw.js';
 
 const HIGH_BALL = 'high_ball';
 const EXTRA_CARDS = 'extra_cards';
+const NARROW_VIEW = 'narrow_view';
 const HIGH_CELLS = 3; // 九分割の番号が、これより小さければ高め
 // 打力を確率に直す割合。royal_match.js の計算と同じ
 const RATES = { hit: 0.003, k: -0.002, homer: 0.002 };
 const NO_EDGE = { hit: 0, k: 0, homer: 0, labels: [] };
+
+// 一服で、弱点を抑えているか
+export const hasSuppressRed = (m) => (m.activeBuffs ?? []).some(({ effect }) => effect?.suppressRed);
 
 const sideOf = (half) => (half === 'top' ? 'team' : 'enemy');
 
@@ -24,11 +28,12 @@ export function matchupOf(m, own) {
     : { batter: rival, pitcher: own, conditions: { batter: rivalMood, pitcher: ownMood } };
 }
 
-// 塁の人数と、同じ攻撃側の前の打者が安打か四球で出たか
-export const basesScene = (m) => ({ runnerCount: getRunnerList(m.runners).filter(Boolean).length, hasReached: Boolean(m.reached?.[sideOf(m.half)]) });
-export const withReached = (reached, isOwnBatting, kind) => ({
-  ...reached, [isOwnBatting ? 'team' : 'enemy']: ['single', 'double', 'homerun', 'walk'].includes(kind),
-});
+// 塁の人数と、同じ攻撃側の前の打者が、安打か四球で出たか・守る側の失策か本塁打だったか
+const REACHED = ['single', 'double', 'homerun', 'walk'];
+const JOLTS = ['error', 'homerun'];
+const lastKind = (m) => m.lastKinds?.[sideOf(m.half)];
+export const basesScene = (m) => ({ runnerCount: getRunnerList(m.runners).filter(Boolean).length, hasReached: REACHED.includes(lastKind(m)), isJolted: JOLTS.includes(lastKind(m)) });
+export const withKind = (kinds, isOwnBatting, kind) => ({ ...kinds, [isOwnBatting ? 'team' : 'enemy']: kind });
 
 // 高めの球に強い打者の、確率への足し引き。自操作式で場所が決まっていればそれを、なければ球種のくせで決める
 export function highBallEdge(batter, pitch, forms, course = null) {
@@ -40,6 +45,9 @@ export function highBallEdge(batter, pitch, forms, course = null) {
   return { hit: sum('meet') * RATES.hit, k: sum('meet') * RATES.k, homer: sum('power') * RATES.homer, labels: abilities.map(({ name }) => name) };
 }
 
-// 「全作戦」で選ぶ、引かなかった作戦のレベル。member は、打席かマウンドにいる隊員
-export const extraLevelOf = (member) => EXTRA_LEVEL + abilitiesOf(member)
-  .filter(({ trigger }) => trigger === EXTRA_CARDS).reduce((total, { bonus }) => total + bonus.extraLevel, 0);
+// 「全作戦」で選ぶ、引かなかった作戦のレベル。member は、打席かマウンドにいる隊員。弱点で全作戦が開けなければ null
+export function extraLevelOf(m, member) {
+  const abilities = abilitiesOf(member);
+  if (!hasSuppressRed(m) && abilities.some(({ trigger }) => trigger === NARROW_VIEW)) return null;
+  return EXTRA_LEVEL + abilities.filter(({ trigger }) => trigger === EXTRA_CARDS).reduce((total, { bonus }) => total + bonus.extraLevel, 0);
+}

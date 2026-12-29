@@ -69,7 +69,7 @@ export function showChange(scene, change) {
 }
 
 // 回の変わり目と、相手の采配（rival_staff.js の notices）を、紙で1枚ずつ順に知らせる
-const NEWS_GAP_MS = 1300;
+export const NEWS_GAP_MS = 1300;
 export function showNews(doc, m, change = null) {
   const scene = doc.querySelector('.rm-scene');
   if (!scene) return;

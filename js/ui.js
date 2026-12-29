@@ -563,6 +563,10 @@ function renderTeamChip(color) {
   return `<i class="rm-team-chip" style="background:${color}"></i>`;
 }
 
+// 「全作戦」のボタン。弱点「視野狭窄」の隊員のときは、暗くして押せない
+const renderAllButton = (canOpen) => (canOpen
+  ? '<button class="tile-btn rm-all" data-action="match-all-open"><span class="tile-char">全作戦</span></button>'
+  : '<button class="tile-btn rm-all is-narrow" disabled><span class="tile-char">視野狭窄</span></button>');
 const GOLD_LEVEL = 7; // このレベルから上の札は、金色で光る
 
 export function renderRoyalMatchScreen(state) {
@@ -631,7 +635,7 @@ export function renderRoyalMatchScreen(state) {
   const isRushAsked = m.confirm === 'rush' && !m.done && !isWaitingDefense;
   const isConfirming = m.confirm === 'unique' && !m.done && !isWaitingDefense;
   const isShowingAll = Boolean(m.isShowingAll) && cards.length > 0 && !isAiming && !isChoosingShift && !isConfirming && !isRushAsked;
-  const extras = isShowingAll ? extraTactics(m, extraLevelOf(ownMember)) : []; // 「全作戦」を開いたときだけ、引いた4枚のあとに並べる
+  const extras = isShowingAll ? extraTactics(m, extraLevelOf(m, ownMember)) : []; // 「全作戦」を開いたときだけ、引いた4枚のあとに並べる
   const cardsHtml = isRushAsked
     ? renderRushPanel()
     : isConfirming
@@ -717,7 +721,7 @@ export function renderRoyalMatchScreen(state) {
             ? `<button class="tile-btn tile-wide is-cursor" data-action="match-shift-open"><span class="tile-char">この布陣で守る</span></button>`
             : isShowingAll
             ? '<button class="tile-btn tile-wide is-cursor" data-action="match-all-close"><span class="tile-char">4枚に戻る</span></button>'
-            : `<button class="tile-btn tile-wide" data-action="match-tactic" data-tactic-id="${cards[0]?.id || 'auto_atk'}"><span class="tile-char">決定（選択戦術で進行）</span></button>${cards.length ? '<button class="tile-btn rm-all" data-action="match-all-open"><span class="tile-char">全作戦</span></button>' : ''}`
+            : `<button class="tile-btn tile-wide" data-action="match-tactic" data-tactic-id="${cards[0]?.id || 'auto_atk'}"><span class="tile-char">決定（選択戦術で進行）</span></button>${cards.length ? renderAllButton(extraLevelOf(m, ownMember) !== null) : ''}`
         }
       </div>
     </section>

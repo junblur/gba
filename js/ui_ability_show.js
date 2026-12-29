@@ -1,5 +1,6 @@
 // 試合中に効いている特殊能力の表示。打席の絵の右下の帯と、押すと開く一覧（中身は ability_show.js）
 import { abilitiesForCard, activeNow, groupsOf, ownAbilities, rivalAbilities, stripOf } from './ability_show.js';
+import { extraLevelOf } from './matchup.js';
 import { enemyBatterOf, enemyPitcherOf } from './rivals.js';
 import { extraTactics, getOwnMemberOnField } from './royal_match.js';
 import { renderAbilityBadge, renderAbilityIcon } from './ui_ability.js';
@@ -17,9 +18,14 @@ export function renderAbilityStrip(own, rivals) {
           </button>`;
 }
 
-const MARK_MAX = 2; // 1枚のカードに付ける、能力の絵の数
+// 1枚のカードに付ける絵は2つまで。弱点が効くなら、必ず1つは見せる
+const MARK_MAX = 2;
+function marksOf(abilities) {
+  const weak = abilities.filter(({ type }) => type === 'red').slice(0, 1);
+  return [...abilities.filter((ability) => !weak.includes(ability)).slice(0, MARK_MAX - weak.length), ...weak];
+}
 export function renderCardMark(entries, tacticId) {
-  const icons = abilitiesForCard(entries, tacticId).slice(0, MARK_MAX).map(renderAbilityIcon).join('');
+  const icons = marksOf(abilitiesForCard(entries, tacticId)).map(renderAbilityIcon).join('');
   return icons ? `<span class="as-card">${icons}</span>` : '';
 }
 
@@ -37,7 +43,7 @@ export function renderAbilityScreen(state) {
   const m = state.royalMatch;
   const isBatting = m.half === 'top';
   const situation = `${m.outs}死 ${m.runners === 'なし' ? '走者なし' : m.runners}`;
-  const groups = groupsOf(ownAbilities(state, m), rivalAbilities(m, state), [...(m.tactics ?? []), ...extraTactics(m)]);
+  const groups = groupsOf(ownAbilities(state, m), rivalAbilities(m, state), [...(m.tactics ?? []), ...extraTactics(m, extraLevelOf(m, getOwnMemberOnField(state, m)))]);
   return `
     <section class="game-screen od-screen">
       <div class="od-head"><span>いまの特殊能力</span><span>${m.inning} ${situation}</span></div>

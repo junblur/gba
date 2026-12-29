@@ -13,7 +13,7 @@ import { renderAbilityStrip } from '../js/ui_ability_show.js';
 const TOP = { half: 'top', inning: '5回表' };
 const BOTTOM = { half: 'bottom', inning: '5回裏' };
 // 打席や守りの計算（battingBonus・pitchingBonus）とは別の所で効く条件
-const ELSEWHERE = ['steal', 'fatigue', 'stamina', 'team_stamina', 'fielding', 'high_ball', 'extra_cards'];
+const ELSEWHERE = ['steal', 'fatigue', 'stamina', 'team_stamina', 'fielding', 'high_ball', 'extra_cards', 'disobey', 'narrow_view'];
 
 // 弱点のない部隊で試合を始め、能力を消してから、選んだ場面にする
 function matchAt(over = {}, week = 104) {
@@ -40,7 +40,7 @@ const isActive = ({ state }) => state === 'now' || state === 'always';
 // 試合の計算（royal_match.js）が、打撃と守りで実際に使う数字
 const USED = { top: ['meet', 'power', 'walkDrawn', 'swingMiss'], bottom: ['control', 'enemyMeet', 'enemyPower', 'defense', 'walkGiven', 'strikeout'] };
 
-const SCENES = [1, 2, 3, 6, 7, 9].flatMap((inningNum) => ['なし', '1塁', '3塁', '満塁'].flatMap((runners) => [0, 2].flatMap((outs) => [-1, 0, 1].map(
+const SCENES = [1, 2, 3, 6, 7, 9].flatMap((inningNum) => ['なし', '1塁', '3塁', '満塁'].flatMap((runners) => [0, 2].flatMap((outs) => [-1, 0, 3].map(
   (lead) => ({ inningNum, runners, outs, score: { team: 5, enemy: 5 - lead } }),
 ))));
 
@@ -77,8 +77,9 @@ test('試合で効く能力は、どれも、どこかの場面で一覧に出�
   const states = [
     ...SCENES.map((over) => matchAt({ ...TOP, ...over })),
     ...SCENES.map((over) => matchAt({ ...BOTTOM, ...over, stamina: { team: 0, enemy: 0 } })),
-    // 横手投げの投手（氷室）・変わった打法の打者・調子の良い相手・前の打者が出塁
-    matchAt({ ...TOP, reached: { team: true } }, 156),
+    // 本塁打の直後・3点リード・横手投げの投手（氷室）・変わった打法の打者・調子の良い相手・前の打者が出塁
+    matchAt({ ...BOTTOM, lastKinds: { enemy: 'homerun' }, score: { team: 5, enemy: 2 } }),
+    matchAt({ ...TOP, lastKinds: { team: 'walk' } }, 156),
     ...Array.from({ length: 9 }, (_, enemyBatterIndex) => matchAt({ ...BOTTOM, enemyBatterIndex })),
     ...[TOP, BOTTOM].map((half) => { const state = matchAt(half); return { ...state, royalMatch: { ...state.royalMatch, enemyConditions: Object.fromEntries(nineOf(state.royalMatch).map(({ name }) => [name, 1])) } }; }),
   ];

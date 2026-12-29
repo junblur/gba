@@ -237,7 +237,7 @@ export function enemyBatting(m, scene) {
 export function enemyPitching(m, scene) {
   const pitcher = enemyPitcherOf(m);
   const team = nineOf(m);
-  const { bonus, labels } = pitchingBonus({ team, pitcher, scene: { ...scene, conditions: m.enemyConditions ?? {}, suppressRed: false } });
+  const { bonus, labels } = pitchingBonus({ team, pitcher, scene: { ...scene, lead: -scene.lead, conditions: m.enemyConditions ?? {}, suppressRed: false } });
   return {
     pitcher, labels,
     control: (m.enemyPower ?? DEFAULT_POWER) + pitcher.control + (bonus.control ?? 0),
@@ -245,5 +245,6 @@ export function enemyPitching(m, scene) {
     ownPower: bonus.enemyPower ?? 0,
     defense: bonus.defense ?? 0,
     strikeout: bonus.strikeout ?? 0,
+    walkGiven: bonus.walkGiven ?? 0,
   };
 }

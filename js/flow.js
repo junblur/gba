@@ -432,7 +432,8 @@ function catchIllness(state, illness) {
 // 任務や休養のあと、1週進める。体力が尽きたか、爆撃が来たかを決める。before は週の始めの数字で、増えた分と減った分を記録に出す
 function passWeek(state, rng, before, gains = []) {
   state.week += 1;
-  const { stamina, morale, notes } = passHardWeek(state);
+  const { stamina, morale, food, notes } = passHardWeek(state);
+  state.food = food;
   state.stamina = stamina;
   state.morale = morale;
   const illWeek = passIllWeek(state, rng);

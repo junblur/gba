@@ -1,5 +1,6 @@
 // 特殊能力のもらい方。任務ではまれに、試合では活躍した隊員がもらう。割合はすべてここで決める（任務の割合だけ config.js）
 import { ABILITY_DEFS, addAbility } from './abilities.js';
+import { UNIQUE_MEMBERS } from './characters.js';
 import { MISSION_ABILITY, RARE_MISSION_ABILITY } from './config.js';
 import { rankDeeds } from './match_deeds.js';
 
@@ -80,6 +81,19 @@ export function rollMatchAwards({ team = [] }, match, random = Math.random) {
     honor('殊勲', CHANCES.best, best),
     !isFinal && honor('敢闘', CHANCES.second, second),
   ].filter(Boolean);
+}
+
+// 殊勲の隊員が、弱点を1つ克服する。{ memberId, name, abilityId }。なければ null。最後の試合のあとは、もう使わない。
+// 固有の隊員が初めから持つ弱点は、その人らしさなので消えない（直すのは出来事だけ）
+export const OVERCOME_CHANCE = 0.3;
+const isInborn = ({ id }, weakness) => hasAbility(UNIQUE_MEMBERS.find((member) => member.id === id) ?? {}, weakness.id);
+export function rollOvercome({ team = [] }, match, random = Math.random) {
+  if (!MATCH_RANKS[match.enemyTeam] || match.enemyTeam === FINAL_TEAM) return null;
+  const [best] = rankDeeds(match);
+  const member = best && team.find(({ name }) => name === best.name);
+  const weaknesses = DEFS.filter((def) => def.type === 'red' && hasAbility(member ?? {}, def.id) && !isInborn(member, def));
+  if (weaknesses.length === 0 || random() >= OVERCOME_CHANCE) return null;
+  return { memberId: member.id, name: member.name, abilityId: pick(weaknesses, random).id };
 }
 
 export function giveAwards({ team = [] }, awards = []) {

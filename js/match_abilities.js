@@ -8,6 +8,8 @@ const LAST_INNING = 9;
 const FIRST_AND_SIXTH = [1, 6];
 const QUICK_BATTERS = 3; // 登板直後とみなす、打者の人数
 const FULL_BASES = 3;
+const BIG_LEAD = 3; // 「慢心」が出る点差
+const SHORT_BATTLE = { until: 4, after: -0.7 }; // 「短期決戦」が強い回と、そのあとの倍率
 const LAST_OUT = 2; // あと1つで攻撃が終わるアウトの数
 export const LINEUP_SIZE = 9;
 const DEFAULT_SPEED = 40;
@@ -69,6 +71,7 @@ const inningTriggers = (inning) => [
   FIRST_AND_SIXTH.includes(inning) && 'first_and_sixth',
   inning === LATE_INNING && 'seventh',
 ];
+const leadTriggers = (lead) => (lead >= BIG_LEAD ? ['big_lead'] : []);
 // 打者と投手の組み合わせで決まる場面。matchup（matchup.js）がなければ、どれも働かない
 const LOW_ARMS = ['side', 'under'];
 function pitcherFormTriggers(pitcher) {
@@ -81,10 +84,11 @@ function batterFormTriggers({ batter, pitcher } = {}) {
   return [isLeftBatter(batter, pitcher) && 'vs_left_batter', formOf(batter).method !== 'normal' && 'vs_odd_form'];
 }
 // 走者の数や、相手の調子の良さに応じて、大きくなる能力の倍率。foe は相手（batter か pitcher）
-const scalesOf = ({ runnerCount = 0, matchup }, foe) => ({
+const scalesOf = ({ inning, runnerCount = 0, matchup }, foe) => ({
+  short_battle: foe === 'pitcher' ? 0 : inning <= SHORT_BATTLE.until ? 1 : SHORT_BATTLE.after,
   per_runner: runnerCount, foe_condition: Math.max(0, matchup?.conditions?.[foe] ?? 0),
 });
-const scaleTriggers = (scene, foe) => Object.entries(scalesOf(scene, foe)).filter(([, times]) => times > 0).map(([trigger]) => trigger);
+const scaleTriggers = (scene, foe) => Object.entries(scalesOf(scene, foe)).filter(([, times]) => times !== 0).map(([trigger]) => trigger);
 
 export const isLateTrailing = ({ inning, lead }) => inning >= LATE_INNING && lead < 0;
 
@@ -105,6 +109,8 @@ export function batterTriggers(scene) {
     isLateTrailing(scene) && 'late_trailing',
     scene.runnerCount === FULL_BASES && 'bases_loaded',
     scene.hasReached && 'after_reach',
+    'lone_wolf',
+    ...leadTriggers(lead),
     ...cardTriggers(ATTACK_CARDS, tacticId),
     ...pitcherFormTriggers(scene.matchup?.pitcher),
     ...scaleTriggers(scene, 'pitcher'),
@@ -113,7 +119,7 @@ export function batterTriggers(scene) {
 
 // facedCount は、いまの投手がこの登板で相手にした打者の人数
 export function pitcherTriggers(scene) {
-  const { inning, isScoring, hasRunner, outs, facedCount, tacticId } = scene;
+  const { inning, isScoring, hasRunner, outs, facedCount, tacticId, lead } = scene;
   return [
     facedCount < QUICK_BATTERS && 'quick_draw',
     ...inningTriggers(inning),
@@ -122,6 +128,8 @@ export function pitcherTriggers(scene) {
     outs === LAST_OUT && 'two_outs_pitch',
     inning >= LATE_INNING && 'late_pitch',
     inning <= EARLY_INNINGS ? 'early_inning' : 'awake',
+    scene.isJolted && 'jolted',
+    ...leadTriggers(lead),
     ...cardTriggers(DEFENSE_CARDS, tacticId),
     ...batterFormTriggers(scene.matchup),
     ...scaleTriggers(scene, 'batter'),
@@ -131,7 +139,7 @@ export function pitcherTriggers(scene) {
 // 結果の文章に付ける札。いつも効いている能力は出さず、その場面で働いたものだけを出す。otherRole は、いまは働かない役（打席なら投手の能力）
 function activeLabels(member, triggers, scene, otherRole) {
   const names = abilitiesOf(member)
-    .filter(({ type, trigger, role }) => triggers.includes(trigger) && role !== otherRole && !(scene.suppressRed && type === 'red'))
+    .filter(({ type, trigger, role }) => triggers.includes(trigger) && trigger !== 'lone_wolf' && role !== otherRole && !(scene.suppressRed && type === 'red'))
     .map(({ name }) => name);
   const condition = CONDITION_LABELS[conditionOf(member, scene)];
   return condition ? [...names, condition] : names;
@@ -145,6 +153,10 @@ function teamBonus(lineup, pitcher, options) {
     return calcAbilityBonus({ abilities }, 'team_buff', options);
   }));
 }
+
+// 一匹狼が、ほかの味方の打席に与える害
+const wolfBonus = (lineup, batter) => addUp(lineup.filter((member) => member !== batter)
+  .flatMap(abilitiesOf).map(({ othersBonus }) => othersBonus).filter(Boolean));
 
 // 7回から負けているとき、先頭9人の誰かの声で、味方全員の打撃が上がる能力
 const rallyAbilities = (lineup, scene) => (isLateTrailing(scene)
@@ -161,6 +173,7 @@ export function battingBonus({ team, batter, pitcher, scene }) {
     bonus: addUp([
       calcAbilityBonus(batter, [...triggers, ALWAYS_SWIFT], { ...options, scales: scalesOf(scene, 'pitcher') }),
       teamBonus(lineup, pitcher, options),
+      wolfBonus(lineup, batter),
       ...rally.map(({ bonus }) => bonus),
       { meet: swing, power: swing },
     ]),

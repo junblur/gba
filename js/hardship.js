@@ -30,13 +30,14 @@ export function missionToll({ stamina, failStamina, luckUp, luckDown }, isSucces
 
 // 1週が過ぎたときの消耗。飢えと、士気の低さは、体力にひびく
 export function passHardWeek(state) {
-  const tired = { ...state, ...changed(state, { morale: Math.min(0, WEEKLY_MORALE + teamEffect(state, 'weeklyMorale')) }) };
+  const eaten = teamEffect(state, 'weeklyFood');
+  const tired = { ...state, ...changed(state, { ...(eaten && { food: eaten }), morale: Math.min(0, WEEKLY_MORALE + teamEffect(state, 'weeklyMorale')) }) };
   const isHungry = tired.food <= 0;
   const hungry = isHungry ? { ...tired, ...changed(tired, HUNGER) } : tired;
   const isGloomy = hungry.morale <= GLOOM.at;
   const { stamina, morale } = isGloomy ? { ...hungry, ...changed(hungry, { stamina: GLOOM.stamina }) } : hungry;
   const notes = [isHungry && '食糧が尽きた……。隊は飢えている。', isGloomy && '士気が低く、足取りが重い……。'].filter(Boolean);
-  return { stamina, morale, notes };
+  return { stamina, morale, food: tired.food, notes };
 }
 
 // 休養は、1回の派遣で1度だけ。ケガ人か病人がいれば、体力が満タンでも休める

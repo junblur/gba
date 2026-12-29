@@ -27,7 +27,7 @@ import { addRecap, startRecap } from './recap.js';
 import { countDeed } from './match_deeds.js';
 import { createLine, recordPlay } from './scoreboard.js';
 import { needsDefense } from './substitution.js';
-import { basesScene, extraLevelOf, highBallEdge, matchupOf, withReached } from './matchup.js';
+import { basesScene, extraLevelOf, hasSuppressRed, highBallEdge, matchupOf, withKind } from './matchup.js';
 import { placeRunners, playSmallBall } from './small_ball.js';
 import { handleMessenger } from './messengers.js';
 import { ballChance, skillOdds } from './manual_rules.js';
@@ -274,10 +274,6 @@ function tickBuffsOnTurn(m) {
     .filter((b) => b.duration > 0);
 }
 
-function hasSuppressRed(m) {
-  return (m.activeBuffs || []).some((b) => b.effect?.suppressRed);
-}
-
 const rollPitch = () => [Math.random(), Math.random()];
 
 function getBuffBonus(m, targetSide, statKey) {
@@ -377,7 +373,7 @@ export function previewPitch(state, m, tacticId) {
   const rolls = [...(m.pitchRoll ?? [0.1, 0.5])];
   const pitch = throwPitch(rivalThrower(m, rival.pitcher), { tacticId, freshness: rate }, () => rolls.shift() ?? 0.5);
   const balls = rivalThrower(m, rival.pitcher).breakingBalls ?? []; // 持ち球。狙いを選ぶときの手がかりに出す
-  return { pitch, balls, control: control * rate, ballRate: ballChance(walkChance(control * rate)) };
+  return { pitch, balls, control: control * rate, ballRate: ballChance(walkChance(control * rate) + rival.walkGiven) };
 }
 
 // 士気が50から1離れるごとの、安打の確率の増減。士気は、札のレベルと調子にも効くので、ここは控えめにする
@@ -424,7 +420,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   let hrProb = clamp(0.04 + (teamPower - enemyDef) * 0.002 + (chosenTactic?.hrMod || 0) + lvFactor * 0.5, 0.01, 0.25);
   let kProb = clamp(0.18 - (teamMeet - enemyPit.control) * 0.002 + (chosenTactic?.kMod || 0), 0.04, 0.42);
 
-  let walkProb = walkChance(enemyPit.control * enemyFatigue.rate);
+  let walkProb = walkChance(enemyPit.control * enemyFatigue.rate) + enemyPit.walkGiven;
 
   if (m.half === 'bottom') {
     const pitCtrl = pitchingStatsOf(activePitcher).control + (pitAbBonus.control || 0) + getBuffBonus(m, 'team', 'control') + move.control + (chosenTactic?.controlMod || 0);
@@ -630,7 +626,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   m.logs.push(outcomeText + abilityLabels.map((label) => `【${label}】`).join(''));
   tickBuffsOnTurn(m);
   if (!special?.keepsBatter) {
-    m.reached = withReached(m.reached, isOwnBatting, kind);
+    m.lastKinds = withKind(m.lastKinds, isOwnBatting, kind);
     spendMoves(m, m.half);
   }
   m.pitchRoll = rollPitch();
@@ -749,7 +745,7 @@ export function applyMatchTactic(state, m, tacticId, side = null, skill = null) 
     return withSeed(seed, () => applyMatchTactic(state, m, tacticId, side, rest));
   }
   if (!m || m.done || needsDefense(m)) return m;
-  const tactic = [...(m.tactics ?? []), ...extraTactics(m, extraLevelOf(getOwnMemberOnField(state, m)))].find((t) => t.id === tacticId) || { id: tacticId, name: '指示', lv: 4 };
+  const tactic = [...(m.tactics ?? []), ...extraTactics(m, extraLevelOf(m, getOwnMemberOnField(state, m)))].find((t) => t.id === tacticId) || { id: tacticId, name: '指示', lv: 4 };
   m.logs.push(`【指示】${tactic.name}（Lv.${tactic.lv}）`);
   m.aim = null;
   m.isShowingAll = false;

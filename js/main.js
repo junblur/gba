@@ -8,6 +8,7 @@ import {
   advanceUntilInterventionOrEnd,
   useConfirmed,
   useMessenger,
+  getOwnMemberOnField,
 } from './royal_match.js';
 import { ensureBench } from './bench.js';
 import { autoLineup, pickMember } from './lineup.js';
@@ -23,9 +24,10 @@ import { talkSoundOf } from './talk_sound.js';
 import { createInserts, preloadFinish, preloadInserts, preloadSurgery } from './insert.js';
 import { createStampShow } from './ui_result.js';
 import { loadSoundSwitch, saveSoundSwitch, startOnFirstTap } from './sound_switch.js';
-import { hasMedal, rollMatchAwards, withMedal } from './ability_awards.js';
+import { hasMedal, rollMatchAwards, rollOvercome, withMedal } from './ability_awards.js';
 import { rollTalent } from './talent.js';
 import { applyStrength } from './strengths.js';
+import { obeyOrder } from './disobey.js';
 import { giveMatchReward, rewardOf, rollMateGrowth } from './match_reward.js';
 import { beforeRecap, hasBoard } from './recap.js';
 import { renderRewardScreen } from './ui_reward.js';
@@ -566,17 +568,18 @@ function handleAction(action, target) {
       cursorIndex = 0;
       break;
     case 'match-tactic': {
-      const { tacticId } = target.dataset;
+      const { tacticId, notice } = obeyOrder(state.royalMatch, state.royalMatch && getOwnMemberOnField(state, state.royalMatch), target.dataset.tacticId);
       if (state.royalMatch) state.royalMatch.isShowingAll = false;
       if (state.royalMatch?.half === 'top' && tacticId in BUNTS) {
         // バントは、転がす方向を選んでから進める
         state.royalMatch.aim = { tacticId, side: bestSide(state.royalMatch.enemyShift, tacticId, getRunnerNames(state.royalMatch)) };
       } else if (state.royalMatch && stage.canPlayManually(tacticId)) {
-        stage.startManual(tacticId);
+        stage.startManual(tacticId, notice);
         return;
       } else if (state.royalMatch) {
+        if (notice) state.royalMatch.logs.push(notice.text);
         applyMatchTactic(state, state.royalMatch, tacticId);
-        playToShow = state.royalMatch.instructedPlay;
+        playToShow = state.royalMatch.instructedPlay && { ...state.royalMatch.instructedPlay, notice };
       }
       cursorIndex = 0;
       break;
@@ -658,6 +661,7 @@ function handleAction(action, target) {
       if (state.versus) return void handleVersus('versus-finish');
       cursorIndex = 0;
       state.royalMatch.awards ??= rollMatchAwards(state, state.royalMatch); // 開き直しても変わらないよう、1回だけ決めて残す
+      state.royalMatch.overcome ??= rollOvercome(state, state.royalMatch) ?? false;
       state.royalMatch.matePitches ??= rollMateGrowth(state, state.royalMatch);
       if (rewardOf(state.royalMatch)) state.screen = 'match_reward';
       else finishRoyalMatch();

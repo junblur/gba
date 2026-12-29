@@ -8,7 +8,7 @@ import { passHardWeek } from '../js/hardship.js';
 import { passIllWeek } from '../js/illness.js';
 import { battingBonus, pitchingBonus } from '../js/match_abilities.js';
 import { giveMatchReward } from '../js/match_reward.js';
-import { highBallEdge, withReached } from '../js/matchup.js';
+import { highBallEdge, basesScene, withKind } from '../js/matchup.js';
 import { applyMatchTactic, createRoyalMatchState, extraTactics, sceneOf } from '../js/royal_match.js';
 import { withAbilities } from '../js/war_abilities.js';
 
@@ -46,7 +46,8 @@ test('満塁・前の打者・走者の数・相手の調子で効く能力', ()
   assert.deepEqual([false, true].map((hasReached) => works('wave_attack', { hasReached })), [false, true]);
   assert.deepEqual([0, 1, 3].map((runnerCount) => (gain('fearless', { runnerCount }).strikeout ?? 0).toFixed(2)), ['0.00', '0.03', '0.09']);
   assert.deepEqual([-1, 0, 0.5, 1].map((pitcher) => gain('providence', { moods: { pitcher } }).meet), [0, 0, 10, 20]);
-  assert.deepEqual([withReached({}, true, 'walk').team, withReached({ team: true }, true, 'out').team, withReached({ team: true }, false, 'out').team], [true, false, true]);
+  const reached = (kind) => basesScene({ half: 'top', runners: 'なし', lastKinds: withKind({ enemy: 'walk' }, true, kind) }).hasReached;
+  assert.deepEqual(['walk', 'single', 'out', 'error'].map(reached), [true, true, false, false]);
 });
 
 test('竹槍術は、高めに来た球だけに効く', () => {

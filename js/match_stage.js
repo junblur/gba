@@ -7,7 +7,7 @@ import { memberAt } from './fielding_skill.js';
 import { diveWide, isClosePlay } from './manual_rules.js';
 import { hideSkillWord, showSkillWord, skillWord, startAim, startDive, startSwing, startThrow } from './manual_view.js';
 import { boardCues } from './match_cues.js';
-import { classifyPlay, HOLD_MS, showMatchEffect, showNews } from './match_effects.js';
+import { classifyPlay, HOLD_MS, NEWS_GAP_MS, showChange, showMatchEffect, showNews } from './match_effects.js';
 import { rollWait } from './pitch_plan.js';
 import { enemyBatterOf } from './rivals.js';
 import { createPlayTimeline, startDuel, startIdle } from './match_scene.js';
@@ -83,7 +83,16 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
   const canPlayManually = (tacticId) => getControl().isManual && !isSmallBall(tacticId);
 
   // 作戦を選んだあと、打つか投げるかの画面を始める。終わったら、腕前をつけて打席を進める
-  function startManual(tacticId) {
+  // notice は「命令違反」の紙。読み終わるまで、始めるのを待つ
+  function startManual(tacticId, notice = null) {
+    if (notice) {
+      stopIdle();
+      stopIdle = () => {};
+      manual = { isWaiting: true };
+      showChange(document.querySelector('.rm-scene'), notice);
+      setTimeout(() => { manual = null; startManual(tacticId); }, NEWS_GAP_MS);
+      return;
+    }
     const match = getState().royalMatch;
     const own = getOwnMemberOnField(getState(), match);
     const ids = { ownMemberId: own?.id ?? null, ownCatcherId: getOwnCatcherOnField(getState(), match)?.id ?? null, rivalFace: rivalFaceOnField(match), forms: getFormsOnField(getState(), match, tacticId) };
@@ -146,6 +155,7 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     stopIdle();
     isBoardWaiting = hasBoard(getState().royalMatch);
     document.querySelector('.rm-field-stage')?.classList.add('is-playing');
+    if (play.notice) showChange(document.querySelector('.rm-scene'), play.notice);
     activeDuel = startDuel({
       root: document,
       play,

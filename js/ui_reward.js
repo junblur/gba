@@ -17,6 +17,12 @@ const ROW_GAP_MS = 180;
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const escapeText = (text) => String(text ?? '').replace(/[&<>"']/g, (letter) => ESCAPES[letter]); // 名前は、選手が自由に付けられる
 
+// 殊勲の働きで、弱点が1つ消えたこと
+function overcomeRow({ name, abilityId }) {
+  const ability = ABILITY_DEFS[abilityId];
+  return { icon: renderAbilityIcon(ability), label: `<em class="rw-honor">克服</em>${escapeText(name)}`, value: `${renderAbilityBadge(ability)}ヲ克服ス`, className: 'is-ability' };
+}
+
 export function renderRewardScreen(state) {
   const match = state.royalMatch;
   const reward = rewardOf(match);
@@ -31,6 +37,7 @@ export function renderRewardScreen(state) {
       const ability = ABILITY_DEFS[abilityId];
       return { icon: renderAbilityIcon(ability), label: `<em class="rw-honor">${title}</em>${escapeText(name)}`, note: ability.desc, value: `${renderRankMark(ability)}${renderAbilityBadge(ability)}`, className: 'is-ability' };
     }),
+    ...(match.overcome ? [overcomeRow(match.overcome)] : []),
     ...(reward.isFinal ? [] : [{ label: '試合に出た仲間たちも成長', ...(needsAce(state) ? { note: `投手の制球と持久力は +${ACE_GROWTH}` } : {}), value: `能力 +${MATE_GROWTH}`, className: 'is-item' }]),
     ...(match.matePitches ?? []).map(({ id, ball, lv, isNew }) => {
       const { name, gloss, note } = pitchTypeOf(ball);
