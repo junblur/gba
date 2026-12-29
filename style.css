@@ -2569,3 +2569,30 @@ body {
 .tk-actor[data-who="tin"] { z-index: 58 !important; width: 26px; height: 24px; margin-left: -13px; transition: none; }
 .tk-actor[data-who="boot"] { z-index: 58 !important; width: 28px; height: 22px; margin-left: -14px; transition: none; }
 .tk-actor:is([data-who="sheep"], [data-who^="herd_"], [data-who="tin"], [data-who="boot"]) .tk-figure { background-size: 100% 100%; }
+
+/* 天王山のにらみ合い（js/climax.js）。左右から顔が走りこみ、筆文字を落とす */
+.cx-layer { position: absolute; inset: 0 0 auto; z-index: 30; height: 262px; padding: 0; overflow: hidden; border: 0; border-bottom: 4px solid #14110d; background: #14110d; animation: cxOut 3.3s linear var(--since) both; }
+.cx-side { position: absolute; top: 0; bottom: 0; width: 62%; overflow: hidden; background: repeating-linear-gradient(172deg, transparent 0 9px, rgba(255, 255, 255, 0.13) 9px 12px, transparent 12px 27px) 0 0 / 300px 100%, linear-gradient(180deg, #14110d, var(--team) 42%, #14110d 118%); }
+.cx-side.is-batter { left: 0; clip-path: polygon(0 0, 100% 0, 68% 100%, 0 100%); animation: cxLeft 3.3s cubic-bezier(0.15, 0.9, 0.3, 1) var(--since) both, cxWind 0.5s linear infinite; }
+.cx-side.is-pitcher { right: 0; clip-path: polygon(32% 0, 100% 0, 100% 100%, 0 100%); animation: cxRight 3.3s cubic-bezier(0.15, 0.9, 0.3, 1) var(--since) both, cxWind 0.5s linear infinite reverse; }
+.cx-side canvas { position: absolute; top: -4px; width: 192px; height: 198px; image-rendering: pixelated; transform-origin: 50% 55%; animation: cxClose 3.3s ease-in var(--since) both; }
+.cx-side.is-batter canvas { left: -12px; }
+.cx-side.is-pitcher canvas { right: -12px; animation-name: cxCloseFlip; }
+.cx-side b { position: absolute; top: 6px; padding: 1px 9px; background: #14110d; color: #fff6dc; font-size: 15px; font-weight: 900; }
+.cx-side.is-batter b { left: 0; }
+.cx-side.is-pitcher b { right: 0; }
+.cx-seam { position: absolute; top: -4%; bottom: -4%; left: 50%; width: 7px; margin-left: -3px; background: #fffbe6; box-shadow: 0 0 12px 3px #ffd84d; transform: rotate(21.5deg) scaleY(1.15); animation: cxSeam 3.3s linear var(--since) both; }
+.cx-flash { position: absolute; inset: 0; background: #fffbe6; animation: cxFlash 3.3s linear var(--since) both; }
+.cx-word { position: absolute; bottom: 29px; left: 18%; width: 64%; height: auto; image-rendering: pixelated; animation: cxWord 3.3s linear var(--since) both; }
+.cx-line { position: absolute; right: 0; bottom: 8px; left: 0; color: #ffe27a; font: 900 14px/1.2 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", serif; letter-spacing: 0.08em; text-align: center; text-shadow: 0 0 4px #000, 0 0 4px #000, 0 1px 0 #000; animation: cxLine 3.3s linear var(--since) both; }
+@keyframes cxLeft { 0% { transform: translateX(-105%); } 11%, 100% { transform: none; } }
+@keyframes cxRight { 0% { transform: translateX(105%); } 11%, 100% { transform: none; } }
+@keyframes cxClose { 0%, 12% { transform: none; } 100% { transform: scale(1.13); } } /* じわじわ近づく */
+@keyframes cxCloseFlip { 0%, 12% { transform: scaleX(-1); } 100% { transform: scale(-1.13, 1.13); } }
+@keyframes cxWind { to { background-position: 300px 0, 0 0; } }
+@keyframes cxSeam { 0%, 10% { opacity: 0; } 12%, 100% { opacity: 1; } }
+@keyframes cxFlash { 0%, 9% { opacity: 0; } 11% { opacity: 1; } 18%, 28% { opacity: 0; } 29.5% { opacity: 0.9; } 37%, 100% { opacity: 0; } }
+@keyframes cxWord { 0%, 25% { opacity: 0; transform: scale(2.6); } 29%, 100% { opacity: 1; transform: none; } }
+@keyframes cxLine { 0%, 38% { opacity: 0; } 43%, 100% { opacity: 1; } }
+@keyframes cxOut { 0%, 94% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cx-layer *, .cx-layer { animation: none !important; } .cx-flash { display: none; } .cx-side.is-pitcher canvas { transform: scaleX(-1); } }

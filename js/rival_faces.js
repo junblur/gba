@@ -15,7 +15,10 @@ export function rollRivalFaces(random = Math.random) {
 
 // 画面で顔が見える相手。自軍の攻撃中は捕手、守備中は打者。記録がない途中のセーブでは、打順で交互にする
 export function rivalFaceOnField(m) {
-  const player = m.half === 'top' ? rivalTeam(m.enemyTeam).players.find(({ pos }) => pos === '捕') : enemyBatterOf(m);
+  return rivalFaceOf(m, m.half === 'top' ? rivalTeam(m.enemyTeam).players.find(({ pos }) => pos === '捕') : enemyBatterOf(m));
+}
+// 相手の1人の顔
+export function rivalFaceOf(m, player) {
   const index = player.spot - 1;
   return player.look ?? m.enemyFaces?.[index] ?? RIVAL_FACES[index % RIVAL_FACES.length];
 }
