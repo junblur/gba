@@ -35,7 +35,7 @@ export const PITCH_TIMING = { call: CONTACT_MS + 60, end: CONTACT_MS + 680, rese
 const MITT_READY_MS = TIMING.contact - 60;
 const FOUL_PATH = { x: 0.98, y: 34, arc: 34, size: 2 };
 // 捕手のミットの動き（構えた位置からのドット数）。並びは pitch_sequence.js の spot
-const MITT_SPOTS = {
+export const MITT_SPOTS = {
   ball: [{ x: -24, y: -4 }, { x: -4, y: -30 }, { x: 18, y: 7 }],
   looking: [{ x: -7, y: -3 }, { x: 6, y: -5 }, { x: 0, y: 3 }],
   swinging: [{ x: -14, y: 5 }, { x: 0, y: 0 }, { x: 4, y: 6 }],
@@ -106,6 +106,12 @@ function batterFace(kind, ms) {
   return ms < TIMING.contact + TIMING.react ? 'kiai' : BATTER_FACES[kind];
 }
 
+// play.manual は、自操作式で打ったとき（manual_view.js）。gapMs は押した時のずれで、null は振らなかった
+function swingOf({ kind, manual, forms }, ms) {
+  if (manual) return manual.gapMs === null ? takeForm(ms, forms?.batter) : swingForm(ms - manual.gapMs, forms?.batter);
+  return swingForm(kind === 'strikeout' ? ms - LATE_SWING_MS : ms, forms?.batter);
+}
+
 export function playPose(play, ms) {
   if (play.bunt) return buntPose(play, ms);
   if (play.kind === 'walk') return walkPose(play, ms);
@@ -116,7 +122,7 @@ export function playPose(play, ms) {
       ...play.forms?.batter,
       face: batterFace(play.kind, ms),
       hop: isJumping ? Math.round(Math.abs(Math.sin((ms - TIMING.contact - TIMING.react) / 110)) * 7) : 0,
-      form: swingForm(play.kind === 'strikeout' ? ms - LATE_SWING_MS : ms, play.forms?.batter),
+      form: swingOf(play, ms),
     },
     pitcher: pitcherPose(play.forms, ms),
     ball: ballAt(play.kind, ms),

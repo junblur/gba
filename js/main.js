@@ -10,6 +10,7 @@ import {
   getFormsOnField,
   getOwnMemberOnField,
   advanceUntilInterventionOrEnd,
+  battingStatsOf, previewPitch,
   useConfirmed, useMessenger,
 } from './royal_match.js';
 import { ensureBench } from './bench.js';
@@ -71,6 +72,9 @@ import {
   renderUpgradeScreen,
 } from './ui.js';
 import { bestSide, BUNTS, SHIFTS } from './shift.js';
+import { getControl, setControl } from './control_switch.js';
+import { hideSkillWord, showSkillWord, skillWord, startSwing, startThrow } from './manual_view.js';
+import { isSmallBall } from './small_ball.js';
 import { autoField, commitSubstitution, needsDefense, openSubstitution, pickSubstitute } from './substitution.js';
 import { nextHomePage } from './homeward.js';
 import { finishTalk, fitTalk, isSameTalk, showTalk } from './ui_event.js';
@@ -145,6 +149,8 @@ const smokeShow = createSmokeShow({ sound: matchSound });
 const stampShow = createStampShow({ sound: matchSound });
 let ambienceName = null; // いまの場面の環境音
 const enlistment = createEnlistment({ submit: enlistHero });
+const MANUAL_FROM_MS = 420; // 自操作式で投げたあと、映像を始める時刻
+const THROWN_KEPT = 2; // 「読まれる」かを決めるために覚えておく球の数
 let formView = 'bat'; // フォームの見本に出す動き
 let lastForm = ''; // フォームの画面で、最後に変えた項目
 let stopPreview = () => {};
@@ -279,9 +285,10 @@ function entryStartMs(match) {
 function showIdleDuel() {
   stopIdle();
   stopIdle = () => {};
-  if (activeDuel || !document.querySelector('.rm-scene')) return;
+  if (activeDuel || manual || !document.querySelector('.rm-scene')) return;
   const match = state.royalMatch;
   if (!match) return;
+  hideSkillWord(document);
   stopIdle = startIdle(document, match.half === 'top', {
     ownMemberId: getOwnMemberOnField(state, match)?.id,
     ownCatcherId: getOwnCatcherOnField(state, match)?.id,
@@ -316,6 +323,36 @@ const leaveMatch = () => handleAction('finish-royal-match');
 const renderWithNews = () => { render(); showNews(document, state.royalMatch); };
 
 // 1球ごとに判定を出し、結果が決まった瞬間に得点・走者・結果の札を出す
+// ---- 自操作式（manual_view.js） ----
+let manual = null; // 球を待っている間・しるしを動かしている間の画面
+const canPlayManually = (tacticId) => getControl().isManual && !isSmallBall(tacticId);
+
+// 作戦を選んだあと、打つか投げるかの画面を始める。終わったら、腕前をつけて打席を進める
+function startManual(tacticId) {
+  const match = state.royalMatch;
+  const own = getOwnMemberOnField(state, match);
+  const ids = { ownMemberId: own?.id ?? null, ownCatcherId: getOwnCatcherOnField(state, match)?.id ?? null, rivalFace: rivalFaceOnField(match), forms: getFormsOnField(state, match, tacticId) };
+  const finish = (skill) => {
+    manual = null;
+    handleAction('match-manual', { dataset: { tacticId }, skill });
+  };
+  stopIdle();
+  stopIdle = () => {};
+  hideSkillWord(document);
+  document.querySelector('.rm-field-stage')?.classList.add('is-manual');
+  if (match.half === 'top') {
+    const preview = previewPitch(state, match, tacticId);
+    manual = startSwing({ root: document, ids, tacticId, meet: battingStatsOf(own).meet, preview, isBall: Math.random() < preview.ballRate, onDone: finish });
+  } else {
+    manual = startThrow({ root: document, ids, pitcher: own, thrown: match.thrown ?? [], onDone: finish, onCancel: () => { manual = null; render(); } });
+  }
+}
+
+// 自操作式の映像。打つ側は当たる瞬間から、投げる側は1球だけを見せる
+const manualPlay = (play, skill) => play && {
+  ...play, pitches: [], word: skillWord(skill), manual: skill.touch ? { isSeen: true, gapMs: skill.gapMs } : null,
+};
+
 function presentPlay(play) {
   const turn = turningPointOf(play);
   const showResult = () => {
@@ -330,6 +367,7 @@ function presentPlay(play) {
   activeDuel = startDuel({
     root: document,
     play,
+    fromMs: play.word ? MANUAL_FROM_MS : 0,
     holdMs: HOLD_MS[classifyPlay(play)],
     turn,
     onTurn: () => {
@@ -340,7 +378,10 @@ function presentPlay(play) {
     },
     onSound: (name, volume) => matchSound.play(name, volume),
     onCall: (pitch, number) => showPitchCall(document, pitch, number, play.pitchesBefore),
-    onLastPitch: () => showPitchTag(document, play.lastPitch),
+    onLastPitch: () => {
+      showPitchTag(document, play.lastPitch);
+      if (play.word) showSkillWord(document, play.word);
+    },
     onResult: showResult,
     onDone: () => {
       activeDuel = null;
@@ -430,6 +471,7 @@ function handleAction(action, target) {
     return;
   }
   if (inserts.tap()) return;
+  if (manual) return; // 自操作式の間は、manual_view.js が受け取る
   if (activeBoard) {
     activeBoard.tap();
     return;
@@ -712,6 +754,9 @@ function handleAction(action, target) {
       if (state.royalMatch?.half === 'top' && tacticId in BUNTS) {
         // バントは、転がす方向を選んでから進める
         state.royalMatch.aim = { tacticId, side: bestSide(state.royalMatch.enemyShift, tacticId, getRunnerNames(state.royalMatch)) };
+      } else if (state.royalMatch && canPlayManually(tacticId)) {
+        startManual(tacticId);
+        return;
       } else if (state.royalMatch) {
         applyMatchTactic(state, state.royalMatch, tacticId);
         playToShow = state.royalMatch.instructedPlay;
@@ -719,6 +764,21 @@ function handleAction(action, target) {
       cursorIndex = 0;
       break;
     }
+    case 'match-manual': {
+      const { dataset: { tacticId }, skill } = target;
+      if (!skill || !state.royalMatch) return;
+      if ('ball' in skill) state.royalMatch.thrown = [...(state.royalMatch.thrown ?? []), skill.ball].slice(-THROWN_KEPT);
+      applyMatchTactic(state, state.royalMatch, tacticId, null, skill);
+      playToShow = manualPlay(state.royalMatch.instructedPlay, skill);
+      cursorIndex = 0;
+      break;
+    }
+    case 'match-control':
+      setControl({ isManual: target.dataset.manual === 'true' });
+      break;
+    case 'match-ring':
+      setControl({ hasRing: !getControl().hasRing });
+      break;
     case 'match-denrei': case 'mg-pick': case 'mg-close': case 'mg-send':
       useMessenger(state, state.royalMatch, action, target.dataset.memberId);
       break;
