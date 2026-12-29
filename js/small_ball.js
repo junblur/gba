@@ -7,7 +7,7 @@ const AVERAGE = 50;
 const BASE_LV = 4;
 
 const RATES = {
-  bunt: { base: 0.72, meet: 0.004, lv: 0.04, min: 0.35, max: 0.95, leadOut: 0.5 },
+  bunt: { base: 0.8, meet: 0.004, lv: 0.04, min: 0.35, max: 0.95, leadOut: 0.5 },
   squeeze: { base: 0.55, meet: 0.004, lv: 0.04, min: 0.25, max: 0.85 },
   steal: { base: 0.62, speed: 0.007, lv: 0.04, min: 0.2, max: 0.93 },
   // エンドラン: miss=空振り、doublePlay=併殺、hitBonus=守りの穴でふえる安打

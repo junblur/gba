@@ -12,7 +12,7 @@ import { renderRosterTabs } from './ui_roster_tabs.js';
 import { renderTeamPower } from './ui_team_power.js';
 import { canPitch } from './lineup.js';
 import { statsOf } from './member_stats.js';
-import { battingStatsOf, getMatchTeam, isLeftOnField, getRunnerNames, pitchingStatsOf, ROYAL_MATCH_SCHEDULE } from './royal_match.js';
+import { battingStatsOf, extraTactics, getMatchTeam, isLeftOnField, getRunnerNames, pitchingStatsOf, ROYAL_MATCH_SCHEDULE } from './royal_match.js';
 import { canSubstitute, needsDefense } from './substitution.js';
 import { aimConfirm, aimPrompt, renderAimCards, renderShiftCards, renderShiftPanel, SHIFT_PROMPT } from './ui_shift.js';
 import {
@@ -561,6 +561,8 @@ function renderTeamChip(color) {
   return `<i class="rm-team-chip" style="background:${color}"></i>`;
 }
 
+const GOLD_LEVEL = 7; // このレベルから上の札は、金色で光る
+
 export function renderRoyalMatchScreen(state) {
   const m = state.royalMatch;
   if (m.messenger) return renderMessengerScreen(state);
@@ -626,6 +628,8 @@ export function renderRoyalMatchScreen(state) {
   const isChoosingShift = Boolean(m.isChoosingShift) && m.half === 'bottom' && cards.length > 0;
   const isRushAsked = m.confirm === 'rush' && !m.done && !isWaitingDefense;
   const isConfirming = m.confirm === 'unique' && !m.done && !isWaitingDefense;
+  const isShowingAll = Boolean(m.isShowingAll) && cards.length > 0 && !isAiming && !isChoosingShift && !isConfirming && !isRushAsked;
+  const extras = isShowingAll ? extraTactics(m) : []; // 「全作戦」を開いたときだけ、引いた4枚のあとに並べる
   const cardsHtml = isRushAsked
     ? renderRushPanel()
     : isConfirming
@@ -636,10 +640,10 @@ export function renderRoyalMatchScreen(state) {
     ? renderShiftCards(m, getRunnerNames(m))
     : cards.length
     ? `
-      ${renderControlSwitch()}
+      ${isShowingAll ? '' : renderControlSwitch()}
       <div class="rm-card-strip">
-        ${cards.map((t) => `
-          <button type="button" class="rm-tactic-card ${isAtk ? 'is-atk' : 'is-def'}" data-action="match-tactic" data-tactic-id="${t.id}">
+        ${[...cards, ...extras].map((t) => `
+          <button type="button" class="rm-tactic-card ${isAtk ? 'is-atk' : 'is-def'}${extras.includes(t) ? ' is-extra' : t.lv >= GOLD_LEVEL ? ' is-gold' : ''}" data-action="match-tactic" data-tactic-id="${t.id}">
             <span class="rm-card-cost">${t.lv ?? 1}</span>
             ${isAtk ? renderAimMark(t.id) : ''}${renderCardMark(abilities, t.id)}<span class="rm-card-art">${renderCardArt(t.id, isLeft)}</span>
             <span class="rm-card-name">${t.name}${TACTIC_GLOSS[t.id] ? `<i class="gloss">${TACTIC_GLOSS[t.id]}</i>` : ''}</span>
@@ -694,7 +698,7 @@ export function renderRoyalMatchScreen(state) {
           ${cardsHtml}
         </div>
       </div>
-      ${renderMessageBox(isRushAsked ? RUSH_PROMPT : isConfirming ? CONFIRM_PROMPT : isAiming ? aimPrompt(m) : isChoosingShift ? SHIFT_PROMPT : m.done ? m.resultText : ([lastLog, noticeText(m)].filter(Boolean).join('　') || state.message || '戦術カードを選べ！'))}
+      ${renderMessageBox(isRushAsked ? RUSH_PROMPT : isConfirming ? CONFIRM_PROMPT : isAiming ? aimPrompt(m) : isShowingAll ? '今使える、すべての作戦。明るい札は、今日冴えている作戦だ。' : isChoosingShift ? SHIFT_PROMPT : m.done ? m.resultText : ([lastLog, noticeText(m)].filter(Boolean).join('　') || state.message || '戦術カードを選べ！'))}
       <div class="cmd-dock">
         ${
           m.done
@@ -709,7 +713,9 @@ export function renderRoyalMatchScreen(state) {
             ? `<button class="tile-btn tile-wide is-cursor" data-action="match-aim-commit"><span class="tile-char">${aimConfirm(m)}</span></button>`
             : isChoosingShift
             ? `<button class="tile-btn tile-wide is-cursor" data-action="match-shift-open"><span class="tile-char">この布陣で守る</span></button>`
-            : `<button class="tile-btn tile-wide" data-action="match-tactic" data-tactic-id="${cards[0]?.id || 'auto_atk'}"><span class="tile-char">決定（選択戦術で進行）</span></button>`
+            : isShowingAll
+            ? '<button class="tile-btn tile-wide is-cursor" data-action="match-all-close"><span class="tile-char">4枚に戻る</span></button>'
+            : `<button class="tile-btn tile-wide" data-action="match-tactic" data-tactic-id="${cards[0]?.id || 'auto_atk'}"><span class="tile-char">決定（選択戦術で進行）</span></button>${cards.length ? '<button class="tile-btn rm-all" data-action="match-all-open"><span class="tile-char">全作戦</span></button>' : ''}`
         }
       </div>
     </section>
