@@ -96,7 +96,7 @@ test('送りバントの成功率が、シフトと方向で変わる', () => {
     }
     return good / 6000;
   };
-  for (const [shift, side, want] of [['normal', 'first', 0.77], ['normal', 'third', 0.62], ['bunt', 'first', 0.47], ['bunt', 'push', 0.82], ['third', 'push', 0.72]]) {
+  for (const [shift, side, want] of [['normal', 'first', 0.85], ['normal', 'third', 0.7], ['bunt', 'first', 0.55], ['bunt', 'push', 0.9], ['third', 'push', 0.8]]) {
     assert.ok(Math.abs(rate(shift, side) - want) < 0.03, `${shift} ${side}`);
   }
 });

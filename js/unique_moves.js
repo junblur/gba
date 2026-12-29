@@ -1,8 +1,8 @@
 // 隊員ごとの固有の技。操作している隊員（攻撃中は打者、守備中は投手）が、1人につき1試合に1回だけ使える。
 // 特殊能力とは別で、はじめから全員が持つ。数字はすべてここで調整する
+import { MAX_TACTIC_LEVEL } from './tactics.js';
 
 const PITCHING_TURNS = 3; // 投手の技が効く人数
-const MAX_LV = 7;
 const MIN_RATE = 0.01; // 三振・安打・四球の確率は、これより下がらない
 
 // bat は打席、pitch は登板中の効き目（ない側では使えない）。turns は続く打席の数。isShared は、次の打者にも効く技。
@@ -84,7 +84,7 @@ export function startEffect(m, { id, name, line, member, side, turns, gloss, ico
   if (effect) m.moves = [...(m.moves ?? []), { id, name, who: member.name, half: m.half, left: turns, isShared: Boolean(side.isShared), effect, ...(when ? { when } : {}), ...extra }];
   m.notices = [...(m.notices ?? []), { title: name, gloss, detail: rolled || member.name, text: `${member.name}「${line}」${rolled}`, isShown: false, ...(icon ? { icon } : {}) }];
   if (side.resetsShift) m.enemyShift = 'normal';
-  if (side.redraws) m.tactics = redraw().map((tactic) => ({ ...tactic, lv: Math.min(MAX_LV, tactic.lv + 1) }));
+  if (side.redraws) m.tactics = redraw().map((tactic) => ({ ...tactic, lv: Math.min(MAX_TACTIC_LEVEL, tactic.lv + 1) }));
   m.enemyPlan = readPlan(m, m.enemyPlan, member.name);
   return m;
 }

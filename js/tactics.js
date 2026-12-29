@@ -1,3 +1,5 @@
+export const MAX_TACTIC_LEVEL = 9; // 札のレベルの上限。「おまかせ」だけは6まで（royal_match.js）
+
 // 戦術カードの一覧。数字は、選んだ打席での力と確率の足し引き
 export const ATK_TACTICS = [
   { id: 'pull', name: '引っ張り', baseLv: 3, meetMod: -6, powerMod: 14, hrMod: 0.06 },

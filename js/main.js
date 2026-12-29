@@ -539,8 +539,8 @@ function handleAction(action, target) {
     case 'pad-b': {
       if (state.royalMatch?.confirm || state.royalMatch?.messenger || state.royalMatch?.isShowingAbilities) {
         Object.assign(state.royalMatch, { confirm: null, messenger: null, isShowingAbilities: false });
-      } else if (state.royalMatch?.aim || state.royalMatch?.isChoosingShift) {
-        Object.assign(state.royalMatch, { aim: null, isChoosingShift: false });
+      } else if (state.royalMatch?.aim || state.royalMatch?.isChoosingShift || state.royalMatch?.isShowingAll) {
+        Object.assign(state.royalMatch, { aim: null, isChoosingShift: false, isShowingAll: false });
       } else if (state.royalMatch?.sub) {
         if (state.royalMatch.sub.detailId) setDetail(null);
         else state.royalMatch.sub = null;
@@ -763,8 +763,13 @@ function handleAction(action, target) {
       cursorIndex = 0;
       break;
     }
+    case 'match-all-open': case 'match-all-close':
+      Object.assign(state.royalMatch, { isShowingAll: action === 'match-all-open', confirm: null });
+      cursorIndex = 0;
+      break;
     case 'match-tactic': {
       const { tacticId } = target.dataset;
+      if (state.royalMatch) state.royalMatch.isShowingAll = false;
       if (state.royalMatch?.half === 'top' && tacticId in BUNTS) {
         // バントは、転がす方向を選んでから進める
         state.royalMatch.aim = { tacticId, side: bestSide(state.royalMatch.enemyShift, tacticId, getRunnerNames(state.royalMatch)) };

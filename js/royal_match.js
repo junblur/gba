@@ -10,7 +10,7 @@ import { battingBonus, LINEUP_SIZE, pitchingBonus, rollConditions, stealSpeedOf 
 import { getPositionFitRate } from './characters.js';
 import { toolBuffs } from './island.js';
 import { advanceOnError, ERROR_KINDS, errorHitTrade, errorText, fieldingSkill, rivalNine, rollError } from './fielding_skill.js';
-import { ATK_TACTICS, DEF_TACTICS } from './tactics.js';
+import { ATK_TACTICS, DEF_TACTICS, MAX_TACTIC_LEVEL } from './tactics.js';
 import { createRivalStaff, manageRival, pickRunPlan, reportSteal, runSpeedOf, stealGuard } from './rival_staff.js';
 import { rivalDefense } from './rival_defense.js';
 import { createMatchPrep, lineupTeam, misfitHitRate, rollTeamConditions } from './lineup.js';
@@ -117,6 +117,13 @@ export function getScheduledMatchForWeek(week) {
   return ROYAL_MATCH_SCHEDULE.find((m) => m.week === week) || null;
 }
 
+// 札のレベルの運。たいていは +0 か +1 で、まれに大きく冴える。平均は、+0 と +1 が半分ずつのときとほぼ同じ
+const LUCKS = [[0.58, 0], [0.32, 1], [0.08, 2], [0.02, 3]];
+function rollLuck() {
+  let rest = Math.random();
+  return (LUCKS.find(([share]) => (rest -= share) < 0) ?? LUCKS[0])[1];
+}
+
 function rollTactics(pool, count, morale, isAutoMax6) {
   const copy = [...pool];
   for (let i = copy.length - 1; i > 0; i--) {
@@ -126,8 +133,8 @@ function rollTactics(pool, count, morale, isAutoMax6) {
   const picked = copy.slice(0, count);
   const moraleBoost = Math.round(((morale ?? 50) - 50) / 25);
   return picked.map((t) => {
-    const rawLv = (t.baseLv ?? 3) + moraleBoost + Math.floor(Math.random() * 2);
-    const maxLv = t.id.startsWith('auto_') && isAutoMax6 ? 6 : 7;
+    const rawLv = (t.baseLv ?? 3) + moraleBoost + rollLuck();
+    const maxLv = t.id.startsWith('auto_') && isAutoMax6 ? 6 : MAX_TACTIC_LEVEL;
     return {
       ...t,
       lv: clamp(rawLv, 1, maxLv),
@@ -750,10 +757,20 @@ function readyOpponent(state, m) {
   m.enemyPlan = readPlan(m, m.enemyPlan, m.activePitcherName);
 }
 
-function drawTactics(state, m) {
+// いまの場面で使える、すべての作戦
+function usableTactics(m) {
   const scene = { bases: getRunnerNames(m), outs: m.outs };
-  const pool = m.half === 'top' ? ATK_TACTICS.filter(({ id }) => isTacticUsable(id, scene)) : DEF_TACTICS;
-  return rollTactics(pool, 4, state.morale ?? 50, true);
+  return m.half === 'top' ? ATK_TACTICS.filter(({ id }) => isTacticUsable(id, scene)) : DEF_TACTICS;
+}
+
+// 「全作戦」で選べる、引いた4枚のほかの作戦。今日は冴えていないので、レベルは低い
+export const EXTRA_LEVEL = 3;
+export const extraTactics = (m) => (m.tactics?.length
+  ? usableTactics(m).filter(({ id }) => !m.tactics.some((card) => card.id === id)).map((tactic) => ({ ...tactic, lv: EXTRA_LEVEL }))
+  : []);
+
+function drawTactics(state, m) {
+  return rollTactics(usableTactics(m), 4, state.morale ?? 50, true);
 }
 
 const MAX_PASSED = 400; // 続けて飛ばす打席の上限（延長12回までの打席より多い）
@@ -792,9 +809,10 @@ export function advanceUntilInterventionOrEnd(state, m, sinceInning = m.inningNu
 // skill は、自操作式の腕前（manual_rules.js）。作戦式では null
 export function applyMatchTactic(state, m, tacticId, side = null, skill = null) {
   if (!m || m.done || needsDefense(m)) return m;
-  const tactic = (m.tactics || []).find((t) => t.id === tacticId) || { id: tacticId, name: '指示', lv: 4 };
+  const tactic = [...(m.tactics ?? []), ...extraTactics(m)].find((t) => t.id === tacticId) || { id: tacticId, name: '指示', lv: 4 };
   m.logs.push(`【指示】${tactic.name}（Lv.${tactic.lv}）`);
   m.aim = null;
+  m.isShowingAll = false;
   m.notices = [];
   const { inningNum } = m;
   m.instructedPlay = simulateOnePlateAppearance(state, m, tactic, 0, 0, side, skill);

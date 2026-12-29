@@ -76,7 +76,7 @@ test('球と球のあいだで、投手と打者の姿勢が急に飛ばない',
 function walkOnce(t, runners) {
   const state = { week: 16, morale: 50, team: [{ name: '前田', pos: '投' }, { name: '平田', pos: '捕' }] };
   const match = createRoyalMatchState(state);
-  Object.assign(match, { half: 'top', runners, outs: 0, inningNum: 7, enemyShift: 'normal' }); // 7回以降は、次の打席の前で必ず止まる
+  Object.assign(match, { half: 'top', runners, outs: 0, inningNum: 7, enemyShift: 'normal', tactics: [] }); // 7回以降は、次の打席の前で必ず止まる。札は引いていないことにして、レベル4で進める
   const random = t.mock.method(Math, 'random', () => 0.5);
   random.mock.mockImplementationOnce(() => 0.37);
   const score = match.score.team;
