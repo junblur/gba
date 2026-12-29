@@ -2307,6 +2307,16 @@ body {
 .ct-bar .ct-grid { margin-right: 3px; }
 .rm-tactic-card .ct-grid { position: absolute; top: 19px; left: 3px; }
 .ct-pace { align-items: center; }
+/* 大きく冴えた札（Lv7から） */
+.rm-tactic-card.is-gold { border-color: #b45309; background: linear-gradient(180deg, #fff7c2 0%, #fbbf24 100%); box-shadow: 0 0 0 2px #fde047; animation: goldCard 1.4s ease-in-out infinite; }
+.rm-tactic-card.is-gold .rm-card-cost { background: #b91c1c; color: #fff; }
+@keyframes goldCard { 50% { box-shadow: 0 0 9px 3px #fde047; } }
+@media (prefers-reduced-motion: reduce) { .rm-tactic-card.is-gold { animation: none; } }
+/* 「全作戦」のボタンと、引いた4枚のほかの札（レベルが低い） */
+.cmd-dock .rm-all { flex: 0 0 27%; background: linear-gradient(180deg, #fff2bd 0%, #d9a94a 100%); }
+.cmd-dock .rm-all .tile-char, .cmd-dock:has(.rm-all) .tile-char { font-size: 15px; }
+.rm-tactic-card.is-extra { background: #cfc7ab; }
+.rm-tactic-card.is-extra .rm-card-cost { background: #6b6250; color: #fff; }
 .ct-pace span { flex: none; padding: 0 3px; color: #fff; font-size: 11px; font-weight: 900; }
 .ct-bar .ct-rush { background: #f3b59b; }
 .rm-field-stage.is-manual .sh-panel { display: none; } /* 絵とボタンが、同時に見えるように */
