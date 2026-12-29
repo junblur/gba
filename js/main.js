@@ -146,6 +146,7 @@ const stampShow = createStampShow({ sound: matchSound });
 let ambienceName = null; // いまの場面の環境音
 const enlistment = createEnlistment({ submit: enlistHero });
 let formView = 'bat'; // フォームの見本に出す動き
+let lastForm = ''; // フォームの画面で、最後に変えた項目
 let stopPreview = () => {};
 let cursorIndex = 0;
 let activeDuel = null;
@@ -264,7 +265,15 @@ function render() {
   }
   if (state.screen === 'royal_match') preloadFinish(document.body);
   stopPreview();
-  stopPreview = state.screen === 'forms' ? startFormPreview(document, state.team[0]) : () => {};
+  stopPreview = state.screen === 'forms' ? startFormPreview(document, state.team[0], lastForm.endsWith('Routine')) : () => {};
+}
+
+// いまの打者が打席に入った時刻。画面を描き直しても、所作は最初からやり直さない
+let entry = { key: '', startMs: 0 };
+function entryStartMs(match) {
+  const key = [state.week, match.inningNum, match.half, match.batterIndex, match.enemyBatterIndex, getOwnMemberOnField(state, match)?.id].join('/');
+  if (key !== entry.key) entry = { key, startMs: performance.now() };
+  return entry.startMs;
 }
 
 function showIdleDuel() {
@@ -278,7 +287,7 @@ function showIdleDuel() {
     ownCatcherId: getOwnCatcherOnField(state, match)?.id,
     rivalFace: rivalFaceOnField(match),
     forms: getFormsOnField(state, match),
-  });
+  }, entryStartMs(match));
 }
 
 // 指示のない打席を、得点ボードで見せてから、次の出番に進む
@@ -509,6 +518,7 @@ function handleAction(action, target) {
       break;
     case 'open-forms':
       state.screen = 'forms';
+      lastForm = '';
       formView = state.team[0].pos === '投' ? 'pitch' : 'bat';
       break;
     case 'form-view':
@@ -517,6 +527,7 @@ function handleAction(action, target) {
     case 'set-form': {
       const { form, value } = target.dataset;
       if (Object.hasOwn(FORM_CHOICES[form] ?? {}, value)) state.team[0][form] = value;
+      lastForm = form;
       break;
     }
     case 'close-forms':

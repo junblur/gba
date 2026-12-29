@@ -5,6 +5,7 @@
 // lift は水平からの上向きの角度。奥や手前を向くと短く見えるのは、batLine が計算する。
 
 import { createCurve } from './form_curve.js';
+import { BAT_ROUTINES, routineMs, routinePose } from './routines.js';
 
 export const CONTACT_MS = 1450;
 const LAUNCH_MS = CONTACT_MS - 75; // 振り始め
@@ -254,6 +255,15 @@ export function stanceForm(ms = 0, style = undefined) {
     isHeadSide: true,
     trail: [],
   };
+}
+
+// 打席に入ったときの姿。所作（routines.js）をしてから、いつもの構えに入る。entryMs は、打席に入ってからの時間
+export function entryForm(entryMs, style = {}) {
+  const routine = BAT_ROUTINES[style.routine];
+  const { set, length } = formOf(style);
+  const pose = routinePose(routine, set, entryMs);
+  if (!pose) return stanceForm(Math.max(0, entryMs - routineMs(routine)), style);
+  return { ...pose, length, ...STILL, ...(pose.isFront ? { chest: 'front', isHeadSide: false } : {}) };
 }
 
 // 握りの位置から見た、バットの先の位置と、手前（正）か奥（負）か

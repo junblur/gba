@@ -420,7 +420,8 @@ function drawBatter(img, team, x, { face, hop, form }, rivalFace) {
     const seen = Math.hypot(top.x, top.y);
     const reach = Math.max(HAND_GAP.least, seen / form.length) / seen;
     blit(img, handName('left', team, rivalFace), grip.x - top.x * reach * HAND_GAP.lower, grip.y - top.y * reach * HAND_GAP.lower);
-    blit(img, handName('right', team, rivalFace), grip.x + top.x * (reach * HAND_GAP.upper + slide), grip.y + top.y * (reach * HAND_GAP.upper + slide));
+    if (form.isOff) blit(img, handName('right', team, rivalFace), x + form.offX, foot + form.offY); // 所作で、バットから離した手
+    else blit(img, handName('right', team, rivalFace), grip.x + top.x * (reach * HAND_GAP.upper + slide), grip.y + top.y * (reach * HAND_GAP.upper + slide));
   };
 
   const drawFrontFoot = () => blitFoot(img, `foot_${form.isFacing ? 'right' : 'left'}_${team}`, x + form.frontX, foot + form.frontY - 1, form.frontTilt);
@@ -435,6 +436,7 @@ function drawBatter(img, team, x, { face, hop, form }, rivalFace) {
   // 投手へ正対したときは、左足のつま先が外（右）を向く
   if (!isFrontBehind) drawFrontFoot();
   blit(img, batterHead(team, face, form.isHeadSide, rivalFace), x + form.headX, foot - WAIST + form.headY, form.lean, waistY);
+  if (form.dustMs >= 0) drawDust(img, 'mitt', x + form.frontX, foot + form.frontY, form.dustMs);
   drawTrail(img, x, foot, form.trail);
   if (!isBatBehind) drawBat(img, grip, form);
   if (!areHandsBehind) drawHands();
@@ -557,7 +559,8 @@ function drawPitcher(img, team, x, { form }, dust, rivalLook) {
     drawHandTrail(img, x, form.trail);
     const ball = ballOnFingers(form);
     const tip = nearPoint(x, ball.x, ball.y);
-    if (form.hasBall) drawBallDot(img, tip.x, tip.y, 4);
+    if (form.hasBall) drawBallDot(img, tip.x, tip.y - (form.tossY ?? 0) * NEAR_SCALE, 4);
+    if (form.puffMs >= 0) drawDust(img, 'mitt', tip.x, tip.y, form.puffMs);
     drawFingers(img, nearPoint(x, form.throwX, form.throwY), form.wrist, skinOf(img, pitcherPart('hand_right', team, rivalLook)), form.hasBall);
     place('hand_right', form.throwX, form.throwY);
   };
