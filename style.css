@@ -2549,3 +2549,13 @@ body {
 @keyframes weDraw { 0% { background-position-x: 0; } 16.5% { background-position-x: -200px; } 32.9% { background-position-x: -400px; } 44.7% { background-position-x: -600px; } 55.3% { background-position-x: -800px; } 65.9% { background-position-x: -1000px; } 76.5% { background-position-x: -1200px; } 88.2% { background-position-x: -1400px; } 100% { background-position-x: -1600px; } }
 @keyframes weMasksOut { 0%, 72% { opacity: 1; } 75%, 100% { opacity: 0; } }
 @keyframes weTitleOut { 0%, 72% { filter: none; } 75%, 100% { filter: opacity(0); } }
+
+/* 北方の「吹雪の銃声」。弾が当たった所に上がる、雪煙 */
+.tk-puff { position: absolute; left: 34%; bottom: 46px; z-index: 40; width: 4px; height: 4px; background: #fff; opacity: 0; pointer-events: none; box-shadow: -12px 0 0 #7f98b5, -8px 4px 0 #7f98b5, -4px 4px 0 #7f98b5, 0 4px 0 #7f98b5, 4px 4px 0 #7f98b5, 8px 4px 0 #7f98b5, 12px 0 0 #7f98b5, -8px 0 0 #fff, -4px 0 0 #fff, 4px 0 0 #fff, 8px 0 0 #fff, -12px -4px 0 #a9bfd6, -8px -4px 0 #fff, -4px -4px 0 #fff, 0 -4px 0 #fff, 4px -4px 0 #fff, 8px -4px 0 #fff, 12px -4px 0 #7f98b5, -8px -8px 0 #a9bfd6, -4px -8px 0 #fff, 0 -8px 0 #fff, 4px -8px 0 #fff, 8px -8px 0 #7f98b5, -4px -12px 0 #a9bfd6, 0 -12px 0 #fff, 4px -12px 0 #7f98b5, -20px -12px 0 #fff, -20px -8px 0 #7f98b5, 20px -16px 0 #fff, 20px -12px 0 #7f98b5, -12px -24px 0 #fff, -12px -20px 0 #7f98b5, 12px -28px 0 #fff, 12px -24px 0 #7f98b5; }
+.tk-puff--2 { left: 58%; bottom: 58px; }
+.tk-puff--3 { left: 47%; bottom: 34px; }
+.is-puffing .tk-puff { animation: tk-puff 0.55s steps(6) both; }
+.is-puffing .tk-puff--2 { animation-delay: 0.38s; }
+.is-puffing .tk-puff--3 { animation-delay: 0.95s; }
+@keyframes tk-puff { 0% { transform: translateY(8px) scale(0.6); opacity: 0; } 15% { opacity: 1; } 60% { transform: translateY(-10px) scale(1.5); opacity: 0.8; } 100% { transform: translateY(2px) scale(2); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .is-puffing .tk-puff { animation: none; } }

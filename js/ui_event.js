@@ -1,6 +1,6 @@
 // 会話の画面。戦線の景色の前で、立ち絵が近づいたり離れたりしながら話す。中身は events.js
 import { iconIndex } from './item_icon.js';
-import { canSkipEvent, castOf, eventPage, hasPhoto, hasTank, hasWreck, looksIn, placeOf } from './events.js';
+import { canSkipEvent, castOf, eventPage, hasPhoto, hasPuffs, hasTank, hasWreck, looksIn, placeOf } from './events.js';
 import { TALK_VERSIONS } from './talk_versions.js';
 
 const STAGE_FRONTS = ['north', 'west', 'south', 'curse'];
@@ -64,12 +64,12 @@ const PEOPLE = {
 // 立つ場所。[左からの位置%, 足元の高さpx, 向き（-1 で左右を返す。書かなければ、絵のまま）]。大きさは変えず、奥にいるほど上に立たせる
 // 4人のときは、左から hero の back・泉水の side・ほかの隊員の mid・堰口の edge に並べる
 // duck は、伏せた所。体は描き足さず、画面の下へ沈める
-const SPOTS = {
+export const SPOTS = {
   hero: { off: [-14, 16], duck: [13, -16], back: [13, 24], leaving: [11, 26, -1], fallen: [13, -10], stand: [21, 16], near: [31, 10] },
   hirata: { off: [-14, 20], duck: [37, -16], back: [46, 34], side: [37, 30], leaving: [34, 32, -1], fallen: [30, -6, -1], near: [45, 16], away: [114, 18], meet: [58, 16], close: [52, 12], mid: [62, 14], edge: [87, 24], crouch: [30, 12] },
-  kuroda: { off: [114, 18], duck: [37, -16, -1], side: [37, 30, -1], far: [86, 38], stand: [79, 18], near: [70, 12], mid: [62, 14], facing: [61, 14, -1] }, // facing は、右の相手と向き合う
-  saeki: { off: [114, 18], side: [37, 30], stand: [79, 18], near: [72, 12], mid: [62, 14], edge: [87, 24] },
-  gaspar: { off: [116, 18], side: [38, 26], far: [84, 36], stand: [79, 18], near: [70, 12], mid: [62, 14], edge: [85, 24] },
+  kuroda: { off: [114, 18], duck: [37, -16, -1], cover: [85, -16], edge: [87, 24], side: [37, 30, -1], far: [86, 38], stand: [79, 18], near: [70, 12], mid: [62, 14], facing: [61, 14, -1] }, // facing は、右の相手と向き合う
+  saeki: { off: [114, 18], duck: [60, -16], side: [37, 30], stand: [79, 18], near: [72, 12], mid: [62, 14], edge: [87, 24] },
+  gaspar: { off: [116, 18], duck: [79, -16], side: [38, 26], far: [84, 36], stand: [79, 18], near: [70, 12], mid: [62, 14], edge: [85, 24] },
   recruit: { off: [114, 18], stand: [79, 18], edge: [88, 24] },
   hayase_own: { off: [114, 18], stand: [79, 18], near: [70, 12] },
   hayase: { off: [114, 18], stand: [69, 18], near: [67, 10] }, // 右の端は看板の場所
@@ -81,7 +81,7 @@ const SPOTS = {
   snowman_1: { off: [114, 46], left: [26, 50] },
   snowman_2: { off: [114, 46], middle: [49, 54] },
   snowman_3: { off: [114, 46], right: [72, 50] },
-  snowball: { off: [114, 70], hirata: [50, 58], yukimura: [76, 74], hero: [21, 66], away: [114, 30], fallen: [22, 8], over: [-12, 96] },
+  snowball: { off: [114, 70], under: [21, -40], tree: [92, 104], gone: [92, -40], hirata: [50, 58], yukimura: [76, 74], hero: [21, 66], away: [114, 30], fallen: [22, 8], over: [-12, 96] },
   himuro: { off: [114, 18], edge: [87, 20] },
   shishidou: { off: [114, 18], duck: [62, -16], mid: [62, 14] },
   amagi: { off: [114, 18], duck: [87, -16], edge: [87, 20] },
@@ -115,8 +115,8 @@ const SPOTS = {
   pot: { off: [114, 8], stove: [59, 8], fire: [71, 6] },
   noodles: { off: [50, -90], rope: [50, 74] },
   hole: { off: [84, -50], ground: [84, 8] },
-  unique_pitcher: { off: [114, 30], facing: [61, 14, -1], drink: [79, 18, -1], stand: [53, 32], side: [37, 30] },
-  unique_shortstop: { off: [114, 18], stand: [82, 18], edge: [87, 24], between: [62, 14] },
+  unique_pitcher: { off: [114, 30], duck: [60, -16, -1], facing: [61, 14, -1], drink: [79, 18, -1], stand: [53, 32], side: [37, 30] },
+  unique_shortstop: { off: [114, 18], duck: [60, -16], stand: [82, 18], edge: [87, 24], between: [62, 14] },
 };
 // 佐伯の写真がある所。[左からの位置%, そこからのずれpx, 下からの高さpx]。持っているときは、その人の手の上
 const PHOTO_SPOTS = { ground: [62, 0, 8], hero: [SPOTS.hero.near[0], 25, 26], saeki: [SPOTS.saeki.near[0], -26, 28] };
@@ -177,9 +177,10 @@ export function renderEventStage(state) {
   const photo = hasPhoto(state) ? `
       <img class="tk-photo" src="${talkImage('photo')}" alt="母と子の写真" hidden>` : '';
   const spares = looksIn(state).map((name) => `<img src="${talkImage(name)}" alt="" hidden>`).join(''); // 途中で替わる絵。先に読み込んで、替わる瞬間に消えないようにする
+  const puffs = hasPuffs(state) ? '<i class="tk-puff"></i><i class="tk-puff tk-puff--2"></i><i class="tk-puff tk-puff--3"></i>' : '';
   const snow = isCold ? '<i class="tk-snow"></i><i class="tk-snow tk-snow--near"></i>' : '';
   return `
-    <div class="tk-stage ${stageClass}" data-action="event-next">${snow}${wreck}${tank}${actors}${photo}${spares}
+    <div class="tk-stage ${stageClass}" data-action="event-next">${snow}${puffs}${wreck}${tank}${actors}${photo}${spares}
       <div class="tk-sign" hidden></div>
       <div class="tk-bubble is-plain"><div class="tk-name"></div><div class="tk-text" role="status"></div><i class="item-icon tk-gift" aria-hidden="true" hidden></i><i class="tk-more" hidden></i></div>
     </div>`;
@@ -339,6 +340,7 @@ export function showTalk(root, state, cursorIndex = 0) {
   showTank(stage, page);
   showFall(stage, page);
   stage.classList.toggle('is-shaking', page.shakes);
+  stage.classList.toggle('is-puffing', page.puffs);
   showPhoto(stage, page);
   showGift(stage, page);
   showName(stage, page, state.team?.[0]?.name ?? PEOPLE.hero.name);

@@ -1,10 +1,11 @@
-// 会話の場面の音（轟の戦車と、鷲尾の戦闘機の墜落）。会話のページに合わせて1回だけ鳴らす音（noise）と、
+// 会話の場面の音（轟の戦車・鷲尾の戦闘機の墜落・北方の銃声）。会話のページに合わせて1回だけ鳴らす音（noise）と、
 // 続いている間くり返す音（戦車のエンジン・残り火）がある。くり返す音が止まった静けさも、せりふを聞かせるために使う
 import { ALARM_SOUNDS } from './alarm_data.js';
 import { fetchSound } from './ambience.js';
 import { CRASH_SOUNDS, EMBERS_LOOP } from './crash_data.js';
 import { createEffectPlayer } from './effect_player.js';
-import { AWARD, ROLLCALL, eventPage, hasNoise, hasWreck } from './events.js';
+import { AMBUSH, AWARD, ROLLCALL, eventPage, hasNoise, hasWreck } from './events.js';
+import { GUNFIRE_SOUNDS } from './gunfire_data.js';
 import { IDLE_LOOP, TANK_SOUNDS } from './tank_data.js';
 
 const LATE_SEC = 0.15; // これより遅れて読み終わったら、絵に追いつく所から鳴らす
@@ -13,10 +14,12 @@ const LATE_SEC = 0.15; // これより遅れて読み終わったら、絵に追
 const SETS = {
   tank: { sounds: TANK_SOUNDS, loop: 'idle', range: IDLE_LOOP, inSec: 1.2, outSec: 0.12 },
   siren: { sounds: { siren: ALARM_SOUNDS.bomb } }, // 勲章授与の正午の知らせと、戦いの終わりの知らせ。くり返す音はない
+  gun: { sounds: GUNFIRE_SOUNDS }, // 北方の「吹雪の銃声」。くり返す音はない
   crash: { sounds: CRASH_SOUNDS, loop: 'embers', range: EMBERS_LOOP, inSec: 2, outSec: 0.8 },
 };
 
-const SIREN_TALKS = [AWARD, ROLLCALL];
+const TALK_SETS = { [AWARD]: 'siren', [ROLLCALL]: 'siren', [AMBUSH]: 'gun' };
+const setOf = (state) => TALK_SETS[state.event.id] ?? (hasWreck(state) ? 'crash' : 'tank');
 
 // いまのページの音。音のない話では null。key は、同じページを描き直しても鳴らし直さないための印。
 // 帰還の画面では、次に墜落の話が始まるかもしれないので、先に読むだけにする
@@ -25,7 +28,7 @@ export function talkSoundOf(state) {
   if (state.screen !== 'event' || !hasNoise(state)) return null;
   const { id, step, page } = state.event;
   const { noise, hasLoop } = eventPage(state);
-  return { key: `${id}:${step}:${page}`, set: SIREN_TALKS.includes(id) ? 'siren' : hasWreck(state) ? 'crash' : 'tank', noise, hasLoop };
+  return { key: `${id}:${step}:${page}`, set: setOf(state), noise, hasLoop };
 }
 
 function createSetSound({ context, output, load, now, set: { sounds, loop, range, inSec, outSec } }) {
