@@ -24,8 +24,17 @@ const SPRITES = {
   stand: [...HEAD, '..kbbbbbbbk.', '.kfbbbbbbbgk', '.kkbbbbbbbgk', '..kddddddk..', '..khhkkhhk..', '...kk..kk...'],
   runA: [...HEAD, '.kkbbbbbbbk.', 'kffbbbbbbggk', '.kkbbbbbbkk.', '.khddddddhk.', '.khhk..khhk.', '..kk....kk..'],
   runB: [...HEAD, '..kbbbbbbbk.', '..kbffbggbk.', '..kbbbbbbbk.', '...kddddk...', '...khhhhk...', '....kkkk....'],
+  // 腰を落とした構え・ゴロを捕る・フライを捕る（手を上げる）・すべりこみ（右へ）
+  ready: [...HEAD, '.kfbbbbbbbgk', '.khdddddddhk', 'khhk.....khh', '.kk.......kk'],
+  low: [...HEAD, 'kkkbbbbbbbk.', 'gggkdddddhhk', 'gggk.kk.khhk'],
+  high: ['.kkk........', 'kgggkkkkk...', 'kgggcccckk..', '.kfkcccccck.', '.kfcccccccsk', '.krrrrrrrrrk', '.kfffffffffk', '.kfkffffkffk', '.kfkffffkffk', '..kfffffffk.', '..kbbbbbbbk.', '..kbbbbbbbfk', '..kbbbbbbbk.', '..kddddddk..', '..khhkkhhk..', '...kk..kk...'],
+  slide: ['..kkkkk...........', '.kcccccsk.........', 'kccccccssk........', 'krrrrrrrrk........', 'kffkfffkfkkk......', 'kffkfffkfbbbkkk...', '.kffffffkbbbdddkk.', '..kkkkkkbbbbdddhhk', '........kkkkkkkkk.'],
   throw: ['....kkkkk.kk', '..kkccccckff', '.kccccccccff', '.kcccccccssk', '.krrrrrrrrrk', '.kfffffffffk', '.kfkffffkffk', '.kfkffffkffk', '..kfffffffk.', '.kkbbbbbbbk.', 'kggbbbbbbbk.', '.kkbbbbbbbk.', '..kddddddhk.', '.khhk..khhk.', '..kk....kk..'],
 };
+// 奥へ走るときの、うしろ姿の頭（n は髪）
+const BACK_HEAD = [...HEAD.slice(0, 4), '.kcccccccssk', '.knnnnnnnnnk', '.knnnnnnnnnk', '.knnnnnnnnnk', '..knnnnnnnk.'];
+const backOf = (sprite) => [...BACK_HEAD, ...sprite.slice(HEAD.length)];
+const HAIR = [78, 52, 36];
 // 塁の判定の札（命令書の紙）。アウトは「ひけ」、セーフは「よし」
 const GLYPHS = {
   よ: ['..............', '......##......', '......##......', '......######..', '......######..', '......##......', '......##......', '......##......', '...#####......', '..########....', '.###..######..', '..##..##.###..', '..######...#..', '...####.......'],
@@ -33,6 +42,7 @@ const GLYPHS = {
   ひ: ['....##..#.....', '######..##....', '#####...##....', '..##....##....', '..##....###...', '.##.....####..', '.##.....####..', '.##.....##.#..', '.##.....##....', '.##....##.....', '.###..###.....', '..######......', '...####.......', '..............'],
   け: ['..............', '..##.....##...', '..##.....##...', '..#......##...', '.##..########.', '.##...#######.', '.##......##...', '.##......##...', '.####....##...', '.###.....##...', '.###....##....', '..##...###....', '..##..###.....', '.......#......'],
 };
+const DUST = [[222, 196, 150], [240, 220, 180]];
 const GLYPH_SIZE = 14;
 const MARK_PAD = 3;
 
@@ -194,15 +204,38 @@ function paintBackground(width, { name, field: colors, snow, puddle: water, fill
   return img;
 }
 
-function drawPerson(img, { at, dx, isMoving, isThrowing, isFielder }, colors, ms, seed) {
+// すべりこみで上がる土ぼこり
+function drawSlideDust(img, x, y, slideMs, toward) {
+  for (let i = 0; i < 7; i += 1) {
+    const age = slideMs - i * 45;
+    if (age < 0 || age > 320) continue;
+    const size = 1 + age / 150;
+    ellipse(img, x - toward * (5 + i * 2.2), y - age / 60 - (i % 3), size + 1, size, i % 2 ? DUST[0] : DUST[1]);
+  }
+}
+
+function poseName({ isThrowing, isSliding, catching, isMoving, isReady }, step) {
+  if (isSliding) return 'slide';
+  if (isThrowing) return 'throw';
+  if (catching) return catching;
+  if (isMoving) return step ? 'runA' : 'runB';
+  return isReady ? 'ready' : 'stand';
+}
+
+function drawPerson(img, person, colors, ms, seed) {
+  const { at, dx, dy = 0, isMoving, isFielder, isSliding, slideMs } = person;
   const [x, y] = project(img.w, at).map(Math.round);
-  darken(img, x, y, 6, 2);
+  darken(img, x, y, isSliding ? 9 : 6, 2);
+  if (isSliding) drawSlideDust(img, x, y, slideMs, dx < 0 ? -1 : 1);
   const step = Math.floor((ms + seed * 37) / 95) % 2 === 0;
-  const sprite = SPRITES[isThrowing ? 'throw' : isMoving ? (step ? 'runA' : 'runB') : 'stand'];
-  const isFlipped = isMoving && dx < 0;
-  const palette = { ...colors, k: INK, f: COLORS.skin, g: isFielder ? COLORS.glove : COLORS.skin };
+  const name = poseName(person, step);
+  const isAway = isMoving && name.startsWith('run') && dy < -Math.abs(dx) * 0.35;
+  const sprite = isAway ? backOf(SPRITES[name]) : SPRITES[name];
+  const isFlipped = (isMoving || person.isThrowing || isSliding) && dx < 0;
+  const palette = { ...colors, k: INK, f: COLORS.skin, g: isFielder ? COLORS.glove : COLORS.skin, n: HAIR };
+  const left = x - (isSliding ? 9 : 6);
   sprite.forEach((row, j) => [...row].forEach((code, i) => {
-    if (code !== '.') put(img, x - 6 + (isFlipped ? row.length - 1 - i : i), y - sprite.length + 1 + j, palette[code]);
+    if (code !== '.') put(img, left + (isFlipped ? row.length - 1 - i : i), y - sprite.length + 1 + j, palette[code]);
   }));
 }
 

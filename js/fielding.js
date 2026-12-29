@@ -36,6 +36,12 @@ const GROUND_LABELS = ['併殺打', 'ゴロの間に進塁', '内野ゴロ…'];
 // 塁に入る選手。前から順に、手の空いている人
 const COVERS = { 1: ['一', '二', '投'], 2: ['遊', '二', '中'], 3: ['三', '遊', '投'], 4: ['捕'] };
 
+// 2塁に入る人。打球が左側なら二塁手、右側なら遊撃手
+const secondCover = ([x]) => (x < HOME[0] ? '二' : '遊');
+// 外野からの返球の中継（カットマン）。左と中は遊撃手、右は二塁手。いなければ、その次の人
+const RELAYS = { 左: ['遊', '三'], 中: ['遊', '二'], 右: ['二', '一'] };
+const RELAY = { minFar: 40, share: 0.55, holdMs: 130 }; // これより遠い送球に、途中で1人が入る
+
 // 柵の手前まで。外野の柵は、中堅がいちばん奥
 const insideFence = ([x, y]) => [x, Math.max(y, -4 + 43 * ((x - HOME[0]) / 57) ** 2)];
 const distance = ([ax, ay], [bx, by]) => Math.hypot(bx - ax, by - ay);
@@ -112,7 +118,12 @@ export function planField(play) {
   const throwTo = (name, base, grabbedMs, notBefore = 0) => {
     const at = lastOf(name).at;
     const target = BASES[base];
-    const cover = COVERS[base].find((other) => other !== name && (other === lastCover(base) || !busy.has(other)));
+    const ready = COVERS[base].filter((other) => other !== name && (other === lastCover(base) || !busy.has(other)));
+    // 2塁は、打球と反対側の内野手。1塁は、一塁手がゴロを捕ったときは投手
+    const first = base === 2 ? secondCover(at) : base === 1 && name === '一' && type !== 'bunt' ? '投' : null;
+    const cover = [lastCover(base), first].find((other) => ready.includes(other)) ?? ready[0];
+    const relay = OUTFIELD.includes(name) && distance(at, target) > RELAY.minFar ? RELAYS[name].find((other) => other !== cover && !busy.has(other)) : null;
+    if (cover && relay) return relayTo({ name, relay, cover, base, at, target, grabbedMs, notBefore });
     if (!cover) { // 自分で塁を踏む
       const endMs = Math.max(grabbedMs + runTime(name, target), notBefore);
       move(name, target, grabbedMs, endMs);
@@ -125,6 +136,22 @@ export function planField(play) {
     ball.push({ t0: grabbedMs, t1: startMs, holder: name }, { t0: startMs, t1: startMs + flyMs, from: at, to: target, arc: 3 + distance(at, target) / 9, thrower: name });
     covering[base] = cover;
     return { name: cover, atMs: startMs + flyMs };
+  };
+  // 外野手 → 中継の人 → 塁
+  const relayTo = ({ name, relay, cover, base, at, target, grabbedMs, notBefore }) => {
+    const spot = [0, 1].map((i) => target[i] + (at[i] - target[i]) * RELAY.share);
+    const [firstMs, secondMs] = [distance(at, spot), distance(spot, target)].map((far) => Math.max(far / THROW_SPEED, 160));
+    const startMs = Math.max(grabbedMs + GRAB_MS, notBefore - firstMs - RELAY.holdMs - secondMs, runTime(relay, spot) - firstMs, runTime(cover, target) - firstMs - secondMs);
+    const caughtMs = startMs + firstMs;
+    const againMs = caughtMs + RELAY.holdMs;
+    move(relay, spot, 0, Math.min(runTime(relay, spot), caughtMs));
+    if (lastCover(base) !== cover) move(cover, target, 0, Math.min(runTime(cover, target), againMs + secondMs));
+    ball.push(
+      { t0: grabbedMs, t1: startMs, holder: name }, { t0: startMs, t1: caughtMs, from: at, to: spot, arc: 3 + distance(at, spot) / 9, thrower: name },
+      { t0: caughtMs, t1: againMs, holder: relay }, { t0: againMs, t1: againMs + secondMs, from: spot, to: target, arc: 3 + distance(spot, target) / 9, thrower: relay },
+    );
+    covering[base] = cover;
+    return { name: cover, atMs: againMs + secondMs };
   };
   // 球をこぼして、拾い直す。拾った時刻を返す
   const fumble = (name, at, atMs) => {
@@ -163,6 +190,7 @@ export function planField(play) {
     return throwTo(caught.name, 2, pickedMs, arrivals.get(batter) + MARGIN_MS);
   };
   const covering = {};
+  const catches = []; // 捕る姿勢をする人と、その時刻（isHigh は、上へ手を伸ばす）
   const lastCover = (base) => covering[base];
 
   const arrivals = new Map(); // 走者ごとの、着く時刻
@@ -285,26 +313,111 @@ export function planField(play) {
     }
   }
 
+  // 球を捕る瞬間。打球・送球・拾い直しの、受ける人
+  for (const { t1, holder, thrower, from, arc = 0 } of ball) {
+    if (holder || !from) continue;
+    const next = ball.find((other) => other.t0 === t1 && (other.holder || other.thrower));
+    const taker = next?.holder ?? next?.thrower ?? nearestAt(fielders, t1, ball.find((other) => other.t1 === t1 && other.from === from).to);
+    if (taker) catches.push({ name: taker, atMs: t1, isHigh: !thrower && arc > HIGH_ARC, isThrown: Boolean(thrower) });
+  }
+  sendHelpers({ type, fielders, busy, covering, runners, target: ball[0].to, stop: ball[1]?.isGround ? ball[1].to : ball[0].to, endMs: resultMs });
+
   const lastBallMs = ball[ball.length - 1].t1;
   return {
-    fielders, ball, marks, resultMs,
+    fielders, ball, marks, catches, resultMs,
     runners: runners.map((runner) => ({ ...runner, startMs: leaveMs.get(runner), endMs: arrivals.get(runner) })),
     endMs: Math.max(resultMs + AFTER_RESULT_MS, lastBallMs + 250),
   };
 }
 
+const HIGH_ARC = 12; // これより高く上がった打球は、上へ手を伸ばして捕る
+const nearestAt = (fielders, ms, at) => {
+  const near = Object.entries(fielders).map(([name, keys]) => [name, distance(between(keys, ms).at, at)]).sort((a, b) => a[1] - b[1])[0];
+  return near[1] < 4 ? near[0] : null;
+};
+
+// 球に関わらない人の役割。空いた塁に入る（ベースカバー）・中継に立つ・捕る人や送球先のうしろへ回る（バックアップ）。
+// 見た目だけで、結果には関わらない
+const HELP = { startMs: 180, speed: FIELDER_SPEED * 0.9, minMs: 260, gap: 6 };
+const BEHIND = 9; // 捕る人の、これだけうしろへ回る
+// 塁のうしろへ回る人と場所。内野への打球のとき
+const BASE_BACKUPS = { 1: { 右: [96, 48], 捕: [76, 77] }, 2: { 中: [56, 26] }, 3: { 左: [19, 70], 投: [38, 62] }, 4: { 投: [56, 97] } };
+function sendHelpers({ type, fielders, busy, covering, runners, target, stop, endMs }) {
+  const free = new Set(Object.keys(fielders).filter((name) => !busy.has(name)));
+  const startOf = (name) => fielders[name][0].at;
+  const endOf = (name) => fielders[name][fielders[name].length - 1].at;
+  const go = (name, at, limit = Infinity) => {
+    if (!free.has(name)) return;
+    const from = startOf(name);
+    const far = distance(from, at);
+    if (far < 2) return;
+    const share = Math.min(1, limit / far, ((Math.max(endMs, HELP.minMs + HELP.startMs) - HELP.startMs) * HELP.speed) / far);
+    const to = [0, 1].map((i) => from[i] + (at[i] - from[i]) * share);
+    if (Object.keys(fielders).some((other) => other !== name && distance(endOf(other), to) < HELP.gap)) return; // ほかの人とぶつかるなら、動かない
+    free.delete(name);
+    fielders[name].push({ t: HELP.startMs, at: from }, { t: HELP.startMs + (far * share) / HELP.speed, at: to });
+  };
+  if (type === 'homer') { // 見上げて、何歩か追う
+    OUTFIELD.forEach((name) => go(name, target, 9));
+    return;
+  }
+  const isToOutfield = target[1] < 34;
+  const wanted = [...new Set([...runners.map(({ to }) => to), 1, 2, 3])].filter((base) => base < 4 && !covering[base]);
+  for (const base of wanted) {
+    const order = base === 2 ? [secondCover(target), ...COVERS[2]] : COVERS[base];
+    const name = order.find((other) => free.has(other) && (isToOutfield || other !== '投') && other !== '中');
+    if (name) go(name, BASES[base]);
+  }
+  const thrownTo = Object.keys(covering).map(Number);
+  if (isToOutfield) {
+    // となりの外野手が、捕る人のうしろへ。残った内野手が、中継の所へ
+    const far = distance(stop, HOME) || 1;
+    const behind = insideFence([0, 1].map((i) => stop[i] + ((stop[i] - HOME[i]) / far) * BEHIND));
+    const [helper, ...others] = OUTFIELD.filter((name) => free.has(name)).sort((a, b) => distance(startOf(a), behind) - distance(startOf(b), behind));
+    if (helper) go(helper, behind);
+    others.forEach((name) => go(name, target, 13));
+    const side = stop[0] < HOME[0] - 12 ? '左' : stop[0] > HOME[0] + 12 ? '右' : '中';
+    const relay = RELAYS[side].find((name) => free.has(name));
+    if (relay) go(relay, [0, 1].map((i) => stop[i] + (BASES[2][i] - stop[i]) * 0.55));
+    go('投', BASE_BACKUPS[thrownTo.includes(4) ? 4 : 3].投);
+  } else {
+    for (const base of thrownTo) Object.entries(BASE_BACKUPS[base]).forEach(([name, at]) => {
+      if (name !== '捕' || !runners.some(({ from }) => from > 1)) go(name, at); // 本塁へ来る走者がいれば、捕手は残る
+    });
+    OUTFIELD.forEach((name) => go(name, target, 8));
+  }
+  ['三', '遊', '二', '一'].forEach((name) => go(name, target, 5));
+}
+
+const soften = (q) => q * 0.55 + q * q * (3 - 2 * q) * 0.45; // 走り出しと止まりぎわを、ゆっくりにする
 function between(keys, ms) {
   const next = keys.findIndex(({ t }) => t > ms);
   if (next <= 0) return { at: keys[next === 0 ? 0 : keys.length - 1].at, dx: 0, isMoving: false };
   const [a, b] = [keys[next - 1], keys[next]];
-  const q = (ms - a.t) / (b.t - a.t);
-  const dx = b.at[0] - a.at[0];
-  return { at: [a.at[0] + dx * q, a.at[1] + (b.at[1] - a.at[1]) * q], dx, isMoving: distance(a.at, b.at) > 0.5 };
+  const q = soften((ms - a.t) / (b.t - a.t));
+  const [dx, dy] = [b.at[0] - a.at[0], b.at[1] - a.at[1]];
+  return { at: [a.at[0] + dx * q, a.at[1] + dy * q], dx, dy, isMoving: distance(a.at, b.at) > 0.5 };
 }
 
 const OUT_STAY_MS = 500; // アウトになった走者が消えるまで
+const SLIDE = { beforeMs: 300, afterMs: 260, nearMs: 520 }; // すべりこむ時間と、「きわどい」とみなす判定との差
+const BULGE = 3.2; // 塁を回るとき、外へふくらむ量
+const OVERRUN = { far: 9, outMs: 330, backMs: 900 }; // 1塁を駆け抜けて、歩いて戻る
+const LEAD = { far: 3.2, outMs: 500, backMs: 450 }; // 進まない走者も、塁を少し離れて打球を見る
 
-function runnerAt({ from, to, startMs, endMs, outMs, isBack }, ms) {
+// 塁を回る道。次の塁へ続けて走るときだけ、外へふくらむ
+function pathAt(from, to, passed) {
+  const leg = Math.min(3, Math.floor(passed));
+  const share = passed - leg;
+  const [a, b] = [BASES[leg], BASES[leg + 1]];
+  const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+  const isTurning = (share > 0.5 && leg + 1 < to) || (share <= 0.5 && leg > from);
+  const swell = isTurning ? Math.sin(Math.PI * share) * BULGE : 0;
+  const far = Math.hypot(dx, dy);
+  return { at: [a[0] + dx * share - (dy / far) * swell, a[1] + dy * share + (dx / far) * swell], dx, dy };
+}
+
+function runnerAt({ from, to, startMs, endMs, outMs, isBack }, ms, marks, resultMs) {
   if (outMs !== undefined && ms > outMs + OUT_STAY_MS) return null;
   if (to === 4 && outMs === undefined && ms > endMs + 200) return null; // 生還
   const q = Math.min(1, Math.max(0, (ms - startMs) / Math.max(1, endMs - startMs)));
@@ -313,22 +426,42 @@ function runnerAt({ from, to, startMs, endMs, outMs, isBack }, ms) {
     const [a, b] = [BASES[from], BASES[from + 1]];
     return { at: [a[0] + (b[0] - a[0]) * away, a[1] + (b[1] - a[1]) * away], dx: (b[0] - a[0]) * (q < 0.45 ? 1 : -1), isMoving: q < 1 };
   }
-  const passed = from + (to - from) * q;
-  const leg = Math.min(3, Math.floor(passed));
-  const [a, b] = [BASES[leg], BASES[leg + 1]];
-  const share = passed - leg;
-  return { at: [a[0] + (b[0] - a[0]) * share, a[1] + (b[1] - a[1]) * share], dx: b[0] - a[0], isMoving: q > 0 && q < 1 };
+  if (from === to) { // 進まない走者
+    const lead = Math.max(0, Math.min(1, ms / LEAD.outMs, (resultMs - ms) / LEAD.backMs));
+    const [a, b] = [BASES[from], BASES[from + 1] ?? HOME];
+    const far = distance(a, b);
+    const [dx, dy] = [b[0] - a[0], b[1] - a[1]];
+    const isComing = ms > resultMs - LEAD.backMs;
+    return { at: [a[0] + (dx / far) * LEAD.far * lead, a[1] + (dy / far) * LEAD.far * lead], dx: isComing ? -dx : dx, dy: isComing ? -dy : dy, isMoving: lead > 0 && lead < 1 };
+  }
+  const path = pathAt(from, to, from + (to - from) * q);
+  const sinceMs = ms - endMs;
+  if (to === 1 && sinceMs > 0) { // 駆け抜ける
+    const far = distance(HOME, BASES[1]);
+    const isComing = sinceMs > OVERRUN.outMs;
+    const over = isComing ? Math.max(0, 1 - (sinceMs - OVERRUN.outMs) / OVERRUN.backMs) : sinceMs / OVERRUN.outMs;
+    const at = BASES[1].map((value, i) => value + ((BASES[1][i] - HOME[i]) / far) * OVERRUN.far * over);
+    return { at, dx: isComing ? -1 : 1, dy: isComing ? 1 : -1, isMoving: over > 0 };
+  }
+  const isClose = to > 1 && marks.some(({ at, atMs }) => at === BASES[to] && Math.abs(atMs - endMs) < SLIDE.nearMs);
+  const isSliding = isClose && sinceMs > -SLIDE.beforeMs && sinceMs < SLIDE.afterMs;
+  return { ...path, isMoving: q > 0 && q < 1, isSliding, slideMs: isSliding ? sinceMs + SLIDE.beforeMs : -1 };
 }
 
 const THROW_POSE_MS = 220;
+const READY_MS = 420; // 打った瞬間は、腰を落として構えている
+const REACH_MS = 380; // フライを、手を伸ばして待つ
+const CATCH_MS = 130;
 
 // ある時刻の、全員と球の位置
 export function fieldPose(plan, ms) {
   const flying = plan.ball.find(({ t1 }) => ms < t1) ?? null;
   const people = Object.entries(plan.fielders).map(([name, keys]) => {
     const state = between(keys, ms);
-    const isThrowing = plan.ball.some(({ thrower, t0 }) => thrower === name && ms >= t0 - 60 && ms < t0 + THROW_POSE_MS);
-    return { name, isFielder: true, isThrowing, ...state };
+    const thrown = plan.ball.find(({ thrower, t0 }) => thrower === name && ms >= t0 - 60 && ms < t0 + THROW_POSE_MS);
+    if (thrown) state.dx = thrown.to[0] - thrown.from[0]; // 投げる先を向く
+    const caught = plan.catches.find((one) => one.name === name && ms >= one.atMs - (one.isHigh ? REACH_MS : CATCH_MS) && ms < one.atMs + CATCH_MS);
+    return { name, isFielder: true, isThrowing: Boolean(thrown), isReady: ms < READY_MS && !state.isMoving, catching: caught ? (caught.isHigh || caught.isThrown ? 'high' : 'low') : null, ...state };
   });
   const last = plan.ball[plan.ball.length - 1];
   let ball;
@@ -339,7 +472,7 @@ export function fieldPose(plan, ms) {
     const bounce = isGround ? Math.abs(Math.sin(q * Math.PI * 3)) * 4 * (1 - q) : 0;
     ball = { at: [from[0] + (to[0] - from[0]) * q, from[1] + (to[1] - from[1]) * q], height: arc * 4 * q * (1 - q) + bounce + (flying ? 0 : 4) };
   }
-  const runners = plan.runners.map((runner) => runnerAt(runner, ms)).filter(Boolean);
+  const runners = plan.runners.map((runner) => runnerAt(runner, ms, plan.marks, plan.resultMs)).filter(Boolean);
   const marks = plan.marks.filter(({ atMs }) => ms >= atMs && ms < atMs + 800).map((mark) => ({ ...mark, sinceMs: ms - mark.atMs }));
   return { people, runners, ball, marks, ms };
 }
