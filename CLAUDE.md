@@ -49,7 +49,7 @@
 ├─ img/commands.png # 試合の「伝令・固有・交代」の絵（自動生成。手で直さない）
 ├─ img/moves.png    # 隊員ごとの固有の技の絵（自動生成。手で直さない）
 ├─ img/messengers.png # 隊員ごとの伝令の絵（自動生成。手で直さない）
-├─ sound/           # 環境音・爆撃の効果音・出撃のラッパ（自動生成。手で直さない。tools/sound/ の ambience.py・bomb_effects.py・bugle.py・alarm.py・stamp.py・dice.py・smoke.py・surgery.py・well.py・bath.py・tank.py・crash.py・gunfire.py・sheep.py・voyage.py・faceoff.py で作り直す）。bgm_match・late・final・final_late.m4a は試合の曲、chance_*.m4a は好機の曲（チャンステーマ）、jingle_*.m4a は試合が終わったときの曲、bgm_homeward.m4a は結末の曲、bgm_camp.m4a は拠点の曲、bgm_enlist.m4a は入隊届の曲、bgm_order.m4a は試合前のオーダーの曲、README.md は音の素材の作者名とライセンス（どちらも消さない）
+├─ sound/           # 環境音・爆撃の効果音・出撃のラッパ（自動生成。手で直さない。tools/sound/ の ambience.py・bomb_effects.py・bugle.py・alarm.py・stamp.py・dice.py・smoke.py・surgery.py・well.py・bath.py・tank.py・crash.py・gunfire.py・sheep.py・radio.py・voyage.py・faceoff.py で作り直す）。bgm_match・late・final・final_late.m4a は試合の曲、chance_*.m4a は好機の曲（チャンステーマ）、jingle_*.m4a は試合が終わったときの曲、bgm_homeward.m4a は結末の曲、bgm_camp.m4a は拠点の曲、bgm_enlist.m4a は入隊届の曲、bgm_order.m4a は試合前のオーダーの曲、README.md は音の素材の作者名とライセンス（どちらも消さない）
 ├─ tools/stamp_images.py # 絵の番号を付ける。img/ の絵を作り直したら、最後に必ず実行する
 └─ js/
    ├─ config.js     # 定数定義（戦線・任務・病気・勲章・定期イベント・最大週数等）
@@ -132,6 +132,7 @@
    ├─ leech_scenes.js # 「ヒルがついてるよ」の会話
    ├─ watch_scenes.js # 北方の「雪の夜の見張り」の会話
    ├─ ambush_scenes.js # 北方の「吹雪の銃声」（ゲリラの襲撃）の会話
+   ├─ radio_scenes.js # 南方の「大本営発表のラジオ」の会話
    ├─ sheep_scenes.js # 西方の3回続きの話「羊肉作戦」と「帰ラズノ道」の会話と、起きる週
    ├─ nicotine_scenes.js # 「煙草欠乏ス」の会話
    ├─ marco_scenes.js # 捕虜マルコの話「またお世話になります」の会話
@@ -275,9 +276,10 @@
    ├─ dice_sound.js # 賭場のサイコロが転がる音と、当たり・総取りの音
    ├─ dice_data.js  # 賭場の音の場所と音量（自動生成。手で直さない）
    ├─ bugle_data.js # ラッパの場所と音量（自動生成。手で直さない）
-   ├─ talk_sound.js # 会話の場面の音（轟の戦車・鷲尾の戦闘機の墜落・北方の銃声・羊の声）
+   ├─ talk_sound.js # 会話の場面の音（轟の戦車・鷲尾の戦闘機の墜落・北方の銃声・羊の声・南方のラジオ）
    ├─ gunfire_data.js # 銃声・雪・氷の音の場所と音量（自動生成。手で直さない）
    ├─ sheep_data.js # 羊の声と、わき水の音の場所と音量（自動生成。手で直さない）
+   ├─ radio_data.js # ラジオの雑音・野球の中継・敵機・爆弾の音の場所と音量（自動生成。手で直さない）
    ├─ crash_data.js # 戦闘機の墜落の音の場所と音量（自動生成。手で直さない）
    ├─ tank_data.js  # 戦車の音の場所と音量（自動生成。手で直さない）
    ├─ alarm_data.js # 敵襲のサイレンの場所と音量（自動生成。手で直さない）
@@ -1144,6 +1146,12 @@ kouki_up: { name: '好機強シ', role: 'batter', trigger: 'risp', desc: '得点
   - 口調: 一人称は「俺」。怒鳴ってから、小声でやさしいことを言う。出だしはいつも同じ。
   - 良い話: 飴（体力`+5`、士気`+5`） / 毛布（体力`+10`） / 佐伯の手紙（士気`+10`）。悪い話: 笑う練習（士気`-5`） / 蛇（体力`-5`、ツキの星`+1`）。
   - 飴の絵は `tools/art/item_icons.py` で描く。道具袋には入らない（`js/item_icon.js` の `FOUND_THINGS`）。
+- **大本営発表のラジオ（作者が選んだA案で実装済み・会話は `js/radio_scenes.js`）**: 放送は大勝利、目の前は大ピンチ、というずれの話。41〜195週に、**南方にいるときだけ**、任務や休養が1回終わるごとに `10%` で起きる。4週以上あけて何度でも起き、同じ話は続けて出ない（`eventFlags.lastRadio`）。平田・黒田・佐伯・ガスパル・堰口の5人がそろっているときだけ（`mates`）。起きた回数は `eventCounts.radio`。
+  - 良い結果と悪い結果は**半々**（`goodChance`）。通信兵がラジオを直す出だしは初めての回だけで、2回目からは短くなる。
+  - 良い話: 全滅にしては（黒田が敵機を数えて、早めに隠れる。ツキの星`+1`） / 雑音の向こう（敵の国の野球の中継が入る。士気`+10`） / 第一補給隊発表（芋を撃滅する。体力`+5`、士気`+5`）。
+  - 悪い話: 万歳（外へ出て敵機に追われる。体力`-10`） / 潤沢ナリ（放送を信じた司令部に、米を減らされる。食糧`-8`） / 名誉ノ全滅（自分たちの全滅が放送される。士気`-8`。2回目からで、1プレイに1回だけ。`eventFlags.hasHeardOwnLoss`）。体力は1より下がらない。
+  - 国や都市の名前は出さず「本国」と書く。**戦いの終わりは放送させない**（終わりを知らせるのは、最終戦のあとのサイレンだけ）。放送の声は音にせず、文で見せる。
+  - 通信兵は補充兵の絵を使う。敵機は、吹き出しと頭のすき間に3機見せる（黒田の「一つ、二つ、三つ」と合わせる）。
 - **お茶を一杯（実装済み・会話は `js/tea_scenes.js`）**: 大本営の九条司が、にこやかに無理を言う話。任務のあとではなく、**司令本部へ帰ったとき**に `10%` で起きる（`js/flow.js` の `closeMissionResult` と `isTeaDue`）。7週目から、4週以上あけて何度でも起きる。その週にほかの出来事があったら起きない。同じ話は続けて出ない（`eventFlags.lastTea`）。帰還の回復は、お茶の前に1回だけ済ませる。起きた回数は `eventCounts.tea`。
   - 口調: 一人称は「私」。いつも笑顔でていねい。口ぐせは「数字の上では」。出だしはいつも同じ。
   - 数字の上では（食糧`-5`） / 近い道（体力`-10`） / おじの話（士気`+5`。九条剛に会った人だけ。場面の `metEvent`） / 本物の茶菓子（体力`+10`、食糧`+5`。ここでだけ笑うのをやめ、`kujo_tsukasa_calm` に替わる） / お茶だけ（士気`-5`）。
@@ -1320,7 +1328,7 @@ kouki_up: { name: '好機強シ', role: 'batter', trigger: 'risp', desc: '得点
    - 焚き火と猫の絵は `python3 tools/art/talk_bonfire.py` で作る。焚き火は `face` の `base` がふつう、`kiai` が大きい火。
    - **黒サソリ専用の絵**: 元の絵は `tools/art/source/` の `scorpion.webp`（表情）・`scorpion_shadow.webp`（影）・`scorpion_back.webp`（後ろ姿。どれも作者の自作で、同じ並びの6表情）。`tools/art/scorpion_parts.py` で作り、会話の画面だけに使う（試合には出ない）。金のサソリが付いた黒いカウボーイハット・赤い首巻き・右手の革手袋・左手の鉤。**バットは持たせない**（作者の指定。大きさがずれるため）。球を打つ場面は、「気合」の顔で跳ねさせる。帽子のサソリは、縮めると茶色くにごるので、形はそのままで金色に整える。「呆れ」は `scorpion_calm`、後ろ姿は「呆れ」だけを `scorpion_back` に使う。
 16. **戦線の景色**: `python3 tools/art/fronts.py` で `img/fronts/` の絵（南方・北方・西方・鬼哭島と、補給基地の昼 `depot` と夜 `depot_night`、北方の夜 `north_night`、帰還の画面の天幕の中 `tent`、第4戦の話の司令本部 `hq` と、その日没 `hq_dusk`（`tools/art/hq_dusk.py`。昼の絵の色を変える）、結末の夕焼けの道 `homeward`、軍医の孤島 `karakuri`、井戸の底の賭場 `den`、ゲームオーバーの雨の補給地 `grave`、雨の西方 `west_rain`（夕焼けの西方と同じ並びの絵を、雨の色に変え、水たまりを足す））を作り直す。賭場は `tools/art/well_den.py`、丼・サイコロ・雑嚢・狐の面は `python3 tools/art/den_parts.py`（`img/den/`）で描く。軍医の孤島は `tools/art/clinic_isle.py`、そこで働くからくり人形は `tools/art/talk_doll.py`（`img/talk/doll.png`。胸の名札は無地）で描く。筆は `tools/art/front_brush.py`、補給基地の中身は `tools/art/depot.py`（夜は、昼の絵を月明かりの色に変え、天幕の灯りを足す）、天幕の中は `tools/art/tent_inside.py`、司令本部は `tools/art/headquarters.py`（旗・紋章・文字は描かない）。どれも同じ描き方でそろえる（作者の指定）。拠点・戦線選びの写真・会話の画面が、同じ絵を使う。拠点の主人公は、会話の画面と同じ絵を1.5倍にし、腰から上を見せる（`style.css` の `.stage-hero`）。
-17. **会話の画面**: 立ち絵は `python3 tools/art/talk_parts.py`（作者の絵から作り、`img/talk/` に人ごとの1枚。素材のドットのまま、1ドットを1pxで見せる。なめらかにしたり、縮尺を変えたりしない。ガスパルとテイムは帽子のつばの分、Dr.カラクリは髪の分、幅が76px。九条剛は指揮棒の分、樺山と松下は両手の分、84px）、墜落した戦闘機は `tools/art/talk_wreck.py`、轟の戦車（無事な `tank` と壊れた `tank_wreck`）は `tools/art/talk_tank.py`（どちらもこの絵で確定。作者の指定）、軍医の孤島の浜の舟は `tools/art/talk_boat.py`（`tank` に `boat` と書く）、羊・飯盒・靴は `tools/art/talk_sheep.py` で作る。景色が `west_rain` のページでは、雨が降る。佐伯の写真は `tools/art/talk_photo.py` で作り、置く所は `events.js` の `photo` に書く。戦車は、`tank` に `whole`（無事）・`mud`（泥に沈んだ姿）・`wreck`（壊れた姿）・`wing`（板の翼を付けた姿。絵は `tank_wing`）・`fly`（浮いた姿）・`pond`（池に落ちた姿）のどれかを書くと、奥に出る。左に主人公と仲間、右に相手を立たせる。話の途中で景色を替えるときは、そのページに `place` を書く（「井戸の底の賭場」「全員、いるか」）。環境音も一緒に替わる。画面を揺らすときは `shakes` と書く。せりふ・立つ場所・表情は `js/events.js` の表に、場所の数字は `js/ui_event.js` の `SPOTS` に書く。主人公も話す。「次へ」の右の「飛ばす」で、どの会話も残りを飛ばせる（`js/flow.js` の `skipTalk`）。飛ばした先は、もらえるもののページ（導入だけは地図）で、もらえるものは最後まで見たときと同じ。くわえ煙草と煙は `style.css` の `.tk-cig` で描き、くわえる人は `events.js` の `lit` に書く。
+17. **会話の画面**: 立ち絵は `python3 tools/art/talk_parts.py`（作者の絵から作り、`img/talk/` に人ごとの1枚。素材のドットのまま、1ドットを1pxで見せる。なめらかにしたり、縮尺を変えたりしない。ガスパルとテイムは帽子のつばの分、Dr.カラクリは髪の分、幅が76px。九条剛は指揮棒の分、樺山と松下は両手の分、84px）、墜落した戦闘機は `tools/art/talk_wreck.py`、轟の戦車（無事な `tank` と壊れた `tank_wreck`）は `tools/art/talk_tank.py`（どちらもこの絵で確定。作者の指定）、軍医の孤島の浜の舟は `tools/art/talk_boat.py`（`tank` に `boat` と書く）、羊・飯盒・靴は `tools/art/talk_sheep.py`、ラジオと頭の上の敵機は `tools/art/talk_radio.py`（敵機は爆撃の画面の絵のまま）で作る。景色が `west_rain` のページでは、雨が降る。佐伯の写真は `tools/art/talk_photo.py` で作り、置く所は `events.js` の `photo` に書く。戦車は、`tank` に `whole`（無事）・`mud`（泥に沈んだ姿）・`wreck`（壊れた姿）・`wing`（板の翼を付けた姿。絵は `tank_wing`）・`fly`（浮いた姿）・`pond`（池に落ちた姿）のどれかを書くと、奥に出る。左に主人公と仲間、右に相手を立たせる。話の途中で景色を替えるときは、そのページに `place` を書く（「井戸の底の賭場」「全員、いるか」）。環境音も一緒に替わる。画面を揺らすときは `shakes` と書く。せりふ・立つ場所・表情は `js/events.js` の表に、場所の数字は `js/ui_event.js` の `SPOTS` に書く。主人公も話す。「次へ」の右の「飛ばす」で、どの会話も残りを飛ばせる（`js/flow.js` の `skipTalk`）。飛ばした先は、もらえるもののページ（導入だけは地図）で、もらえるものは最後まで見たときと同じ。くわえ煙草と煙は `style.css` の `.tk-cig` で描き、くわえる人は `events.js` の `lit` に書く。
    - **寒さの表現**: 北方の会話では、いつも雪を降らせ、全員に白い息をはかせる（`style.css` の `.tk-snow` と `.tk-breath`）。寒さにふるえるときは `move: 'shiver'` と書く。
    - **雪の球場**: 北嶺守備隊との試合だけ、打席・守備の画面と布陣の図を雪景色にする（`js/ballparks.js`。遠景は `python3 tools/art/snow_park.py` で `js/snow_park_art.js` に作る）。外野は雪、内野は雪かきした土。球が見えるよう、足元の雪は少し青くし、試合中に雪は降らせない。
    - **西方の球場**: 鉄甲連隊との試合だけ、打席・守備の画面と布陣の図を、会話の西方と同じ夕焼けの密林にする（`js/ballparks.js` の `west`。遠景は `python3 tools/art/west_park.py` で `js/west_park_art.js` に作る）。空と金色の仏塔は動かさず、木と竹だけを風で揺らす。自軍のカーキ色が埋もれないよう、草は緑を残し、水たまりは白い球や塁と見まちがえない色にする。
@@ -1347,6 +1355,7 @@ kouki_up: { name: '好機強シ', role: 'batter', trigger: 'risp', desc: '得点
      - 音は `python3 tools/sound/crash.py` で計算して作り、帰還の画面で先に読んでおく。
    - **銃声**（`js/talk_sound.js`）: 「吹雪の銃声」で、銃声・米俵に刺さる音・雪玉・氷のきしみと割れる音を、そのページで1回だけ鳴らす。銃声には、谷のこだまを付ける。音は `python3 tools/sound/gunfire.py` で計算して作る。
    - **羊の声とわき水**（`js/talk_sound.js`）: 「羊肉作戦」と「帰ラズノ道」で、羊の声と、わき水の音を、そのページで1回だけ鳴らす。音は `python3 tools/sound/sheep.py` で計算して作る。
+   - **南方のラジオ**（`js/talk_sound.js`）: 「大本営発表のラジオ」で、雑音・野球の中継（打つ音と歓声）・敵機・爆弾の音を、そのページで1回だけ鳴らす。音は `python3 tools/sound/radio.py` で計算して作る。
    - **会話のサイレン**（`js/talk_sound.js` の `TALK_SETS`）: 勲章授与の正午の知らせと、最終戦のあとの日没の知らせで、敵襲と同じサイレンを1回だけ鳴らす。
    - **試合の曲**（`js/bgm.js`）: 試合中だけ流し、7回から終盤の曲に替える。勝負どころのあいだは小さくする。音量とくり返す範囲は `js/bgm_data.js`、曲は `sound/bgm_match.m4a` と `sound/bgm_late.m4a`。最終戦だけは別の曲（`sound/bgm_final.m4a` と、7回からの `bgm_final_late.m4a`）を流す。曲と打楽器は自作で、**楽器（管楽器）の音だけは、録音をもとにした FluidR3 GM SoundFont（作者: Frank Wen、CC BY 3.0）を使う**。
    - **好機の曲（チャンステーマ）**（`js/chance_tunes.js`）: 自軍の好機のあいだだけ、試合の曲の代わりに、共同作業者の応援の曲をくり返し流す。強さには影響しない。好機の決まりは所作と同じ（走者が2塁か3塁にいて3点差以内。14章の「好機と窮地の所作」）。最終戦と対戦でも流れ、守備のピンチでは流さない。下の表を上から順に見て、最初に当てはまった1曲にする。

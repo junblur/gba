@@ -33,7 +33,7 @@ test('決闘のあと4週あけて口笛、今日のエースは決闘を見た�
   const { eventCounts, eventFlags } = finish(play(DUEL));
   assert.deepEqual([55, 56].map((week) => canPitchersMeet(start({ week, eventCounts, eventFlags }), WHISTLE)), [false, true]);
   // 何度でも起きる話のうち、今日のエースだけが選べるようにする
-  const others = Object.fromEntries(['marco', 'kiai', 'food', 'find', 'leech', 'nicotine', 'shimazaki', 'watch'].map((id) => [`${id}NextWeek`, 999]));
+  const others = Object.fromEntries(['marco', 'kiai', 'food', 'find', 'leech', 'nicotine', 'shimazaki', 'radio', 'watch'].map((id) => [`${id}NextWeek`, 999]));
   const due = (counts) => dueEvent(start({ eventFlags: others, eventCounts: { ...DONE, ...counts } }), () => 0.05);
   assert.deepEqual([due({ duel: 1, whistle: 1 }), due({ duel: 0, whistle: 1 })], [ACE, DUEL]);
 });

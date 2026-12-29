@@ -2596,3 +2596,9 @@ body {
 @keyframes cxLine { 0%, 38% { opacity: 0; } 43%, 100% { opacity: 1; } }
 @keyframes cxOut { 0%, 94% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .cx-layer *, .cx-layer { animation: none !important; } .cx-flash { display: none; } .cx-side.is-pitcher canvas { transform: scaleX(-1); } }
+
+/* 大本営発表のラジオと、頭の上を飛ぶ敵機 */
+.tk-actor[data-who="radio"] { z-index: 57 !important; width: 44px; height: 46px; margin-left: -22px; transition: none; }
+.tk-actor[data-who^="plane_"] { z-index: 1 !important; width: 62px; height: 30px; margin-left: -31px; transition: left 1.6s linear, bottom 1.6s linear; }
+.tk-actor:is([data-who="plane_2"], [data-who="plane_3"]) { width: 32px; height: 15px; margin-left: -16px; }
+.tk-actor:is([data-who="radio"], [data-who^="plane_"]) .tk-figure { background-size: 100% 100%; }

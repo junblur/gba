@@ -1,11 +1,12 @@
-// 会話の場面の音（轟の戦車・鷲尾の戦闘機の墜落・北方の銃声・羊の声）。会話のページに合わせて1回だけ鳴らす音（noise）と、
+// 会話の場面の音（轟の戦車・鷲尾の戦闘機の墜落・北方の銃声・羊の声・南方のラジオ）。会話のページに合わせて1回だけ鳴らす音（noise）と、
 // 続いている間くり返す音（戦車のエンジン・残り火）がある。くり返す音が止まった静けさも、せりふを聞かせるために使う
 import { ALARM_SOUNDS } from './alarm_data.js';
 import { fetchSound } from './ambience.js';
 import { CRASH_SOUNDS, EMBERS_LOOP } from './crash_data.js';
 import { createEffectPlayer } from './effect_player.js';
-import { AMBUSH, AWARD, ROLLCALL, SHEEP, eventPage, hasNoise, hasWreck } from './events.js';
+import { AMBUSH, AWARD, RADIO, ROLLCALL, SHEEP, eventPage, hasNoise, hasWreck } from './events.js';
 import { GUNFIRE_SOUNDS } from './gunfire_data.js';
+import { RADIO_SOUNDS } from './radio_data.js';
 import { SHEEP_SOUNDS } from './sheep_data.js';
 import { IDLE_LOOP, TANK_SOUNDS } from './tank_data.js';
 
@@ -17,10 +18,11 @@ const SETS = {
   siren: { sounds: { siren: ALARM_SOUNDS.bomb } }, // 勲章授与の正午の知らせと、戦いの終わりの知らせ。くり返す音はない
   gun: { sounds: GUNFIRE_SOUNDS }, // 北方の「吹雪の銃声」。くり返す音はない
   sheep: { sounds: SHEEP_SOUNDS }, // 羊の声と、わき水。くり返す音はない
+  radio: { sounds: RADIO_SOUNDS }, // 南方の「大本営発表のラジオ」。くり返す音はない
   crash: { sounds: CRASH_SOUNDS, loop: 'embers', range: EMBERS_LOOP, inSec: 2, outSec: 0.8 },
 };
 
-const TALK_SETS = { [AWARD]: 'siren', [ROLLCALL]: 'siren', [AMBUSH]: 'gun', [SHEEP]: 'sheep' };
+const TALK_SETS = { [AWARD]: 'siren', [ROLLCALL]: 'siren', [AMBUSH]: 'gun', [SHEEP]: 'sheep', [RADIO]: 'radio' };
 const setOf = (state) => TALK_SETS[state.event.id] ?? (hasWreck(state) ? 'crash' : 'tank');
 
 // いまのページの音。音のない話では null。key は、同じページを描き直しても鳴らし直さないための印。

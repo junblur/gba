@@ -11,7 +11,7 @@ const { team: OWN } = ensureNineMembers({ team: createHeroAndTeam('前田', '遊
 const TEAM = [...OWN, createTeim('前田')];
 const start = (scene = {}) => ({
   week: 50, food: 50, stamina: 50, luck: 5, morale: 50, rating: 0, points: 0, tourWeeksLeft: 4, items: [],
-  eventFlags: { isle_nightNextWeek: 999, ambushNextWeek: 999, aceNextWeek: 999, raiderNextWeek: 999, marcoNextWeek: 999, kiaiNextWeek: 999, shimazakiNextWeek: 999, foodNextWeek: 999, findNextWeek: 999, leechNextWeek: 999, nicotineNextWeek: 999, akaiNextWeek: 999 },
+  eventFlags: { isle_nightNextWeek: 999, ambushNextWeek: 999, aceNextWeek: 999, raiderNextWeek: 999, marcoNextWeek: 999, kiaiNextWeek: 999, shimazakiNextWeek: 999, radioNextWeek: 999, foodNextWeek: 999, findNextWeek: 999, leechNextWeek: 999, nicotineNextWeek: 999, akaiNextWeek: 999 },
   front: 'north', screen: 'base', visitedFronts: [], team: structuredClone(TEAM), eventCounts: DONE, ...scene,
 });
 const finish = (state) => {
