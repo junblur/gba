@@ -453,6 +453,9 @@ export function previewPitch(state, m, tacticId) {
   return { pitch, balls, control: control * rate, ballRate: ballChance(walkChance(control * rate)) };
 }
 
+// 士気が50から1離れるごとの、安打の確率の増減。士気は、札のレベルと調子にも効くので、ここは控えめにする
+const MORALE_HIT_RATE = 0.0007;
+
 function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 0, extraMeet = 0, side = null, skill = null) {
   const team = getMatchTeam(state, m);
   const suppressRed = hasSuppressRed(m);
@@ -481,7 +484,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
 
   const lv = chosenTactic?.lv ?? 4;
   const lvFactor = (lv - 4) * 0.04;
-  const moraleFactor = ((state.morale ?? 50) - 50) * 0.002;
+  const moraleFactor = ((state.morale ?? 50) - 50) * MORALE_HIT_RATE;
 
   const ownStats = battingStatsOf(activeBatter);
   const teamMeet = ownStats.meet + (batAbBonus.meet || 0) + getBuffBonus(m, 'team', 'meet') + move.meet + extraMeet + (chosenTactic?.meetMod || 0) + enemyPit.ownMeet;
