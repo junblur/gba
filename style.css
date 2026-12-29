@@ -2298,7 +2298,7 @@ body {
 .ct-bar { display: flex; gap: 4px; margin-bottom: 5px; }
 .ct-bar button { flex: 1; min-height: 32px; border: 2px solid #111; border-radius: 4px; background: #e5dec0; color: #181810; font-size: 12px; font-weight: 900; }
 .ct-bar .ct-mode[aria-pressed="true"] { background: #fde047; border-color: #b45309; }
-.ct-bar .ct-ring { flex: 0 0 34%; background: #f8f3dc; }
+.ct-bar .ct-ring { flex: 0 0 18%; padding: 0; font-size: 11px; white-space: nowrap; background: #f8f3dc; }
 .ct-pace { align-items: center; }
 .ct-pace span { flex: none; padding: 0 3px; color: #fff; font-size: 11px; font-weight: 900; }
 .ct-bar .ct-rush { background: #f3b59b; }
@@ -2306,6 +2306,12 @@ body {
 .mn-guide { margin: 0; padding: 8px 6px; color: #fff; font-size: 13px; font-weight: 700; line-height: 1.55; }
 .mn-guide b { color: #fde047; }
 .mn-ballnote { color: #8cc4ff; font-style: normal; }
+.mn-aim { display: flex; gap: 10px; align-items: stretch; }
+.mn-zone { flex: none; display: grid; grid-template-columns: repeat(3, 46px); grid-auto-rows: 46px; gap: 3px; padding: 3px; border-radius: 4px; background: #111; }
+.mn-zone button { border: 0; border-radius: 2px; background: #fffbe6; touch-action: manipulation; }
+.mn-zone button:active { background: #fde047; }
+.mn-aimside { flex: 1; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; min-width: 0; }
+.mn-aimside .mn-guide { width: 100%; padding: 0; font-size: 12px; }
 .mn-back { float: right; min-height: 30px; padding: 2px 8px; border: 2px solid #111; border-radius: 4px; background: #e5dec0; color: #181810; font-size: 11px; font-weight: 900; }
 .mn-balls { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-bottom: 6px; }
 .mn-ball { min-height: 38px; border: 2px solid #111; border-radius: 4px; background: #fffbe6; color: #181810; font-size: 14px; font-weight: 900; }
