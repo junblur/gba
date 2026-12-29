@@ -38,6 +38,7 @@
 ├─ img/den/         # 賭場の丼・サイコロ・出目の木札・雑嚢・狐の面（自動生成。手で直さない）
 ├─ img/bath/        # 休養するときの、ドラム缶の風呂と2人（自動生成。手で直さない）
 ├─ img/voyage/      # 船の差し込みの、貨物船・海・桟橋と2人（自動生成。手で直さない）
+├─ img/faceoff/     # 試合の前の、部隊章と「対陣」「決戦」の筆文字（自動生成。手で直さない）
 ├─ img/well/        # 賭場へ入るときの、井戸の断面と縄の2人、狐の面（自動生成。手で直さない）
 ├─ img/items.png    # 道具と拾い物の絵（自動生成。手で直さない）
 ├─ img/medals.png   # 勲記に大きく出す勲章の絵（自動生成。手で直さない）
@@ -47,7 +48,7 @@
 ├─ img/commands.png # 試合の「伝令・固有・交代」の絵（自動生成。手で直さない）
 ├─ img/moves.png    # 隊員ごとの固有の技の絵（自動生成。手で直さない）
 ├─ img/messengers.png # 隊員ごとの伝令の絵（自動生成。手で直さない）
-├─ sound/           # 環境音・爆撃の効果音・出撃のラッパ（自動生成。手で直さない。tools/sound/ の ambience.py・bomb_effects.py・bugle.py・alarm.py・stamp.py・dice.py・smoke.py・surgery.py・well.py・bath.py・tank.py・crash.py・voyage.py で作り直す）。bgm_match・late・final・final_late.m4a は試合の曲、jingle_*.m4a は試合が終わったときの曲、bgm_homeward.m4a は結末の曲、bgm_camp.m4a は拠点の曲、bgm_enlist.m4a は入隊届の曲、bgm_order.m4a は試合前のオーダーの曲、README.md は音の素材の作者名とライセンス（どちらも消さない）
+├─ sound/           # 環境音・爆撃の効果音・出撃のラッパ（自動生成。手で直さない。tools/sound/ の ambience.py・bomb_effects.py・bugle.py・alarm.py・stamp.py・dice.py・smoke.py・surgery.py・well.py・bath.py・tank.py・crash.py・voyage.py・faceoff.py で作り直す）。bgm_match・late・final・final_late.m4a は試合の曲、jingle_*.m4a は試合が終わったときの曲、bgm_homeward.m4a は結末の曲、bgm_camp.m4a は拠点の曲、bgm_enlist.m4a は入隊届の曲、bgm_order.m4a は試合前のオーダーの曲、README.md は音の素材の作者名とライセンス（どちらも消さない）
 ├─ tools/stamp_images.py # 絵の番号を付ける。img/ の絵を作り直したら、最後に必ず実行する
 └─ js/
    ├─ config.js     # 定数定義（戦線・任務・病気・勲章・定期イベント・最大週数等）
@@ -255,7 +256,9 @@
    ├─ voyage.js     # 船で渡るときと、迎えの船が来ないとき（帰還の延期）の差し込み
    ├─ alarm.js      # 爆撃が来たときの差し込み（帯の中を、主人公と平田が逃げる）
    ├─ finish.js     # 試合が終わったときの差し込み（勝敗に応じて、主人公と平田が動く）
-   ├─ insert.js     # 差し込みを出す・飛ばす・続けて出す（出撃・敵襲・試合のあと・手術・賭場・休養・船で使う）
+   ├─ faceoff.js    # 試合の前の差し込み（両軍の部隊章がぶつかり「対陣」が出る）
+   ├─ faceoff_data.js # 試合の前の音の場所と音量（自動生成。手で直さない）
+   ├─ insert.js     # 差し込みを出す・飛ばす・続けて出す（出撃・敵襲・試合の前とあと・手術・賭場・休養・船で使う）
    ├─ bugle.js      # 差し込みの音（出撃のラッパ、敵襲のサイレン、帰還の画面の判）
    ├─ ui_command.js # 試合の「伝令・固有・交代」のボタンと絵
    ├─ ui_enlist.js  # 入隊届の画面（書き込む紙と「受理」の判）
@@ -1340,6 +1343,11 @@ kouki_up: { name: '好機強シ', role: 'batter', trigger: 'risp', desc: '得点
    - **迎船、来ズ**（作者が選んだA案。約4秒）: 派遣の終わりに `15%` で帰還が2週延びるとき、夕暮れの桟橋で見せる。沖に船が見え、平田が「おーい！」と跳ねて手を振るが、船は通り過ぎ、平田が泣いてうなだれる。下の文は「迎えの船が来ない！ あと2週、持ちこたえろ！」。
    - どれを見せるかは `js/flow.js`・`js/events.js`・`js/clinic.js` が `state.passage` に書き、画面が `takePassage` で1回だけ受け取って消す（セーブには残さない）。任務・会話・試合のどのあとに帰っても、同じように出る。
    - 絵は `python3 tools/art/voyage_parts.py` で `img/voyage/` に作る。2人は作者の絵の部品をドットのまま置き直す。音（汽笛・波・エンジン。延期は遠い汽笛と波だけ）は `python3 tools/sound/voyage.py` で計算して作り、時刻を `style.css` の `vo*` とそろえる。
+30. **試合の前の差し込み**（`js/faceoff.js`。作者が選んだA案「両軍激突」）: オーダーの画面で「これで試合」を押すと、左から自軍、右から相手の色の帯が走り込み、部隊章どうしがぶつかって、筆文字が出る。上には試合の名前を出す。押すと飛ばせる。
+   - 「VS」とは書かない。ふだんは「対陣」（約2.6秒）、最終戦だけ「決戦」（約3.4秒）で、金色の光が付く。
+   - 部隊章: 第一補給隊＝米俵と交差したバット、第二遊撃隊＝稲妻、北嶺守備隊＝雪山、鉄甲連隊＝歯車、近衛独立隊＝盾、黒鉄大隊＝槌、帝国選抜隊＝冠。他部隊との対戦の相手は、だれでも同じ「本塁の形にバットと球」。人や動物は描かず、実在の部隊章・国旗・紋章に見える形にしない。
+   - 試合前の曲「作戦会議」は、ここで止める。試合は始まったところで保存するので、途中で閉じて開き直したときは出ない。
+   - 絵は `python3 tools/art/faceoff_parts.py` で `img/faceoff/` に作る（この絵で確定。作者の指定）。筆文字は書体を使わず、1画ずつ描く。部隊を足したら、`js/team_colors.js` と同じ順で部隊章も足す。音（太鼓と、鉄がぶつかる音）は `python3 tools/sound/faceoff.py` で計算して作り、時刻を `FACEOFFS` とそろえる（ずれは `tests/faceoff.test.js` が見つける）。
 
 ---
 

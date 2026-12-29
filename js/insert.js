@@ -1,7 +1,8 @@
-// 画面の中央に帯を出す差し込み。任務へ出るとき（sortie.js）・爆撃が来たとき（alarm.js）・試合が終わったとき（finish.js）・手術（surgery.js）・賭場へ入るとき（descent.js）・休養するとき（bath.js）・船で渡るときと、迎えの船が来ないとき（voyage.js）に使う
+// 画面の中央に帯を出す差し込み。任務へ出るとき（sortie.js）・爆撃が来たとき（alarm.js）・試合が終わったとき（finish.js）・手術（surgery.js）・賭場へ入るとき（descent.js）・休養するとき（bath.js）・船で渡るときと、迎えの船が来ないとき（voyage.js）・試合の前（faceoff.js）に使う
 import { ALARM_MS, renderAlarm } from './alarm.js';
 import { BATH_MS, pickBath, renderBath } from './bath.js';
 import { DESCENT_MS, renderDescent } from './descent.js';
+import { faceoffKind, FACEOFFS, renderFaceoff } from './faceoff.js';
 import { drawFinishPark, FINISH_MS, finishOf, renderFinish } from './finish.js';
 import { pressPrint, SIGN_MS } from './clinic_consent.js';
 import { renderSurgery, SURGERY_MS } from './surgery.js';
@@ -14,7 +15,7 @@ const TAP_GUARD_MS = 350; // 直前のボタンを続けて押してしまって
 export function preloadInserts(root, front) {
   const place = placeClass(front);
   if (root.querySelector(`.so-preload .${place}`)) return;
-  root.querySelector('.so-preload:not(.fi-preload, .su-preload, .vo-preload)')?.remove();
+  root.querySelector('.so-preload:not(.fi-preload, .su-preload, .vo-preload, .fo-preload)')?.remove();
   const holder = document.createElement('div');
   holder.className = 'so-preload';
   holder.setAttribute('aria-hidden', 'true');
@@ -40,6 +41,16 @@ export function preloadFinish(root) {
   holder.className = 'so-preload fi-preload';
   holder.setAttribute('aria-hidden', 'true');
   holder.innerHTML = '<span class="fi-man is-hero"><b></b></span><span class="fi-man is-hirata"><b></b><i class="fi-cap"></i></span>';
+  root.append(holder);
+}
+
+// 試合前のオーダーの画面で、部隊章と筆文字の絵を読んでおく
+export function preloadFaceoff(root) {
+  if (root.querySelector('.fo-preload')) return;
+  const holder = document.createElement('div');
+  holder.className = 'so-preload fo-preload';
+  holder.setAttribute('aria-hidden', 'true');
+  holder.innerHTML = ['第二遊撃隊', '帝国選抜隊'].map((enemyTeam) => renderFaceoff({ enemyTeam, title: '' })).join('');
   root.append(holder);
 }
 
@@ -104,6 +115,11 @@ export function createInserts({ sound, render, pickRest = pickBath, start = star
       if (!active) return false;
       active.tap();
       return true;
+    },
+    // 試合が始まる前。オーダーの画面に重ねて両軍の部隊章をぶつけ、終わってから試合の画面に替える
+    faceoff(match, onEnd) {
+      const kind = faceoffKind(match);
+      play(`faceoff_${kind}`, renderFaceoff(match), FACEOFFS[kind].totalMs, onEnd);
     },
     // 試合が終わったあと。得点ボードを奥に残したまま出す。音は、得点ボードで鳴り始めた勝ち・負けの曲（js/bgm.js）をそのまま続ける
     finish(state, onEnd) {

@@ -2483,3 +2483,40 @@ body {
 @media (max-width: 350px), (max-height: 600px) { .kn-stage { padding-bottom: 58px; } .kn-paper { --d: 2px; padding: 7px 11px 8px; } .kn-paper h2 { font-size: 21px; } .kn-body { gap: 12px; margin-top: 4px; padding: 7px 0; } .kn-words h3 { margin-bottom: 3px; font-size: 20px; } .kn-to { margin-bottom: 4px; font-size: 13px; } .kn-why { font-size: 12px; line-height: 1.5; } .kn-effect { margin-top: 7px; font-size: 12px; } .kn-from { margin-top: 5px; font-size: 11px; } .kn-stage .stage-hero { --dot: 1px; } }
 .hw-paper li.hw-medals { grid-column: 1 / -1; justify-content: center; gap: 2px; padding: 2px 0; }
 @media (max-width: 350px) { .hw-paper li.hw-medals { gap: 0; } .hw-medals .item-icon + .item-icon { margin-left: -2px; } } /* 8つそろっても、紙からはみ出さないようにする */
+
+/* 試合の前の差し込み。両軍の部隊章がぶつかる（js/faceoff.js）。時刻は FACEOFFS と tools/sound/faceoff.py にそろえる */
+.fo-insert { z-index: 60; background: rgba(12, 9, 6, 0.8); animation: foShade var(--total) ease-in both; }
+.fo-stage { position: relative; display: block; width: 100%; height: 216px; overflow: hidden; border: solid #2b2310; border-width: 4px 0; box-shadow: 0 -3px 0 #d9a62e, 0 3px 0 #d9a62e; background: #17120c; animation: foShake 0.34s steps(6) var(--hit) both, foThump 0.2s ease-out var(--word), foOut 0.2s ease-in calc(var(--total) - 0.2s) forwards; }
+.fo-side { position: absolute; inset: 0; background: repeating-linear-gradient(168deg, rgba(255, 255, 255, 0.13) 0 3px, transparent 3px 13px, rgba(0, 0, 0, 0.16) 13px 17px, transparent 17px 26px), linear-gradient(rgba(0, 0, 0, 0.1), rgba(0, 0, 0, 0.42)), var(--team); background-size: 100% 100%; }
+.fo-side.is-own { clip-path: polygon(0 0, 57% 0, 43% 100%, 0 100%); animation: foFromLeft var(--hit) cubic-bezier(0.3, 0.2, 0.8, 0.7) both; }
+.fo-side.is-foe { clip-path: polygon(57% 0, 100% 0, 100% 100%, 43% 100%); animation: foFromRight var(--hit) cubic-bezier(0.3, 0.2, 0.8, 0.7) both; }
+.fo-unit { position: absolute; top: 56px; display: flex; flex-direction: column; align-items: center; gap: 7px; width: 40%; }
+.is-own .fo-unit { left: 0; animation: foRamOwn 0.42s ease-out var(--hit) both; }
+.is-foe .fo-unit { right: 0; animation: foRamFoe 0.42s ease-out var(--hit) both; }
+.fo-badge { width: 96px; height: 96px; background: url('img/faceoff/badges.png?v=aa198f43') calc(var(--n) * -96px) 0 / 768px 96px no-repeat; image-rendering: pixelated; filter: drop-shadow(3px 4px 0 rgba(0, 0, 0, 0.4)); }
+.fo-unit b { padding: 2px 6px; background: #17120c; color: #fff6dc; font: 900 14px/1.35 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif; letter-spacing: 1px; white-space: nowrap; }
+.fo-unit b.is-long { max-width: 88px; text-wrap: balance; font-size: 11px; letter-spacing: 0; white-space: normal; text-align: center; }
+.fo-stage::after { content: ""; position: absolute; inset: 0; background: #fff8dc; opacity: 0; animation: foFlash 0.32s ease-out var(--hit) both; }
+.fo-seam { position: absolute; inset: 0; background: #ffd95e; clip-path: polygon(56.2% 0, 57.8% 0, 43.8% 100%, 42.2% 100%); animation: foSeam 0.08s linear var(--hit) both; }
+.fo-sparks { position: absolute; left: 50%; top: 52%; }
+.fo-sparks i { position: absolute; width: 6px; height: 6px; margin: -3px; background: #ffd95e; opacity: 0; animation: foSpark 0.5s ease-out var(--hit) forwards; }
+.fo-sparks i:nth-child(3n) { width: 4px; height: 4px; background: #fff6dc; }
+.fo-sparks i:nth-child(3n + 1) { background: #f27a1f; }
+.fo-word { position: absolute; left: 50%; top: 50%; width: 84px; height: 160px; margin: -65px 0 0 -42px; background: url('img/faceoff/word.png?v=4dc2c028') 0 0 / 100% 100% no-repeat; image-rendering: pixelated; animation: foWord 0.32s ease-in calc(var(--word) - 0.2s) both; }
+.is-final .fo-word { background-image: url('img/faceoff/word_final.png?v=361f50c8'); }
+.fo-title { position: absolute; left: 0; right: 0; top: 0; padding: 3px 0; background: #17120c; border-bottom: 2px solid #d9a62e; color: #fff6dc; font: 900 14px/1.5 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif; text-align: center; }
+@keyframes foShade { 0% { background-color: rgba(12, 9, 6, 0); } 8%, 100% { background-color: rgba(12, 9, 6, 0.8); } }
+@keyframes foOut { to { opacity: 0; } }
+@keyframes foFromLeft { from { transform: translateX(-58%); } to { transform: none; } }
+@keyframes foFromRight { from { transform: translateX(58%); } to { transform: none; } }
+@keyframes foShake { 0%, 100% { transform: none; } 20% { transform: translate(-5px, 2px); } 40% { transform: translate(5px, -2px); } 60% { transform: translate(-3px, 1px); } 80% { transform: translate(2px, 0); } }
+@keyframes foFlash { 0% { opacity: 0; } 12% { opacity: 0.85; } 100% { opacity: 0; } }
+@keyframes foSpark { 0% { opacity: 1; transform: none; } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--x), var(--y)); } }
+@keyframes foWord { 0% { opacity: 0; transform: scale(2.4); } 62% { opacity: 1; transform: none; } 78% { transform: scale(0.9); } 100% { opacity: 1; transform: none; } }
+@keyframes foThump { 0%, 100% { transform: none; } 35% { transform: translateY(3px); } 70% { transform: translateY(-1px); } }
+@keyframes foSeam { from { opacity: 0; } to { opacity: 1; } }
+@keyframes foRamOwn { 0% { transform: translateX(calc(75% - 48px)); } 45% { transform: translateX(-9px); } 100% { transform: none; } }
+@keyframes foRamFoe { 0% { transform: translateX(calc(48px - 75%)); } 45% { transform: translateX(9px); } 100% { transform: none; } }
+.fo-glow { position: absolute; inset: 0; background: radial-gradient(ellipse 46% 62% at 50% 56%, rgba(255, 226, 128, 0.85), rgba(255, 200, 70, 0.35) 55%, transparent 75%); opacity: 0; animation: foGlow 0.9s ease-in-out var(--word) infinite alternate; }
+@keyframes foGlow { from { opacity: 0.35; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .fo-stage::after { animation: none !important; } }

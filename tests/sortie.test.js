@@ -10,6 +10,7 @@ import { SURGERY_SOUNDS } from '../js/surgery_data.js';
 import { BATH_SOUNDS } from '../js/bath_data.js';
 import { VOYAGE_SOUNDS } from '../js/voyage_data.js';
 import { WELL_SOUNDS } from '../js/well_data.js';
+import { FACEOFF_SOUNDS } from '../js/faceoff_data.js';
 import { MISSIONS } from '../js/config.js';
 import { createMatchSound } from '../js/match_sound.js';
 import { marchPace, renderSortie } from '../js/sortie.js';
@@ -73,5 +74,5 @@ test('音を入にする前に拠点を開いていても、入にしたとき�
   sound.prepareBugle();
   assert.equal(loads.length, 0);
   await sound.setOn(true);
-  assert.equal(loads.length, Object.keys({ ...BUGLE_SOUNDS, ...ALARM_SOUNDS, ...STAMP_SOUNDS, ...SURGERY_SOUNDS, ...WELL_SOUNDS, ...VOYAGE_SOUNDS, ...BATH_SOUNDS }).length);
+  assert.equal(loads.length, Object.keys({ ...BUGLE_SOUNDS, ...ALARM_SOUNDS, ...STAMP_SOUNDS, ...SURGERY_SOUNDS, ...WELL_SOUNDS, ...VOYAGE_SOUNDS, ...BATH_SOUNDS, ...FACEOFF_SOUNDS }).length);
 });

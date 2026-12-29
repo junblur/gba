@@ -23,7 +23,7 @@ import { createMatchSound } from './match_sound.js';
 import { ambienceFor } from './ambience.js';
 import { alarmOf } from './alarm.js';
 import { talkSoundOf } from './talk_sound.js';
-import { createInserts, preloadFinish, preloadInserts, preloadSurgery, preloadVoyage } from './insert.js';
+import { createInserts, preloadFaceoff, preloadFinish, preloadInserts, preloadSurgery, preloadVoyage } from './insert.js';
 import { takePassage } from './voyage.js';
 import { createStampShow } from './ui_result.js';
 import { loadSoundSwitch, saveSoundSwitch, startOnFirstTap } from './sound_switch.js';
@@ -222,6 +222,10 @@ function render() {
     preloadSurgery(document.body);
     matchSound.prepareBugle();
   }
+  if (state.screen === 'match_intro') {
+    preloadFaceoff(document.body);
+    matchSound.prepareBugle();
+  }
   if (state.screen === 'royal_match') preloadFinish(document.body);
   stopPreview();
   stopPreview = state.screen === 'forms' ? startFormPreview(document, state.team[0], lastForm.endsWith('Routine')) : () => {};
@@ -229,6 +233,7 @@ function render() {
 
 const isMatchOver = () => state.screen === 'royal_match' && Boolean(state.royalMatch?.done);
 const leaveMatch = () => handleAction('finish-royal-match');
+const showMatch = () => (hasBoard(state.royalMatch) ? stage.showBoard() : renderWithNews());
 const renderWithNews = () => { render(); showNews(document, state.royalMatch); };
 
 // 試合前の画面に入ったら、調子とオーダーを用意する
@@ -723,7 +728,10 @@ function handleAction(action, target) {
   if (passage) inserts.sail(passage);
   else if (sortie || alarm) inserts.show({ sortie, alarm });
   else if (playToShow) stage.showPlay(playToShow);
-  else if ((hasSkipped || isMatchOver()) && hasBoard(state.royalMatch)) stage.showBoard();
+  else if (action === 'start-royal-match') {
+    matchSound.setBgm(null); // 試合前の曲は、ここで止める
+    inserts.faceoff(state.royalMatch, showMatch);
+  } else if (hasSkipped || isMatchOver()) showMatch();
   else renderWithNews();
 }
 
