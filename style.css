@@ -2116,6 +2116,8 @@ body {
 .cc-paper .is-good { color: #1d6b2a; }
 .cc-paper .is-bad { color: #b3261e; }
 .cc-paper .is-risky { background: radial-gradient(ellipse at 50% 60%, rgba(120, 60, 40, 0.14), rgba(60, 24, 30, 0.42)); }
+/* 確かめている手術の行 */
+.cc-paper tr.is-asked { outline: 3px solid #b3261e; outline-offset: -2px; }
 .cc-paper .is-risky th b { color: #3a1c1c; }
 .cc-paper .is-risky > * { position: relative; height: 90px; border-bottom: 0; }
 .cc-paper .cc-scrawl { position: absolute; top: 3px; right: 2px; width: 224px; height: 84px; margin: 0; background: url('img/surgery/scrawl.png?v=be43b972') 0 0 / 100% 100% no-repeat; image-rendering: pixelated; }
@@ -2298,7 +2300,12 @@ body {
 .ct-bar { display: flex; gap: 4px; margin-bottom: 5px; }
 .ct-bar button { flex: 1; min-height: 32px; border: 2px solid #111; border-radius: 4px; background: #e5dec0; color: #181810; font-size: 12px; font-weight: 900; }
 .ct-bar .ct-mode[aria-pressed="true"] { background: #fde047; border-color: #b45309; }
-.ct-bar .ct-ring { flex: 0 0 18%; padding: 0; font-size: 11px; white-space: nowrap; background: #f8f3dc; }
+.ct-bar .ct-ring { flex: 0 0 auto; min-width: 17%; padding: 0; font-size: 11px; white-space: nowrap; background: #f8f3dc; }
+/* 九マスの印。九分割で狙える作戦の札と、「狙い」のボタンに付ける */
+.ct-grid { display: inline-block; width: 13px; height: 13px; border: 1px solid #111; background: linear-gradient(#111, #111) 3px 0 / 1px 100% no-repeat, linear-gradient(#111, #111) 7px 0 / 1px 100% no-repeat, linear-gradient(#111, #111) 0 3px / 100% 1px no-repeat, linear-gradient(#111, #111) 0 7px / 100% 1px no-repeat, #fde047; vertical-align: -2px; }
+.ct-bar .ct-ring:has(.ct-grid) { flex: 0 0 25%; }
+.ct-bar .ct-grid { margin-right: 3px; }
+.rm-tactic-card .ct-grid { position: absolute; top: 19px; left: 3px; }
 .ct-pace { align-items: center; }
 .ct-pace span { flex: none; padding: 0 3px; color: #fff; font-size: 11px; font-weight: 900; }
 .ct-bar .ct-rush { background: #f3b59b; }

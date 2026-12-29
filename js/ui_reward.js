@@ -3,6 +3,7 @@ import { ABILITY_DEFS } from './abilities.js';
 import { ITEM_DEFS } from './items.js';
 import { renderItemIcon } from './item_icon.js';
 import { ACE_GROWTH, MATE_GROWTH, moraleOf, needsAce, rewardOf } from './match_reward.js';
+import { pitchTypeOf } from './pitch_types.js';
 import { renderAbilityBadge, renderAbilityIcon, renderRankMark } from './ui_ability.js';
 import { renderStageHero } from './ui_event.js';
 
@@ -30,6 +31,11 @@ export function renderRewardScreen(state) {
       return { icon: renderAbilityIcon(ability), label: `<em class="rw-honor">${title}</em>${escapeText(name)}`, note: ability.desc, value: `${renderRankMark(ability)}${renderAbilityBadge(ability)}`, className: 'is-ability' };
     }),
     ...(reward.isFinal ? [] : [{ label: '試合に出た仲間たちも成長', ...(needsAce(state) ? { note: `投手の制球と持久力は +${ACE_GROWTH}` } : {}), value: `能力 +${MATE_GROWTH}`, className: 'is-item' }]),
+    ...(match.matePitches ?? []).map(({ id, ball, lv, isNew }) => {
+      const { name, gloss, note } = pitchTypeOf(ball);
+      const mate = state.team.find((member) => member.id === id);
+      return { label: `${escapeText(mate?.name)}が、${isNew ? '新しい球を覚えた' : '球を磨いた'}`, note: `${gloss}。${note}`, value: `${name} Lv${lv}`, className: 'is-item' };
+    }),
     { label: '士気', value: morale > 0 ? `+${morale}` : `${morale}`, className: morale > 0 ? '' : 'is-down' },
   ];
   return `

@@ -1,6 +1,7 @@
 // 御前試合のごほうび。経験点と道具の量は、ここだけで決める
 import { giveAwards } from './ability_awards.js';
 import { addItem } from './items.js';
+import { giveMatePitches, rollMatePitches } from './mate_pitches.js';
 
 // 最後の試合（帝国選抜隊）は、もう使う場面がないので、経験点も道具もない。能力だけをもらう（ability_awards.js）
 export const MATCH_REWARDS = {
@@ -44,6 +45,9 @@ export function rewardOf(match) {
   };
 }
 
+// 仲間の投手の変化球の成長。画面に出す前に1回だけ決めて、試合に残す（開き直しても変わらない）
+export const rollMateGrowth = (state, match) => (rewardOf(match)?.isFinal === false ? rollMatePitches(state, match) : []);
+
 export const moraleOf = ({ score }) => (score.team > score.enemy ? MORALE.win : MORALE.other);
 
 // 最後までベンチにいた隊員は、試合に出ていない
@@ -64,6 +68,9 @@ export function giveMatchReward(state, match) {
   state.points = (state.points ?? 0) + reward.points;
   reward.items.forEach(({ id, count }) => addItem(state, id, count));
   giveAwards(state, match.awards);
-  if (!reward.isFinal) growMates(state.team, match.bench);
+  if (!reward.isFinal) {
+    growMates(state.team, match.bench);
+    giveMatePitches(state, match.matePitches);
+  }
   return state;
 }

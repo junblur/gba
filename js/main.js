@@ -34,7 +34,7 @@ import { loadSoundSwitch, saveSoundSwitch, startOnFirstTap } from './sound_switc
 import { hasMedal, rollMatchAwards, withMedal } from './ability_awards.js';
 import { rollTalent } from './talent.js';
 import { applyStrength } from './strengths.js';
-import { giveMatchReward, rewardOf } from './match_reward.js';
+import { giveMatchReward, rewardOf, rollMateGrowth } from './match_reward.js';
 import { beforeRecap, hasBoard } from './recap.js';
 import { renderRewardScreen } from './ui_reward.js';
 import { describeChange } from './scoreboard.js';
@@ -81,7 +81,7 @@ import { nextHomePage } from './homeward.js';
 import { finishTalk, fitTalk, isSameTalk, showTalk } from './ui_event.js';
 import { departHint, frontIndex } from './ui_map.js';
 import { leaveClinic } from './clinic.js';
-import { performSurgery, renderClinicScreen } from './ui_clinic.js';
+import { askClinic, performSurgery, renderClinicScreen } from './ui_clinic.js';
 import { createDenHandler, renderDenScreen } from './ui_den.js';
 import { isLineupTab, renderLineupScreen } from './ui_lineup.js';
 import { renderSubstitutionScreen } from './ui_substitution.js';
@@ -544,6 +544,9 @@ function handleAction(action, target) {
       } else if (state.royalMatch?.sub) {
         if (state.royalMatch.sub.detailId) setDetail(null);
         else state.royalMatch.sub = null;
+      } else if (state.screen === 'clinic' && state.clinic?.asking) {
+        askClinic(state, null);
+        cursorIndex = 0;
       } else if (state.screen === 'match_intro') {
         state.matchPrep = { ...state.matchPrep, selectedId: null, detailId: null };
       } else if (state.screen === 'smoke_insert') {
@@ -597,6 +600,10 @@ function handleAction(action, target) {
       cursorIndex = 0;
       break;
     }
+    case 'clinic-ask':
+      askClinic(state, target.dataset.treatment);
+      cursorIndex = 0;
+      break;
     case 'clinic-operate':
       cursorIndex = 0;
       performSurgery(state, target.dataset.treatment, { save: () => saveState(state), render: () => render(), inserts, sound: matchSound });
@@ -841,6 +848,7 @@ function handleAction(action, target) {
       if (state.versus) return void handleVersus('versus-finish');
       cursorIndex = 0;
       state.royalMatch.awards ??= rollMatchAwards(state, state.royalMatch); // 開き直しても変わらないよう、1回だけ決めて残す
+      state.royalMatch.matePitches ??= rollMateGrowth(state, state.royalMatch);
       if (rewardOf(state.royalMatch)) state.screen = 'match_reward';
       else finishRoyalMatch();
       break;

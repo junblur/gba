@@ -1,4 +1,4 @@
-import { renderControlSwitch } from './control_switch.js';
+import { renderAimMark, renderControlSwitch } from './control_switch.js';
 import { stageClassOf } from './ballparks.js';
 import { MISSIONS, STATUS_DEFAULT } from './config.js';
 import { canRest, restGain, successRate } from './hardship.js';
@@ -641,7 +641,7 @@ export function renderRoyalMatchScreen(state) {
         ${cards.map((t) => `
           <button type="button" class="rm-tactic-card ${isAtk ? 'is-atk' : 'is-def'}" data-action="match-tactic" data-tactic-id="${t.id}">
             <span class="rm-card-cost">${t.lv ?? 1}</span>
-            ${renderCardMark(abilities, t.id)}<span class="rm-card-art">${renderCardArt(t.id, isLeft)}</span>
+            ${isAtk ? renderAimMark(t.id) : ''}${renderCardMark(abilities, t.id)}<span class="rm-card-art">${renderCardArt(t.id, isLeft)}</span>
             <span class="rm-card-name">${t.name}${TACTIC_GLOSS[t.id] ? `<i class="gloss">${TACTIC_GLOSS[t.id]}</i>` : ''}</span>
           </button>
         `).join('')}
