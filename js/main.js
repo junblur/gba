@@ -1,4 +1,5 @@
 import { canRest } from './hardship.js';
+import { withoutMatchGear } from './gear.js';
 import { useBagItem } from './ration_use.js';
 import {
   createStoryPrep,
@@ -440,6 +441,7 @@ function handleAction(action, target) {
       state.prevScreen = state.screen === 'command' ? 'command' : 'base';
       state.screen = 'roster';
       state.itemNote = null;
+      state.bagAsk = null;
       break;
     case 'open-member':
       state.selectedMemberIndex = Number(target.dataset.index ?? 0);
@@ -511,17 +513,20 @@ function handleAction(action, target) {
     case 'switch-view-tab': {
       state.viewTab = target.dataset.tab === 'items' ? 'items' : 'team';
       state.itemNote = null;
+      state.bagAsk = null;
       cursorIndex = 0;
       break;
     }
     case 'bag-kind':
       state.bagKind = target.dataset.kind;
       state.itemNote = null;
+      state.bagAsk = null;
       cursorIndex = 0;
       break;
     case 'use-item': {
       const itemId = target.dataset.itemId;
-      const res = useBagItem(state, itemId);
+      const res = useBagItem(state, itemId, Math.random, target.dataset.choice);
+      state.bagAsk = res?.isAsking ? itemId : null;
       state.itemNote = res?.msg ?? null;
       cursorIndex = 0;
       break;
@@ -554,6 +559,7 @@ function handleAction(action, target) {
     case 'start-royal-match': {
       state.royalMatch = createRoyalMatchState(state, versusMatch(state), state.matchPrep, getControl());
       state.savedLineup = state.matchPrep.lineup;
+      if (!state.versus) state.gear = withoutMatchGear(state.gear);
       state.matchPrep = null;
       state.screen = 'royal_match';
       hasSkipped = true;

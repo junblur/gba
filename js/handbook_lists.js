@@ -51,7 +51,7 @@ export const LISTS = {
     abilityTab('丙', '任務や試合で覚える', ({ rank }) => rank === 'hei'),
     abilityTab('乙', '任務や試合で覚える。丙より強い', ({ rank }) => rank === 'otsu'),
     abilityTab('甲', '2つ目の試合から先の、活躍のごほうび', ({ rank }) => rank === 'kou'),
-    abilityTab('特', '最後の試合の、活躍のごほうび', ({ rank }) => rank === 'toku', '最後の試合で、活躍すると……'),
+    abilityTab('特', '最後の試合の、活躍のごほうびなど', ({ rank }) => rank === 'toku', '最後の試合で、活躍すると……'),
     abilityTab('固有', '決まった出来事だけで覚える', ({ rank }) => rank === 'unique', 'だれかとの出来事で覚える'),
     abilityTab('弱点', '力が下がる。活躍して、克服できることもある', ({ type }) => type === 'red'),
   ],

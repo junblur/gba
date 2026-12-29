@@ -42,7 +42,7 @@ test('お茶のあとは、帰還の回復を2回受けずに、戦線を選ぶ�
   assert.deepEqual([state.stamina, state.luck], [plain.stamina, plain.luck]);
   state.event = { id: TEA, step: 4, page: 0 };
   finish(state);
-  assert.deepEqual([state.screen, state.message, state.stamina, state.luck, state.week], ['command', plain.message, plain.stamina, plain.luck, 52]);
+  assert.deepEqual([state.screen, state.message, state.stamina, state.luck, state.week], ['command', `${plain.message}「慰問袋」も届いた！`, plain.stamina, plain.luck, 52]);
   assert.equal(state.eventFlags.teaNextWeek, 56);
 });
 

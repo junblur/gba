@@ -1,5 +1,6 @@
 // 戦場の厳しさ。任務の成功率と結果、毎週の消耗、休養、派遣から戻ったときの変化。数字は config.js
 import { ACTIONS, FULL_LUCK, GLOOM, HUNGER, LUCK_ODDS, MISSIONS, RETURN_HOME, SUCCESS_LIMITS, WEEKLY_MORALE } from './config.js';
+import { mapRate } from './gear.js';
 import { isUnwell } from './illness.js';
 import { toolWarBonus } from './island.js';
 import { abilityRate, heroWarEffect, teamEffect } from './war_abilities.js';
@@ -15,10 +16,10 @@ const changed = (state, changes) => Object.fromEntries(Object.entries(changes)
 
 export const signed = (amount) => (amount > 0 ? `+${amount}` : `${amount}`);
 
-// 任務の成功率。ツキの星4つを基準に、星1つごとに変わる。鬼哭島の軍靴と、主人公の能力も効く
+// 任務の成功率。ツキの星4つを基準に、星1つごとに変わる。鬼哭島の軍靴と、主人公の能力と、古びた地図も効く
 export function successRate(state, riskId) {
   const shift = ((state.luck ?? 0) - LUCK_ODDS.base) * LUCK_ODDS.step + toolWarBonus(state, 'success')
-    + abilityRate(state, riskId);
+    + abilityRate(state, riskId) + mapRate(state);
   return clamp(MISSIONS[riskId].success + shift, SUCCESS_LIMITS.min, SUCCESS_LIMITS.max);
 }
 

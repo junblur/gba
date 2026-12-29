@@ -1,10 +1,12 @@
 // 鬼哭島の賭場。ツキの星を賭けてサイコロを2つ振り、合計が「以下（2〜6）」か「以上（8〜12）」かを当てると、出た目の能力が雑嚢に入る
 // 雑嚢の中身は、引き揚げるときに主人公が覚える。7が出たら、全部没収される
 // いまの様子は state.den に残す。{ played: 遊んだ回数, board: { 合計: 能力の id }, bag: 雑嚢の能力の id, game: 勝負の結果か null,
+//   isOffering: 入口で、油揚げを供えるか選んでいるか, isFree: 供えて、最初の1勝負が無料か, hasSniffed: 靴下で振り直したか,
 //   peek: 説明を見ている目（雑嚢の中なら能力の id）, taken: 持ち帰った能力の id, isClosed: もう入れないか }
 import { ABILITY_DEFS, addAbility } from './abilities.js';
 import { isLearnable, roleOf } from './ability_awards.js';
 import { WELL } from './events.js';
+import { hasItem } from './items.js';
 import { isTwoWay } from './lineup.js';
 import { heroWarEffect } from './war_abilities.js';
 
@@ -14,6 +16,8 @@ export const MAX_GAMES = 3; // 1回の派遣で遊べる回数
 export const HOUSE_TOTAL = 7; // 親の総取りになる合計
 export const SIDES = { low: [2, 3, 4, 5, 6], high: [8, 9, 10, 11, 12] };
 export const DEN_ONLY = ['chouhan', 'itten', 'kitsunebi']; // ここでしか覚えられない能力
+export const TOFU = 'fried_tofu'; // 供えると、入場と最初の1勝負が無料になる
+export const SOCK = 'smelly_sock'; // 7が出たとき、1回だけ振り直す
 export const FOX = 'kitsunetsuki'; // ここでしか付かない弱点
 const FOX_CHANCE = 0.25; // 赤い目が「狐憑キ」になる割合
 // 決まった出来事で覚える、主人公の固有の能力。生還勲章と、隊員の固有は出さない（作者の指定）
@@ -54,8 +58,13 @@ export const isDenKnown = ({ front, eventCounts }) => front === 'curse' && (even
 export const bagOf = ({ den }) => den?.bag ?? [];
 export const gamesLeft = ({ den }) => (den?.isClosed ? 0 : MAX_GAMES - (den?.played ?? 0));
 export const entryLuck = (state) => ENTRY_LUCK + heroWarEffect(state).denEntryAdd; // 「木戸御免」の主人公は、少なくてよい
-export const canEnterDen = (state) => isDenKnown(state) && gamesLeft(state) > 0 && (state.luck ?? 0) >= entryLuck(state);
-export const canBet = (state) => gamesLeft(state) > 0 && (state.luck ?? 0) >= BET_LUCK;
+const hasEntryLuck = (state) => Boolean(state.den?.isFree) || (state.luck ?? 0) >= entryLuck(state);
+export const canEnterDen = (state) => isDenKnown(state) && gamesLeft(state) > 0 && (hasEntryLuck(state) || hasItem(state, TOFU));
+export const betCost = ({ den }) => (den?.isFree && (den.played ?? 0) === 0 ? 0 : BET_LUCK);
+export const canBet = (state) => gamesLeft(state) > 0 && (state.luck ?? 0) >= betCost(state);
+
+// 道具袋から1つ使う
+const spend = (state, itemId) => state.items.map((item) => (item.id === itemId ? { ...item, qty: item.qty - 1 } : item)).filter(({ qty }) => qty > 0);
 
 const isFresh = (hero, board) => Boolean(board) && Object.values(board).every((id) => !id || canLearn(hero, id));
 
@@ -63,22 +72,38 @@ const isFresh = (hero, board) => Boolean(board) && Object.values(board).every((i
 export function openDen(state, random = Math.random) {
   if (!canEnterDen(state)) return state;
   const hero = heroOf(state);
-  const { played = 0, board } = state.den ?? {};
-  state.den = { played, board: isFresh(hero, board) ? board : dealBoard(hero, random), bag: [], game: null, peek: null };
+  const { played = 0, board, isFree = false } = state.den ?? {};
+  state.den = { played, board: isFresh(hero, board) ? board : dealBoard(hero, random), bag: [], game: null, peek: null, isFree, isOffering: !isFree && hasItem(state, TOFU) };
   state.screen = 'den';
   return state;
 }
 
+// 油揚げを供えるか選ぶ。供えずに入るには、ツキの星が要る。足りなければ、井戸を出る
+export function offerTofu(state, isGiven) {
+  if (!state.den?.isOffering) return state;
+  if (!isGiven && !hasEntryLuck(state)) return leaveDen(state);
+  if (isGiven) state.items = spend(state, TOFU);
+  state.den = { ...state.den, isOffering: false, isFree: isGiven };
+  return state;
+}
+
+const rollDice = (random) => [random(), random()].map((roll) => 1 + Math.floor(roll * DICE_FACES));
+const totalOf = ([first, second]) => first + second;
+
 // 結果は振る前に決めて残し、開き直しても変わらないようにする。side は low か high
 export function placeBet(state, side, random = Math.random) {
   const { den } = state;
-  if (!Object.hasOwn(SIDES, side) || !den?.board || den.game || !canBet(state)) return state;
-  const dice = [random(), random()].map((roll) => 1 + Math.floor(roll * DICE_FACES));
-  const total = dice[0] + dice[1];
+  if (!Object.hasOwn(SIDES, side) || !den?.board || den.game || den.isOffering || !canBet(state)) return state;
+  const cost = betCost(state);
+  const first = rollDice(random);
+  const isSniffed = totalOf(first) === HOUSE_TOTAL && !den.hasSniffed && hasItem(state, SOCK); // 靴下で、7を1回だけ振り直す
+  if (isSniffed) state.items = spend(state, SOCK);
+  const dice = isSniffed ? rollDice(random) : first;
+  const total = totalOf(dice);
   const isHit = SIDES[side].includes(total);
   const abilityId = isHit ? den.board[total] : null;
-  state.luck -= BET_LUCK;
-  state.den = { ...den, played: den.played + 1, game: { side, dice, total, isHit, abilityId, seized: [], isHalf: false, isOpen: false, isShowing: false }, peek: null };
+  state.luck -= cost;
+  state.den = { ...den, played: den.played + 1, hasSniffed: Boolean(den.hasSniffed) || isSniffed, game: { side, isSniffed, dice, total, isHit, abilityId, seized: [], isHalf: false, isOpen: false, isShowing: false }, peek: null };
   return state;
 }
 
@@ -142,7 +167,7 @@ export function leaveDen(state) {
     state.den = { ...den, bag: [], game: null, peek: null, taken, isClosed: true };
     return state;
   }
-  state.den = { played, board: played > 0 ? null : den?.board ?? null, bag: [], game: null, peek: null, isClosed: played > 0 };
+  state.den = { played, board: played > 0 ? null : den?.board ?? null, bag: [], game: null, peek: null, isFree: Boolean(den?.isFree) && played === 0, isClosed: played > 0 };
   state.screen = 'base';
   state.message = '井戸から上がった。竹やぶが、ざわざわ鳴っている。';
   return state;
@@ -151,6 +176,7 @@ export function leaveDen(state) {
 // 勝負の様子。平田の反応と、結果の文を選ぶのに使う
 export function moodOf({ den }) {
   if (den?.taken) return 'taken';
+  if (den?.isOffering) return 'offer';
   const game = den?.game;
   if (!game) return 'bet';
   if (!game.isOpen) return game.isHalf ? 'half' : 'rolling';

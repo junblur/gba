@@ -9,6 +9,7 @@ import { ballEffect, rivalPitches, stuffBonus, throwChosen, throwPitch } from '.
 import { STATUS_DEFAULT } from './config.js';
 import { battingBonus, LINEUP_SIZE, pitchingBonus, rollConditions, stealSpeedOf } from './match_abilities.js';
 import { getPositionFitRate } from './characters.js';
+import { cursedConditions, gearBuffs, matchGearNames } from './gear.js';
 import { toolBuffs } from './island.js';
 import { advanceOnError, ERROR_KINDS, errorHitTrade, errorText, fieldingSkill, rivalNine, rollError } from './fielding_skill.js';
 import { ATK_TACTICS, DEF_TACTICS } from './tactics.js';
@@ -69,7 +70,8 @@ export function getScheduledMatchForWeek(week) {
   return ROYAL_MATCH_SCHEDULE.find((m) => m.week === week) || null;
 }
 
-function buildInitialBuffs(state) {
+// 備え（gear.js）は、ほかの人の部隊との対戦では効かない
+function buildInitialBuffs(state, isGuest = false) {
   const buffs = [];
   if ((state.eventFlags?.redSuppressTurns ?? 0) > 0) {
     buffs.push({
@@ -79,13 +81,13 @@ function buildInitialBuffs(state) {
       label: '一服（赤特抑止）',
     });
   }
-  return [...buffs, ...toolBuffs(state)];
+  return [...buffs, ...toolBuffs(state), ...(isGuest ? [] : gearBuffs(state))];
 }
 
 // 物語の試合の前の準備。自軍と相手の、全員の調子を決める。相手の調子は、士気に左右されない
 export function createStoryPrep(state, random = Math.random) {
   const { players } = rivalTeam(getScheduledMatchForWeek(state.week)?.enemyTeam);
-  return { ...createMatchPrep(state, random), enemyConditions: rollTeamConditions(players, undefined, random) };
+  return { ...createMatchPrep(state, random), enemyConditions: cursedConditions(state, rollTeamConditions(players, undefined, random)) };
 }
 
 /**
@@ -142,8 +144,8 @@ export function createRoyalMatchState(state, preset = null, prep = null, pace = 
     enemyPlan: null, // 相手の打者のねらい
     aim: null, // バントの方向を選んでいるあいだの { tacticId, side }
     conditions: prep?.conditions ?? rollConditions(team),
-    activeBuffs: buildInitialBuffs(state),
-    logs: [`【${sched.isGuest ? '対戦' : '御前試合'}】${state.teamName || '第一補給隊'} vs ${sched.enemyTeam}（${sched.title}）開始！`],
+    activeBuffs: buildInitialBuffs(state, sched.isGuest),
+    logs: [`【${sched.isGuest ? '対戦' : '御前試合'}】${state.teamName || '第一補給隊'} vs ${sched.enemyTeam}（${sched.title}）開始！`, ...(sched.isGuest ? [] : matchGearNames(state).map((name) => `「${name}」が効いている。`))],
     done: false,
     resultText: '',
     needsIntervention: false,
@@ -441,7 +443,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     const stuff = stuffBonus(activePitcher, stamFactor);
     kProb = clamp(kProb + stuff.strikeout, 0.04, 0.5);
     hitProb = clamp(hitProb + stuff.hit, 0.08, 0.62);
-    m.stamina.team = tire(m.stamina.team, pitchingStatsOf(activePitcher).stamina + staminaSupport(team, activePitcher, { suppressRed }));
+    m.stamina.team = tire(m.stamina.team, pitchingStatsOf(activePitcher).stamina + staminaSupport(team, activePitcher, { suppressRed }) + getBuffBonus(m, 'team', 'staminaStat'));
   } else {
     const guest = guestTeamOf(m);
     if (guest) {

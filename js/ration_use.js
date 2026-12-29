@@ -1,9 +1,11 @@
 // 道具袋の物を使う。煙草と前からある食べ物は items.js、それ以外（rations.js）の効き目はここで決める
 import { ABILITY_DEFS } from './abilities.js';
 import { rollGood, roleOf } from './ability_awards.js';
+import { CURIO_USES } from './curio_use.js';
 import { FULL_LUCK, STATUS_DEFAULT, STATUS_INJURED } from './config.js';
+import { isPrepared, prepared } from './gear.js';
 import { isIll, isUnwell } from './illness.js';
-import { hasItem, ITEM_DEFS, useItem } from './items.js';
+import { addItem, hasItem, ITEM_DEFS, useItem } from './items.js';
 import { LETTERS } from './rations.js';
 
 const HERO = 'hero';
@@ -86,21 +88,38 @@ function readLetter(state, { id, gains }) {
   return { change: { ...gained(state, gains), eventCounts: { ...state.eventCounts, [id]: count + 1 } }, text: `${notesOf(gains)}。「${LETTERS[count % LETTERS.length]}」` };
 }
 
-const DONE = { 食べる: '食べた', 飲む: '飲んだ', 開ける: '開けた' };
+const DONE = { 食べる: '食べた', 飲む: '飲んだ', 開ける: '開けた', 吹く: '高らかに吹いた' };
 function takeRation(state, { name, verb = '食べる', gains, risk }, rng) {
   const isBad = Boolean(risk) && rng() < risk.chance;
   const actual = isBad ? risk.gains : gains;
   return { change: gained(state, actual), text: `${isBad ? risk.text : `${name}を${DONE[verb]}。`}${notesOf(actual)}` };
 }
 
+// 備えを使っておく。効いている間は、重ねて使えない
+function prepare(state, { id, name, span, luck = 0, text }) {
+  if (span === 'den') return { ok: false, msg: `「${name}」は、賭場で使う。` };
+  if (isPrepared(state, id)) return { ok: false, msg: `「${name}」は、もう使ってある。` };
+  return { change: { gear: prepared(state, id), ...(luck ? { luck: Math.max(0, (state.luck ?? 0) + luck) } : {}) }, text };
+}
+
+function effectOf(state, def, rng, choice) {
+  if (def.cures) return cureOne(state, def.cures);
+  if (def.span) return prepare(state, def);
+  if (CURIO_USES[def.id]) return CURIO_USES[def.id](state, rng, choice);
+  if (def.isMystery) return takeHerb(state, rng);
+  return def.isLetter ? readLetter(state, def) : takeRation(state, def, rng);
+}
+
+// choice は、使うときに選ぶ物（撃球奥義書の章）。まだ選んでいなければ、戻り値の isAsking が true になる
 // 1つ使う。戻り値は items.js の useItem と同じ { ok, msg }。使えなかったときは減らない
-export function useBagItem(state, itemId, rng = Math.random) {
+export function useBagItem(state, itemId, rng = Math.random, choice = null) {
   const def = ITEM_DEFS[itemId];
   if (!def?.isRation) return useItem(state, itemId);
   if (!hasItem(state, itemId)) return { ok: false, msg: '所持していません。' };
-  const result = def.cures ? cureOne(state, def.cures) : def.isMystery ? takeHerb(state, rng) : def.isLetter ? readLetter(state, def) : takeRation(state, def, rng);
+  const result = effectOf(state, def, rng, choice);
   if (result.ok === false) return result;
-  const items = state.items.map((item) => (item.id === itemId ? { ...item, qty: item.qty - 1 } : item)).filter(({ qty }) => qty > 0);
+  const items = state.items.map((item) => (item.id === itemId ? { ...item, qty: item.qty - (result.keeps ? 0 : 1) } : item)).filter(({ qty }) => qty > 0);
   Object.assign(state, result.change, { items });
+  if (result.gives) addItem(state, result.gives);
   return { ok: true, msg: result.text };
 }

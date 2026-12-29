@@ -5,6 +5,7 @@ import { roleOf, rollGood } from './ability_awards.js';
 import { FULL_LUCK, TOTAL_WEEKS } from './config.js';
 import { isTwoWay } from './lineup.js';
 import { UNTRAINED } from './member_stats.js';
+import { receive } from './ration_find.js';
 import { TALK_VERSIONS } from './talk_versions.js';
 
 export const CLINIC = 'karakuri';
@@ -160,9 +161,10 @@ export function operate(state, id, rng = Math.random) {
 
 // 島を出て、戦線選びに戻る。週は進まない
 export function leaveClinic(state) {
+  const hasGift = Boolean(state.clinic?.id) && receive(state, 'prototype'); // 手術を受けると、試作品を持たされる
   state.clinic = null;
   state.screen = 'command';
   state.passage = 'home'; // 船で司令本部へ帰る（js/voyage.js）
-  state.message = '島は、霧の向こうに消えた。次の戦線を選べ！';
+  state.message = `${hasGift ? '「博士の試作品」を持たされた！ ' : ''}島は、霧の向こうに消えた。次の戦線を選べ！`;
   return state;
 }

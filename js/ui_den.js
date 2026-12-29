@@ -1,7 +1,7 @@
 // 鬼哭島の賭場の画面。左に平田と雑嚢、右に能力を並べた盤と丼を出す。決まりは den.js、演出の部品は ui_den_show.js
 import { ABILITY_DEFS } from './abilities.js';
 import { isFirstVisit } from './descent.js';
-import { bagOf, BET_LUCK, canBet, canEnterDen, entryLuck, finishShow, gamesLeft, isBusy, leaveDen, moodOf, nextGame, openBowl, openDen, peekBag, peekCell, placeBet, SIDES, stopFirst } from './den.js';
+import { bagOf, betCost, canBet, canEnterDen, entryLuck, finishShow, gamesLeft, isBusy, leaveDen, moodOf, nextGame, offerTofu, openBowl, openDen, peekBag, peekCell, placeBet, SIDES, stopFirst } from './den.js';
 import { renderAbilityIcon } from './ui_ability.js';
 import { renderBag, renderSeven, renderShow, showMs } from './ui_den_show.js';
 import { renderStageHero } from './ui_event.js';
@@ -24,6 +24,7 @@ export function tagsOf(total) {
 
 // 平田の表情とせりふ。同じ場面でも、勝負の回数と出目で変わる
 const HIRATA = {
+  offer: { face: 'shock', lines: ['油揚げの匂いで、 狐が寄ってきたッス……！'] },
   bet: { face: 'base', lines: ['赤だけは、かんべんッス……。', '狐と、目が合ったッス……。', '見てるだけで、汗が出るッス。'] },
   risky: { face: 'shock', lines: ['七が出たら、 パーッス……。', 'もう、帰らないッスか……？', '雑嚢が、重いッス……。'] },
   half: { face: 'shock', lines: ['あと一つ……！', '七だけは……！ 七だけは！', '息が、できないッス……！'] },
@@ -57,7 +58,8 @@ const isRed = (id) => ABILITY_DEFS[id]?.type === 'red';
 
 function slipText(state, mood) {
   const { game } = state.den;
-  if (mood === 'bet') return `ツキ${BET_LUCK}つで一勝負<b>あと${gamesLeft(state)}番</b>`;
+  if (mood === 'offer') return '狐が、雑嚢を見ている';
+  if (mood === 'bet') return `${betCost(state) === 0 ? '最初の一勝負は、無料' : `ツキ${betCost(state)}つで一勝負`}<b>あと${gamesLeft(state)}番</b>`;
   if (mood === 'taken') return '引き揚げ';
   if (mood === 'rolling') return `「${SIDE_LABELS[game.side]}」に張った！`;
   if (mood === 'half') return `一つ目は、${KANJI[game.dice[0]]}！<b>あと一つ……</b>`;
@@ -68,6 +70,7 @@ function slipText(state, mood) {
 // 当たりや没収を知らせる1行
 function newsOf(game) {
   if (!game?.isOpen) return '';
+  if (game.isSniffed) return `<b>7を、「平田の靴下」で振り直した！</b><br>胴元「……ぬ。鼻が、利かぬ」<br>${newsOf({ ...game, isSniffed: false })}`;
   if (game.abilityId) return `<b>${nameOf(game.abilityId)}${isRed(game.abilityId) ? 'が雑嚢に入りこんだ……' : 'を雑嚢に入れた！'}</b><br>`;
   return game.seized?.length > 0 && !game.isShowing ? `<b>雑嚢の${game.seized.length}つを、没収された……</b><br>` : '';
 }
@@ -80,6 +83,8 @@ function messageOf(state, mood) {
     const id = board[peek] ?? peek;
     return `<b>${board[peek] ? `${peek}の目` : '雑嚢の中'}：${nameOf(id)}</b><br>${ABILITY_DEFS[id].desc}`;
   }
+  if (mood === 'offer') return `${speech(line)}<br><small>油揚げを供えると、入場と初戦が無料。</small>`;
+  if (game?.isOpen && game.isSniffed) return newsOf(game);
   const hint = bagOf(state).length > 0 ? '引き揚げるまでは、まだ預かり。' : '目を押すと、能力の説明が出る。';
   return `${newsOf(game)}${speech(line)}${mood === 'bet' ? `<br><small>${hint}</small>` : ''}`;
 }
@@ -121,6 +126,10 @@ const leaveButton = (state, label) => {
 };
 
 function dockOf(state, mood) {
+  if (mood === 'offer') {
+    const canPay = (state.luck ?? 0) >= entryLuck(state);
+    return [{ label: '供える', sub: '油揚げを1つ', action: 'den-offer' }, canPay ? { label: '供えない', action: 'den-keep' } : { label: '引き返す', sub: 'ツキが足りない', action: 'den-keep' }];
+  }
   if (mood === 'bet') {
     return [
       { label: '以下', sub: '2〜6', action: 'den-bet', side: 'low' },
@@ -164,6 +173,8 @@ export function denTile(state) {
 
 const ACTIONS = {
   'den-enter': (state) => openDen(state),
+  'den-offer': (state) => offerTofu(state, true),
+  'den-keep': (state) => offerTofu(state, false),
   'den-bet': (state, { side }) => placeBet(state, side),
   'den-half': (state) => stopFirst(state),
   'den-open': (state) => openBowl(state),

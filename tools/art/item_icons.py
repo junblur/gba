@@ -11,6 +11,7 @@ import os
 from PIL import Image, ImageDraw
 
 import summer_cap
+from item_shapes_gear import GEAR_SHAPES
 from item_shapes_new import SHAPES
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'img', 'items.png')
@@ -441,6 +442,22 @@ ICONS = {
     'bitter_pills': SHAPES['bitter_pills'],
     'bandage': SHAPES['bandage'],
     'paradise_herb': SHAPES['paradise_herb'],
+    'sergeant_yokan': GEAR_SHAPES['sergeant_yokan'],
+    'nameless_can': GEAR_SHAPES['nameless_can'],
+    'bent_bugle': GEAR_SHAPES['bent_bugle'],
+    'comedy_script': GEAR_SHAPES['comedy_script'],
+    'prototype': GEAR_SHAPES['prototype'],
+    'comfort_bag': GEAR_SHAPES['comfort_bag'],
+    'secret_book': GEAR_SHAPES['secret_book'],
+    'old_map': GEAR_SHAPES['old_map'],
+    'oil_coat': GEAR_SHAPES['oil_coat'],
+    'thousand_stitches': GEAR_SHAPES['thousand_stitches'],
+    'headband': GEAR_SHAPES['headband'],
+    'rosin_bag': GEAR_SHAPES['rosin_bag'],
+    'plum_jar': GEAR_SHAPES['plum_jar'],
+    'spirit_charm': GEAR_SHAPES['spirit_charm'],
+    'smelly_sock': GEAR_SHAPES['smelly_sock'],
+    'fried_tofu': GEAR_SHAPES['fried_tofu'],
     'leaflet': leaflet,
     'grenade': grenade,
     'candy': candy,

@@ -18,7 +18,8 @@ import { changeLine, homeStamina, missionToll, passHardWeek, restGain, returnHom
 import { illnessExtra, illnessName, isTough, isUnwell, passIllWeek, rollHeroIllness } from './illness.js';
 import { abilityMorale, abilityNotes, forage, guardLuck, guardNote, heroWarEffect, luckKeeper, teamKeeper, withAbilities } from './war_abilities.js';
 import { addItem } from './items.js';
-import { findRation } from './ration_find.js';
+import { COMFORT_CHANCE, findRation, receive } from './ration_find.js';
+import { isCovered, mapRate, startGearWeek, STITCHED_DAMAGE_RATE, withoutMap } from './gear.js';
 import { growthRate } from './form_growth.js';
 import { searchTool, toolWarBonus } from './island.js';
 import { pitchName, SPECIAL_BALLS } from './pitch_types.js';
@@ -315,6 +316,8 @@ export function doMission(state, riskId, rng = Math.random) {
   const isCurse = state.front === 'curse';
   const before = { ...state };
   const isSuccess = rng() < successRate(state, m.id);
+  const hasMap = mapRate(state) > 0;
+  state.gear = withoutMap(startGearWeek(state.gear));
 
   const nextFood = state.food + m.food;
   const starved = nextFood < 0;
@@ -344,6 +347,7 @@ export function doMission(state, riskId, rng = Math.random) {
 
   const logs = [`${isCurse ? '鬼哭島での' : ''}任務（${m.label}）${isSuccess ? 'に成功した！' : 'に失敗した……。'}`, ...abilityNotes(state, isSuccess), foraged?.note, cook && `「${cook.name}」で食糧 +${cook.value}`, guardNote(guard)].filter(Boolean);
   if (foraged?.itemId) addItem(state, foraged.itemId);
+  if (hasMap) logs.push('「古びた地図」を頼りに、進んだ。');
   if (starved) logs.push('食糧不足で体力を余分に削られた…');
 
   let gainedAbility = null;
@@ -370,7 +374,7 @@ export function doMission(state, riskId, rng = Math.random) {
       member.status = STATUS_INJURED;
       troubleMember = { name: member.name, status: STATUS_INJURED };
       logs.push(`${member.name} が負傷した…`);
-    } else if (rTrouble < injuryChance + m.sickChance && member.id !== 'hero') { // 主人公の病気は、週の終わりに決める（passWeek）
+    } else if (rTrouble < injuryChance + m.sickChance && member.id !== 'hero' && !isCovered(state, 'oil_coat')) { // 主人公の病気は、週の終わりに決める（passWeek）
       member.status = illnessName(state.front, rng);
       troubleMember = { name: member.name, status: member.status };
       logs.push(`${member.name} が${member.status}にかかった…`);
@@ -412,6 +416,7 @@ export function doMission(state, riskId, rng = Math.random) {
 export function doRest(state, rng = Math.random) {
   const { label, food, morale } = ACTIONS.rest;
   const before = { ...state };
+  state.gear = startGearWeek(state.gear);
   state.stamina = clamp(state.stamina + restGain(state), 0, 100);
   state.hasRested = true;
   state.food = clamp(state.food + food, 0, 100);
@@ -446,7 +451,7 @@ function passWeek(state, rng, before, gains = []) {
   state.morale = morale;
   const illWeek = passIllWeek(state, rng);
   Object.assign(state, illWeek.changes);
-  const caught = state.lastMission.riskId === 'rest' ? null : rollHeroIllness(state, rng);
+  const caught = state.lastMission.riskId === 'rest' || isCovered(state, 'oil_coat') ? null : rollHeroIllness(state, rng);
   if (caught) catchIllness(state, caught);
   const [headline, ...rest] = state.lastMission.logs;
   const summary = [...gains, changeLine(before, state)].filter(Boolean).join('／');
@@ -481,8 +486,8 @@ export function bombHitRate(luck, avoid = 0) {
   return clamp(rate - avoid, BOMB.hitAtFullLuck, 1);
 }
 
-// 直撃のあとの体力。15未満なら即死、15以上なら少なくとも1は残る
-const staminaAfterBomb = (stamina) => (stamina < BOMB.deadlyBelow ? 0 : Math.max(1, stamina - BOMB.damage));
+// 直撃のあとの体力。15未満なら即死、15以上なら少なくとも1は残る。千人針は、減る量を半分にする（即死は防げない）
+const staminaAfterBomb = (stamina, isStitched) => (stamina < BOMB.deadlyBelow ? 0 : Math.max(1, stamina - BOMB.damage * (isStitched ? STITCHED_DAMAGE_RATE : 1)));
 
 // 九死一生。即死する直撃を、1プレイに1回だけ耐える
 const canEndureBomb = (state) =>
@@ -541,7 +546,8 @@ export function resolveBomb(state, choiceIndex, rng = Math.random) {
   if (isHit) {
     const isEndured = canEndureBomb(state);
     const staminaBefore = state.stamina;
-    state.stamina = isEndured ? 1 : staminaAfterBomb(staminaBefore);
+    const isStitched = isCovered(state, 'thousand_stitches');
+    state.stamina = isEndured ? 1 : staminaAfterBomb(staminaBefore, isStitched);
     if (isEndured) state.eventFlags = { ...state.eventFlags, hasEnduredBomb: true };
     const isUnlucky = rng() < BOMB.luckLossChance;
     const keeper = isUnlucky && state.luck > 0 ? luckKeeper(state) ?? guardLuck(state, rng) : null;
@@ -551,7 +557,7 @@ export function resolveBomb(state, choiceIndex, rng = Math.random) {
     state.lastMission = {
       riskId: 'bomb',
       label: '爆撃',
-      logs: [`爆撃が直撃した！${damage}${hasLostLuck ? `／ツキ -${BOMB.luckLoss}` : ''}${keeper ? `／「${keeper}」でツキを守った` : ''}`, ...(state.lastMission?.logs || [])],
+      logs: [`爆撃が直撃した！${damage}${hasLostLuck ? `／ツキ -${BOMB.luckLoss}` : ''}${keeper ? `／「${keeper}」でツキを守った` : ''}${isStitched && !isEndured && state.stamina > 0 ? '／「千人針」が傷を防いだ' : ''}`, ...(state.lastMission?.logs || [])],
       gainedAbility: state.lastMission?.gainedAbility || null,
     };
     state.message = isEndured ? '「九死一生」で踏みとどまった！' : '直撃を受けた…大ダメージだ！';
@@ -622,6 +628,7 @@ export function closeMissionResult(state, rng = Math.random) {
     state.message = hasClinic ? '司令本部に帰還！ 霧の向こうに「軍医の孤島」が現れた！' : unlockedNow
       ? '司令本部に帰還！ 地図の右に「鬼哭島」が現れた！'
       : `司令本部に帰還した。体力 +${homeStamina(state)}／${guardNote(guard) ?? `ツキ ${RETURN_HOME.luck}。`}次の戦線を選べ！`;
+    if (rng() < COMFORT_CHANCE && receive(state, 'comfort_bag')) state.message = `${state.message}「慰問袋」も届いた！`;
     return isTeaDue(state, rng) ? openEvent(state, TEA, rng) : state;
   }
 
