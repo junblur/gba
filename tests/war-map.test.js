@@ -26,11 +26,23 @@ test('戦線ではないボタンを選んでいる間は、今の戦線を見�
   assert.equal(selected(renderCommandScreen(state({ front: 'west' }), 3)), 'west');
 });
 
+test('鬼哭島から戻った直後は、地図にもボタンにも島を出さず、ほかのボタンを選んでも名前を出さない', () => {
+  [0, 3].forEach((cursor) => {
+    const html = renderCommandScreen(state({ ...ALL_VISITED, front: 'curse' }), cursor);
+    assert.doesNotMatch(html, /data-front="curse"|鬼哭島/);
+    assert.ok(selected(html));
+  });
+});
+
 test('戦線の番号は、下のボタンの並びと同じ', () => {
-  const html = renderCommandScreen(state(ALL_VISITED), 0);
-  const dock = [...html.slice(html.indexOf('cmd-dock')).matchAll(/data-front="(\w+)"/g)].map((m) => m[1]);
-  dock.forEach((id, index) => assert.equal(frontIndex(id), index));
-  assert.equal(dock.length, 4);
+  const dockOf = (scene) => {
+    const html = renderCommandScreen(state({ ...ALL_VISITED, eventFlags: { isClinicOpen: true }, ...scene }), 0);
+    return [...html.slice(html.indexOf('cmd-dock')).matchAll(/data-front="(\w+)"/g)].map((m) => m[1]);
+  };
+  const [shown, hidden] = [dockOf({}), dockOf({ front: 'curse' })]; // 鬼哭島が消えていて、軍医の孤島だけ出ているとき
+  assert.deepEqual([shown.length, hidden.length], [5, 4]);
+  shown.forEach((id, index) => assert.equal(frontIndex(id, true), index));
+  hidden.forEach((id, index) => assert.equal(frontIndex(id, false), index));
 });
 
 test('鬼哭島は、行けるようになるまで地図に出ない', () => {

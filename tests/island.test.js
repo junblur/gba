@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { advanceEvent, eventPage, isIslandDue, openEvent } from '../js/events.js';
-import { chooseShelter, closeMissionResult, createHeroAndTeam, doMission, ensureNineMembers, isCurseIslandUnlocked, nextEventPage, selectFront } from '../js/flow.js';
+import { chooseShelter, closeMissionResult, createHeroAndTeam, doMission, ensureNineMembers, isCurseIslandShown, isCurseIslandUnlocked, nextEventPage, selectFront } from '../js/flow.js';
 import { successRate } from '../js/hardship.js';
 import { countTools, mendTools, searchTool, TOOL_FIND_CHANCE, TOOL_GOOD_CHANCE, TOOL_KINDS, toolBuffs } from '../js/island.js';
 import { ISLAND_SCENES } from '../js/island_scenes.js';
@@ -80,6 +80,24 @@ test('鬼哭島が現れた知らせは、最初に帰還したときの1回だ�
   assert.match(goHome(first).message, /司令本部に帰還した/);
   assert.match(goHome(start({ ...talked, visitedFronts: ['north', 'west', 'south', 'curse'] })).message, /司令本部に帰還した/);
   assert.match(goHome(start({ ...talked, visitedFronts: ['north', 'west'] })).message, /司令本部に帰還した/);
+});
+
+test('鬼哭島は、訪ねると消え、ほかの戦線へ1回行くと、また現れる', () => {
+  const sail = (state, front) => closeMissionResult({ ...selectFront(state, front), screen: 'mission_result', tourWeeksLeft: 0 }, NEVER);
+  const talked = start({ front: 'south', eventFlags: { lastEventWeek: 50, hasSeenIsland: true } });
+  assert.equal(isCurseIslandShown(talked), true);
+  const gone = sail(talked, 'curse');
+  assert.deepEqual([gone.screen, isCurseIslandShown(gone), /鬼哭島は、霧に消えた。/.test(gone.message)], ['command', false, true]);
+  const back = sail(gone, 'west');
+  assert.deepEqual([isCurseIslandShown(back), /鬼哭島が、また見える。/.test(back.message)], [true, true]);
+  assert.doesNotMatch(sail(back, 'north').message, /鬼哭島/); // 変わらなければ、知らせない
+});
+
+test('迎えの船が来ない間は、鬼哭島にいられる。軍医の孤島へ渡っても、鬼哭島は戻らない', () => {
+  const stranded = closeMissionResult(start({ screen: 'mission_result', tourWeeksLeft: 0, eventFlags: { lastEventWeek: 50 } }), () => 0.01);
+  assert.deepEqual([stranded.screen, stranded.front, stranded.tourWeeksLeft], ['base', 'curse', 2]);
+  const clinic = selectFront(start({ screen: 'command', eventCounts: { dolls: 3 } }), 'karakuri');
+  assert.equal(isCurseIslandShown(clinic), false);
 });
 
 test('2回目は3種類、3回目は5種類そろった任務のあとに、同じ週にほかの話があっても起きる', () => {

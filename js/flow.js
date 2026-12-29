@@ -82,6 +82,17 @@ export function isCurseIslandUnlocked(state) {
   return v.includes('north') && v.includes('west') && v.includes('south');
 }
 
+// いま、鬼哭島へ渡れるか。訪ねると消え、ほかの戦線へ1回行くと、また現れる（front は、直前にいた戦線）
+export const isCurseIslandShown = (state) => isCurseIslandUnlocked(state) && state.front !== 'curse';
+
+// 司令本部へ帰ったときに、鬼哭島が消えたか、また見えるようになったかを知らせる文。変わらなければ空
+function noteIsland(state) {
+  const isGone = state.front === 'curse';
+  if (isGone === Boolean(state.eventFlags?.isIslandGone)) return '';
+  state.eventFlags = { ...state.eventFlags, isIslandGone: isGone };
+  return isGone ? '鬼哭島は、霧に消えた。' : '鬼哭島が、また見える。';
+}
+
 // 鬼哭島が現れたことを、まだ知らせていないか。知らせるのは1回だけ。もう上陸した人にも知らせない
 const isIslandNews = (state) => isCurseIslandUnlocked(state)
   && !state.eventFlags?.hasSeenIsland && !state.visitedFronts.includes('curse');
@@ -628,11 +639,12 @@ export function closeMissionResult(state, rng = Math.random) {
     const homeMorale = medalWarBonus(state, 'homeMorale'); // 絢爛部隊賞
     const unlockedNow = isIslandNews(state);
     if (unlockedNow) state.eventFlags = { ...state.eventFlags, hasSeenIsland: true };
+    const island = noteIsland(state);
     const hasClinic = rollClinic(state, rng);
     state.screen = 'command';
-    state.message = hasClinic ? '司令本部に帰還！ 霧の向こうに「軍医の孤島」が現れた！' : unlockedNow
+    state.message = hasClinic ? `司令本部に帰還！ 霧の向こうに「軍医の孤島」が現れた！${island}` : unlockedNow
       ? '司令本部に帰還！ 地図の右に「鬼哭島」が現れた！'
-      : `司令本部に帰還した。体力 +${homeStamina(state)}／${homeMorale ? `士気 +${homeMorale}／` : ''}${guardNote(guard) ?? `ツキ ${RETURN_HOME.luck}。`}次の戦線を選べ！`;
+      : `司令本部に帰還した。体力 +${homeStamina(state)}／${homeMorale ? `士気 +${homeMorale}／` : ''}${guardNote(guard) ?? `ツキ ${RETURN_HOME.luck}。`}${island}次の戦線を選べ！`;
     if (rng() < COMFORT_CHANCE && receive(state, 'comfort_bag')) state.message = `${state.message}「慰問袋」も届いた！`;
     if (dueMedal(state)) return openEvent(state, AWARD, rng); // その回は、お茶の代わりになる
     return isTeaDue(state, rng) ? openEvent(state, TEA, rng) : state;

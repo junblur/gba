@@ -43,7 +43,7 @@ import {
   createHeroAndTeam,
   doEarlyReturn,
   doMission, doRest,
-  ensureNineMembers,
+  ensureNineMembers, isCurseIslandShown,
   nextEventPage,
   skipTalk,
   startStory,
@@ -417,7 +417,7 @@ function handleAction(action, target) {
       return;
     case 'select-front': {
       const frontId = target.dataset.front || 'south';
-      const index = frontIndex(frontId);
+      const index = frontIndex(frontId, isCurseIslandShown(state));
       if (index !== cursorIndex) { // 1回目は選ぶだけ。選んである戦線をもう一度押すと出発する
         cursorIndex = index;
         state.message = departHint(frontId);

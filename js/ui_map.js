@@ -21,16 +21,18 @@ const PINS = {
 const HEADQUARTERS = { name: '司令本部', x: 4, y: 84 };
 
 // 下のボタンに並ぶ順
-export const mapFronts = (isCurseUnlocked, isClinicOpen = false) => ['north', 'west', 'south', ...(isCurseUnlocked ? ['curse'] : []), ...(isClinicOpen ? [CLINIC] : [])];
+export const mapFronts = (hasCurse, isClinicOpen = false) => ['north', 'west', 'south', ...(hasCurse ? ['curse'] : []), ...(isClinicOpen ? [CLINIC] : [])];
 
-// 下のボタンの何番目か
-export const frontIndex = (id) => mapFronts(true, true).indexOf(id);
+// 下のボタンの何番目か。鬼哭島が消えている間は、軍医の孤島が1つ前へずれる
+export const frontIndex = (id, hasCurse) => mapFronts(hasCurse, true).indexOf(id);
 
 export const departHint = (id) => (id === CLINIC ? 'もう一度押すと、島へ渡る！（週は進まない）' : 'もう一度押すと、この戦線へ出発！');
 
-// 十字キーか1回目の押しで、戦線のボタンに合わせている間は、その戦線を見せる。ほかのボタンのときは、今の戦線を見せる
-export const previewFront = (state, cursorIndex, isCurseUnlocked, isClinicOpen) =>
-  mapFronts(isCurseUnlocked, isClinicOpen)[cursorIndex] || state.front || 'south';
+// 十字キーか1回目の押しで、戦線のボタンに合わせている間は、その戦線を見せる。ほかのボタンのときは、今の戦線を見せる（消えている鬼哭島は見せない）
+export function previewFront(state, cursorIndex, hasCurse, isClinicOpen) {
+  const fronts = mapFronts(hasCurse, isClinicOpen);
+  return fronts[cursorIndex] ?? (fronts.includes(state.front) ? state.front : 'south');
+}
 
 const pinName = (id) => (SPECIALS[id]?.name ?? `${FRONTS[id].name}戦線`);
 
@@ -48,14 +50,14 @@ function renderPin(id, isSelected) {
 const renderHeadquarters = ({ name, x, y } = HEADQUARTERS) => `
           <div class="map-base" style="top:${y}px; left:calc(50% + ${x}px);"><span class="map-base-mark"></span><span class="pin-label">${name}</span></div>`;
 
-export function renderWarMap(frontId, isCurseUnlocked, isClinicOpen) {
+export function renderWarMap(frontId, hasCurse, isClinicOpen) {
   const front = SPECIALS[frontId] ?? FRONTS[frontId] ?? CURSE;
   return `
       <div class="war-map-frame">
         <div class="war-map-paper">
           <div class="war-map-plate">${pinName(front.id)}</div>
           ${renderHeadquarters()}
-          ${mapFronts(isCurseUnlocked, isClinicOpen).map((id) => renderPin(id, id === front.id)).join('')}
+          ${mapFronts(hasCurse, isClinicOpen).map((id) => renderPin(id, id === front.id)).join('')}
           <div class="war-map-photo photo-${front.id}">
             <span class="photo-caption">${front.desc}</span>
           </div>

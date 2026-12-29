@@ -17,7 +17,7 @@ import { canSubstitute, needsDefense } from './substitution.js';
 import { aimConfirm, aimPrompt, renderAimCards, renderShiftCards, renderShiftPanel, SHIFT_PROMPT } from './ui_shift.js';
 import {
   getUpgradeCost,
-  isCurseIslandUnlocked,
+  isCurseIslandShown,
   RETURN_ALLOW_WEEK,
   toRank,
 } from './flow.js';
@@ -121,13 +121,13 @@ export function renderHandheldControls() {
 
 export function renderCommandScreen(state, cursorIndex = 0) {
   const canReturn = state.week >= RETURN_ALLOW_WEEK;
-  const curseUnlocked = isCurseIslandUnlocked(state);
+  const hasCurse = isCurseIslandShown(state);
   const dockItems = [
     { label: '北', action: 'select-front', front: 'north' },
     { label: '西', action: 'select-front', front: 'west' },
     { label: '南', action: 'select-front', front: 'south' },
   ];
-  if (curseUnlocked) dockItems.push({ label: '鬼', action: 'select-front', front: 'curse', cls: 'tile-curse' });
+  if (hasCurse) dockItems.push({ label: '鬼', action: 'select-front', front: 'curse', cls: 'tile-curse' });
   const hasClinic = isClinicOpen(state);
   if (hasClinic) dockItems.push({ label: '医', action: 'select-front', front: CLINIC, cls: 'tile-clinic' });
   dockItems.push(
@@ -148,7 +148,7 @@ export function renderCommandScreen(state, cursorIndex = 0) {
   return `
     <section class="game-screen">
       ${renderStatusHeader(state)}
-      ${renderWarMap(previewFront(state, cursorIndex, curseUnlocked, hasClinic), curseUnlocked, hasClinic)}
+      ${renderWarMap(previewFront(state, cursorIndex, hasCurse, hasClinic), hasCurse, hasClinic)}
       ${renderMessageBox(state.message || '派遣する戦線（4週間）を選べ！')}
       <div class="cmd-dock cmd-dock-6">${dockHtml}</div>
     </section>
