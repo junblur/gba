@@ -1,29 +1,21 @@
-import { INITIAL_STATE } from './config.js';
 import { canRest } from './hardship.js';
-import { createInitialItems, useItem } from './items.js';
+import { useItem } from './items.js';
 import {
   createStoryPrep,
   applyMatchTactic,
   createRoyalMatchState,
   getRunnerNames,
-  getOwnCatcherOnField,
-  getFormsOnField,
-  getOwnMemberOnField,
   advanceUntilInterventionOrEnd,
-  battingStatsOf, previewPitch,
-  useConfirmed, useMessenger,
+  useConfirmed,
+  useMessenger,
 } from './royal_match.js';
 import { ensureBench } from './bench.js';
 import { autoLineup, pickMember } from './lineup.js';
 import { listenLongPress } from './long_press.js';
-import { migrateState } from './migrate.js';
-import { rivalFaceOnField } from './rival_faces.js';
 import { rememberMatch } from './events.js';
-import { replacePlaceholders, syncRoster } from './roster.js';
-import { classifyPlay, HOLD_MS, showMatchEffect, showNews } from './match_effects.js';
-import { startBoard } from './board_view.js';
-import { bgmFor, jingleFor } from './bgm.js';
-import { boardCues } from './match_cues.js';
+import { replacePlaceholders } from './roster.js';
+import { showNews } from './match_effects.js';
+import { bgmFor } from './bgm.js';
 import { createMatchSound } from './match_sound.js';
 import { ambienceFor } from './ambience.js';
 import { alarmOf } from './alarm.js';
@@ -37,12 +29,8 @@ import { applyStrength } from './strengths.js';
 import { giveMatchReward, rewardOf, rollMateGrowth } from './match_reward.js';
 import { beforeRecap, hasBoard } from './recap.js';
 import { renderRewardScreen } from './ui_reward.js';
-import { describeChange } from './scoreboard.js';
 import { startFormPreview } from './form_preview.js';
-import { startDuel, startIdle } from './match_scene.js';
-import { closeTurn, openTurn, showTurn, turningPointOf } from './turning_point.js';
 import { FORM_CHOICES } from './player_forms.js';
-import { showPitchCall, showPitchTag } from './pitch_call.js';
 import {
   closeMissionResult,
   createHeroAndTeam,
@@ -73,9 +61,6 @@ import {
 } from './ui.js';
 import { bestSide, BUNTS, SHIFTS } from './shift.js';
 import { getControl, setControl } from './control_switch.js';
-import { hideSkillWord, showSkillWord, skillWord, startAim, startSwing, startThrow } from './manual_view.js';
-import { rollCourse } from './course.js';
-import { isSmallBall } from './small_ball.js';
 import { autoField, commitSubstitution, needsDefense, openSubstitution, pickSubstitute } from './substitution.js';
 import { nextHomePage } from './homeward.js';
 import { finishTalk, fitTalk, isSameTalk, showTalk } from './ui_event.js';
@@ -90,57 +75,8 @@ import { createEnlistment, renderEnlistScreen } from './ui_enlist.js';
 import { createSmokeShow, renderSmokeScreen, SMOKE_CLOSED } from './ui_smoke.js';
 import { keepBroken, rescueState, startSafely } from './rescue.js';
 import { createVersusHandler, renderVersusScreen } from './ui_versus.js';
-
-const STORAGE_KEY = 'quietfront.save.v1';
-
-// hasMedal は、前のプレイの主人公から「生還勲章」を引き継ぐとき true
-function createBlankState(hasMedal = false) {
-  return {
-    hasMedal,
-    ...INITIAL_STATE,
-    screen: 'create_hero',
-    prevScreen: 'command',
-    tourWeeksLeft: 4,
-    points: 15,
-    visitedFronts: [],
-    selectedMemberIndex: 0,
-    viewTab: 'team',
-    items: createInitialItems(),
-    activeSmoke: null,
-    royalMatch: null,
-    matchPrep: null,
-    savedLineup: null,
-    message: '名前と守備位置を決めて入隊せよ！',
-    lastMission: null,
-    team: [],
-  };
-}
-
-function loadState() {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return createBlankState();
-    const migrated = migrateState(JSON.parse(raw));
-    if (!migrated) return createBlankState();
-    if (typeof migrated.tourWeeksLeft !== 'number') migrated.tourWeeksLeft = 4;
-    if (typeof migrated.points !== 'number') migrated.points = 15;
-    if (!migrated.prevScreen) migrated.prevScreen = 'base';
-    if (!Array.isArray(migrated.items)) migrated.items = createInitialItems();
-    if (!migrated.viewTab) migrated.viewTab = 'team';
-    return syncRoster(migrated);
-  } catch {
-    return createBlankState();
-  }
-}
-
-function saveState(state) {
-  try {
-    window.localStorage.setItem(state.versus ? VERSUS_KEY : STORAGE_KEY, JSON.stringify(state));
-    return true;
-  } catch {
-    return false;
-  }
-}
+import { createMatchStage, manualPlay } from './match_stage.js';
+import { createBlankState, loadState, saveState, STORAGE_KEY } from './save_store.js';
 
 let state = loadVersus() ?? loadState();
 let soundEnabled = loadSoundSwitch();
@@ -148,18 +84,20 @@ const matchSound = createMatchSound();
 const inserts = createInserts({ sound: matchSound, render: () => render() });
 const smokeShow = createSmokeShow({ sound: matchSound });
 const stampShow = createStampShow({ sound: matchSound });
+const stage = createMatchStage({
+  sound: matchSound, getState: () => state, render: () => render(), act: (action, target) => handleAction(action, target),
+  onBoardDone() {
+    if (isMatchOver()) inserts.finish(state, leaveMatch); // 終わった試合の画面には戻らない
+    else renderWithNews();
+  },
+});
 let ambienceName = null; // いまの場面の環境音
 const enlistment = createEnlistment({ submit: enlistHero });
-const MANUAL_FROM_MS = 420; // 自操作式で投げたあと、映像を始める時刻
 const THROWN_KEPT = 2; // 「読まれる」かを決めるために覚えておく球の数
 let formView = 'bat'; // フォームの見本に出す動き
 let lastForm = ''; // フォームの画面で、最後に変えた項目
 let stopPreview = () => {};
 let cursorIndex = 0;
-let activeDuel = null;
-let activeBoard = null; // 得点ボードを出している間だけ入る
-let isBoardWaiting = false; // 打席の結果のあとに、得点ボードを出す
-let stopIdle = () => {};
 
 function render() {
   const app = document.getElementById('app');
@@ -220,7 +158,7 @@ function render() {
       body = renderLineupScreen(state);
       break;
     case 'royal_match':
-      body = state.royalMatch?.sub ? renderSubstitutionScreen(state) : renderRoyalMatchScreen(isBoardWaiting ? { ...state, royalMatch: beforeRecap(state.royalMatch) } : state);
+      body = state.royalMatch?.sub ? renderSubstitutionScreen(state) : renderRoyalMatchScreen(stage.isBoardWaiting() ? { ...state, royalMatch: beforeRecap(state.royalMatch) } : state);
       break;
     case 'match_reward':
       body = renderRewardScreen(state);
@@ -253,13 +191,13 @@ function render() {
   app.querySelector('.upgrade-panel, .mg-list')?.scrollTo(0, listTop);
   if (state.screen === 'event') showTalk(document, state, cursorIndex);
   else fitTalk(document); // 結末の景色も、会話と同じ大きさ合わせをする
-  showIdleDuel();
+  stage.showIdle();
   smokeShow.sync(state);
   stampShow.sync(app, state);
   matchSound.setMurmur(state.screen === 'royal_match');
   ambienceName = ambienceFor(state, ambienceName);
   matchSound.setAmbience(ambienceName);
-  matchSound.setBgm(bgmFor(state, isBoardWaiting));
+  matchSound.setBgm(bgmFor(state, stage.isBoardWaiting()));
   if (!['royal_match', 'match_reward', 'versus'].includes(state.screen)) matchSound.stopJingle(); // 賞状や、対戦の結果の画面までは続ける
   matchSound.setBomb({ bomb: {}, bomb_fall: state.bomb }[state.screen] ?? null);
   if (['base', 'mission_select'].includes(state.screen)) {
@@ -275,134 +213,9 @@ function render() {
   stopPreview = state.screen === 'forms' ? startFormPreview(document, state.team[0], lastForm.endsWith('Routine')) : () => {};
 }
 
-// いまの打者が打席に入った時刻。画面を描き直しても、所作は最初からやり直さない
-let entry = { key: '', startMs: 0 };
-function entryStartMs(match) {
-  const key = [state.week, match.inningNum, match.half, match.batterIndex, match.enemyBatterIndex, getOwnMemberOnField(state, match)?.id].join('/');
-  if (key !== entry.key) entry = { key, startMs: performance.now() };
-  return entry.startMs;
-}
-
-function showIdleDuel() {
-  stopIdle();
-  stopIdle = () => {};
-  if (activeDuel || manual || !document.querySelector('.rm-scene')) return;
-  const match = state.royalMatch;
-  if (!match) return;
-  hideSkillWord(document);
-  stopIdle = startIdle(document, match.half === 'top', {
-    ownMemberId: getOwnMemberOnField(state, match)?.id,
-    ownCatcherId: getOwnCatcherOnField(state, match)?.id,
-    rivalFace: rivalFaceOnField(match),
-    forms: getFormsOnField(state, match),
-  }, entryStartMs(match));
-}
-
-// 指示のない打席を、得点ボードで見せてから、次の出番に進む
-function presentBoard() {
-  isBoardWaiting = true; // ボードのうしろの試合画面は、進める前のまま
-  render();
-  stopIdle();
-  activeBoard = startBoard({
-    screen: document.querySelector('.game-screen'),
-    match: state.royalMatch,
-    onScene: (scene) => {
-      boardCues(scene).forEach(([name, volume]) => matchSound.play(name, volume));
-      if (scene.done) matchSound.playJingle(jingleFor(state.royalMatch.score));
-    },
-    onDone: () => {
-      activeBoard = null;
-      isBoardWaiting = false;
-      if (isMatchOver()) inserts.finish(state, leaveMatch); // 終わった試合の画面には戻らない
-      else renderWithNews();
-    },
-  });
-}
-
 const isMatchOver = () => state.screen === 'royal_match' && Boolean(state.royalMatch?.done);
 const leaveMatch = () => handleAction('finish-royal-match');
 const renderWithNews = () => { render(); showNews(document, state.royalMatch); };
-
-// 1球ごとに判定を出し、結果が決まった瞬間に得点・走者・結果の札を出す
-// ---- 自操作式（manual_view.js） ----
-let manual = null; // 球を待っている間・しるしを動かしている間の画面
-const canPlayManually = (tacticId) => getControl().isManual && !isSmallBall(tacticId);
-
-// 作戦を選んだあと、打つか投げるかの画面を始める。終わったら、腕前をつけて打席を進める
-function startManual(tacticId) {
-  const match = state.royalMatch;
-  const own = getOwnMemberOnField(state, match);
-  const ids = { ownMemberId: own?.id ?? null, ownCatcherId: getOwnCatcherOnField(state, match)?.id ?? null, rivalFace: rivalFaceOnField(match), forms: getFormsOnField(state, match, tacticId) };
-  const finish = (skill) => {
-    manual = null;
-    handleAction('match-manual', { dataset: { tacticId }, skill });
-  };
-  stopIdle();
-  stopIdle = () => {};
-  hideSkillWord(document);
-  document.querySelector('.rm-field-stage')?.classList.add('is-manual');
-  if (match.half === 'top') {
-    const preview = previewPitch(state, match, tacticId);
-    const { batter, pitcher } = ids.forms;
-    const course = rollCourse(preview.pitch.type, { isLeftBatter: batter.isLeft, isLeftPitcher: pitcher.isLeft });
-    const swing = (aim) => {
-      manual = startSwing({ root: document, ids, tacticId, meet: battingStatsOf(own).meet, preview, isBall: Math.random() < preview.ballRate, course, aim, onDone: finish });
-    };
-    if (getControl().hasAim) manual = startAim({ root: document, ids, balls: preview.balls, onPick: swing, onCancel: () => { manual = null; render(); } });
-    else swing(undefined);
-  } else {
-    manual = startThrow({ root: document, ids, pitcher: own, thrown: match.thrown ?? [], onDone: finish, onCancel: () => { manual = null; render(); } });
-  }
-}
-
-// 自操作式の映像。打つ側は当たる瞬間から、投げる側は1球だけを見せる
-const manualPlay = (play, skill) => play && {
-  ...play, pitches: [], word: skillWord(skill), manual: skill.touch ? { isSeen: true, gapMs: skill.gapMs, course: skill.isBall ? null : skill.course } : null,
-};
-
-function presentPlay(play) {
-  const turn = turningPointOf(play);
-  const showResult = () => {
-    render();
-    const stage = document.querySelector('.rm-field-stage');
-    if (turn) showTurn(stage, play, turn);
-    else showMatchEffect(stage, play);
-  };
-  stopIdle();
-  isBoardWaiting = hasBoard(state.royalMatch);
-  document.querySelector('.rm-field-stage')?.classList.add('is-playing');
-  activeDuel = startDuel({
-    root: document,
-    play,
-    fromMs: play.word ? MANUAL_FROM_MS : 0,
-    holdMs: HOLD_MS[classifyPlay(play)],
-    turn,
-    onTurn: () => {
-      openTurn(document.querySelector('.rm-field-stage'));
-      matchSound.duckBgm();
-      matchSound.play('heart', 0.9);
-      matchSound.play('heart', 0.9, 750);
-    },
-    onSound: (name, volume) => matchSound.play(name, volume),
-    onCall: (pitch, number) => showPitchCall(document, pitch, number, play.pitchesBefore),
-    onLastPitch: () => {
-      showPitchTag(document, play.lastPitch);
-      if (play.word) showSkillWord(document, play.word);
-    },
-    onResult: showResult,
-    onDone: () => {
-      activeDuel = null;
-      matchSound.unduckBgm();
-      if (isBoardWaiting) {
-        presentBoard();
-        return;
-      }
-      closeTurn(document);
-      showIdleDuel();
-      showNews(document, state.royalMatch, describeChange(play, state.royalMatch));
-    },
-  });
-}
 
 // 試合前の画面に入ったら、調子とオーダーを用意する
 function prepareMatch() {
@@ -478,22 +291,7 @@ function handleAction(action, target) {
     return;
   }
   if (inserts.tap()) return;
-  if (manual) return; // 自操作式の間は、manual_view.js が受け取る
-  if (activeBoard) {
-    activeBoard.tap();
-    return;
-  }
-  if (activeDuel && !activeDuel.hasResult()) {
-    activeDuel.skipToResult(); // 結果が出る前の操作は、結果まで進めるだけにする
-    return;
-  }
-  activeDuel?.stop();
-  activeDuel = null;
-  matchSound.unduckBgm();
-  if (isBoardWaiting) {
-    presentBoard(); // 結果の札を見ている間に押したら、すぐ得点ボードへ進む
-    return;
-  }
+  if (stage.tap()) return;
 
   if (action.startsWith('den-')) {
     handleDen(action, target);
@@ -773,8 +571,8 @@ function handleAction(action, target) {
       if (state.royalMatch?.half === 'top' && tacticId in BUNTS) {
         // バントは、転がす方向を選んでから進める
         state.royalMatch.aim = { tacticId, side: bestSide(state.royalMatch.enemyShift, tacticId, getRunnerNames(state.royalMatch)) };
-      } else if (state.royalMatch && canPlayManually(tacticId)) {
-        startManual(tacticId);
+      } else if (state.royalMatch && stage.canPlayManually(tacticId)) {
+        stage.startManual(tacticId);
         return;
       } else if (state.royalMatch) {
         applyMatchTactic(state, state.royalMatch, tacticId);
@@ -879,8 +677,8 @@ function handleAction(action, target) {
   saveState(state);
   const alarm = alarmOf(screenBefore, state);
   if (sortie || alarm) inserts.show({ sortie, alarm });
-  else if (playToShow) presentPlay(playToShow);
-  else if ((hasSkipped || isMatchOver()) && hasBoard(state.royalMatch)) presentBoard();
+  else if (playToShow) stage.showPlay(playToShow);
+  else if ((hasSkipped || isMatchOver()) && hasBoard(state.royalMatch)) stage.showBoard();
   else renderWithNews();
 }
 
@@ -898,7 +696,7 @@ document.addEventListener('visibilitychange', () => matchSound.setVisible(!docum
 
 window.addEventListener('resize', () => {
   fitTalk(document);
-  showIdleDuel();
+  stage.showIdle();
 });
 
 startSafely({

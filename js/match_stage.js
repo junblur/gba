@@ -1,0 +1,170 @@
+// 試合の画面の動き。構えて待つ姿、打席の映像、得点ボード、自操作式（manual_view.js）を、1つずつ順に見せる
+import { startBoard } from './board_view.js';
+import { jingleFor } from './bgm.js';
+import { getControl } from './control_switch.js';
+import { rollCourse } from './course.js';
+import { hideSkillWord, showSkillWord, skillWord, startAim, startSwing, startThrow } from './manual_view.js';
+import { boardCues } from './match_cues.js';
+import { classifyPlay, HOLD_MS, showMatchEffect, showNews } from './match_effects.js';
+import { startDuel, startIdle } from './match_scene.js';
+import { showPitchCall, showPitchTag } from './pitch_call.js';
+import { hasBoard } from './recap.js';
+import { rivalFaceOnField } from './rival_faces.js';
+import { battingStatsOf, getFormsOnField, getOwnCatcherOnField, getOwnMemberOnField, previewPitch } from './royal_match.js';
+import { describeChange } from './scoreboard.js';
+import { isSmallBall } from './small_ball.js';
+import { closeTurn, openTurn, showTurn, turningPointOf } from './turning_point.js';
+
+const MANUAL_FROM_MS = 420; // 自操作式で投げたあと、映像を始める時刻
+
+// 自操作式の映像。打つ側は当たる瞬間から、投げる側は1球だけを見せる
+export const manualPlay = (play, skill) => play && {
+  ...play, pitches: [], word: skillWord(skill), manual: skill.touch ? { isSeen: true, gapMs: skill.gapMs, course: skill.isBall ? null : skill.course } : null,
+};
+
+// act は画面の操作（main.js の handleAction）、onBoardDone は得点ボードが終わったときにすること
+export function createMatchStage({ sound, getState, render, act, onBoardDone }) {
+  let activeDuel = null;
+  let activeBoard = null; // 得点ボードを出している間だけ入る
+  let isBoardWaiting = false; // 打席の結果のあとに、得点ボードを出す
+  let stopIdle = () => {};
+  let manual = null; // 球を待っている間・しるしを動かしている間の画面
+
+  // いまの打者が打席に入った時刻。画面を描き直しても、所作は最初からやり直さない
+  let entry = { key: '', startMs: 0 };
+  function entryStartMs(match) {
+    const key = [getState().week, match.inningNum, match.half, match.batterIndex, match.enemyBatterIndex, getOwnMemberOnField(getState(), match)?.id].join('/');
+    if (key !== entry.key) entry = { key, startMs: performance.now() };
+    return entry.startMs;
+  }
+
+  function showIdle() {
+    stopIdle();
+    stopIdle = () => {};
+    if (activeDuel || manual || !document.querySelector('.rm-scene')) return;
+    const match = getState().royalMatch;
+    if (!match) return;
+    hideSkillWord(document);
+    stopIdle = startIdle(document, match.half === 'top', {
+      ownMemberId: getOwnMemberOnField(getState(), match)?.id,
+      ownCatcherId: getOwnCatcherOnField(getState(), match)?.id,
+      rivalFace: rivalFaceOnField(match),
+      forms: getFormsOnField(getState(), match),
+    }, entryStartMs(match));
+  }
+
+  // 指示のない打席を、得点ボードで見せてから、次の出番に進む
+  function showBoard() {
+    isBoardWaiting = true; // ボードのうしろの試合画面は、進める前のまま
+    render();
+    stopIdle();
+    activeBoard = startBoard({
+      screen: document.querySelector('.game-screen'),
+      match: getState().royalMatch,
+      onScene: (scene) => {
+        boardCues(scene).forEach(([name, volume]) => sound.play(name, volume));
+        if (scene.done) sound.playJingle(jingleFor(getState().royalMatch.score));
+      },
+      onDone: () => {
+        activeBoard = null;
+        isBoardWaiting = false;
+        onBoardDone();
+      },
+    });
+  }
+
+  // ---- 自操作式（manual_view.js） ----
+  const canPlayManually = (tacticId) => getControl().isManual && !isSmallBall(tacticId);
+
+  // 作戦を選んだあと、打つか投げるかの画面を始める。終わったら、腕前をつけて打席を進める
+  function startManual(tacticId) {
+    const match = getState().royalMatch;
+    const own = getOwnMemberOnField(getState(), match);
+    const ids = { ownMemberId: own?.id ?? null, ownCatcherId: getOwnCatcherOnField(getState(), match)?.id ?? null, rivalFace: rivalFaceOnField(match), forms: getFormsOnField(getState(), match, tacticId) };
+    const finish = (skill) => {
+      manual = null;
+      act('match-manual', { dataset: { tacticId }, skill });
+    };
+    stopIdle();
+    stopIdle = () => {};
+    hideSkillWord(document);
+    document.querySelector('.rm-field-stage')?.classList.add('is-manual');
+    if (match.half === 'top') {
+      const preview = previewPitch(getState(), match, tacticId);
+      const { batter, pitcher } = ids.forms;
+      const course = rollCourse(preview.pitch.type, { isLeftBatter: batter.isLeft, isLeftPitcher: pitcher.isLeft });
+      const swing = (aim) => {
+        manual = startSwing({ root: document, ids, tacticId, meet: battingStatsOf(own).meet, preview, isBall: Math.random() < preview.ballRate, course, aim, onDone: finish });
+      };
+      if (getControl().hasAim) manual = startAim({ root: document, ids, balls: preview.balls, onPick: swing, onCancel: () => { manual = null; render(); } });
+      else swing(undefined);
+    } else {
+      manual = startThrow({ root: document, ids, pitcher: own, thrown: match.thrown ?? [], onDone: finish, onCancel: () => { manual = null; render(); } });
+    }
+  }
+
+  function showPlay(play) {
+    const turn = turningPointOf(play);
+    const showResult = () => {
+      render();
+      const stage = document.querySelector('.rm-field-stage');
+      if (turn) showTurn(stage, play, turn);
+      else showMatchEffect(stage, play);
+    };
+    stopIdle();
+    isBoardWaiting = hasBoard(getState().royalMatch);
+    document.querySelector('.rm-field-stage')?.classList.add('is-playing');
+    activeDuel = startDuel({
+      root: document,
+      play,
+      fromMs: play.word ? MANUAL_FROM_MS : 0,
+      holdMs: HOLD_MS[classifyPlay(play)],
+      turn,
+      onTurn: () => {
+        openTurn(document.querySelector('.rm-field-stage'));
+        sound.duckBgm();
+        sound.play('heart', 0.9);
+        sound.play('heart', 0.9, 750);
+      },
+      onSound: (name, volume) => sound.play(name, volume),
+      onCall: (pitch, number) => showPitchCall(document, pitch, number, play.pitchesBefore),
+      onLastPitch: () => {
+        showPitchTag(document, play.lastPitch);
+        if (play.word) showSkillWord(document, play.word);
+      },
+      onResult: showResult,
+      onDone: () => {
+        activeDuel = null;
+        sound.unduckBgm();
+        if (isBoardWaiting) {
+          showBoard();
+          return;
+        }
+        closeTurn(document);
+        showIdle();
+        showNews(document, getState().royalMatch, describeChange(play, getState().royalMatch));
+      },
+    });
+  }
+
+  // 画面を押したとき。映像やボードを先へ進めるのに使ったら true
+  function tap() {
+    if (manual) return true; // 自操作式の間は、manual_view.js が受け取る
+    if (activeBoard) {
+      activeBoard.tap();
+      return true;
+    }
+    if (activeDuel && !activeDuel.hasResult()) {
+      activeDuel.skipToResult(); // 結果が出る前の操作は、結果まで進めるだけにする
+      return true;
+    }
+    activeDuel?.stop();
+    activeDuel = null;
+    sound.unduckBgm();
+    if (!isBoardWaiting) return false;
+    showBoard(); // 結果の札を見ている間に押したら、すぐ得点ボードへ進む
+    return true;
+  }
+
+  return { canPlayManually, isBoardWaiting: () => isBoardWaiting, showBoard, showIdle, showPlay, startManual, tap };
+}

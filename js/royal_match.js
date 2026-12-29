@@ -10,7 +10,9 @@ import { battingBonus, LINEUP_SIZE, pitchingBonus, rollConditions, stealSpeedOf 
 import { getPositionFitRate } from './characters.js';
 import { toolBuffs } from './island.js';
 import { advanceOnError, ERROR_KINDS, errorHitTrade, errorText, fieldingSkill, rivalNine, rollError } from './fielding_skill.js';
-import { ATK_TACTICS, DEF_TACTICS, MAX_TACTIC_LEVEL } from './tactics.js';
+import { ATK_TACTICS, DEF_TACTICS } from './tactics.js';
+import { drawTactics, EXTRA_LEVEL, extraTactics } from './tactic_draw.js';
+import { formatRunners, getRunnerList, getRunnerNames, isScoringPosition, RUNNER_PATTERNS, walkRunners } from './runners.js';
 import { createRivalStaff, manageRival, pickRunPlan, reportSteal, runSpeedOf, stealGuard } from './rival_staff.js';
 import { rivalDefense } from './rival_defense.js';
 import { createMatchPrep, lineupTeam, misfitHitRate, rollTeamConditions } from './lineup.js';
@@ -24,7 +26,7 @@ import { addRecap, startRecap } from './recap.js';
 import { countDeed } from './match_deeds.js';
 import { createLine, recordPlay } from './scoreboard.js';
 import { needsDefense } from './substitution.js';
-import { isTacticUsable, placeRunners, playSmallBall } from './small_ball.js';
+import { placeRunners, playSmallBall } from './small_ball.js';
 import { handleMessenger } from './messengers.js';
 import { ballChance, skillOdds } from './manual_rules.js';
 import { bendOdds, moveEffects, readPlan, spendMoves, useMove } from './unique_moves.js';
@@ -41,17 +43,6 @@ export const ROYAL_MATCH_SCHEDULE = [
 ];
 
 export { ATK_TACTICS, DEF_TACTICS };
-
-const RUNNER_PATTERNS = [
-  'なし',
-  '1塁',
-  '2塁',
-  '3塁',
-  '1・2塁',
-  '1・3塁',
-  '2・3塁',
-  '満塁',
-];
 
 function clamp(v, lo, hi) {
   return Math.max(lo, Math.min(hi, v));
@@ -71,75 +62,8 @@ function walkChance(control) {
   return clamp(BASE_WALK_PROB + (AVERAGE_CONTROL - control) * 0.0015, 0.03, 0.18);
 }
 
-// 四球では、押し出される走者だけが進む
-function walkRunners([first, second, third]) {
-  return {
-    bases: [true, second || first, third || (first && second)],
-    runs: first && second && third ? 1 : 0,
-  };
-}
-
-function getRunnerList(runnersStr) {
-  switch (runnersStr) {
-    case '1塁': return [true, false, false];
-    case '2塁': return [false, true, false];
-    case '3塁': return [false, false, true];
-    case '1・2塁': return [true, true, false];
-    case '1・3塁': return [true, false, true];
-    case '2・3塁': return [false, true, true];
-    case '満塁': return [true, true, true];
-    default: return [false, false, false];
-  }
-}
-
-function formatRunners(bases) {
-  const [b1, b2, b3] = bases;
-  if (b1 && b2 && b3) return '満塁';
-  if (b2 && b3) return '2・3塁';
-  if (b1 && b3) return '1・3塁';
-  if (b1 && b2) return '1・2塁';
-  if (b3) return '3塁';
-  if (b2) return '2塁';
-  if (b1) return '1塁';
-  return 'なし';
-}
-
-// 塁にいる走者の名前。記録がない途中のセーブでは、走者の数だけ合わせる
-export function getRunnerNames(m) {
-  return getRunnerList(m.runners).map((isOn, i) => (isOn ? m.runnerNames?.[i] ?? '走者' : null));
-}
-
-function isScoringPosition(runnersStr) {
-  return runnersStr.includes('2塁') || runnersStr.includes('3塁') || runnersStr === '満塁';
-}
-
 export function getScheduledMatchForWeek(week) {
   return ROYAL_MATCH_SCHEDULE.find((m) => m.week === week) || null;
-}
-
-// 札のレベルの運。たいていは +0 か +1 で、まれに大きく冴える。平均は、+0 と +1 が半分ずつのときとほぼ同じ
-const LUCKS = [[0.58, 0], [0.32, 1], [0.08, 2], [0.02, 3]];
-function rollLuck() {
-  let rest = Math.random();
-  return (LUCKS.find(([share]) => (rest -= share) < 0) ?? LUCKS[0])[1];
-}
-
-function rollTactics(pool, count, morale, isAutoMax6) {
-  const copy = [...pool];
-  for (let i = copy.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [copy[i], copy[j]] = [copy[j], copy[i]];
-  }
-  const picked = copy.slice(0, count);
-  const moraleBoost = Math.round(((morale ?? 50) - 50) / 25);
-  return picked.map((t) => {
-    const rawLv = (t.baseLv ?? 3) + moraleBoost + rollLuck();
-    const maxLv = t.id.startsWith('auto_') && isAutoMax6 ? 6 : MAX_TACTIC_LEVEL;
-    return {
-      ...t,
-      lv: clamp(rawLv, 1, maxLv),
-    };
-  });
 }
 
 function buildInitialBuffs(state) {
@@ -351,7 +275,6 @@ function tickBuffsOnTurn(m) {
 function hasSuppressRed(m) {
   return (m.activeBuffs || []).some((b) => b.effect?.suppressRed);
 }
-
 
 const rollPitch = () => [Math.random(), Math.random()];
 
@@ -757,22 +680,6 @@ function readyOpponent(state, m) {
   m.enemyPlan = readPlan(m, m.enemyPlan, m.activePitcherName);
 }
 
-// いまの場面で使える、すべての作戦
-function usableTactics(m) {
-  const scene = { bases: getRunnerNames(m), outs: m.outs };
-  return m.half === 'top' ? ATK_TACTICS.filter(({ id }) => isTacticUsable(id, scene)) : DEF_TACTICS;
-}
-
-// 「全作戦」で選べる、引いた4枚のほかの作戦。今日は冴えていないので、レベルは低い
-export const EXTRA_LEVEL = 3;
-export const extraTactics = (m) => (m.tactics?.length
-  ? usableTactics(m).filter(({ id }) => !m.tactics.some((card) => card.id === id)).map((tactic) => ({ ...tactic, lv: EXTRA_LEVEL }))
-  : []);
-
-function drawTactics(state, m) {
-  return rollTactics(usableTactics(m), 4, state.morale ?? 50, true);
-}
-
 const MAX_PASSED = 400; // 続けて飛ばす打席の上限（延長12回までの打席より多い）
 export function advanceUntilInterventionOrEnd(state, m, sinceInning = m.inningNum) {
   let guard = 0;
@@ -834,4 +741,4 @@ export function useConfirmed(state, m, isUsing = true) {
 // 伝令に走らせる隊員を選ぶ画面（messengers.js）の操作
 export const useMessenger = (state, m, action, memberId) => handleMessenger(action, m, state.team, memberId, { redraw: () => drawTactics(state, m) });
 
-export { RUNNER_PATTERNS };
+export { EXTRA_LEVEL, extraTactics, getRunnerNames, RUNNER_PATTERNS };
