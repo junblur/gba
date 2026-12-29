@@ -585,6 +585,7 @@ function handleAction(action, target) {
       const { dataset: { tacticId }, skill } = target;
       if (!skill || !state.royalMatch) return;
       if ('ball' in skill) state.royalMatch.thrown = [...(state.royalMatch.thrown ?? []), skill.ball].slice(-THROWN_KEPT);
+      if ('spot' in skill) state.royalMatch.spots = [...(state.royalMatch.spots ?? []), skill.spot].slice(-THROWN_KEPT);
       applyMatchTactic(state, state.royalMatch, tacticId, null, skill);
       playToShow = manualPlay(state.royalMatch.instructedPlay, skill);
       cursorIndex = 0;
@@ -603,6 +604,9 @@ function handleAction(action, target) {
       break;
     case 'match-aimmode':
       setControl({ hasAim: !getControl().hasAim });
+      break;
+    case 'match-planmode':
+      setControl({ hasPlan: !getControl().hasPlan });
       break;
     case 'match-divemode':
       setControl({ hasDive: !getControl().hasDive });

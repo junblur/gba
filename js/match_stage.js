@@ -8,6 +8,8 @@ import { diveWide, isClosePlay } from './manual_rules.js';
 import { hideSkillWord, showSkillWord, skillWord, startAim, startDive, startSwing, startThrow } from './manual_view.js';
 import { boardCues } from './match_cues.js';
 import { classifyPlay, HOLD_MS, showMatchEffect, showNews } from './match_effects.js';
+import { rollWait } from './pitch_plan.js';
+import { enemyBatterOf } from './rivals.js';
 import { createPlayTimeline, startDuel, startIdle } from './match_scene.js';
 import { showPitchCall, showPitchTag } from './pitch_call.js';
 import { hasBoard } from './recap.js';
@@ -21,7 +23,7 @@ const MANUAL_FROM_MS = 420; // 自操作式で投げたあと、映像を始め�
 
 // 自操作式の映像。打つ側は当たる瞬間から、投げる側は1球だけを見せる
 export const manualPlay = (play, skill) => play && {
-  ...play, pitches: [], word: skillWord(skill), isDiveSeen: Boolean(skill.dive), manual: skill.touch ? { isSeen: true, gapMs: skill.gapMs, course: skill.isBall ? null : skill.course } : null,
+  ...play, pitches: [], word: skillWord(skill), isDiveSeen: Boolean(skill.dive), manual: skill.touch ? { isSeen: true, gapMs: skill.gapMs, course: skill.isBall ? null : skill.course } : 'course' in skill ? { course: skill.course } : null,
 };
 
 const AT_NAMES = { 左: '左翼', 中: '中堅', 右: '右翼' };
@@ -103,8 +105,17 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
       if (getControl().hasAim) manual = startAim({ root: document, ids, balls: preview.balls, onPick: swing, onCancel: () => { manual = null; render(); } });
       else swing(undefined);
     } else {
-      manual = startThrow({ root: document, ids, pitcher: own, thrown: match.thrown ?? [], onDone: (skill) => tryDive({ match, tacticId, ids, skill, finish }), onCancel: () => { manual = null; render(); } });
+      const plan = getControl().hasPlan ? { ...waitOf(match, ids.forms.batter.stance), spots: match.spots ?? [] } : null;
+      manual = startThrow({ root: document, ids, pitcher: own, thrown: match.thrown ?? [], plan, onDone: (skill) => tryDive({ match, tacticId, ids, skill, finish }), onCancel: () => { manual = null; render(); } });
     }
+  }
+
+  // 打者の待ち。同じ打席のあいだは、作戦に戻ってやり直しても変えない
+  let waiting = { key: '', plan: null };
+  function waitOf(match, stance) {
+    const key = [getState().week, match.inningNum, match.enemyBatterIndex].join('/');
+    if (key !== waiting.key) waiting = { key, plan: rollWait({ tendency: enemyBatterOf(match).tendency, stance }) };
+    return waiting.plan;
   }
 
   // 投げたあと、打席の結果を先に見て、きわどい安打なら、飛びつく画面をはさむ。そうでなければ、そのまま進む
@@ -115,7 +126,7 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
       finish(seeded);
       return;
     }
-    const caught = { ...play, pitches: [], kind: 'out', label: '好捕', runs: 0, field: { ...play.field, after: play.field.before, outs: 1, dive: { result: 'catch', from: play.kind } } };
+    const caught = { ...play, pitches: [], kind: 'out', label: '好捕', runs: 0, field: { ...play.field, after: play.field.before, outs: 1, dive: { result: 'catch', from: play.kind } }, manual: 'course' in skill ? { course: skill.course } : null };
     const at = createPlayTimeline(caught).plan.dives[0].name;
     const fielder = memberAt(getMatchTeam(getState(), match), at);
     manual = startDive({

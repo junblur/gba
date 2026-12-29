@@ -35,9 +35,10 @@ const QUALITY_ODDS = {
 };
 
 // しるしを止める所の広さ（まんなかからの割合）。制球が高いほど広い
-export function gaugeZones(control) {
-  const wide = clamp(1 + (control - 50) * 0.007, 0.7, 1.45);
-  return { perfect: 0.13 * wide, good: 0.4 * wide };
+// spot は、投げる場所による広さ（pitch_plan.js の spotZone）
+export function gaugeZones(control, spot = 1) {
+  const wide = clamp(1 + (control - 50) * 0.007, 0.7, 1.45) * spot;
+  return { perfect: 0.13 * wide, good: Math.min(0.75, 0.4 * wide) };
 }
 
 export const isRead = (thrown, ball) => thrown.length >= REPEAT_LIMIT && thrown.slice(-REPEAT_LIMIT).every((type) => type === ball);
@@ -63,17 +64,18 @@ export function diveOf(gapMs, wide) {
 }
 
 // ---- 打席の確率に効かせる ----
+const NO_EDGE = { strikeout: 1, hit: 1, homer: 1 }; // 配球（pitch_plan.js の spotEdge）を使わないとき
 const SURE = { strikeout: 0, hit: 0, homer: 0, walk: 0 };
-export function skillOdds({ touch, isBall, quality, aimed, isDiving }, odds) {
+export function skillOdds({ touch, isBall, quality, aimed, isDiving, edge = NO_EDGE }, odds) {
   if (touch === 'miss' || (touch === 'take' && !isBall)) return { ...SURE, strikeout: 1 };
   if (touch === 'take') return { ...SURE, walk: 1 };
   const { strikeout = 0, hit, homer, walk = 0 } = touch ? TOUCH_ODDS[touch] : QUALITY_ODDS[quality];
   const trade = isDiving ? DIVE_TRADE : 1;
   const read = aimed === 'hit' ? AIM_ODDS : { hit: 1, homer: 1 };
   return {
-    strikeout: Math.min(0.6, odds.strikeout * strikeout),
-    hit: clamp(odds.hit * hit * read.hit * trade, 0.02, 0.8),
-    homer: Math.min(0.5, odds.homer * homer * read.homer),
+    strikeout: Math.min(0.6, odds.strikeout * strikeout * edge.strikeout),
+    hit: clamp(odds.hit * hit * read.hit * trade * edge.hit, 0.02, 0.8),
+    homer: Math.min(0.5, odds.homer * homer * read.homer * edge.homer),
     walk: Math.min(0.4, odds.walk * walk),
   };
 }
