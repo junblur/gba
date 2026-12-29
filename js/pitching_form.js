@@ -2,6 +2,7 @@
 // x・y は足元の中心からのドット数（右と下が正）。z は正なら手前、負なら体の向こう側。時間はミリ秒。
 
 import { createCurve } from './form_curve.js';
+import { CLUTCH_PITCH } from './clutch_routines.js';
 import { PITCH_ROUTINES, routineMs, routinePose } from './routines.js';
 
 export const RELEASE_MS = 1100;
@@ -131,7 +132,7 @@ export function setForm(ms = 0) {
 
 // 投げる前の姿。所作（routines.js）をしてから、本塁を見て待つ
 export function readyForm(entryMs, routineId) {
-  const routine = PITCH_ROUTINES[routineId];
+  const routine = PITCH_ROUTINES[routineId] ?? CLUTCH_PITCH[routineId];
   const pose = routinePose(routine, SET, entryMs);
   if (!pose) return setForm(Math.max(0, entryMs - routineMs(routine)));
   return { ...pose, back: pose.isFront ? 'square' : 'side', hasBall: !pose.isBare, trail: [] };

@@ -5,6 +5,7 @@
 // lift は水平からの上向きの角度。奥や手前を向くと短く見えるのは、batLine が計算する。
 
 import { createCurve } from './form_curve.js';
+import { ARRIVE, CLUTCH_BAT, enterMs, walkPose } from './clutch_routines.js';
 import { BAT_ROUTINES, routineMs, routinePose } from './routines.js';
 
 export const CONTACT_MS = 1450;
@@ -257,10 +258,25 @@ export function stanceForm(ms = 0, style = undefined) {
   };
 }
 
+const PLAIN = { stance: 'square', method: 'normal', swing: 'normal' }; // 歩くあいだは、だれでもふつうの足。開いた構えや閉じた構えは、打席に着いてから
+
+// 打席に着いたあと。しぐさ（ARRIVE）があれば先に見せてから、打席での所作に移る
+function afterEntrance(ms, { entrance: { arrive }, ...style }) {
+  const arriveMs = routineMs(ARRIVE[arrive]);
+  return ms < arriveMs ? entryForm(ms, { ...style, routine: arrive }) : entryForm(ms - arriveMs, style);
+}
+
 // 打席に入ったときの姿。所作（routines.js）をしてから、いつもの構えに入る。entryMs は、打席に入ってからの時間
 export function entryForm(entryMs, style = {}) {
-  const routine = BAT_ROUTINES[style.routine];
+  const routine = BAT_ROUTINES[style.routine] ?? CLUTCH_BAT[style.routine] ?? ARRIVE[style.routine];
   const { set, length } = formOf(style);
+  const { entrance } = style;
+  if (entrance) { // 好機と窮地では、次の打者の円から歩いてくる
+    const enteredMs = enterMs(entrance, style.isLeft);
+    if (entryMs >= enteredMs) return afterEntrance(entryMs - enteredMs, style);
+    const walking = walkPose(entryMs, set, entrance, style.isLeft, formOf(PLAIN).set);
+    return { ...walking, length, ...STILL, ...(walking.isFront ? { chest: 'front', isHeadSide: false } : {}) };
+  }
   const pose = routinePose(routine, set, entryMs);
   if (!pose) return stanceForm(Math.max(0, entryMs - routineMs(routine)), style);
   return { ...pose, length, ...STILL, ...(pose.isFront ? { chest: 'front', isHeadSide: false } : {}) };
