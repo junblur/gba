@@ -2285,3 +2285,10 @@ body {
 .as-list li small i { margin-right: 3px; padding: 0 3px; border-radius: 2px; background: #b71c1c; color: #fff; font-style: normal; }
 .as-list li em { display: block; margin-top: 2px; font-size: 12px; font-style: normal; line-height: 1.3; }
 .as-list p { margin: 8px 2px; font-size: 12px; }
+
+/* 能力を上げる画面の変化球。曲がる向きごとの見出しと、球の持ち味 */
+.upgrade-way { margin-top: 4px; padding-left: 6px; border-left: 4px solid var(--olive-top); font-size: 11px; font-weight: 900; }
+.upgrade-name small { display: block; color: #6b5a2e; font-size: 10px; font-weight: 700; line-height: 1.35; }
+.upgrade-row .upgrade-btn, .upgrade-row .upgrade-val { flex: none; white-space: nowrap; }
+.upgrade-row { gap: 6px; }
+.upgrade-row .upgrade-info { min-width: 0; }
