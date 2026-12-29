@@ -1,6 +1,9 @@
 // 結末の画面。夕焼けの道を、隊の全員が後ろ姿で歩く（絵は img/back/。tools/art/back_parts.py で作る）。中身は homeward.js
 import { honorsOf } from './ability_awards.js';
 import { finalResult, homePageOf, homewardLines, isRosterPage, marchOrder } from './homeward.js';
+import { renderItemIcon } from './item_icon.js';
+import { MEDALS } from './medal_defs.js';
+import { heldMedals } from './medals.js';
 import { lookOf } from './player_looks.js';
 import { OWN_TEAM_NAME } from './team_colors.js';
 import { renderAbilityBadge } from './ui_ability.js';
@@ -28,12 +31,18 @@ function renderMarch(state) {
   return `<div class="tk-stage hw-stage${homePageOf(state) === 0 ? ' is-arriving' : ''}" data-action="home-next">${walkers}</div>`;
 }
 
+// 授かった勲章。主人公の行のすぐ下に、絵だけを並べる
+function renderMedals(state) {
+  const medals = heldMedals(state);
+  return medals.length ? `<li class="hw-medals" role="img" aria-label="授かった勲章: ${medals.map((id) => MEDALS[id].name).join('、')}">${medals.map(renderItemIcon).join('')}</li>` : '';
+}
+
 function renderRoster(state) {
   const { team = [], rating, morale } = state;
   const result = finalResult(state);
-  const rows = team.map((member) => {
+  const rows = team.map((member, index) => {
     const honors = honorsOf(member).map(renderAbilityBadge).join('');
-    return `<li${honors ? ' class="has-honor"' : ''}><span>${escapeText(member.name)}</span>${honors ? `<em>${honors}</em>` : ''}<b>帰還</b></li>`;
+    return `<li${honors ? ' class="has-honor"' : ''}><span>${escapeText(member.name)}</span>${honors ? `<em>${honors}</em>` : ''}<b>帰還</b></li>${index === 0 ? renderMedals(state) : ''}`;
   }).join('');
   return `
       <div class="hw-paper">

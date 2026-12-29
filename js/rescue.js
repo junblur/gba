@@ -6,7 +6,7 @@ import { getScheduledMatchForWeek } from './royal_match.js';
 export const BROKEN_KEY = 'quietfront.save.broken';
 
 // 途中のことが入っている所。空にすると、始める前に戻る
-const UNFINISHED = { event: null, royalMatch: null, matchPrep: null, savedLineup: null, bomb: null, raid: null, den: null, clinic: null, activeSmoke: null };
+const UNFINISHED = { event: null, royalMatch: null, matchPrep: null, savedLineup: null, bomb: null, raid: null, den: null, clinic: null, activeSmoke: null, citation: null };
 
 function safeScreen({ week, team }) {
   if (!team?.length) return 'create_hero';

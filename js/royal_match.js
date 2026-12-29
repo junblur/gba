@@ -10,6 +10,7 @@ import { STATUS_DEFAULT } from './config.js';
 import { battingBonus, LINEUP_SIZE, pitchingBonus, rollConditions, stealSpeedOf } from './match_abilities.js';
 import { getPositionFitRate } from './characters.js';
 import { cursedConditions, gearBuffs, matchGearNames } from './gear.js';
+import { medalBuffs, tallyPlay } from './medals.js';
 import { toolBuffs } from './island.js';
 import { advanceOnError, ERROR_KINDS, errorHitTrade, errorText, fieldingSkill, rivalNine, rollError } from './fielding_skill.js';
 import { ATK_TACTICS, DEF_TACTICS } from './tactics.js';
@@ -70,7 +71,7 @@ export function getScheduledMatchForWeek(week) {
   return ROYAL_MATCH_SCHEDULE.find((m) => m.week === week) || null;
 }
 
-// 備え（gear.js）は、ほかの人の部隊との対戦では効かない
+// 備え（gear.js）と勲章は、ほかの人の部隊との対戦では効かない
 function buildInitialBuffs(state, isGuest = false) {
   const buffs = [];
   if ((state.eventFlags?.redSuppressTurns ?? 0) > 0) {
@@ -81,7 +82,7 @@ function buildInitialBuffs(state, isGuest = false) {
       label: '一服（赤特抑止）',
     });
   }
-  return [...buffs, ...toolBuffs(state), ...(isGuest ? [] : gearBuffs(state))];
+  return [...buffs, ...toolBuffs(state), ...(isGuest ? [] : [...gearBuffs(state), ...medalBuffs(state)])];
 }
 
 // 物語の試合の前の準備。自軍と相手の、全員の調子を決める。相手の調子は、士気に左右されない
@@ -618,6 +619,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   }
   recordPlay(m, runsScored, kind);
   m.deeds = countDeed(m.deeds, { isOwnBatting, kind, runs: runsScored, outs: m.outs - outsBefore, batter: activeBatter?.name, pitcher: activePitcher?.name }); // 能力のごほうび（ability_awards.js）で使う
+  m.tally = tallyPlay(m.tally, isOwnBatting, kind); // 勲章（medals.js）で使う
   if (isOwnBatting && kind === 'homerun' && activeBatter?.id === 'hero') m.heroHomers = (m.heroHomers ?? 0) + 1; // ごほうび（match_reward.js）で使う
 
   const pitches = (special?.keepsBatter ? [] : dropThreeBuntFouls(rollPitchCalls(kind), special?.bunt)).map((pitch) => ({ ...pitch, ...throwPitch(thrower, throwing) }));

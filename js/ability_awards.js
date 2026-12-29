@@ -4,7 +4,7 @@ import { UNIQUE_MEMBERS } from './characters.js';
 import { MISSION_ABILITY, RARE_MISSION_ABILITY } from './config.js';
 import { rankDeeds } from './match_deeds.js';
 
-export const MEDAL = 'kunshou'; // 生還勲章。次のプレイにも引き継ぐ
+export const MEDAL = 'kunshou'; // 生還勲章。金糸勲章と一緒にもらい（final_scenes.js）、次のプレイにも引き継ぐ
 const HERO = 'hero';
 const CATCHER = '捕';
 // 試合ごとの、レア度の割合。後の試合ほど、レア度が高い
@@ -75,9 +75,7 @@ export function rollMatchAwards({ team = [] }, match, random = Math.random) {
     return ability && { title, memberId: member.id, name: member.name, abilityId: ability.id };
   };
   const [best, second] = rankDeeds(match);
-  const hero = team.find(({ id }) => id === HERO);
   return [
-    isFinal && hero && !hasAbility(hero, MEDAL) && { title: '二百週の証', memberId: hero.id, name: hero.name, abilityId: MEDAL },
     honor('殊勲', CHANCES.best, best),
     !isFinal && honor('敢闘', CHANCES.second, second),
   ].filter(Boolean);

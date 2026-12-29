@@ -13,6 +13,7 @@ from PIL import Image, ImageDraw
 import summer_cap
 from item_shapes_gear import GEAR_SHAPES
 from item_shapes_new import SHAPES
+from medal_shapes import MEDALS, draw_icon
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'img', 'items.png')
 SIZE = 32
@@ -163,19 +164,6 @@ def slug(d):
         d.line([(x, 9), (tip, 4)], fill=body)
         d.rectangle([tip - 1, 3, tip, 4], fill=dark)
     dots(d, [(24, 12), (25, 12)], dark)
-
-
-# ===== 勲章 =====
-def medal(metal, dark, light, ribbon, stripe):
-    def shape(d):
-        d.polygon([(8, 2), (23, 2), (23, 11), (16, 17), (15, 17), (8, 11)], fill=ribbon)
-        d.rectangle([14, 2, 17, 15], fill=stripe)
-        d.ellipse([8, 14, 23, 29], fill=metal)
-        d.arc([8, 14, 23, 29], -30, 130, fill=dark)
-        d.arc([9, 15, 22, 28], 170, 290, fill=light)
-        d.polygon([(16, 17), (17, 20), (20, 21), (18, 23), (18, 26), (15, 25), (13, 26), (13, 23), (11, 21), (14, 20)], fill=light)
-        dots(d, [(18, 23), (18, 24), (18, 25), (17, 25)], dark)
-    return shape
 
 
 # ===== 鬼哭島の道具（良い物と悪い物の2つずつ） =====
@@ -414,8 +402,14 @@ ICONS = {
     'lizard': lizard,
     'rat': rat,
     'slug': slug,
-    'medal_silver': medal((190, 196, 204), (124, 130, 146), (240, 244, 248), (72, 98, 156), WHITE),
-    'medal_gold': medal(GOLD, GOLD_DARK, GOLD_LIGHT, (134, 62, 130), GOLD_LIGHT),
+    'medal_silver': MEDALS['medal_silver'],
+    'medal_gold': MEDALS['medal_gold'],
+    'medal_curve': MEDALS['medal_curve'],
+    'medal_flower': MEDALS['medal_flower'],
+    'medal_cannon': MEDALS['medal_cannon'],
+    'medal_march': MEDALS['medal_march'],
+    'medal_bandage': MEDALS['medal_bandage'],
+    'medal_unit': MEDALS['medal_unit'],
     'kikoku_ball_good': ball(WHITE, (216, 206, 188), (255, 255, 255), RED),
     'kikoku_glove_good': glove(*LEATHER),
     'kikoku_boots_good': boots((130, 88, 54), (92, 56, 40), (180, 130, 82), False),
@@ -472,8 +466,8 @@ ICONS = {
 
 def main():
     sheet = Image.new('RGBA', (SIZE * len(ICONS), SIZE))
-    for i, shape in enumerate(ICONS.values()):
-        sheet.paste(outlined(shape), (i * SIZE, 0))
+    for i, (name, shape) in enumerate(ICONS.items()):
+        sheet.paste(draw_icon(shape) if name in MEDALS else outlined(shape), (i * SIZE, 0))
     sheet.save(OUT, optimize=True)
     print('items', sheet.size, os.path.getsize(OUT))
 

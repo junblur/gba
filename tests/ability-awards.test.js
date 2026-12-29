@@ -70,18 +70,14 @@ test('勝てば殊勲は必ず、敢闘はときどき。負けたら殊勲だ�
   assert.deepEqual(rollMatchAwards(state, { ...match('第二遊撃隊'), deeds: undefined }), []); // 前のセーブの試合
 });
 
-test('最終戦では、勝ち負けに関係なく主人公に生還勲章、いちばん活躍した人に特の能力', () => {
+test('最終戦では、いちばん活躍した人に特の能力。生還勲章は、あとの点呼で渡すので賞状には出さない', () => {
   const state = { team: newTeam() };
-  const [medal, best] = rollMatchAwards(state, match(FINAL), () => 0.2);
-  assert.deepEqual([medal.memberId, medal.abilityId, ABILITY_DEFS[best.abilityId].rank], ['hero', MEDAL, 'toku']);
-  assert.deepEqual(rollMatchAwards(state, match(FINAL, 0, 5), () => 0.9).map(({ abilityId }) => abilityId), [MEDAL]);
-  assert.equal(rollMatchAwards({ team: withMedal(newTeam()) }, match(FINAL), () => 0.2).length, 1); // 2周目は、もう持っている
+  assert.deepEqual(rollMatchAwards(state, match(FINAL), () => 0.2).map(({ abilityId }) => ABILITY_DEFS[abilityId].rank), ['toku']);
+  assert.deepEqual(rollMatchAwards(state, match(FINAL, 0, 5), () => 0.9), []);
 });
 
 test('生還勲章だけが、次の主人公に引き継がれる', () => {
-  const state = { team: newTeam() };
-  giveAwards(state, rollMatchAwards(state, match(FINAL), () => 0.2));
-  assert.ok(hasMedal(state));
+  assert.ok(hasMedal({ team: withMedal(newTeam()) }));
   assert.ok(hasMedal({ team: [], hasMedal: true })); // 入隊届の画面
   assert.equal(hasMedal({ team: newTeam() }), false);
   const next = withMedal(createHeroAndTeam('次', '投'));
@@ -91,11 +87,11 @@ test('生還勲章だけが、次の主人公に引き継がれる', () => {
 });
 
 test('結末の名簿に、勲章と特の能力が出る。賞状には、最終戦の経験点を出さない', () => {
-  const state = { team: newTeam(), week: 201, rating: 1, morale: 1, screen: 'ending' };
+  const state = { team: withMedal(newTeam()), week: 201, rating: 1, morale: 1, screen: 'ending' };
   const played = match(FINAL);
   played.awards = rollMatchAwards(state, played, () => 0.2);
   const paper = renderRewardScreen({ ...state, royalMatch: played });
-  assert.match(paper, /二百週の証[\s\S]*生還勲章[\s\S]*殊勲/);
+  assert.match(paper, /殊勲/);
   assert.doesNotMatch(paper, /経験点|能力 \+/);
   giveAwards(state, played.awards);
   assert.equal(honorsOf(state.team[0]).length, 1);

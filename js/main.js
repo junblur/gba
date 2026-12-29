@@ -34,9 +34,11 @@ import { obeyOrder, seenShift } from './tactic_quirks.js';
 import { giveMatchReward, rewardOf, rollMateGrowth } from './match_reward.js';
 import { beforeRecap, hasBoard } from './recap.js';
 import { renderRewardScreen } from './ui_reward.js';
+import { renderCitationScreen } from './ui_medal.js';
 import { startFormPreview } from './form_preview.js';
 import { FORM_CHOICES } from './player_forms.js';
 import {
+  closeCitation,
   closeMissionResult,
   createHeroAndTeam,
   doEarlyReturn,
@@ -167,6 +169,9 @@ function render() {
       break;
     case 'match_reward':
       body = renderRewardScreen(state);
+      break;
+    case 'medal':
+      body = renderCitationScreen(state);
       break;
     case 'gameover':
       body = renderEndScreen(state, true);
@@ -692,6 +697,11 @@ function handleAction(action, target) {
       if (state.screen !== 'match_reward') return;
       cursorIndex = 0;
       finishRoyalMatch();
+      break;
+    case 'medal-take':
+      if (state.screen !== 'medal') return;
+      closeCitation(state);
+      cursorIndex = 0;
       break;
     case 'home-next':
       state.homePage = nextHomePage(state);

@@ -5,6 +5,7 @@ import { addItem } from './items.js';
 import { FULL_LUCK } from './config.js';
 import { teamEffect, teamKeeper } from './war_abilities.js';
 import { giveMatePitches, rollMatePitches } from './mate_pitches.js';
+import { countMatch } from './medals.js';
 
 // 最後の試合（帝国選抜隊）は、もう使う場面がないので、経験点も道具もない。能力だけをもらう（ability_awards.js）
 export const MATCH_REWARDS = {
@@ -76,6 +77,7 @@ export function giveMatchReward(state, match) {
   state.morale = Math.max(0, Math.min(100, (state.morale ?? 50) + moraleOf(match) + (triumph?.morale ?? 0)));
   if (triumph) state.luck = Math.min(FULL_LUCK, (state.luck ?? 0) + triumph.luck);
   if (!reward) return state;
+  state.medalCounts = countMatch(state, match);
   state.points = (state.points ?? 0) + reward.points;
   reward.items.forEach(({ id, count }) => addItem(state, id, count));
   giveAwards(state, match.awards);

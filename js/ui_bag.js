@@ -46,7 +46,7 @@ function renderRow(state, { def, qty }) {
         <div class="item-row ${ROW_CLASSES[def.category] ?? ''}">
           ${renderItemIcon(def.id)}
           <div class="item-info">
-            <div class="item-name">${def.name}<span class="item-qty">${isUsable ? `×${qty}` : KEEP_LABELS[def.category]}</span></div>
+            <div class="item-name">${def.name}<span class="item-qty">${isUsable ? `×${qty}` : def.isMedal ? '勲章' : KEEP_LABELS[def.category]}</span></div>
             <div class="item-desc">${def.desc}</div>
           </div>
           ${renderUse(state, def)}

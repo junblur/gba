@@ -2,6 +2,7 @@
 // 道具袋・配給タバコ・食べ物・勲章・鬼哭島アイテム定義と使用ロジック
 
 import { FULL_LUCK } from './config.js';
+import { MEDAL_ITEMS } from './medal_defs.js';
 import { RATION_DEFS } from './rations.js';
 
 export const ITEM_DEFS = {
@@ -78,19 +79,8 @@ export const ITEM_DEFS = {
     desc: '体力+1 / ツキ変動（週数・回数で変化）',
   },
 
-  // ===== 勲章（passive）=====
-  medal_silver: {
-    id: 'medal_silver',
-    name: '銀の勲章',
-    category: 'passive',
-    desc: '任務100週達成の証。引き継ぎ時の世間評価UP',
-  },
-  medal_gold: {
-    id: 'medal_gold',
-    name: '金の勲章',
-    category: 'passive',
-    desc: '任務200週達成の証。特技「鬼気」を取得',
-  },
+  // ===== 勲章（passive）。条件と効き目は medal_defs.js =====
+  ...MEDAL_ITEMS,
 
   // ===== 鬼哭島（きこくじま）プラス系（passive）=====
   kikoku_ball_good: {

@@ -67,7 +67,7 @@ const SPOTS = {
   hero: { off: [-14, 16], back: [13, 24], leaving: [11, 26, -1], fallen: [13, -10], stand: [21, 16], near: [31, 10] },
   hirata: { off: [-14, 20], back: [46, 34], side: [37, 30], leaving: [34, 32, -1], fallen: [30, -6, -1], near: [45, 16], away: [114, 18], meet: [58, 16], close: [52, 12], mid: [62, 14], edge: [87, 24], crouch: [30, 12] },
   kuroda: { off: [114, 18], side: [37, 30, -1], far: [86, 38], stand: [79, 18], near: [70, 12], mid: [62, 14], facing: [61, 14, -1] }, // facing は、右の相手と向き合う
-  saeki: { off: [114, 18], side: [37, 30], stand: [79, 18], near: [72, 12], edge: [87, 24] },
+  saeki: { off: [114, 18], side: [37, 30], stand: [79, 18], near: [72, 12], mid: [62, 14], edge: [87, 24] },
   gaspar: { off: [116, 18], side: [38, 26], far: [84, 36], stand: [79, 18], near: [70, 12], mid: [62, 14], edge: [85, 24] },
   recruit: { off: [114, 18], stand: [79, 18], edge: [88, 24] },
   hayase_own: { off: [114, 18], stand: [79, 18], near: [70, 12] },
@@ -121,6 +121,9 @@ const SPOTS = {
 const PHOTO_SPOTS = { ground: [62, 0, 8], hero: [SPOTS.hero.near[0], 25, 26], saeki: [SPOTS.saeki.near[0], -26, 28] };
 const TANKS = { whole: { image: 'tank', label: '轟の戦車' }, mud: { image: 'tank', label: '泥に沈んだ戦車' }, wreck: { image: 'tank_wreck', label: '壊れた戦車' }, wing: { image: 'tank_wing', label: '翼を付けた戦車' }, fly: { image: 'tank_wing', label: '宙に浮いた戦車' }, pond: { image: 'tank_wing', label: '池に落ちた戦車' }, boat: { image: 'boat', label: '一人乗りの舟' } }; // events.js の tank に書く名前と、その絵
 const FRONT_LAYER = 50; // 手前の人ほど上に重ねる
+
+const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const escapeText = (text) => String(text ?? '').replace(/[&<>"']/g, (letter) => ESCAPES[letter]); // 名前は、選手が自由に付けられる
 
 let typing = null; // 文字を1つずつ出している途中の { timer, finish }
 
@@ -205,7 +208,7 @@ export function fitTalk(root) {
   stage.style.setProperty('--s', Math.max(1, Math.round((stage.clientWidth / DOTS_ACROSS) * ratio)) / ratio);
 }
 
-function moveActors(stage, { who, move, put, face, lit, looks }) {
+function moveActors(stage, { who, move, cheers, put, face, lit, looks }) {
   stage.querySelectorAll('.tk-actor').forEach((actor) => {
     const id = actor.dataset.who;
     actor.classList.remove('is-hop', 'is-jump', 'is-shiver');
@@ -216,6 +219,7 @@ function moveActors(stage, { who, move, put, face, lit, looks }) {
     actor.classList.toggle('is-lit', lit.includes(id));
     actor.classList.toggle('is-talking', id === who);
     if (id === who || (isInHand && who === HOLDER)) actor.classList.add(`is-${move}`); // 持つ人が跳ねたら、手の物も一緒に跳ねる
+    else if (cheers.includes(id)) actor.classList.add('is-jump');
   });
 }
 
@@ -285,7 +289,7 @@ function splitLetters(textEl) {
 function typeText(stage, text) {
   const textEl = stage.querySelector('.tk-text');
   const more = stage.querySelector('.tk-more');
-  textEl.innerHTML = text; // events.js に書いた文だけが入る
+  textEl.innerHTML = text; // events.js に書いた文と、文字に直した主人公の名前だけが入る
   more.hidden = true;
   const letters = splitLetters(textEl);
   let count = 0;
@@ -336,5 +340,5 @@ export function showTalk(root, state, cursorIndex = 0) {
   showPhoto(stage, page);
   showGift(stage, page);
   showName(stage, page, state.team?.[0]?.name ?? PEOPLE.hero.name);
-  typeText(stage, page.text);
+  typeText(stage, page.text.replaceAll('{hero}', () => escapeText(state.team?.[0]?.name ?? PEOPLE.hero.name)));
 }

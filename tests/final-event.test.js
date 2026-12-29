@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { advanceEvent, dueEvent, dueFinal, eventPage, openEvent, rememberMatch, RELEASE_WEEKS, skipToReward } from '../js/events.js';
-import { closeMissionResult, createHeroAndTeam, ensureNineMembers, nextEventPage } from '../js/flow.js';
+import { closeCitation, closeMissionResult, createHeroAndTeam, ensureNineMembers, nextEventPage } from '../js/flow.js';
 import { ROYAL_MATCH_SCHEDULE } from '../js/royal_match.js';
 import { TALK_VERSIONS } from '../js/talk_versions.js';
 
@@ -54,12 +54,13 @@ test('最終戦のすぐあとは、はじめのやりとりだけが結果で�
   assert.equal(dueFinal(start({ week: MATCH_WEEK + 1 })), null); // 結果を残していない途中のセーブ
 });
 
-test('点呼の話が終わるか、飛ばすと、終幕へ進む', () => {
+test('点呼の話が終わるか、飛ばすと、金糸勲章の勲記を見せて、終幕へ進む', () => {
   const state = afterMatch(RESULTS.lose);
   openEvent(state, 'rollcall', NEVER);
   skipToReward(state);
   nextEventPage(state, NEVER);
-  assert.deepEqual([state.screen, state.event], ['ending', null]);
+  assert.deepEqual([state.screen, state.event], ['medal', null]);
+  assert.equal(closeCitation(state, NEVER).screen, 'ending');
 });
 
 test('200週のあとは、点呼のほかの出来事は起きない。立ち絵ができるまでは、すぐ終幕になる', () => {

@@ -3,6 +3,7 @@
 import { ABILITY_DEFS } from './abilities.js';
 import { TACTIC_NOTES } from './handbook_pages.js';
 import { ITEM_DEFS } from './items.js';
+import { MEDALS } from './medal_defs.js';
 import { PITCH_TYPES } from './pitch_types.js';
 import { ATK_TACTICS, DEF_TACTICS } from './tactics.js';
 import { renderAbilityBadge, renderAbilityIcon } from './ui_ability.js';
@@ -38,10 +39,16 @@ const ballRow = ({ name, gloss, note }) => row('', `<b>${name}</b><em>${gloss}</
 const balls = Object.entries(PITCH_TYPES).map(([id, type]) => ({ id, ...type }));
 
 const isIsland = ({ id }) => id.startsWith('kikoku_');
-const isMedal = ({ id }) => id.startsWith('medal_');
 const itemRows = (isIn, hint = null) => (state) => {
   const owned = ownedItems(state);
   return rowsOf(Object.values(ITEM_DEFS).filter(isIn), ({ id }) => owned.has(id), hint, (def) => row(renderItemIcon(def.id), `<b>${def.name}</b>`, def.desc));
+};
+// 勲章は、まだ持っていない物も1つずつ並べ、もらい方の手がかりを出す
+const medalRows = (state) => {
+  const owned = ownedItems(state);
+  return Object.entries(MEDALS).map(([id, { name, desc, hint }]) => (owned.has(id)
+    ? row(renderItemIcon(id), `<b>${name}</b>`, desc)
+    : `<li class="is-hidden"><i class="hb-lock" aria-hidden="true">？</i><span><b>${HIDDEN}</b><small>${hint}</small></span></li>`));
 };
 const tacticRows = (tactics) => () => tactics.map(({ id, name }) => row(`<i class="hb-card" aria-hidden="true">${renderCardArt(id)}</i>`, `<b>${name}</b>`, TACTIC_NOTES[id]));
 
@@ -64,7 +71,7 @@ export const LISTS = {
     { label: '食べ物', rows: itemRows(({ category, isTobacco }) => category === 'consumable' && !isTobacco) },
     { label: '煙草', rows: itemRows(({ isTobacco }) => isTobacco) },
     { label: '島の道具', note: '持っているだけで効く', rows: itemRows(isIsland, 'どこかの島で見つかる') },
-    { label: '勲章', rows: itemRows(isMedal, '長く生き残った証') },
+    { label: '勲章', note: '条件を満たして司令本部へ帰ると、授かる。持っているだけで効く', rows: medalRows },
   ],
 };
 

@@ -3,6 +3,10 @@
 // 試合前は、これまでの宿敵が応援に来る。前の話を見ていない途中のセーブでも通じるように書く
 // 獅子堂の「基本」は大笑いの顔。静かな場面は、looks で shishidou_calm に替える
 // 試合後の、はじめのやりとりだけ、試合の結果（win・lose・draw）で変わる。書き方は events.js の説明と同じ
+import { MEDAL } from './ability_awards.js';
+import { GOLD_MEDAL } from './medal_defs.js';
+import { GOLD_PAGES } from './medal_scenes.js';
+
 const KURODA = 'kuroda';
 const SAEKI = 'saeki';
 const YUKIMURA = 'yukimura';
@@ -135,9 +139,10 @@ export const ROLLCALL_SCENES = [
       { put: { hero: 'back', hirata: 'side', shishidou: 'mid', amagi: 'edge' }, face: { shishidou: 'smirk' }, text: '御前大試合が、終わった。<em>最後の整列</em>だ。' },
     ],
     outcomes: Object.fromEntries(Object.entries(OPENINGS).flatMap(([result, opening]) => [
-      [result, { pages: [...opening, ...ROLLCALL, ...PROMISE] }],
-      [islandKey(result), { pages: [...opening, ...ROLLCALL, ...NINTH_SHELF, ...PROMISE] }],
+      [result, { pages: [...opening, ...ROLLCALL, ...PROMISE, ...GOLD_PAGES] }],
+      [islandKey(result), { pages: [...opening, ...ROLLCALL, ...NINTH_SHELF, ...PROMISE, ...GOLD_PAGES] }],
     ])),
-    reward: { text: '<em>第一補給隊</em>、任務完了。……全員で、<em>帰ろう</em>！' }, // 終幕へ続くので、もらえるものはない
+    // 金糸勲章と、次の主人公にも引き継ぐ「生還勲章」。このあと勲記を見せて、終幕へ続く
+    reward: { item: { id: GOLD_MEDAL, count: 1 }, ability: MEDAL, face: { hero: 'smirk' }, text: '<em>第一補給隊</em>、任務完了。……全員で、<em>帰ろう</em>！' },
   },
 ];

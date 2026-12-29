@@ -36,7 +36,9 @@ test('無失点の勝利は+10、主人公の本塁打は1本+5で2本まで', (
 test('受け取ると、経験点・道具・士気が増える', () => {
   const state = { points: 5, morale: 95, items: [{ id: 'fruit', qty: 1 }] };
   giveMatchReward(state, match(3, 2));
-  assert.deepEqual(state, { points: 25, morale: 100, items: [{ id: 'fruit', qty: 3 }] });
+  const { medalCounts, ...rest } = state;
+  assert.deepEqual(rest, { points: 25, morale: 100, items: [{ id: 'fruit', qty: 3 }] });
+  assert.equal(medalCounts.wins, 1); // 勲章のために、勝ちを数える
   giveMatchReward(state, match(1, 2, { enemyTeam: '帝国選抜隊' })); // 最後の試合でも、士気は動く
   assert.deepEqual([state.points, state.morale], [25, 96]);
 });

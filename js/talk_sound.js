@@ -1,9 +1,10 @@
 // 会話の場面の音（轟の戦車と、鷲尾の戦闘機の墜落）。会話のページに合わせて1回だけ鳴らす音（noise）と、
 // 続いている間くり返す音（戦車のエンジン・残り火）がある。くり返す音が止まった静けさも、せりふを聞かせるために使う
+import { ALARM_SOUNDS } from './alarm_data.js';
 import { fetchSound } from './ambience.js';
 import { CRASH_SOUNDS, EMBERS_LOOP } from './crash_data.js';
 import { createEffectPlayer } from './effect_player.js';
-import { eventPage, hasNoise, hasWreck } from './events.js';
+import { AWARD, eventPage, hasNoise, hasWreck } from './events.js';
 import { IDLE_LOOP, TANK_SOUNDS } from './tank_data.js';
 
 const LATE_SEC = 0.15; // これより遅れて読み終わったら、絵に追いつく所から鳴らす
@@ -11,6 +12,7 @@ const LATE_SEC = 0.15; // これより遅れて読み終わったら、絵に追
 // くり返す音の、鳴り始めと鳴り終わりの長さ。エンジンは、壊れた瞬間に止める
 const SETS = {
   tank: { sounds: TANK_SOUNDS, loop: 'idle', range: IDLE_LOOP, inSec: 1.2, outSec: 0.12 },
+  siren: { sounds: { siren: ALARM_SOUNDS.bomb } }, // 勲章授与の、正午の知らせ。くり返す音はない
   crash: { sounds: CRASH_SOUNDS, loop: 'embers', range: EMBERS_LOOP, inSec: 2, outSec: 0.8 },
 };
 
@@ -21,7 +23,7 @@ export function talkSoundOf(state) {
   if (state.screen !== 'event' || !hasNoise(state)) return null;
   const { id, step, page } = state.event;
   const { noise, hasLoop } = eventPage(state);
-  return { key: `${id}:${step}:${page}`, set: hasWreck(state) ? 'crash' : 'tank', noise, hasLoop };
+  return { key: `${id}:${step}:${page}`, set: id === AWARD ? 'siren' : hasWreck(state) ? 'crash' : 'tank', noise, hasLoop };
 }
 
 function createSetSound({ context, output, load, now, set: { sounds, loop, range, inSec, outSec } }) {

@@ -1440,7 +1440,7 @@ body {
 @media (prefers-reduced-motion: reduce) { .tk-actor[data-who="ball"] { transition: none; } }
 
 /* ===== 道具袋の絵（1つ32ドット四方・横に1列） ===== */
-.item-icon { flex: none; width: 32px; height: 32px; background: url("img/items.png?v=202c6b25") calc(var(--item) * -32px) 0 no-repeat; image-rendering: pixelated; }
+.item-icon { flex: none; width: 32px; height: 32px; background: url("img/items.png?v=8c56735a") calc(var(--item) * -32px) 0 no-repeat; image-rendering: pixelated; }
 .item-icon + .item-info .item-desc { text-wrap: balance; } /* 最後の1文字だけが、次の行に落ちないようにする */
 
 /* ごほうび・会話・帰還の画面に出す、道具の絵 */
@@ -2464,3 +2464,22 @@ body {
 .hb-lock { flex: none; width: 26px; height: 26px; border: 2px dashed #6b5a3a; font-style: normal; font-weight: 900; line-height: 24px; text-align: center; }
 .hb-card { flex: none; width: 44px; }
 .hb-card svg { display: block; width: 100%; }
+
+/* 勲記（js/ui_medal.js）。戦功賞と同じ机と紙に、勲章の絵を大きく置く。絵は img/medals.png?v=f6a70d06 に8つ並べてある */
+.kn-stage { padding-bottom: 86px; }
+.kn-paper { --d: 3px; padding: 14px 16px 16px; color: #231d14; font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", serif; }
+.kn-body { display: flex; align-items: center; gap: 14px; margin-top: 8px; padding: 12px 2px; border-top: 1px solid #a5822f; border-bottom: 1px solid #a5822f; }
+.kn-medal { flex: none; width: calc(var(--d) * 32); height: calc(var(--d) * 48); background: url("img/medals.png?v=f6a70d06") calc(var(--n) * var(--d) * -32) 0 / calc(var(--d) * 256) auto no-repeat; image-rendering: pixelated; }
+.kn-words { flex: 1; min-width: 0; }
+.kn-words h3 { margin: 0 0 6px; font-size: 23px; line-height: 1.2; letter-spacing: .06em; white-space: nowrap; }
+.kn-to { margin: 0 0 8px; font-size: 14px; font-weight: 700; }
+.kn-why { margin: 0; font-size: 13px; font-weight: 600; line-height: 1.65; }
+.kn-why span { display: block; white-space: nowrap; }
+.kn-effect { display: flex; gap: 10px; margin: 10px 2px 0; font: 800 13px/1.55 "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif; }
+.kn-effect b { flex: none; height: 21px; padding: 0 7px; background: #231d14; color: #fbf4dc; font-size: 12px; line-height: 21px; }
+.kn-effect span { color: #2e6b2a; }
+.kn-effect em { display: block; font-style: normal; white-space: nowrap; }
+.kn-from { margin: 10px 2px 0; text-align: right; font-size: 12px; font-weight: 700; }
+@media (max-width: 350px), (max-height: 600px) { .kn-stage { padding-bottom: 58px; } .kn-paper { --d: 2px; padding: 7px 11px 8px; } .kn-paper h2 { font-size: 21px; } .kn-body { gap: 12px; margin-top: 4px; padding: 7px 0; } .kn-words h3 { margin-bottom: 3px; font-size: 20px; } .kn-to { margin-bottom: 4px; font-size: 13px; } .kn-why { font-size: 12px; line-height: 1.5; } .kn-effect { margin-top: 7px; font-size: 12px; } .kn-from { margin-top: 5px; font-size: 11px; } .kn-stage .stage-hero { --dot: 1px; } }
+.hw-paper li.hw-medals { grid-column: 1 / -1; justify-content: center; gap: 2px; padding: 2px 0; }
+@media (max-width: 350px) { .hw-paper li.hw-medals { gap: 0; } .hw-medals .item-icon + .item-icon { margin-left: -2px; } } /* 8つそろっても、紙からはみ出さないようにする */

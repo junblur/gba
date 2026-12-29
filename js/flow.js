@@ -22,10 +22,12 @@ import { COMFORT_CHANCE, findRation, receive } from './ration_find.js';
 import { isCovered, mapRate, startGearWeek, STITCHED_DAMAGE_RATE, withoutMap } from './gear.js';
 import { growthRate } from './form_growth.js';
 import { searchTool, toolWarBonus } from './island.js';
+import { countDodge, countMission, dueMedal, medalWarBonus } from './medals.js';
+import { AWARDS, GOLD_MEDAL } from './medal_defs.js';
 import { pitchName, SPECIAL_BALLS } from './pitch_types.js';
 import { arriveClinic, CLINIC, hideClinic, openClinic, rollClinic } from './clinic.js';
 import { createUniqueMembers } from './characters.js';
-import { ROLLCALL, advanceEvent, canSkipEvent, dueEvent, finishRaid, INTRO, DOLLS, ISLAND, TEA, isDollsDue, isIslandDue, isRaidDue, isTeaDue, openEvent, skipToReward } from './events.js';
+import { AWARD, ROLLCALL, advanceEvent, canSkipEvent, dueEvent, finishRaid, INTRO, DOLLS, ISLAND, TEA, isDollsDue, isIslandDue, isRaidDue, isTeaDue, openEvent, skipToReward } from './events.js';
 
 export { TOUR_WEEKS };
 export const RETURN_ALLOW_WEEK = 41;
@@ -316,6 +318,7 @@ export function doMission(state, riskId, rng = Math.random) {
   const isCurse = state.front === 'curse';
   const before = { ...state };
   const isSuccess = rng() < successRate(state, m.id);
+  state.medalCounts = countMission(state, isSuccess);
   const hasMap = mapRate(state) > 0;
   state.gear = withoutMap(startGearWeek(state.gear));
 
@@ -495,7 +498,7 @@ const canEndureBomb = (state) =>
 
 // 爆弾が落ちる壕。当たらないときは、隠れていない3つのどれかに落ちる
 function pickBombTarget(state, choice, rng) {
-  if (rng() < bombHitRate(state.luck, heroWarEffect(state).bombAvoidAdd + toolWarBonus(state, 'bombAvoid'))) return choice;
+  if (rng() < bombHitRate(state.luck, heroWarEffect(state).bombAvoidAdd + toolWarBonus(state, 'bombAvoid') + medalWarBonus(state, 'bombAvoid'))) return choice;
   return (choice + randInt(rng, 1, 3)) % 4;
 }
 
@@ -542,6 +545,7 @@ function passWave(state, isDodged) {
 export function resolveBomb(state, choiceIndex, rng = Math.random) {
   const hitIndex = state.bomb?.hit ?? pickBombTarget(state, choiceIndex, rng);
   const isHit = choiceIndex === hitIndex;
+  state.medalCounts = countDodge(state, isHit);
   state.bomb = null;
   if (isHit) {
     const isEndured = canEndureBomb(state);
@@ -621,14 +625,16 @@ export function closeMissionResult(state, rng = Math.random) {
         }
       });
     }
+    const homeMorale = medalWarBonus(state, 'homeMorale'); // 絢爛部隊賞
     const unlockedNow = isIslandNews(state);
     if (unlockedNow) state.eventFlags = { ...state.eventFlags, hasSeenIsland: true };
     const hasClinic = rollClinic(state, rng);
     state.screen = 'command';
     state.message = hasClinic ? '司令本部に帰還！ 霧の向こうに「軍医の孤島」が現れた！' : unlockedNow
       ? '司令本部に帰還！ 地図の右に「鬼哭島」が現れた！'
-      : `司令本部に帰還した。体力 +${homeStamina(state)}／${guardNote(guard) ?? `ツキ ${RETURN_HOME.luck}。`}次の戦線を選べ！`;
+      : `司令本部に帰還した。体力 +${homeStamina(state)}／${homeMorale ? `士気 +${homeMorale}／` : ''}${guardNote(guard) ?? `ツキ ${RETURN_HOME.luck}。`}次の戦線を選べ！`;
     if (rng() < COMFORT_CHANCE && receive(state, 'comfort_bag')) state.message = `${state.message}「慰問袋」も届いた！`;
+    if (dueMedal(state)) return openEvent(state, AWARD, rng); // その回は、お茶の代わりになる
     return isTeaDue(state, rng) ? openEvent(state, TEA, rng) : state;
   }
 
@@ -655,10 +661,26 @@ function backToHome(state) {
   return state;
 }
 
+// 授かった勲章の勲記を見せる。勲章は、もう会話の終わりで受け取っている
+function showCitation(state, medalId) {
+  state.citation = medalId;
+  state.screen = 'medal';
+  return state;
+}
+
+// 勲記を閉じる。金糸勲章のあとは終幕へ、ほかは次の戦線を選ぶ地図へ進む
+export function closeCitation(state, rng = Math.random) {
+  const isGold = state.citation === GOLD_MEDAL;
+  state.citation = null;
+  return isGold ? closeMissionResult(state, rng) : backToHome(state);
+}
+
 // 出来事を1ページ進める。終わったら、任務の結果を閉じたあとの続きへ戻る
 export function nextEventPage(state, rng = Math.random) {
-  const { id } = state.event;
+  const { id, step } = state.event;
   if (!advanceEvent(state)) return state;
+  if (id === AWARD) return showCitation(state, AWARDS[step]);
+  if (id === ROLLCALL) return showCitation(state, GOLD_MEDAL);
   if (id === DOLLS) return openClinic(state); // 週は進んでいないので、任務のあとの続きへは戻らない
   if (id === TEA) return backToHome(state); // もう帰還は済んでいるので、同じ
   return id === INTRO ? chooseFirstFront(state) : closeMissionResult(state, rng);
