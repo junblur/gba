@@ -106,6 +106,11 @@ let lastForm = ''; // フォームの画面で、最後に変えた項目
 let stopPreview = () => {};
 let cursorIndex = 0;
 
+function playAmbience() {
+  ambienceName = ambienceFor(state, ambienceName);
+  matchSound.setAmbience(ambienceName);
+}
+
 function render() {
   const app = document.getElementById('app');
   if (!app) return;
@@ -114,6 +119,7 @@ function render() {
   // 会話の途中は、画面を作り直さず、人物を動かす。続けて別の話が始まったときは、景色と人物が替わるので作り直す
   if (state.screen === 'event' && isSameTalk(document, state)) {
     showTalk(document, state, cursorIndex);
+    playAmbience(); // 話の途中で景色が替わったら、音も替える
     return;
   }
 
@@ -205,8 +211,7 @@ function render() {
   smokeShow.sync(state);
   stampShow.sync(app, state);
   matchSound.setMurmur(state.screen === 'royal_match');
-  ambienceName = ambienceFor(state, ambienceName);
-  matchSound.setAmbience(ambienceName);
+  playAmbience();
   matchSound.setBgm(bgmFor(state, stage.isBoardWaiting()));
   if (!['royal_match', 'match_reward', 'versus'].includes(state.screen)) matchSound.stopJingle(); // 賞状や、対戦の結果の画面までは続ける
   matchSound.setBomb({ bomb: {}, bomb_fall: state.bomb }[state.screen] ?? null);

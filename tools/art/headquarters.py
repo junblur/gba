@@ -94,16 +94,20 @@ def clipped_tree(b: Brush, x: int, y: int, size: float, tones: list, bark: list)
     b.bush(x, y - 40 * size, 17 * size, 20 * size, tones, int(150 * size), 4)
 
 
-def headquarters() -> Image.Image:
-    """司令本部: よく晴れた式典の朝。"""
+def morning_sky(b: Brush) -> None:
+    b.gradient(0, 130, ramp('#7db7de', '#97c6e4', '#b0d5ea', '#c9e3ee', '#dfeeec', '#f0f3e4'))
+    for cloud in ((62, 36, 1.1), (258, 28, 1.2), (176, 22, .6)):
+        b.cloud(*cloud)
+
+
+def headquarters(sky=morning_sky) -> Image.Image:
+    """司令本部: よく晴れた式典の朝。sky を渡すと、空だけを替える（日没は hq_dusk.py）。"""
     b = Brush(61)
     r = b.random
     far, mid = ramp('#7fa79a', '#8fb5a0', '#a4c5a8', '#bbd5b5'), ramp('#3f6e54', '#4f8159', '#699a62', '#8db574')
     near, bark = ramp('#2c5243', '#3a6849', '#528250', '#7ca75f'), ramp('#55493c', '#76654c', '#96825e', '#b39f76')
     gravel, shadow = ramp('#bdb49c', '#cdc5ad', '#dad3bc', '#e6e0ca'), rgb('#5d6076')
-    b.gradient(0, 130, ramp('#7db7de', '#97c6e4', '#b0d5ea', '#c9e3ee', '#dfeeec', '#f0f3e4'))
-    for cloud in ((62, 36, 1.1), (258, 28, 1.2), (176, 22, .6)):
-        b.cloud(*cloud)
+    sky(b)
     b.ridge(120, 26, *ramp('#abcad0', '#c0dad8'), 6)
     for x in range(-10, W + 20, 17):
         b.bush(x, 138 + r.randint(-6, 3), 17, 16 + r.randint(0, 5), far, 75, 4)

@@ -112,7 +112,7 @@ export const BONFIRE = 'bonfire'; // 火の番。北方守備隊長の樺山が�
 export const BONFIRE_FROM = [41, 129, 129]; // 1〜3回目が起き始める週。2回目からは「四年前の冬」の話をするので、そう呼べるころまで待つ
 export const CAT = 'cat'; // 隊長には内緒で。氷室の部下と、氷室のあとをつける。1回だけ
 export const CAT_WEEKS = { from: 160, to: 195 }; // 第5戦の話が終わってから、最後の命令（196週）の前まで
-const RELEASE = 'release'; // 最後の命令。「試合を終えたら、任を解く」。最終戦の4週前
+const RELEASE = 'release'; // 最後の命令。「二百週の日没で戦いを止め、任を解く」。最終戦の4週前
 export const RELEASE_WEEKS = { from: 196, to: 199 };
 const MUSTER = 'muster'; // これまでの宿敵が応援に来る。最終戦の直前
 export const ROLLCALL = 'rollcall'; // 全員、いるか。最終戦のすぐあと、終幕の前
@@ -250,8 +250,9 @@ const MIN_STAMINA = 1; // 会話で体力が減っても、力尽きることは
 // looks: 途中で姿が変わる人と、その絵（img/talk/ の名前）
 // sign: 出したままにする部隊の看板の文字／place: 戦線とは別の景色の名前（場面ごと。途中で替わる話は、替わるページに書く）
 // tank: 奥に見える轟の戦車（変わるページにだけ書く。whole は無事、mud は泥に沈んだ姿、wreck は壊れた姿、boat は浜の舟、wing は翼を付けた姿、fly は浮いた姿、pond は池に落ちた姿）
-// noise: そのページで1回だけ鳴らす音（js/tank_data.js と js/crash_data.js の名前。勲章授与だけは siren）／loop: くり返す音（エンジン・残り火）の入／切。書かなければ、戦車が whole の間だけ鳴る（どちらも js/talk_sound.js）
+// noise: そのページで1回だけ鳴らす音（js/tank_data.js と js/crash_data.js の名前。勲章授与と、最終戦のあとの点呼は siren）／loop: くり返す音（エンジン・残り火）の入／切。書かなければ、戦車が whole の間だけ鳴る（どちらも js/talk_sound.js）
 // cheers: そのページで、話していなくても跳ねて喜ぶ人
+// shakes: そのページで画面が揺れる
 // falls: 墜落した機体が、そのページで空から落ちてくる
 // gift: 吹き出しに出す物の絵（js/item_icon.js の名前。変わるページにだけ書く。null でしまう）。もらえるものに item があれば、書かなくても出る
 // photo: 佐伯の写真がある所（変わるページにだけ書く。null でしまう）
@@ -673,7 +674,7 @@ const rewardsOf = (event) => {
 export function eventPage({ event }) {
   const all = [...sceneOf(event).pages, ...rewardsOf(event)];
   const shown = all.slice(0, event.page + 1);
-  const { who = null, move = 'hop', text, noise = null, falls = false, cheers = [] } = shown[shown.length - 1];
+  const { who = null, move = 'hop', text, noise = null, falls = false, shakes = false, cheers = [] } = shown[shown.length - 1];
   const gather = (key) => Object.assign({}, ...shown.map((page) => page[key]));
   const lit = shown.filter((page) => page.lit).pop()?.lit ?? [];
   const sign = shown.find((page) => page.sign)?.sign ?? null;
@@ -683,7 +684,7 @@ export function eventPage({ event }) {
   const photo = shown.filter((page) => 'photo' in page).pop()?.photo ?? null;
   const giver = shown.filter((page) => 'gift' in page || page.item).pop();
   const gift = giver?.item?.id ?? giver?.gift ?? null;
-  return { who, move, cheers, text, lit, sign, tank, noise, hasLoop, falls, photo, gift, put: gather('put'), face: gather('face'), looks: gather('looks'), isLast: event.page >= all.length - 1 };
+  return { who, move, cheers, text, lit, sign, tank, noise, hasLoop, falls, shakes, photo, gift, put: gather('put'), face: gather('face'), looks: gather('looks'), isLast: event.page >= all.length - 1 };
 }
 
 // 同じ能力は、二重に覚えない

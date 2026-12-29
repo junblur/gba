@@ -63,10 +63,11 @@ const PEOPLE = {
 
 // 立つ場所。[左からの位置%, 足元の高さpx, 向き（-1 で左右を返す。書かなければ、絵のまま）]。大きさは変えず、奥にいるほど上に立たせる
 // 4人のときは、左から hero の back・泉水の side・ほかの隊員の mid・堰口の edge に並べる
+// duck は、伏せた所。体は描き足さず、画面の下へ沈める
 const SPOTS = {
-  hero: { off: [-14, 16], back: [13, 24], leaving: [11, 26, -1], fallen: [13, -10], stand: [21, 16], near: [31, 10] },
-  hirata: { off: [-14, 20], back: [46, 34], side: [37, 30], leaving: [34, 32, -1], fallen: [30, -6, -1], near: [45, 16], away: [114, 18], meet: [58, 16], close: [52, 12], mid: [62, 14], edge: [87, 24], crouch: [30, 12] },
-  kuroda: { off: [114, 18], side: [37, 30, -1], far: [86, 38], stand: [79, 18], near: [70, 12], mid: [62, 14], facing: [61, 14, -1] }, // facing は、右の相手と向き合う
+  hero: { off: [-14, 16], duck: [13, -16], back: [13, 24], leaving: [11, 26, -1], fallen: [13, -10], stand: [21, 16], near: [31, 10] },
+  hirata: { off: [-14, 20], duck: [37, -16], back: [46, 34], side: [37, 30], leaving: [34, 32, -1], fallen: [30, -6, -1], near: [45, 16], away: [114, 18], meet: [58, 16], close: [52, 12], mid: [62, 14], edge: [87, 24], crouch: [30, 12] },
+  kuroda: { off: [114, 18], duck: [37, -16, -1], side: [37, 30, -1], far: [86, 38], stand: [79, 18], near: [70, 12], mid: [62, 14], facing: [61, 14, -1] }, // facing は、右の相手と向き合う
   saeki: { off: [114, 18], side: [37, 30], stand: [79, 18], near: [72, 12], mid: [62, 14], edge: [87, 24] },
   gaspar: { off: [116, 18], side: [38, 26], far: [84, 36], stand: [79, 18], near: [70, 12], mid: [62, 14], edge: [85, 24] },
   recruit: { off: [114, 18], stand: [79, 18], edge: [88, 24] },
@@ -82,8 +83,8 @@ const SPOTS = {
   snowman_3: { off: [114, 46], right: [72, 50] },
   snowball: { off: [114, 70], hirata: [50, 58], yukimura: [76, 74], hero: [21, 66], away: [114, 30], fallen: [22, 8], over: [-12, 96] },
   himuro: { off: [114, 18], edge: [87, 20] },
-  shishidou: { off: [114, 18], mid: [62, 14] },
-  amagi: { off: [114, 18], edge: [87, 20] },
+  shishidou: { off: [114, 18], duck: [62, -16], mid: [62, 14] },
+  amagi: { off: [114, 18], duck: [87, -16], edge: [87, 20] },
   officer: { off: [114, 18], edge: [87, 20] },
   washio: { off: [114, 18], far: [87, 40], stand: [78, 18], near: [67, 12], mid: [62, 14], facing: [61, 14, -1], edge: [87, 24] },
   teim: { off: [116, 18], stand: [78, 18], edge: [87, 24], duel: [54, 12, -1], fallen: [57, -8] }, // duel は、右の奥の黒サソリと向き合う
@@ -337,6 +338,7 @@ export function showTalk(root, state, cursorIndex = 0) {
   showSign(stage, page);
   showTank(stage, page);
   showFall(stage, page);
+  stage.classList.toggle('is-shaking', page.shakes);
   showPhoto(stage, page);
   showGift(stage, page);
   showName(stage, page, state.team?.[0]?.name ?? PEOPLE.hero.name);

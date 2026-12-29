@@ -2,6 +2,7 @@
 import { placeOf } from './events.js';
 import { AMBIENCE_SOUNDS, LOOP } from './ambience_data.js';
 import { isHomeward } from './homeward.js';
+import { GOLD_MEDAL } from './medal_defs.js';
 
 const FADE_SEC = 1;
 
@@ -15,12 +16,15 @@ const SCREEN_PLACES = { command: 'hq', clinic: 'karakuri', den: 'den', medal: 'h
 // 景色と違う音を流す会話。大空襲の直前は、空襲警報
 const EVENT_SOUNDS = { siren: 'siren' };
 
-const soundOf = (place) => (Object.hasOwn(AMBIENCE_SOUNDS, place) ? place : null);
+const PLACE_SOUNDS = { hq_dusk: 'homeward' }; // ほかの景色と同じ音を流す景色。日没の司令本部は、結末の道と同じひぐらし
+
+const soundOf = (place) => PLACE_SOUNDS[place] ?? (Object.hasOwn(AMBIENCE_SOUNDS, place) ? place : null);
 
 // 流す音の名前。試合や途中帰還の終幕などでは null（無音）。previous は、いま流している音
 export function ambienceFor(state, previous = null) {
   if (KEEPING_SCREENS.includes(state.screen)) return previous;
   if (isHomeward(state)) return 'homeward'; // 結末の、夕焼けの道
+  if (state.screen === 'medal' && state.citation === GOLD_MEDAL) return PLACE_SOUNDS.hq_dusk; // 日没の点呼と、結末の道のあいだ
   if (state.screen === 'event') return EVENT_SOUNDS[state.event.id] ?? soundOf(placeOf(state) ?? state.front);
   return soundOf(FRONT_SCREENS.includes(state.screen) ? state.front : SCREEN_PLACES[state.screen]);
 }

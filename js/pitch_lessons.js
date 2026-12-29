@@ -1,5 +1,6 @@
 // 特別な球を教わる話。6つとも、1プレイに1回だけ、任務や休養のあとに低い確率で起きる。会話は pitch_lesson_scenes.js、覚える決まりは special_balls.js
 // 主人公が投げられれば球を覚え、野手なら経験点をもらう。一緒に特訓した仲間の投手は、持っている球を残したまま、必ず覚える
+import { MARCO_VISITS } from './marco_scenes.js';
 import { clawPages, jamPages, risePages, sinkPages, slidePages, swayPages } from './pitch_lesson_scenes.js';
 import { pitchTypeOf } from './pitch_types.js';
 import { canThrow } from './special_balls.js';
@@ -9,7 +10,6 @@ const MATE_NAMES = { [PITCHER]: '泉水', teim: 'テイム', touji: '凍司' };
 const BATTER_POINTS = 20; // 野手の主人公が、打者役で付き合ったとき
 const THROWS = 'throws';
 const BATS = 'bats';
-const MARCO_VISITS = 5; // マルコの話は5回で終わり、そのあとは来ない
 
 // 確率は、どの球も1プレイで約15%の人が出会い、2つ以上取れたら幸運（約2割）になるように決めた。黒サソリは、起きるまでの条件がきびしい分だけ高い
 // weeks: 起きる週／chance: 任務や休養が1回終わるごとの確率／after: 先に見ておく話／front: この戦線だけ（なければ鬼哭島のほか、どこでも）

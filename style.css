@@ -2516,3 +2516,8 @@ body {
 .tp-versus .tm-side.is-foe { justify-content: flex-start; }
 .tp-versus .tm-side span { flex: 0 1 auto; margin: 0; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 350px) { .tp-versus { gap: 4px; padding-inline: 3px; font-size: 11px; } }
+
+/* 日没の停戦（js/final_scenes.js の SUNSET）。夕焼けの司令本部と、サイレンで揺れる画面 */
+.stage-hq_dusk { background-image: url('img/fronts/hq_dusk.png?v=d2b9bbf7'); }
+.tk-stage.is-shaking { animation: tk-wreck-shake 0.5s steps(1); }
+@media (prefers-reduced-motion: reduce) { .tk-stage.is-shaking { animation: none; } }
