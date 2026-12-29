@@ -2299,6 +2299,9 @@ body {
 .ct-bar button { flex: 1; min-height: 32px; border: 2px solid #111; border-radius: 4px; background: #e5dec0; color: #181810; font-size: 12px; font-weight: 900; }
 .ct-bar .ct-mode[aria-pressed="true"] { background: #fde047; border-color: #b45309; }
 .ct-bar .ct-ring { flex: 0 0 34%; background: #f8f3dc; }
+.ct-pace { align-items: center; }
+.ct-pace span { flex: none; padding: 0 3px; color: #fff; font-size: 11px; font-weight: 900; }
+.ct-bar .ct-rush { background: #f3b59b; }
 .rm-field-stage.is-manual .sh-panel { display: none; } /* 絵とボタンが、同時に見えるように */
 .mn-guide { margin: 0; padding: 8px 6px; color: #fff; font-size: 13px; font-weight: 700; line-height: 1.55; }
 .mn-guide b { color: #fde047; }
