@@ -773,6 +773,19 @@ body {
 .rm-scene canvas { display: block; image-rendering: pixelated; }
 .rm-field-stage.is-playing .rm-deck-panel { opacity: 0.55; }
 
+/* 得点板：チームの色の印 */
+.rm-team-chip {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border: 1px solid #fff;
+  border-radius: 2px;
+}
+
+.rm-team-chip + span {
+  margin-right: auto;
+}
+
 /* 1球ごとの判定（js/pitch_call.js） */
 .fx-call .fx-banner { animation-duration: 0.62s; }
 .fx-call .fx-title { font-size: 19px; }
@@ -953,11 +966,13 @@ body {
 .sb-board th, .sb-board td { height: 17px; padding: 0; border: 1px solid #47694f; font-size: 12px; line-height: 1; }
 .sb-board tr:first-child th { height: 13px; color: #d5e6c8; font-size: 9px; }
 .sb-board tr > :first-child { width: 78px; padding-left: 3px; overflow: hidden; font-size: 11px; text-align: left; white-space: nowrap; }
+.sb-board th i { display: inline-block; width: 8px; height: 8px; margin-right: 3px; border: 1px solid #fff; border-radius: 2px; }
 .sb-board .is-now { background: #ffe27a; color: #111; }
 .sb-board .sb-total { background: #0f2115; color: #ffe27a; font-size: 14px; }
 .sb-board .sb-hits { background: #0f2115; }
 @media (max-width: 350px) {
   .sb-board tr > :first-child { width: 66px; font-size: 10px; }
+  .sb-board th i { width: 6px; height: 6px; margin-right: 2px; }
 }
 
 /* 回と攻守が変わったときの紙（js/match_effects.js の showChange） */
@@ -1131,6 +1146,7 @@ body {
 .bd-frame tr:first-child th { height: 16px; color: #cbd8c2; font-size: 11px; }
 .bd-frame th { padding: 0; }
 .bd-frame tr > :first-child { width: 64px; overflow: hidden; font-size: 10.5px; letter-spacing: -0.5px; text-align: left; white-space: nowrap; }
+.bd-frame th i { display: inline-block; width: 7px; height: 14px; margin-right: 3px; border: 1px solid #fff; vertical-align: middle; }
 .bd-frame td { height: 38px; padding: 0; background: linear-gradient(180deg, #44574a 0 49%, #0b110d 49% 52%, #35463b 52%); box-shadow: inset 0 0 0 1px #5d7363; }
 .bd-frame td b { display: block; font: 900 21px/38px "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", serif; }
 .bd-frame td.is-now { outline: 2px solid #ffe27a; outline-offset: -1px; }
@@ -2505,14 +2521,14 @@ body {
 @keyframes foGlow { from { opacity: 0.35; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .fo-stage::after { animation: none !important; } }
 
-/* 部隊名に添える小さい部隊章（js/team_badge.js）。1ドットを1pxで見せる */
-.tm-badge { --s: 16px; display: inline-block; flex: none; width: var(--s); height: var(--s); background: url('img/faceoff/badges_16.png?v=f5496c7d') calc(var(--i) * var(--s) * -1) 0 / auto 100% no-repeat; image-rendering: pixelated; vertical-align: middle; }
-.tm-badge.is-large { --s: 24px; background-image: url('img/faceoff/badges_24.png?v=9c8a1916'); }
-.tm-badge + span { margin-right: auto; }
-.sb-board .tm-badge, .bd-frame .tm-badge { margin-right: 2px; }
-.sb-board tr > th[scope="row"] { padding-left: 1px; }
-.bd-frame tr > th[scope="row"] { font-size: 11px; }
-.tp-versus .tm-side { display: flex; flex: 1; align-items: center; justify-content: flex-end; gap: 4px; min-width: 0; }
-.tp-versus .tm-side.is-foe { justify-content: flex-start; }
-.tp-versus .tm-side span { flex: 0 1 auto; margin: 0; overflow: hidden; text-overflow: ellipsis; }
-@media (max-width: 350px) { .tp-versus { gap: 4px; padding-inline: 3px; font-size: 11px; } }
+/* 好機と窮地の所作（js/clutch_routines.js）。絵が少し寄り、文字を出す */
+.cl-zoom canvas { animation: clZoom 3.2s ease-in-out var(--zoom) both; }
+.cl-zoom.is-good canvas { transform-origin: 78% 66%; }
+.cl-zoom.is-bad canvas { transform-origin: 14% 84%; }
+.cl-word { position: absolute; bottom: 7px; left: 46%; z-index: 12; display: flex; gap: 3px; margin: 0; pointer-events: none; transform: translateX(-50%); animation: clWord 2.4s linear var(--since) both; }
+.cl-word b { box-sizing: border-box; width: 38px; height: 38px; border: 3px solid currentColor; background: rgba(20, 12, 6, 0.82); color: #ffd84d; font: 900 26px/32px "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", serif; text-align: center; }
+.cl-word.is-bad { left: 51%; }
+.cl-word.is-bad b { color: #ff6b57; }
+@keyframes clZoom { 0%, 2% { transform: none; } 18%, 80% { transform: scale(1.32); } 100% { transform: none; } }
+@keyframes clWord { 0%, 4% { opacity: 0; transform: translateX(-50%) scale(1.7); } 12%, 78% { opacity: 1; transform: translateX(-50%) scale(1); } 92%, 100% { opacity: 0; transform: translateX(-50%) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .cl-zoom canvas, .cl-word { animation: none; } .cl-word { display: none; } }
