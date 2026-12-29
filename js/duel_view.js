@@ -567,6 +567,7 @@ function drawPitcher(img, team, x, { form }, dust, rivalLook) {
     const landing = nearPoint(x, form.frontX, form.frontY);
     drawDust(img, 'stride', landing.x, landing.y, dust.strideMs);
   }
+  if (form.gloveZ < 0) place('glove', form.gloveX, form.gloveY); // 体の前にあるグラブは、体に隠れる
   place('foot_right', form.frontX, form.frontY - 1);
   if (!isPivotUp) place('foot_right', form.pivotX, form.pivotY - 1);
   if (form.throwZ <= 0) drawThrowHand();
@@ -574,7 +575,7 @@ function drawPitcher(img, team, x, { form }, dust, rivalLook) {
   if (isPivotUp) place('foot_sole', form.pivotX, form.pivotY - 1);
   placeBody('head_back', form.headX, form.headY - WAIST);
   if (form.throwZ > 0) drawThrowHand();
-  place('glove', form.gloveX, form.gloveY);
+  if (form.gloveZ >= 0) place('glove', form.gloveX, form.gloveY);
 }
 
 function drawBallDot(img, x, y, size) {
