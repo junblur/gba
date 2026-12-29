@@ -9,7 +9,7 @@ import { applyMatchTactic, createRoyalMatchState, ROYAL_MATCH_SCHEDULE } from '.
 import { TEAM_NAMES } from '../js/team_colors.js';
 
 test('覚えられる変化球と、相手の投手の変化球には、全部曲がり方がある', () => {
-  assert.deepEqual(ALL_BREAKING_BALLS.map(({ name }) => name).sort(), Object.keys(PITCH_TYPES).sort());
+  assert.deepEqual(ALL_BREAKING_BALLS.map(({ name }) => name).sort(), Object.keys(PITCH_TYPES).filter((id) => !PITCH_TYPES[id].isSpecial).sort());
   for (const { enemyTeam } of ROYAL_MATCH_SCHEDULE) {
     for (const { name } of rivalPitches(enemyTeam).breakingBalls) assert.ok(PITCH_TYPES[name], `${enemyTeam} ${name}`);
   }

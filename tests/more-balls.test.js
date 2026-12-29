@@ -8,7 +8,7 @@ import { rollTalent } from '../js/talent.js';
 import { BALL_NAMES, decodeTeam, encodeTeam } from '../js/team_code.js';
 import { upgradeGroupsOf } from '../js/upgrade_menu.js';
 
-const all = Object.keys(PITCH_TYPES);
+const all = Object.keys(PITCH_TYPES).filter((id) => !PITCH_TYPES[id].isSpecial);
 const hero = (breakingBalls = [], pitchArm = 'three') => ({ id: 'hero', pos: '投', pitchArm, speedKmh: 130, control: 40, staminaStat: 40, breakingBalls, abilities: [] });
 
 // 球が6種類だったころの版で作った合言葉
