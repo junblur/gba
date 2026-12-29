@@ -85,6 +85,12 @@ export function rollError(team, random = Math.random, options = {}) {
   return { name: target.member.name, at: target.at, kind: kindOf(target, random) };
 }
 
+// 守る位置（映像の名前。左・中・右・三…）にいる隊員
+export function memberAt(team, at) {
+  const sides = [...OUTFIELD];
+  return fieldersOf(team).find((member) => (isOutfielder(member) ? sides.shift() : member.pos) === at) ?? null;
+}
+
 // 失策のあとの塁と得点。bases は1〜3塁に走者がいるか
 export function advanceOnError([first, second, third], kind) {
   return ERROR_KINDS[kind].bases === 2

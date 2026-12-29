@@ -604,6 +604,9 @@ function handleAction(action, target) {
     case 'match-aimmode':
       setControl({ hasAim: !getControl().hasAim });
       break;
+    case 'match-divemode':
+      setControl({ hasDive: !getControl().hasDive });
+      break;
     case 'match-ring':
       setControl({ hasRing: !getControl().hasRing });
       break;

@@ -640,7 +640,7 @@ export function renderRoyalMatchScreen(state) {
     ? renderShiftCards(m, getRunnerNames(m))
     : cards.length
     ? `
-      ${isShowingAll ? '' : renderControlSwitch()}
+      ${isShowingAll ? '' : renderControlSwitch(isAtk)}
       <div class="rm-card-strip">
         ${[...cards, ...extras].map((t) => `
           <button type="button" class="rm-tactic-card ${isAtk ? 'is-atk' : 'is-def'}${extras.includes(t) ? ' is-extra' : t.lv >= GOLD_LEVEL ? ' is-gold' : ''}" data-action="match-tactic" data-tactic-id="${t.id}">

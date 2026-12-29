@@ -67,6 +67,7 @@ const isOutfieldError = ({ errorAt, shift }) => OUTFIELD.includes(errorAt) && !(
 
 function chooseType(play, r) {
   const { kind, label, bunt, field } = play;
+  if (field.dive?.result === 'catch') return 'dive';
   if (kind === 'homerun') return 'homer';
   if (bunt) return 'bunt';
   if (kind === 'error') return isOutfieldError(field) ? 'fly' : 'grounder';
@@ -101,6 +102,7 @@ export function planField(play) {
   const fielders = Object.fromEntries(Object.entries(spots).map(([name, spot]) => [name, [{ t: 0, at: spot }]]));
   const ball = [];
   const marks = [];
+  const dives = []; // 飛びつく人と、その時刻
   const busy = new Set();
   const lastOf = (name) => fielders[name][fielders[name].length - 1];
 
@@ -214,8 +216,9 @@ export function planField(play) {
     const chaser = nearest(OUTFIELD, to);
     move(chaser, insideFence(to), 0, Math.max(1200, runTime(chaser, to)));
     resultMs = 1450;
-  } else if (type === 'hit') {
-    const isDouble = kind === 'double';
+  } else if (type === 'hit' || type === 'dive') {
+    const { dive } = field; // 自操作式で飛びついたとき。from は、捕れなければなったはずの当たり
+    const isDouble = (dive?.from ?? kind) === 'double';
     const free = Object.entries(spots).filter(([name]) => name !== '捕');
     const land = chooseLanding(isDouble ? DOUBLES : SINGLES, free, weights, r2);
     const reach = isDouble ? 1.05 : 1.22;
@@ -223,17 +226,32 @@ export function planField(play) {
     const outfielders = field.shift === 'five' ? ['左', '右'] : OUTFIELD;
     const chaser = nearest(outfielders, stop);
     const landMs = isDouble ? 1000 : 650;
-    const grabbedMs = Math.max(landMs + (isDouble ? 450 : 350), runTime(chaser, stop));
+    const isStopped = dive?.result === 'stop';
+    const rest = isStopped ? rollBy(land, HOME, STOP_ROLL) : stop; // 球が止まる所
+    if (dive) {
+      const far = distance(spots[chaser], land) || 1;
+      move(chaser, [0, 1].map((i) => land[i] + ((spots[chaser][i] - land[i]) / far) * DIVE_REACH), 0, landMs);
+      dives.push({ name: chaser, atMs: landMs, dx: land[0] - spots[chaser][0] });
+    }
     hit(land, landMs, isDouble ? 22 : 9);
-    ball.push({ t0: landMs, t1: grabbedMs, from: land, to: stop, arc: 0, isGround: true });
-    move(chaser, stop, 0, grabbedMs);
-    const scoring = runners.find(({ to }) => to === 4);
-    const isPlayAtHome = Boolean(scoring) && scoring.from < 3;
-    const base = isPlayAtHome ? 4 : 2;
-    const rival = isPlayAtHome ? lastScore() : batter.to === 2 ? arrivals.get(batter) : 0;
-    const thrown = throwTo(chaser, base, grabbedMs, rival + MARGIN_MS);
-    if (rival) marks.push({ atMs: rival, isOut: false, at: BASES[base] });
-    resultMs = runs > 0 ? lastScore() : isDouble ? thrown.atMs : grabbedMs;
+    if (type === 'dive') {
+      batter.outMs = landMs;
+      marks.push({ atMs: landMs, isOut: true, at: land });
+      throwTo(chaser, 2, landMs + DIVE_STAY_MS);
+      ball.splice(1, 1, { ...ball[1], t0: landMs });
+      resultMs = landMs;
+    } else {
+      const grabbedMs = Math.max(landMs + (dive ? DIVE_STAY_MS : isDouble ? 450 : 350), (dive ? landMs + DIVE_STAY_MS / 2 : 0) + runTime(chaser, rest));
+      ball.push({ t0: landMs, t1: grabbedMs, from: land, to: rest, arc: 0, isGround: true });
+      move(chaser, rest, dive ? landMs + DIVE_STAY_MS / 2 : 0, grabbedMs);
+      const scoring = runners.find(({ to }) => to === 4);
+      const isPlayAtHome = Boolean(scoring) && scoring.from < 3;
+      const base = isPlayAtHome ? 4 : 2;
+      const rival = isPlayAtHome ? lastScore() : batter.to === 2 ? arrivals.get(batter) : 0;
+      const thrown = throwTo(chaser, base, grabbedMs, rival + MARGIN_MS);
+      if (rival) marks.push({ atMs: rival, isOut: false, at: BASES[base] });
+      resultMs = runs > 0 ? lastScore() : kind === 'double' ? thrown.atMs : grabbedMs;
+    }
   } else if (type === 'fly' || type === 'popup') {
     const names = type === 'popup' ? ['三', '遊', '二', '一'] : field.shift === 'five' ? ['左', '右'] : OUTFIELD;
     const name = field.errorAt ?? names[Math.min(names.length - 1, Math.floor((type === 'popup' || names.length < 3 ? r2 : pick(weights, r2) / 3 + 0.01) * names.length))];
@@ -324,12 +342,16 @@ export function planField(play) {
 
   const lastBallMs = ball[ball.length - 1].t1;
   return {
-    fielders, ball, marks, catches, resultMs,
+    fielders, ball, marks, catches, dives, resultMs,
+    diveMs: dives[0]?.atMs ?? null,
     runners: runners.map((runner) => ({ ...runner, startMs: leaveMs.get(runner), endMs: arrivals.get(runner) })),
     endMs: Math.max(resultMs + AFTER_RESULT_MS, lastBallMs + 250),
   };
 }
 
+const DIVE_REACH = 3; // 飛びつく人は、球の落ちる所の、これだけ手前まで来る
+const DIVE_STAY_MS = 520; // 飛びついてから、起き上がるまで
+const STOP_ROLL = 5; // 体で止めた球が、転がる長さ
 const HIGH_ARC = 12; // これより高く上がった打球は、上へ手を伸ばして捕る
 const nearestAt = (fielders, ms, at) => {
   const near = Object.entries(fielders).map(([name, keys]) => [name, distance(between(keys, ms).at, at)]).sort((a, b) => a[1] - b[1])[0];
@@ -448,6 +470,7 @@ function runnerAt({ from, to, startMs, endMs, outMs, isBack }, ms, marks, result
   return { ...path, isMoving: q > 0 && q < 1, isSliding, slideMs: isSliding ? sinceMs + SLIDE.beforeMs : -1 };
 }
 
+const DIVE_LEAD_MS = 130;
 const THROW_POSE_MS = 220;
 const READY_MS = 420; // 打った瞬間は、腰を落として構えている
 const REACH_MS = 380; // フライを、手を伸ばして待つ
@@ -461,6 +484,8 @@ export function fieldPose(plan, ms) {
     const thrown = plan.ball.find(({ thrower, t0 }) => thrower === name && ms >= t0 - 60 && ms < t0 + THROW_POSE_MS);
     if (thrown) state.dx = thrown.to[0] - thrown.from[0]; // 投げる先を向く
     const caught = plan.catches.find((one) => one.name === name && ms >= one.atMs - (one.isHigh ? REACH_MS : CATCH_MS) && ms < one.atMs + CATCH_MS);
+    const dive = plan.dives.find((one) => one.name === name && ms >= one.atMs - DIVE_LEAD_MS && ms < one.atMs + DIVE_STAY_MS * 0.75);
+    if (dive) return { name, isFielder: true, ...state, dx: dive.dx, isSliding: true, slideMs: ms - dive.atMs + DIVE_LEAD_MS };
     return { name, isFielder: true, isThrowing: Boolean(thrown), isReady: ms < READY_MS && !state.isMoving, catching: caught ? (caught.isHigh || caught.isThrown ? 'high' : 'low') : null, ...state };
   });
   const last = plan.ball[plan.ball.length - 1];

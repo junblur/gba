@@ -3,14 +3,16 @@ import { startBoard } from './board_view.js';
 import { jingleFor } from './bgm.js';
 import { getControl } from './control_switch.js';
 import { rollCourse } from './course.js';
-import { hideSkillWord, showSkillWord, skillWord, startAim, startSwing, startThrow } from './manual_view.js';
+import { memberAt } from './fielding_skill.js';
+import { diveWide, isClosePlay } from './manual_rules.js';
+import { hideSkillWord, showSkillWord, skillWord, startAim, startDive, startSwing, startThrow } from './manual_view.js';
 import { boardCues } from './match_cues.js';
 import { classifyPlay, HOLD_MS, showMatchEffect, showNews } from './match_effects.js';
-import { startDuel, startIdle } from './match_scene.js';
+import { createPlayTimeline, startDuel, startIdle } from './match_scene.js';
 import { showPitchCall, showPitchTag } from './pitch_call.js';
 import { hasBoard } from './recap.js';
 import { rivalFaceOnField } from './rival_faces.js';
-import { battingStatsOf, getFormsOnField, getOwnCatcherOnField, getOwnMemberOnField, previewPitch } from './royal_match.js';
+import { battingStatsOf, getFormsOnField, getOwnCatcherOnField, getMatchTeam, getOwnMemberOnField, previewPitch, previewPlay } from './royal_match.js';
 import { describeChange } from './scoreboard.js';
 import { isSmallBall } from './small_ball.js';
 import { closeTurn, openTurn, showTurn, turningPointOf } from './turning_point.js';
@@ -19,8 +21,10 @@ const MANUAL_FROM_MS = 420; // 自操作式で投げたあと、映像を始め�
 
 // 自操作式の映像。打つ側は当たる瞬間から、投げる側は1球だけを見せる
 export const manualPlay = (play, skill) => play && {
-  ...play, pitches: [], word: skillWord(skill), manual: skill.touch ? { isSeen: true, gapMs: skill.gapMs, course: skill.isBall ? null : skill.course } : null,
+  ...play, pitches: [], word: skillWord(skill), isDiveSeen: Boolean(skill.dive), manual: skill.touch ? { isSeen: true, gapMs: skill.gapMs, course: skill.isBall ? null : skill.course } : null,
 };
+
+const AT_NAMES = { 左: '左翼', 中: '中堅', 右: '右翼' };
 
 // act は画面の操作（main.js の handleAction）、onBoardDone は得点ボードが終わったときにすること
 export function createMatchStage({ sound, getState, render, act, onBoardDone }) {
@@ -99,8 +103,25 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
       if (getControl().hasAim) manual = startAim({ root: document, ids, balls: preview.balls, onPick: swing, onCancel: () => { manual = null; render(); } });
       else swing(undefined);
     } else {
-      manual = startThrow({ root: document, ids, pitcher: own, thrown: match.thrown ?? [], onDone: finish, onCancel: () => { manual = null; render(); } });
+      manual = startThrow({ root: document, ids, pitcher: own, thrown: match.thrown ?? [], onDone: (skill) => tryDive({ match, tacticId, ids, skill, finish }), onCancel: () => { manual = null; render(); } });
     }
+  }
+
+  // 投げたあと、打席の結果を先に見て、きわどい安打なら、飛びつく画面をはさむ。そうでなければ、そのまま進む
+  function tryDive({ match, tacticId, ids, skill, finish }) {
+    const seeded = { ...skill, seed: Math.floor(Math.random() * 2 ** 31), isDiving: getControl().hasDive };
+    const play = seeded.isDiving ? previewPlay(getState(), match, tacticId, seeded) : null;
+    if (!isClosePlay(play, Math.random())) {
+      finish(seeded);
+      return;
+    }
+    const caught = { ...play, pitches: [], kind: 'out', label: '好捕', runs: 0, field: { ...play.field, after: play.field.before, outs: 1, dive: { result: 'catch', from: play.kind } } };
+    const at = createPlayTimeline(caught).plan.dives[0].name;
+    const fielder = memberAt(getMatchTeam(getState(), match), at);
+    manual = startDive({
+      root: document, ids, play: caught, fromMs: MANUAL_FROM_MS, holdMs: HOLD_MS[classifyPlay(play)], wide: diveWide(fielder?.defense), who: `${AT_NAMES[at] ?? at}の${fielder?.name ?? '隊員'}`,
+      onSound: (name, volume) => sound.play(name, volume), onDone: (dive) => finish({ ...seeded, dive, diver: fielder?.name }),
+    });
   }
 
   function showPlay(play) {
