@@ -117,7 +117,7 @@ export function looksOf({ ownMemberId, ownCatcherId, rivalFace }) {
 }
 
 // 所作のあいだは細かく、そのあとはゆっくり描き直す
-const ROUTINE_MS = 4000;
+const ROUTINE_MS = 13000;
 const ROUTINE_INTERVAL_MS = 40;
 
 // 構えの絵を、小さく動かし続ける。startMs は、いまの打者が打席に入った時刻。ids は画面に出る人（looksOf を参照）。戻り値は止める関数

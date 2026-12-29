@@ -4,7 +4,7 @@
 
 import { createRng } from './rng.js';
 import { rollPitchCalls } from './pitch_sequence.js';
-import { formEffects, formsFor, isLeftBatter } from './player_forms.js';
+import { formEffects, formsFor, formsInScene, isLeftBatter } from './player_forms.js';
 import { ballEffect, rivalPitches, stuffBonus, throwChosen, throwPitch } from './pitch_types.js';
 import { STATUS_DEFAULT } from './config.js';
 import { battingBonus, LINEUP_SIZE, pitchingBonus, rollConditions, stealSpeedOf } from './match_abilities.js';
@@ -168,7 +168,7 @@ export function getOwnMemberOnField(state, m) {
 // 画面に出ている打者と投手のフォーム
 export function getFormsOnField(state, m, tacticId = null) {
   const own = getOwnMemberOnField(state, m);
-  return m.half === 'top' ? formsFor(own, enemyPitcherOf(m), tacticId) : formsFor(enemyBatterOf(m), own);
+  return m.half === 'top' ? formsInScene(m, state.week, own, enemyPitcherOf(m), tacticId) : formsInScene(m, state.week, enemyBatterOf(m), own);
 }
 
 // 打っている人が左の打席にいるか

@@ -1,6 +1,7 @@
 // 御前試合の1打席の動き。「結果と時刻 → 姿勢」だけを決める（描くのは duel_view.js）。
 // 打者は batting_form.js、投手は pitching_form.js にフォームがある。球の位置は画面の役割（投手・本塁など）から数える。時間はミリ秒。
 
+import { walkAt } from './clutch_routines.js';
 import { buntForm, CONTACT_MS, entryForm, resetBunt, resetStance, swingForm, takeForm } from './batting_form.js';
 import { RELEASE_MS, readyForm, resetSet, STRIDE_MS, throwForm } from './pitching_form.js';
 
@@ -53,9 +54,10 @@ const mix = (a, b, q) => a + (b - a) * q;
 export const RIVAL_WAIT_MS = 900;
 export function idlePose(isOwnBatting, ms = 0, forms = {}) {
   const rivalMs = Math.max(0, ms - RIVAL_WAIT_MS);
+  const batterMs = isOwnBatting || forms.batter?.entrance ? ms : rivalMs; // 歩いてくる打者は、待たずに動き出す
   return {
     isOwnBatting,
-    batter: { ...forms.batter, face: 'base', hop: 0, form: entryForm(isOwnBatting ? ms : rivalMs, forms.batter) },
+    batter: { ...forms.batter, face: 'base', hop: 0, walk: forms.batter?.entrance ? walkAt(batterMs, forms.batter.entrance, forms.batter.isLeft) : null, form: entryForm(batterMs, forms.batter) },
     pitcher: { ...forms.pitcher, form: readyForm(isOwnBatting ? rivalMs : ms, forms.pitcher?.routine) },
     ball: null,
   };

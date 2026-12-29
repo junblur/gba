@@ -2521,3 +2521,15 @@ body {
 .stage-hq_dusk { background-image: url('img/fronts/hq_dusk.png?v=d2b9bbf7'); }
 .tk-stage.is-shaking { animation: tk-wreck-shake 0.5s steps(1); }
 @media (prefers-reduced-motion: reduce) { .tk-stage.is-shaking { animation: none; } }
+
+/* 好機と窮地の所作（js/clutch_routines.js）。絵が少し寄り、文字を出す */
+.cl-zoom canvas { animation: clZoom 3.2s ease-in-out var(--zoom) both; }
+.cl-zoom.is-good canvas { transform-origin: 78% 66%; }
+.cl-zoom.is-bad canvas { transform-origin: 14% 84%; }
+.cl-word { position: absolute; bottom: 7px; left: 46%; z-index: 12; display: flex; gap: 3px; margin: 0; pointer-events: none; transform: translateX(-50%); animation: clWord 2.4s linear var(--since) both; }
+.cl-word b { box-sizing: border-box; width: 38px; height: 38px; border: 3px solid currentColor; background: rgba(20, 12, 6, 0.82); color: #ffd84d; font: 900 26px/32px "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", serif; text-align: center; }
+.cl-word.is-bad { left: 51%; }
+.cl-word.is-bad b { color: #ff6b57; }
+@keyframes clZoom { 0%, 2% { transform: none; } 18%, 80% { transform: scale(1.32); } 100% { transform: none; } }
+@keyframes clWord { 0%, 4% { opacity: 0; transform: translateX(-50%) scale(1.7); } 12%, 78% { opacity: 1; transform: translateX(-50%) scale(1); } 92%, 100% { opacity: 0; transform: translateX(-50%) scale(1); } }
+@media (prefers-reduced-motion: reduce) { .cl-zoom canvas, .cl-word { animation: none; } .cl-word { display: none; } }

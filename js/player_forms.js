@@ -1,5 +1,6 @@
 // 選手の利き手とフォーム（投げ方・足の構え・打法）と、その得意・不得意。
 // 動きそのものは batting_form.js と pitching_form.js が持つ
+import { clutchOf, withClutch } from './clutch_routines.js';
 import { METHODS, STANCES } from './batting_form.js';
 import { ARMS } from './pitching_form.js';
 import { BAT_ROUTINES, PITCH_ROUTINES } from './routines.js';
@@ -85,6 +86,14 @@ export function formsFor(batter, pitcher, tacticId = null) {
     batter: { stance, method, routine: batRoutine, swing: TACTIC_SWINGS[tacticId] ?? TYPE_SWINGS[batter?.type] ?? 'normal', isLeft: isLeftBatter(batter, pitcher) },
     pitcher: { arm, routine: pitchRoutine, isLeft: throws === 'L' },
   };
+}
+
+// いまの場面で、画面に出る打者と投手の形。振り方の強弱が付くのは、自軍の打者だけ
+export function formsInScene(match, week, batter, pitcher, tacticId) {
+  const isPan = match.half === 'top';
+  const forms = formsFor(batter, pitcher, isPan ? tacticId : null);
+  const seed = [week, match.inningNum, match.half, match.batterIndex, match.enemyBatterIndex, batter?.name].join('/');
+  return clutchOf(match) ? withClutch(forms, batter, pitcher, { isPan, seed }) : forms;
 }
 
 // ---- 得意・不得意 ----
