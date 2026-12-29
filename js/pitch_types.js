@@ -1,6 +1,6 @@
 // 球種と球速。球の曲がり方、1球ごとの球種と速さの決め方、三振・安打への効き目を持つ。
 // bend は、いちばん大きいところでの曲がりの量（ドット。x は右が正、y は下が正）。late が大きいほど、打者の近くで急に曲がる。
-// 向きは、投手の後ろから見た右投げ
+// sway があると、途中で左右にゆれる。向きは、投手の後ろから見た右投げ
 import { UNTRAINED } from './member_stats.js';
 
 const STRAIGHT = { name: '直球', gloss: '', speed: 1, bend: null };
@@ -22,8 +22,16 @@ export const PITCH_TYPES = {
   サークルチェンジ: { name: '輪緩球', gloss: 'サークルチェンジ', kin: 'チェンジアップ', way: 'sink', speed: 0.78, bend: { x: 15, y: 17, late: 3 }, effect: { hit: -0.008, dp: 1.15 }, note: '間を外して、ゴロを打たせる' },
   ツーシーム: { name: '微逃球', gloss: 'ツーシーム', kin: 'シュート', way: 'jam', speed: 0.97, bend: { x: 13, y: 4, late: 8 }, effect: { k: -0.01, hit: -0.006, homer: 0.85, dp: 1.2 }, note: '速いまま動き、打ち損じを誘う' },
   シンキングファスト: { name: '沈速球', gloss: 'シンキングファスト', kin: 'シュート', way: 'jam', speed: 0.96, bend: { x: 9, y: 15, late: 8 }, effect: { k: -0.015, homer: 0.8, dp: 1.4 }, note: '併殺を取りやすい。三振は減る' },
+  // 特別な球（isSpecial）。経験点では覚えられず、教わって覚える（special_balls.js）。覚えたあとは、ほかの球と同じように経験点で伸ばせる
+  高速スライダー: { name: '速滑球', gloss: '高速スライダー', isSpecial: true, kin: 'スライダー', speed: 0.95, bend: { x: -34, y: 4, late: 7 }, effect: { k: 0.045, hit: -0.018 }, note: '速いまま鋭く滑り、三振を取る' },
+  ナックルカーブ: { name: '爪曲球', gloss: 'ナックルカーブ', isSpecial: true, kin: 'カーブ', speed: 0.86, bend: { x: -7, y: 38, late: 7 }, effect: { k: 0.05, hit: -0.016 }, note: '打者の手元で、急に落ちる' },
+  ナックル: { name: '揺球', gloss: 'ナックル', isSpecial: true, kin: 'チェンジアップ', speed: 0.7, bend: { x: 0, y: 16, late: 2, sway: 14 }, effect: { k: 0.02, hit: -0.024, homer: 1.1 }, note: 'ゆらゆら揺れて、芯に当たらない' },
+  高速シンカー: { name: '速沈球', gloss: '高速シンカー', isSpecial: true, kin: 'シンカー', speed: 0.95, bend: { x: 19, y: 30, late: 7 }, effect: { k: 0.01, hit: -0.016, homer: 0.8, dp: 1.4 }, note: '速いまま沈み、ゴロの山を築く' },
+  高速シュート: { name: '速逃球', gloss: '高速シュート', isSpecial: true, kin: 'シュート', speed: 0.98, bend: { x: 32, y: 4, late: 7 }, effect: { k: 0.01, hit: -0.018, homer: 0.65, dp: 1.2 }, note: '懐をえぐり、長打を許さない' },
+  昇球: { name: '昇球', gloss: '浮き上がる直球', isSpecial: true, kin: '直球', speed: 1, bend: { x: 0, y: -24, late: 5 }, effect: { k: 0.07, hit: -0.018, homer: 1.12 }, note: '浮き上がり、空振りを取る。長打に注意' },
 };
 export const BASIC_BALLS = Object.keys(PITCH_TYPES).filter((id) => !PITCH_TYPES[id].kin);
+export const SPECIAL_BALLS = Object.keys(PITCH_TYPES).filter((id) => PITCH_TYPES[id].isSpecial);
 export const kinOf = (id) => PITCH_TYPES[id]?.kin ?? id;
 export const pitchTypeOf = (id) => PITCH_TYPES[id] ?? STRAIGHT;
 export const pitchName = (id) => pitchTypeOf(id).name;
@@ -109,13 +117,13 @@ export function bendOf({ type, lv } = {}) {
   const { bend } = pitchTypeOf(type);
   if (!bend) return null;
   const scale = 0.75 + Math.min(7, lv ?? 1) * 0.09;
-  return { ...bend, x: bend.x * scale, y: bend.y * scale };
+  return { ...bend, x: bend.x * scale, y: bend.y * scale, ...(bend.sway && { sway: bend.sway * scale }) };
 }
 
 // 球が進んだ割合 q での、まっすぐな道からのずれ。着く所は、曲がらない球と同じ
 export function bendAt(bend, q) {
-  const { late } = bend;
+  const { late, sway = 0 } = bend;
   const peak = (1 / late) ** (1 / (late - 1)); // ずれが最大になる所
   const left = (q - q ** late) / (peak - peak ** late);
-  return { x: -bend.x * left, y: -bend.y * left };
+  return { x: -bend.x * left + sway * Math.sin(q * Math.PI * 3), y: -bend.y * left };
 }

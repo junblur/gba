@@ -17,7 +17,7 @@ import { changeLine, missionToll, passHardWeek, restGain, returnHome, successRat
 import { illnessExtra, illnessName, isTough, isUnwell, passIllWeek, rollHeroIllness } from './illness.js';
 import { growthRate } from './form_growth.js';
 import { searchTool, toolWarBonus } from './island.js';
-import { pitchName } from './pitch_types.js';
+import { pitchName, SPECIAL_BALLS } from './pitch_types.js';
 import { arriveClinic, CLINIC, hideClinic, openClinic, rollClinic } from './clinic.js';
 import { createUniqueMembers } from './characters.js';
 import { ROLLCALL, advanceEvent, canSkipEvent, dueEvent, finishRaid, INTRO, DOLLS, ISLAND, TEA, isDollsDue, isIslandDue, isRaidDue, isTeaDue, openEvent, skipToReward } from './events.js';
@@ -257,6 +257,9 @@ export function upgradeHero(state, statKey) {
       state.points -= cost;
       found.lv += 1;
       state.message = `${pitchName(bName)} が Lv${found.lv} に上がった！`;
+    } else if (SPECIAL_BALLS.includes(bName)) {
+      state.message = `${pitchName(bName)} は、だれかに教わらないと覚えられない。`;
+      return state;
     } else {
       state.points -= cost;
       hero.breakingBalls.push({ name: bName, lv: 1 });
