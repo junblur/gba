@@ -2326,6 +2326,11 @@ body {
 .mn-aim { display: flex; gap: 10px; align-items: stretch; }
 .mn-zone { flex: none; display: grid; grid-template-columns: repeat(3, 46px); grid-auto-rows: 46px; gap: 3px; padding: 3px; border-radius: 4px; background: #111; }
 .mn-zone button { border: 0; border-radius: 2px; background: #fffbe6; touch-action: manipulation; }
+.mn-zone.is-small { grid-template-columns: repeat(3, 34px); grid-auto-rows: 30px; }
+.mn-zone.is-small button { padding: 0; color: #15803d; font-size: 13px; font-weight: 900; }
+.mn-zone.is-small button[aria-pressed="true"] { background: #fde047; box-shadow: inset 0 0 0 2px #b45309; }
+.mn-zone i { color: #b91c1c; font-size: 11px; font-style: normal; }
+.mn-aim + .mn-gauge { margin-top: 6px; }
 .mn-zone button:active { background: #fde047; }
 .mn-aimside { flex: 1; display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; min-width: 0; }
 .mn-aimside .mn-guide { width: 100%; padding: 0; font-size: 12px; }
