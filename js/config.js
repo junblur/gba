@@ -20,6 +20,7 @@ export const INITIAL_STATE = {
 export const WEEKLY_MORALE = -3; // 毎週の士気
 export const HUNGER = { stamina: -8, morale: -5 }; // 食糧が0の週
 export const GLOOM = { at: 25, stamina: -3 }; // 士気がこれ以下の週
+export const TOUR_WEEKS = 4; // 1回の派遣の週数
 export const RETURN_HOME = { stamina: 30, luck: -1, food: 3 }; // 派遣から戻ったとき
 export const LUCK_ODDS = { base: 4, step: 0.02 }; // 任務の成功率は、ツキの星4つを基準に、1つごとに2%変わる
 export const SUCCESS_LIMITS = { min: 0.1, max: 0.95 };

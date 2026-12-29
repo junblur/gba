@@ -59,25 +59,21 @@ export function calcAbilityBonus(member, trigger, { suppressRed = false } = {}) 
 export function calcWarEffect(member, { suppressRed = false } = {}) {
   const fx = {
     returnStaminaAdd: 0,
-    returnLuckAdd: 0,
-    weeklyStaminaSave: 0,
     failStaminaSave: 0,
     dangerRateAdd: 0,
     lowStaminaDangerRateAdd: 0,
-    scoutRateAdd: 0,
-    firstWeekRateAdd: 0,
+    firstWeekRateAdd: 0, // 派遣の1週目
+    successMoraleAdd: 0,
+    failMoraleAdd: 0,
+    luckUpAdd: 0, // 任務に成功したとき、ツキが上がる確率
+    luckDownAdd: 0, // 任務に失敗したとき、ツキが減る確率
     bombAvoidAdd: 0,
-    guerrillaAvoidAdd: 0,
-    guerrillaRateMul: 1,
     injuryRateMul: 1,
     illnessRateMul: 1, // 病気にかかる確率。かかったあとの害は diseasePenaltyMul
     diseasePenaltyMul: 1,
-    luckLossMul: 1,
-    luckSwingMul: 1,
     upgradeCostMul: 1,
     successRateAdd: 0,
-    successLuckAdd: 0,
-    badEventLuckPenalty: 0,
+    keepLuckInBomb: false,
     surviveInstantDeathOnce: false,
   };
 

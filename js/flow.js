@@ -12,9 +12,11 @@ import {
   STATUS_DEFAULT,
   STATUS_INJURED,
   TOTAL_WEEKS,
+  TOUR_WEEKS,
 } from './config.js';
-import { changeLine, missionToll, passHardWeek, restGain, returnHome, successRate } from './hardship.js';
+import { changeLine, homeStamina, missionToll, passHardWeek, restGain, returnHome, successRate } from './hardship.js';
 import { illnessExtra, illnessName, isTough, isUnwell, passIllWeek, rollHeroIllness } from './illness.js';
+import { abilityMorale, abilityNotes, heroWarEffect, luckKeeper, withAbilities } from './war_abilities.js';
 import { growthRate } from './form_growth.js';
 import { searchTool, toolWarBonus } from './island.js';
 import { pitchName, SPECIAL_BALLS } from './pitch_types.js';
@@ -22,7 +24,7 @@ import { arriveClinic, CLINIC, hideClinic, openClinic, rollClinic } from './clin
 import { createUniqueMembers } from './characters.js';
 import { ROLLCALL, advanceEvent, canSkipEvent, dueEvent, finishRaid, INTRO, DOLLS, ISLAND, TEA, isDollsDue, isIslandDue, isRaidDue, isTeaDue, openEvent, skipToReward } from './events.js';
 
-export const TOUR_WEEKS = 4;
+export { TOUR_WEEKS };
 export const RETURN_ALLOW_WEEK = 41;
 
 export const ALL_BREAKING_BALLS = [
@@ -315,13 +317,14 @@ export function doMission(state, riskId, rng = Math.random) {
   if (starved) state.stamina = clamp(state.stamina - 10, 0, 100);
   state.food = clamp(nextFood, 0, 100);
 
-  const toll = missionToll(m, isSuccess, rng);
+  const toll = missionToll(withAbilities(state, m), isSuccess, rng);
   state.stamina = clamp(state.stamina + toll.stamina, 0, 100);
   state.luck = clamp((state.luck ?? 0) + toll.luck, 0, FULL_LUCK);
 
   const foodEarned = isSuccess ? randInt(rng, m.foodGain[0], m.foodGain[1]) : 0;
   const ratingEarned = isSuccess ? randInt(rng, m.ratingGain[0], m.ratingGain[1]) : 0;
   const moraleEarned = isSuccess ? randInt(rng, m.moraleGain[0], m.moraleGain[1]) : m.failMorale;
+  const moraleChange = moraleEarned + abilityMorale(state, isSuccess);
   const basePts =
     riskId === 'danger' ? randInt(rng, 9, 15) : riskId === 'normal' ? randInt(rng, 5, 10) : randInt(rng, 3, 6);
   const fullPts = isCurse ? basePts + 4 : basePts;
@@ -329,10 +332,10 @@ export function doMission(state, riskId, rng = Math.random) {
 
   state.food = clamp(state.food + foodEarned, 0, 100);
   state.rating = clamp(state.rating + ratingEarned, 0, 100);
-  state.morale = clamp(state.morale + moraleEarned, 0, 100);
+  state.morale = clamp(state.morale + moraleChange, 0, 100);
   state.points = (state.points ?? 0) + ptsEarned;
 
-  const logs = [`${isCurse ? '鬼哭島での' : ''}任務（${m.label}）${isSuccess ? 'に成功した！' : 'に失敗した……。'}`];
+  const logs = [`${isCurse ? '鬼哭島での' : ''}任務（${m.label}）${isSuccess ? 'に成功した！' : 'に失敗した……。'}`, ...abilityNotes(state, isSuccess)];
   if (starved) logs.push('食糧不足で体力を余分に削られた…');
 
   let gainedAbility = null;
@@ -466,9 +469,6 @@ export function bombHitRate(luck, avoid = 0) {
   return clamp(rate - avoid, BOMB.hitAtFullLuck, 1);
 }
 
-// 爆撃を受けるのは主人公なので、主人公の能力だけを見る
-const heroWarEffect = ({ team }) => calcWarEffect((team ?? []).find(({ id }) => id === 'hero'));
-
 // 直撃のあとの体力。15未満なら即死、15以上なら少なくとも1は残る
 const staminaAfterBomb = (stamina) => (stamina < BOMB.deadlyBelow ? 0 : Math.max(1, stamina - BOMB.damage));
 
@@ -531,13 +531,15 @@ export function resolveBomb(state, choiceIndex, rng = Math.random) {
     const staminaBefore = state.stamina;
     state.stamina = isEndured ? 1 : staminaAfterBomb(staminaBefore);
     if (isEndured) state.eventFlags = { ...state.eventFlags, hasEnduredBomb: true };
-    const hasLostLuck = rng() < BOMB.luckLossChance;
+    const isUnlucky = rng() < BOMB.luckLossChance;
+    const keeper = isUnlucky && state.luck > 0 ? luckKeeper(state) : null;
+    const hasLostLuck = isUnlucky && !keeper;
     if (hasLostLuck) state.luck = clamp((state.luck ?? 0) - BOMB.luckLoss, 0, FULL_LUCK);
     const damage = isEndured ? '「九死一生」で、体力1で耐えた' : `体力 -${staminaBefore - state.stamina}`;
     state.lastMission = {
       riskId: 'bomb',
       label: '爆撃',
-      logs: [`爆撃が直撃した！${damage}${hasLostLuck ? `／ツキ -${BOMB.luckLoss}` : ''}`, ...(state.lastMission?.logs || [])],
+      logs: [`爆撃が直撃した！${damage}${hasLostLuck ? `／ツキ -${BOMB.luckLoss}` : ''}${keeper ? `／「${keeper}」でツキを守った` : ''}`, ...(state.lastMission?.logs || [])],
       gainedAbility: state.lastMission?.gainedAbility || null,
     };
     state.message = isEndured ? '「九死一生」で踏みとどまった！' : '直撃を受けた…大ダメージだ！';
@@ -604,7 +606,7 @@ export function closeMissionResult(state, rng = Math.random) {
     state.screen = 'command';
     state.message = hasClinic ? '司令本部に帰還！ 霧の向こうに「軍医の孤島」が現れた！' : unlockedNow
       ? '司令本部に帰還！ 地図の右に「鬼哭島」が現れた！'
-      : `司令本部に帰還した。体力 +${RETURN_HOME.stamina}／ツキ ${RETURN_HOME.luck}。次の戦線を選べ！`;
+      : `司令本部に帰還した。体力 +${homeStamina(state)}／ツキ ${RETURN_HOME.luck}。次の戦線を選べ！`;
     return isTeaDue(state, rng) ? openEvent(state, TEA, rng) : state;
   }
 

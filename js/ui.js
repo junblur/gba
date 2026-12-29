@@ -2,6 +2,7 @@ import { renderAimMark, renderControlSwitch } from './control_switch.js';
 import { stageClassOf } from './ballparks.js';
 import { MISSIONS, STATUS_DEFAULT } from './config.js';
 import { canRest, restGain, successRate } from './hardship.js';
+import { withAbilities } from './war_abilities.js';
 import { heroIllness } from './illness.js';
 import { renderStatusBadge } from './ui_status.js';
 import { ITEM_DEFS } from './items.js';
@@ -176,8 +177,8 @@ const baseDock = (state) => [
 
 // 成功率と、成功したとき〜失敗したときに減る体力
 const missionDock = (state) => [
-  ...Object.values(MISSIONS).map(({ id, stamina, failStamina }) => ({
-    label: MISSION_CHOICES[id].name, sub: `成功${Math.round(successRate(state, id) * 100)}%<br>体力${stamina}〜${-failStamina}`, action: 'do-mission', risk: id, cls: `tile-mission-${id}`,
+  ...Object.values(MISSIONS).map((mission) => withAbilities(state, mission)).map(({ id, stamina, failStamina }) => ({
+    label: MISSION_CHOICES[id].name, sub: `成功${Math.round(successRate(state, id) * 100)}%<br>体力${stamina === failStamina ? stamina : `${stamina}〜${-failStamina}`}`, action: 'do-mission', risk: id, cls: `tile-mission-${id}`,
   })),
   { label: '戻る', action: 'close-missions' },
 ];

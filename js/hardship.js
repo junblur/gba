@@ -1,8 +1,8 @@
 // 戦場の厳しさ。任務の成功率と結果、毎週の消耗、休養、派遣から戻ったときの変化。数字は config.js
 import { ACTIONS, FULL_LUCK, GLOOM, HUNGER, LUCK_ODDS, MISSIONS, RETURN_HOME, SUCCESS_LIMITS, WEEKLY_MORALE } from './config.js';
-import { calcWarEffect } from './abilities.js';
 import { isUnwell } from './illness.js';
 import { toolWarBonus } from './island.js';
+import { abilityRate, heroWarEffect } from './war_abilities.js';
 
 const MAX_VALUE = 100;
 const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -15,10 +15,10 @@ const changed = (state, changes) => Object.fromEntries(Object.entries(changes)
 
 export const signed = (amount) => (amount > 0 ? `+${amount}` : `${amount}`);
 
-// 任務の成功率。ツキの星4つを基準に、星1つごとに変わる。鬼哭島の軍靴と、主人公の能力（生還勲章）も効く
+// 任務の成功率。ツキの星4つを基準に、星1つごとに変わる。鬼哭島の軍靴と、主人公の能力も効く
 export function successRate(state, riskId) {
   const shift = ((state.luck ?? 0) - LUCK_ODDS.base) * LUCK_ODDS.step + toolWarBonus(state, 'success')
-    + calcWarEffect((state.team ?? []).find(({ id }) => id === 'hero')).successRateAdd;
+    + abilityRate(state, riskId);
   return clamp(MISSIONS[riskId].success + shift, SUCCESS_LIMITS.min, SUCCESS_LIMITS.max);
 }
 
@@ -46,7 +46,8 @@ export const canRest = ({ stamina, hasRested, team = [] }) => !hasRested && (sta
 export const restGain = ({ food }) => (food <= 0 ? ACTIONS.rest.hungryStamina : ACTIONS.rest.stamina);
 
 // 派遣から戻ったときの、体力・ツキ・食糧
-export const returnHome = (state) => changed(state, RETURN_HOME);
+export const homeStamina = (state) => RETURN_HOME.stamina + heroWarEffect(state).returnStaminaAdd;
+export const returnHome = (state) => changed(state, { ...RETURN_HOME, stamina: homeStamina(state) });
 
 // 1週で実際にどれだけ変わったかを「体力 -12／食糧 +2」のように並べる。変わらなかったものは書かない
 export function changeLine(before, after) {
