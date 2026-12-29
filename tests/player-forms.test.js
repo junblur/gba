@@ -120,7 +120,7 @@ test('画面: 利き手を選べ、フォームを変えられ、試合に相手
   assert.match(renderMemberDetailScreen(state), /data-action="open-forms"/);
   assert.doesNotMatch(renderMemberDetailScreen({ ...state, selectedMemberIndex: 2 }), /data-action="open-forms"/);
   assert.equal(renderHeroFormScreen(state, 'pitch').match(/data-form="pitchArm"/g).length, 4);
-  assert.equal(renderHeroFormScreen(state, 'bat').match(/data-form="/g).length, 8);
+  assert.equal(renderHeroFormScreen(state, 'bat').match(/data-form="/g).length, 14);
   const match = createRoyalMatchState(state);
   state.royalMatch = match;
   Object.assign(match, { half: 'bottom', needsIntervention: true, enemyBatterIndex: 0, tactics: [{ id: 'inside', name: '内角攻め', lv: 3 }] });
