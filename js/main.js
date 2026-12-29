@@ -722,7 +722,7 @@ function handleAction(action, target) {
       state.matchPrep = { ...state.matchPrep, lineup: state.matchPrep.initial, selectedId: null, refusedId: null };
       break;
     case 'start-royal-match': {
-      state.royalMatch = createRoyalMatchState(state, versusMatch(state), state.matchPrep);
+      state.royalMatch = createRoyalMatchState(state, versusMatch(state), state.matchPrep, getControl());
       state.savedLineup = state.matchPrep.lineup;
       state.matchPrep = null;
       state.screen = 'royal_match';
@@ -776,6 +776,14 @@ function handleAction(action, target) {
     case 'match-control':
       setControl({ isManual: target.dataset.manual === 'true' });
       break;
+    case 'match-pace':
+      setControl({ isPeakOnly: target.dataset.peak === 'true' });
+      state.royalMatch.isPeakOnly = getControl().isPeakOnly;
+      break;
+    case 'match-rush':
+      Object.assign(state.royalMatch, { confirm: 'rush', aim: null, isChoosingShift: false });
+      cursorIndex = 0;
+      break;
     case 'match-ring':
       setControl({ hasRing: !getControl().hasRing });
       break;
@@ -790,6 +798,7 @@ function handleAction(action, target) {
       Object.assign(state.royalMatch, { confirm: 'unique', aim: null, isChoosingShift: false });
       break;
     case 'match-confirm-cancel': case 'match-confirm-use':
+      hasSkipped = action === 'match-confirm-use' && state.royalMatch.confirm === 'rush';
       useConfirmed(state, state.royalMatch, action === 'match-confirm-use');
       cursorIndex = 0;
       break;

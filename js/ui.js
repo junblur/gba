@@ -31,7 +31,7 @@ import { canSendMessenger, messagesLeft } from './messengers.js';
 import { renderMessengerScreen } from './ui_messenger.js';
 import { ownAbilities, rivalAbilities } from './ability_show.js';
 import { renderAbilityScreen, renderAbilityStrip, renderCardMark } from './ui_ability_show.js';
-import { CONFIRM_DOCK, CONFIRM_PROMPT, renderConfirmPanel } from './ui_confirm.js';
+import { CONFIRM_DOCK, CONFIRM_PROMPT, renderConfirmPanel, renderRushPanel, RUSH_DOCK, RUSH_PROMPT } from './ui_confirm.js';
 import { pitchName } from './pitch_types.js';
 import { renderCardArt } from './ui_card_art.js';
 import { CLINIC, isClinicOpen } from './clinic.js';
@@ -624,8 +624,11 @@ export function renderRoyalMatchScreen(state) {
   const abilities = cards.length > 0 ? ownAbilities(state, m) : [];
   const isAiming = Boolean(m.aim) && cards.length > 0;
   const isChoosingShift = Boolean(m.isChoosingShift) && m.half === 'bottom' && cards.length > 0;
+  const isRushAsked = m.confirm === 'rush' && !m.done && !isWaitingDefense;
   const isConfirming = m.confirm === 'unique' && !m.done && !isWaitingDefense;
-  const cardsHtml = isConfirming
+  const cardsHtml = isRushAsked
+    ? renderRushPanel()
+    : isConfirming
     ? renderConfirmPanel(m, { member: ownMember })
     : isAiming
     ? renderAimCards(m, getRunnerNames(m))
@@ -691,11 +694,13 @@ export function renderRoyalMatchScreen(state) {
           ${cardsHtml}
         </div>
       </div>
-      ${renderMessageBox(isConfirming ? CONFIRM_PROMPT : isAiming ? aimPrompt(m) : isChoosingShift ? SHIFT_PROMPT : m.done ? m.resultText : ([lastLog, noticeText(m)].filter(Boolean).join('　') || state.message || '戦術カードを選べ！'))}
+      ${renderMessageBox(isRushAsked ? RUSH_PROMPT : isConfirming ? CONFIRM_PROMPT : isAiming ? aimPrompt(m) : isChoosingShift ? SHIFT_PROMPT : m.done ? m.resultText : ([lastLog, noticeText(m)].filter(Boolean).join('　') || state.message || '戦術カードを選べ！'))}
       <div class="cmd-dock">
         ${
           m.done
             ? `<button class="tile-btn tile-wide is-cursor" data-action="finish-royal-match"><span class="tile-char">試合終了・次へ</span></button>`
+            : isRushAsked
+            ? RUSH_DOCK
             : isConfirming
             ? CONFIRM_DOCK
             : isWaitingDefense
