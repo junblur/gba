@@ -17,6 +17,7 @@ import { rememberMatch } from './events.js';
 import { replacePlaceholders } from './roster.js';
 import { showNews } from './match_effects.js';
 import { bgmFor } from './bgm.js';
+import { openHandbook } from './handbook.js';
 import { createMatchSound } from './match_sound.js';
 import { ambienceFor } from './ambience.js';
 import { alarmOf } from './alarm.js';
@@ -291,6 +292,11 @@ const handleVersus = createVersusHandler({
 function handleAction(action, target) {
   if (action === 'toggle-sound') {
     toggleSound();
+    return;
+  }
+  if (action === 'open-handbook') {
+    // 球を待つ間や、映像の途中では開かない
+    if (!document.querySelector('.hb-layer, .is-manual, .is-playing, .handheld-screen-bezel [data-action="skip-insert"]')) openHandbook(document, '.handheld-screen-bezel', state, target.dataset.chapter);
     return;
   }
   if (enlistment.isStamping()) {

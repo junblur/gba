@@ -85,7 +85,7 @@ export function renderTopBar(soundEnabled) {
       <span class="power-led ${soundEnabled ? 'led-on' : ''}">●</span>
       <span class="bezel-brand">NO NEWS FRONT</span>
       <button class="sound-switch ${soundEnabled ? 'is-on' : ''}" data-action="toggle-sound" aria-label="音声切替">
-        <span class="switch-label">音</span>
+        <span class="switch-label">SOUND</span>
         <span class="switch-track"><span class="switch-knob"></span></span>
         <span class="switch-state">${soundEnabled ? 'ON' : 'OFF'}</span>
       </button>
@@ -110,6 +110,10 @@ export function renderHandheldControls() {
         <button type="button" class="ab-btn btn-b" data-action="pad-b" aria-label="Bボタン（戻る）">B</button>
         <button type="button" class="ab-btn btn-a" data-action="pad-a" aria-label="Aボタン（決定）">A</button>
       </div>
+    </div>
+    <div class="start-pad">
+      <button type="button" class="start-btn" data-action="open-handbook" data-chapter="abilities" aria-label="セレクトボタン（特殊能力一覧）"><i></i><span>SELECT</span></button>
+      <button type="button" class="start-btn" data-action="open-handbook" aria-label="スタートボタン（手引書）"><i></i><span>START</span></button>
     </div>
   `;
 }

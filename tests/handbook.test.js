@@ -1,0 +1,52 @@
+// 手引書「野球操典」の試験
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { ABILITY_DEFS } from '../js/abilities.js';
+import { renderCover, renderPage } from '../js/handbook.js';
+import { FIGURES, PICTURES } from '../js/handbook_figures.js';
+import { LISTS } from '../js/handbook_lists.js';
+import { PAGES, TACTIC_NOTES } from '../js/handbook_pages.js';
+import { ITEM_DEFS } from '../js/items.js';
+import { PITCH_TYPES } from '../js/pitch_types.js';
+import { ATK_TACTICS, DEF_TACTICS } from '../js/tactics.js';
+
+// 「あと◯個」にまとめた分も数える
+const countRows = (id, state) => LISTS[id].flatMap(({ rows }) => rows(state)).reduce((sum, html) => sum + Number(html.match(/あと(\d+)個/)?.[1] ?? 1), 0);
+
+test('表紙に、すべての章が並ぶ', () => {
+  const html = renderCover();
+  PAGES.forEach(({ title }) => assert.ok(html.includes(title), title));
+});
+
+test('どの章も開けて、絵がそろっている', () => {
+  PAGES.forEach(({ title, figures = [] }, i) => {
+    const html = renderPage(i + 1, {});
+    assert.ok(html.includes(title));
+    assert.ok(!/undefined|null|NaN/.test(html), title);
+    figures.forEach(({ id }) => assert.ok(FIGURES[id] || PICTURES[id], id));
+  });
+});
+
+test('動く絵は、はじめから終わりまで描ける', () => {
+  Object.entries(FIGURES).forEach(([id, { durationMs, compose, crop }]) => {
+    for (let ms = 0; ms < durationMs; ms += 90) assert.equal(compose(ms).data.length, 290 * 200 * 4, `${id} ${ms}`);
+    assert.ok(crop.x + crop.w <= 290 && crop.y + crop.h <= 200, id);
+  });
+});
+
+test('一覧に、能力・変化球・道具・札の全部が1回ずつ出る', () => {
+  assert.equal(countRows('abilities', {}), Object.keys(ABILITY_DEFS).length);
+  assert.equal(countRows('balls', {}), Object.keys(PITCH_TYPES).length);
+  assert.equal(countRows('items', {}), Object.keys(ITEM_DEFS).length);
+  [...ATK_TACTICS, ...DEF_TACTICS].forEach(({ id, name }) => assert.ok(TACTIC_NOTES[id], `${name}の説明がない`));
+});
+
+test('出来事でだけ手に入る物は、持つまで名前を隠す', () => {
+  const show = (id, state) => LISTS[id].map(({ rows }) => rows(state).join('')).join('');
+  assert.ok(!show('abilities', {}).includes('紫煙一服'));
+  assert.ok(show('abilities', { team: [{ abilities: [{ id: 'shien' }] }] }).includes('紫煙一服'));
+  assert.ok(!show('balls', {}).includes('揺球'));
+  assert.ok(show('balls', { team: [{ breakingBalls: [{ name: 'ナックル', lv: 2 }] }] }).includes('揺球'));
+  assert.ok(!show('items', {}).includes('陽光の白球'));
+  assert.ok(show('items', { items: [{ id: 'kikoku_ball_good', qty: 1 }] }).includes('陽光の白球'));
+});

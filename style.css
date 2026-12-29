@@ -2409,3 +2409,56 @@ body {
 .item-kind { padding: 5px 0; border: 2px solid #2f3b26; border-radius: 4px; background: #fffdf2; color: #2f3b26; font: inherit; font-size: 12px; font-weight: 900; white-space: nowrap; cursor: pointer; }
 .item-kind b { margin-left: 3px; font-size: 10px; }
 .item-kind.is-active { background: #2f3b26; color: #f4f1de; }
+
+/* 手引書「野球操典」（js/handbook.js）。スタートで表紙、セレクトで特殊能力一覧を、画面に重ねて開く */
+.handheld-top-bezel .bezel-brand { margin-right: auto; margin-left: 8px; }
+/* 十字キーとABの下の、斜めのセレクト・スタートボタン */
+.start-pad { display: flex; justify-content: center; gap: 10px; margin-top: -12px; padding-bottom: 2px; }
+.start-btn { display: grid; justify-items: center; gap: 5px; min-width: 76px; min-height: 48px; padding: 4px 0 0; border: 0; background: none; color: #cbd2dc; font-size: 10px; font-weight: 900; letter-spacing: 0.06em; cursor: pointer; -webkit-appearance: none; appearance: none; transform: rotate(-20deg); touch-action: manipulation; }
+.start-btn i { width: 48px; height: 13px; border: 2px solid #0b0d10; border-radius: 999px; background: linear-gradient(180deg, #6b7280, #2b313b); box-shadow: 0 3px 0 #0b0d10; }
+.start-btn:active i { transform: translateY(2px); box-shadow: 0 1px 0 #0b0d10; }
+.hb-layer { position: absolute; box-sizing: border-box; border: 6px solid #12151a; border-radius: 8px; z-index: 200; display: flex; flex-direction: column; background: #3b2a18; }
+.hb-book { flex: 1; min-height: 0; overflow-y: auto; margin: 8px 8px 0; border: 2px solid #111; background: #f3e8c8; box-shadow: inset 12px 0 14px -10px rgba(80, 50, 10, 0.55); color: #2a2115; }
+.hb-book h2 { margin: 0; font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", serif; font-weight: 900; }
+.hb-cover { padding: 16px 14px 14px; }
+.hb-cover h2 { font-size: 34px; letter-spacing: 0.22em; text-indent: 0.22em; text-align: center; }
+.hb-secret { width: fit-content; margin: 0 0 6px auto; padding: 1px 7px; border: 2px solid #b3261e; color: #b3261e; font-size: 11px; font-weight: 900; transform: rotate(3deg); }
+.hb-by { margin: 4px 0 14px; font-size: 12px; font-weight: 800; text-align: center; }
+.hb-index { margin: 0; padding: 0; border-top: 2px solid #2a2115; list-style: none; }
+.hb-index button { display: grid; grid-template-columns: 26px 1fr auto; align-items: center; width: 100%; min-height: 44px; padding: 4px 2px; border: 0; border-bottom: 1px dashed #a98f5a; background: none; color: inherit; text-align: left; }
+.hb-index i { font-style: normal; font-weight: 900; color: #8a5a14; }
+.hb-index b { font-size: 16px; }
+.hb-index span { color: #6b5a3a; font-size: 11px; font-weight: 700; }
+.hb-page { padding: 12px 14px 16px 18px; }
+.hb-page h2 { padding-bottom: 5px; border-bottom: 3px double #2a2115; font-size: 23px; }
+.hb-page h2 small { margin-right: 10px; color: #8a5a14; font-size: 14px; }
+.hb-page figure { margin: 10px 0 0; border: 2px solid #2a2115; background: #fff; }
+.hb-page canvas { display: block; width: 100%; image-rendering: pixelated; }
+.hb-page figcaption { padding: 4px 7px; border-top: 2px solid #2a2115; background: #fffbe9; font-size: 12px; font-weight: 800; }
+.hb-items { margin: 12px 0 0; padding: 0; list-style: none; }
+.hb-items li { position: relative; padding: 5px 0 5px 17px; border-bottom: 1px dashed #c9b278; font-size: 14px; font-weight: 700; line-height: 1.5; text-wrap: pretty; }
+.hb-items li::before { content: ''; position: absolute; top: 13px; left: 3px; width: 6px; height: 6px; background: #8a5a14; transform: rotate(45deg); }
+.hb-items b { color: #a33a16; }
+.hb-tip { margin: 12px 0 0; padding: 8px 10px; border-left: 5px solid #a33a16; background: #fbf4dc; font-size: 13px; font-weight: 700; line-height: 1.55; text-wrap: pretty; }
+.hb-tip b { margin-right: 8px; color: #a33a16; }
+.hb-nav { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; padding: 8px; }
+.hb-nav button { min-height: 42px; border: 2px solid #111; border-radius: 4px; background: linear-gradient(180deg, #fbf3c4, #d9b45c); color: #111; font-size: 14px; font-weight: 900; }
+.hb-nav button:disabled { opacity: 0.35; }
+.hb-spots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 8px 8px 2px; text-align: center; }
+.hb-spots b { font-size: 12px; }
+.hb-spots div div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px; margin-top: 3px; padding: 2px; background: #111; }
+.hb-spots span { height: 22px; background: #fffbe6; color: #15803d; font-size: 13px; font-weight: 900; line-height: 22px; }
+.hb-sides { margin: 0 0 5px; font-size: 11px; font-weight: 800; text-align: center; }
+.hb-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 12px; }
+.hb-tabs button { flex: 1 1 auto; min-width: 38px; min-height: 36px; padding: 0 4px; border: 2px solid #2a2115; border-radius: 4px 4px 0 0; background: #dcc890; color: #2a2115; font-size: 13px; font-weight: 900; }
+.hb-tabs button[aria-pressed="true"] { background: #2a2115; color: #fff7d6; }
+.hb-note { margin: 6px 0 0; color: #6b4a14; font-size: 12px; font-weight: 800; }
+.hb-list { margin: 4px 0 0; padding: 0; list-style: none; }
+.hb-list li { display: flex; align-items: center; gap: 9px; min-height: 46px; padding: 5px 0; border-bottom: 1px dashed #c9b278; }
+.hb-list li > span { flex: 1; font-size: 14px; }
+.hb-list small { display: block; margin-top: 2px; font-size: 12px; font-weight: 700; line-height: 1.45; text-wrap: pretty; }
+.hb-list em { margin-left: 7px; color: #6b5a3a; font-size: 11px; font-style: normal; font-weight: 800; }
+.hb-list .is-hidden { opacity: 0.55; }
+.hb-lock { flex: none; width: 26px; height: 26px; border: 2px dashed #6b5a3a; font-style: normal; font-weight: 900; line-height: 24px; text-align: center; }
+.hb-card { flex: none; width: 44px; }
+.hb-card svg { display: block; width: 100%; }
