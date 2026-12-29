@@ -1,7 +1,8 @@
 // 得点ボードの画面。指示のない打席を、球場の大きな得点板で1打席ずつ見せる。試合の計算には影響しない
 import { drawCrowd } from './crowd.js';
 import { cellOf, recordPlay, turnTitle, visibleInnings } from './scoreboard.js';
-import { OWN_TEAM_COLOR, OWN_TEAM_NAME, teamStyle } from './team_colors.js';
+import { renderTeamBadge, shortTeamName } from './team_badge.js';
+import { OWN_TEAM_NAME } from './team_colors.js';
 
 const STEP_MS = { play: 500, run: 1200, turn: 600, start: 500 };
 const LONGEST_MS = 8000; // 打席が多いときは、全体がこの長さに収まるように速める
@@ -13,7 +14,7 @@ const winnerOf = ({ team, enemy }) => (team === enemy ? null : team > enemy ? 't
 // 得点板を1回進めるごとの、場面の一覧
 export function boardScenes(m) {
   const { view, plays } = m.recap;
-  const now = { ...structuredClone(view), enemyTeam: m.enemyTeam, done: false, bases: [false, false, false], log: [] };
+  const now = { ...structuredClone(view), enemyTeam: m.enemyTeam, isGuest: Boolean(m.isGuest), done: false, bases: [false, false, false], log: [] };
   const scenes = [];
   const push = (kind, change = {}) => scenes.push({ ...structuredClone(now), kind, ...change });
 
@@ -51,7 +52,7 @@ const plate = (text, className = '', isFlipped = false) => `<td class="${classNa
 export function renderBoardFace(scene, before = null) {
   const innings = visibleInnings(scene);
   const isAttack = scene.half === 'top';
-  const row = (side, name, color) => {
+  const row = (side, name, isGuest = false) => {
     const isBatting = !scene.done && (side === 'team') === isAttack;
     const cell = (inning) => {
       const text = cellOf(scene, side, inning);
@@ -59,7 +60,7 @@ export function renderBoardFace(scene, before = null) {
     };
     return `
       <tr class="${isBatting ? 'is-batting' : ''}">
-        <th scope="row"><i style="background:${color}"></i>${name}</th>
+        <th scope="row">${renderTeamBadge(name, { isGuest, isLarge: true })}${shortTeamName(name, isGuest)}</th>
         ${innings.map(cell).join('')}
         ${plate(scene.score[side], 'bd-total', Boolean(before) && scene.score[side] !== before.score[side])}
         ${plate(scene.line[side].hits, 'bd-hits', Boolean(before) && scene.line[side].hits !== before.line[side].hits)}
@@ -76,8 +77,8 @@ export function renderBoardFace(scene, before = null) {
   return `
     <table>
       <tr><th></th>${innings.map((inning) => `<th scope="col">${inning}</th>`).join('')}<th scope="col">計</th><th scope="col">安</th></tr>
-      ${row('team', OWN_TEAM_NAME, OWN_TEAM_COLOR)}
-      ${row('enemy', scene.enemyTeam ?? '相手', teamStyle(scene.enemyTeam).main)}
+      ${row('team', OWN_TEAM_NAME)}
+      ${row('enemy', scene.enemyTeam ?? '相手', scene.isGuest)}
     </table>
     <div class="bd-status">
       <strong>${scene.done ? '試合終了' : turnTitle(scene)}</strong>

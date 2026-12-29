@@ -1,4 +1,5 @@
 // チームの戦力を、文字の段階で見せる部品（名簿とオーダー画面）
+import { renderTeamBadge } from './team_badge.js';
 import { OWN_TEAM_NAME } from './team_colors.js';
 import { lineupPower, teamPower, teamRankOf } from './team_power.js';
 
@@ -13,10 +14,10 @@ export const renderTeamPower = (team) => (team?.length
   : '');
 
 // オーダー画面に出す、両チームの戦力。自軍は、いまのオーダーと調子で変わる
-export const renderVersus = (team, { lineup, conditions }, { enemyTeam, enemyPower, shownPower = enemyPower }) => `
+export const renderVersus = (team, { lineup, conditions }, { enemyTeam, enemyPower, shownPower = enemyPower, isGuest = false }) => `
   <div class="tp-versus">
-    <span>${OWN_TEAM_NAME}</span>${renderRank(lineupPower(team, lineup, conditions))}
+    <div class="tm-side">${renderTeamBadge(OWN_TEAM_NAME, { isLarge: true })}<span>${OWN_TEAM_NAME}</span></div>${renderRank(lineupPower(team, lineup, conditions))}
     <i>対</i>
-    ${renderRank(shownPower)}<span>${enemyTeam}</span>
+    ${renderRank(shownPower)}<div class="tm-side is-foe"><span>${enemyTeam}</span>${renderTeamBadge(enemyTeam, { isGuest, isLarge: true })}</div>
   </div>
 `;

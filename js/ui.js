@@ -21,7 +21,8 @@ import {
   RETURN_ALLOW_WEEK,
   toRank,
 } from './flow.js';
-import { OWN_TEAM_COLOR, OWN_TEAM_NAME, teamStyle } from './team_colors.js';
+import { renderTeamBadge, shortTeamName } from './team_badge.js';
+import { OWN_TEAM_NAME } from './team_colors.js';
 import { TACTIC_GLOSS } from './words.js';
 import { noticeText } from './rival_staff.js';
 import { enemyBatterOf, enemyBattingStats, enemyPitcherOf, enemyPitchingStats } from './rivals.js';
@@ -519,8 +520,9 @@ function renderCountLights(balls, strikes, outs) {
 }
 
 // 得点板のチーム名の前に出す、チームの色の印
-function renderTeamChip(color) {
-  return `<i class="rm-team-chip" style="background:${color}"></i>`;
+// 球場の左上の得点
+function renderTeamLine(name, score, isGuest = false) {
+  return `<div class="rm-team-line">${renderTeamBadge(name, { isGuest })}<span>${shortTeamName(name, isGuest)}</span><b>${score}</b></div>`;
 }
 
 // 「全作戦」のボタン。弱点「視野狭窄」の隊員のときは、暗くして押せない
@@ -554,8 +556,8 @@ export function renderRoyalMatchScreen(state) {
               <div class="rm-inning-sub">${breakTitle(sched.title)}</div>
             </div>
             <div class="rm-linescore">
-              <div class="rm-team-line">${renderTeamChip(OWN_TEAM_COLOR)}<span>${OWN_TEAM_NAME}</span><b>0</b></div>
-              <div class="rm-team-line">${renderTeamChip(teamStyle(sched.enemyTeam).main)}<span>${sched.enemyTeam}</span><b>0</b></div>
+              ${renderTeamLine(OWN_TEAM_NAME, 0)}
+              ${renderTeamLine(sched.enemyTeam, 0, sched.isGuest)}
             </div>
           </div>
           <div class="rm-center-banner">
@@ -641,8 +643,8 @@ export function renderRoyalMatchScreen(state) {
               <div class="rm-inning-sub">${breakTitle(m.title)}</div>
             </div>
             <div class="rm-linescore">
-              <div class="rm-team-line">${renderTeamChip(OWN_TEAM_COLOR)}<span>${OWN_TEAM_NAME}</span><b>${m.score?.team ?? 0}</b></div>
-              <div class="rm-team-line">${renderTeamChip(teamStyle(m.enemyTeam).main)}<span>${m.enemyTeam}</span><b>${m.score?.enemy ?? 0}</b></div>
+              ${renderTeamLine(OWN_TEAM_NAME, m.score?.team ?? 0)}
+              ${renderTeamLine(m.enemyTeam, m.score?.enemy ?? 0, m.isGuest)}
             </div>
           </div>
           ${renderCountLights(m.balls ?? 0, m.strikes ?? 0, m.outs ?? 0)}
