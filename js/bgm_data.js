@@ -10,6 +10,14 @@ export const BGM = {
   camp: { src: 'sound/bgm_camp.m4a?v=a0f68644', volume: 0.21, startSec: 1, endSec: 58.6000, isResumed: true },
   enlist: { src: 'sound/bgm_enlist.m4a?v=43073177', volume: 0.27, startSec: 1, endSec: 65.0000 },
   order: { src: 'sound/bgm_order.m4a?v=d67a8388', volume: 0.23, startSec: 1, endSec: 52.4286 },
+  // 好機の曲（チャンステーマ）。どの場面で流すかは chance_tunes.js。fadeSec は、流し始めをはっきりさせるための、短い立ち上がり
+  chanceEarly: { src: 'sound/chance_jungle.m4a?v=7128cdde', volume: 0.35, startSec: 1, endSec: 28.4286, fadeSec: 0.15 }, // 密林ノ太鼓
+  chanceMiddle: { src: 'sound/chance_call.m4a?v=bbfcfe88', volume: 0.37, startSec: 1, endSec: 26.2632, fadeSec: 0.15 }, // 応答セヨ
+  chanceLate: { src: 'sound/chance_waves.m4a?v=ba090f41', volume: 0.33, startSec: 1, endSec: 25.6154, fadeSec: 0.15 }, // 波状攻撃
+  chanceBehind: { src: 'sound/chance_reversal.m4a?v=1792c82b', volume: 0.33, startSec: 1, endSec: 26.6000, fadeSec: 0.15 }, // 一打逆転
+  chanceHero: { src: 'sound/chance_night.m4a?v=c4fce2d5', volume: 0.36, startSec: 1, endSec: 23.8571, fadeSec: 0.15 }, // 夜襲
+  chanceLast: { src: 'sound/chance_charge.m4a?v=092152eb', volume: 0.34, startSec: 1, endSec: 25.3038, fadeSec: 0.15 }, // 突撃ノ譜
+  chanceFull: { src: 'sound/chance_galop.m4a?v=1ffc92c6', volume: 0.35, startSec: 1, endSec: 24.7037, fadeSec: 0.15 }, // 天国と地獄
 };
 // 試合終了の短い曲。頭の0.45秒は、太鼓の音とかさならないための間
 export const JINGLES = {
