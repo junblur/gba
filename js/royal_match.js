@@ -4,7 +4,7 @@
 
 import { rollPitchCalls } from './pitch_sequence.js';
 import { formEffects, formsFor, isLeftBatter } from './player_forms.js';
-import { rivalPitches, stuffBonus, throwPitch } from './pitch_types.js';
+import { ballEffect, rivalPitches, stuffBonus, throwPitch } from './pitch_types.js';
 import { STATUS_DEFAULT } from './config.js';
 import { battingBonus, LINEUP_SIZE, pitchingBonus, rollConditions, stealSpeedOf } from './match_abilities.js';
 import { getPositionFitRate } from './characters.js';
@@ -487,12 +487,13 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   const lastPitch = throwPitch(thrower, throwing, () => rolls.shift() ?? 0.5);
   const forms = formsFor(hitter, thrower, isOwnAttack ? chosenTactic?.id : null);
   const edge = formEffects({ batter: hitter, pitcher: thrower, pitch: lastPitch, tacticId: isOwnAttack ? chosenTactic?.id : null, course: isOwnAttack ? null : chosenTactic?.id });
-  kProb = clamp(kProb + edge.k, 0.03, 0.5);
-  hitProb = clamp(hitProb + edge.hit, 0.07, 0.62);
+  const ball = ballEffect(lastPitch);
+  kProb = clamp(kProb + edge.k + ball.k, 0.03, 0.5);
+  hitProb = clamp(hitProb + edge.hit + ball.hit, 0.07, 0.62);
   walkProb = Math.max(0.02, walkProb + edge.walk);
-  odds.dp *= edge.dp;
+  odds.dp *= edge.dp * ball.dp;
 
-  hrProb = Math.min(MAX_HOMER_RATE, hrProb * odds.homer * edge.homer);
+  hrProb = Math.min(MAX_HOMER_RATE, hrProb * odds.homer * edge.homer * ball.homer);
   hitProb = Math.max(0.05, hitProb - walkProb * WALK_HIT_TRADE);
   if (isOwnAttack) walkProb += batAbBonus.walkDrawn || 0; // 安打を減らしたあとに足すので、凡退だけが減る
   const isRivalDefense = isOwnAttack && !m.isGuest;

@@ -1,5 +1,5 @@
 // 入隊届で選ぶ、主人公の特技。運で決まる素質（talent.js）の値に、選んだ分だけ上乗せする。量は、すべてここで決める
-import { pitchName, PITCH_TYPES } from './pitch_types.js';
+import { BASIC_BALLS, pitchName } from './pitch_types.js';
 
 export const STRENGTHS = {
   meet: { name: '巧打', title: '球を捉へるに巧み', gains: { meet: 12 } },
@@ -19,7 +19,7 @@ const PITCHER = ['fastball', 'control', 'staminaStat', 'breaking', 'allroundPitc
 const NAMES = { meet: '巧打', power: '長打力', trajectory: '弾道', speed: '走力', arm: '肩力', defense: '守備', errorAvoid: '捕球', speedKmh: '球速', control: '制球', staminaStat: '持久力' };
 
 export const strengthsOf = (pos) => (pos === '投' ? PITCHER : FIELDER);
-export const BALLS = Object.keys(PITCH_TYPES);
+export const BALLS = BASIC_BALLS;
 
 export function strengthNote(id, ball) {
   const { title, gains, ballLevel, note } = STRENGTHS[id];
