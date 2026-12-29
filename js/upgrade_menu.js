@@ -2,7 +2,7 @@
 // rank は段階の札にして見せる値、disp はそのまま見せる文、note は小さく添える説明、head は前に入れる小見出し
 import { ALL_BREAKING_BALLS } from './flow.js';
 import { isTwoWay } from './lineup.js';
-import { pitchTypeOf, WAYS } from './pitch_types.js';
+import { pitchTypeOf, SPECIAL_BALLS, WAYS } from './pitch_types.js';
 
 const MAX_STAT = 100;
 const MAX_SPEED_KMH = 165;
@@ -29,6 +29,11 @@ function breakItem(hero, { name }, i, balls) {
   };
 }
 
+// 特別な球は、教わったものだけを、いちばん下に出す
+const specialItems = (hero) => SPECIAL_BALLS
+  .filter((name) => hero.breakingBalls?.some((ball) => ball.name === name))
+  .map((name, i) => ({ ...breakItem(hero, { name }, 0, []), head: i === 0 ? '教わった特別な球' : undefined }));
+
 function pitchingItems(hero) {
   const speedKmh = hero.speedKmh ?? 134;
   return [
@@ -36,6 +41,7 @@ function pitchingItems(hero) {
     rankItem(hero, 'control', '制球', 42),
     rankItem(hero, 'staminaStat', '持久力', 42),
     ...ALL_BREAKING_BALLS.map((ball, i, balls) => breakItem(hero, ball, i, balls)),
+    ...specialItems(hero),
   ];
 }
 
