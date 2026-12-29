@@ -20,8 +20,8 @@ function sideEffects({ points = 0, luck = 0, stamina = 0 }) {
     .filter(Boolean).map((text) => `<span>${text}</span>`).join('');
 }
 
-const renderRow = (treatment) => `
-              <tr>
+const renderRow = (treatment, isAsked) => `
+              <tr class="${isAsked ? 'is-asked' : ''}">
                 <th scope="row">${treatment.label}${chanceText(treatment)}</th>
                 <td class="is-good">${sideEffects(treatment.success)}</td>
                 <td class="is-bad">${sideEffects(treatment.fail)}</td>
@@ -29,13 +29,14 @@ const renderRow = (treatment) => `
 
 // 危険な手術は、何が起きるかを書かない。刷ってあった説明を、博士が塗りつぶして書きなぐっている
 const SCRAWL = '細カイコトハ気ニスルナ！';
-const renderRiskyRow = (treatment) => `
-              <tr class="is-risky">
+const renderRiskyRow = (treatment, isAsked) => `
+              <tr class="is-risky ${isAsked ? 'is-asked' : ''}">
                 <th scope="row" colspan="3">${treatment.label}${chanceText(treatment)}<i class="cc-scrawl" role="img" aria-label="博士の走り書き「${SCRAWL}」"></i></th>
               </tr>`;
 
-export function renderConsent({ team: [hero], week }) {
-  const rows = Object.values(TREATMENTS).map((treatment) => (treatment.isRisky ? renderRiskyRow(treatment) : renderRow(treatment))).join('');
+// asking は、確かめている手術。その行に印を付ける
+export function renderConsent({ team: [hero], week }, asking = null) {
+  const rows = Object.entries(TREATMENTS).map(([id, treatment]) => (treatment.isRisky ? renderRiskyRow : renderRow)(treatment, id === asking)).join('');
   return `
       <div class="rw-stage cr-stage cc-stage">
         <div class="rw-paper cr-paper cc-paper">
