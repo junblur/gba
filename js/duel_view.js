@@ -4,6 +4,7 @@ import { ART } from './art.js';
 import { barePatch, filledHole, parkOf, puddle } from './ballparks.js';
 import { batLine } from './batting_form.js';
 import { drawDust } from './dust.js';
+import { CELL, courseOffset } from './course.js';
 import { bendAt } from './pitch_types.js';
 import { ballOnFingers, releasePoint } from './pitching_form.js';
 import { decodeAsset } from './pixels.js';
@@ -589,7 +590,7 @@ function drawBallDot(img, x, y, size) {
 
 function ballPoint(spot, at, width) {
   if (spot === 'pitcher') return nearPoint(at.pitcher, at.release.x, at.release.y);
-  if (spot === 'plate') return { x: at.plate + 2, y: BATTER_FOOT - BALL_HEIGHT };
+  if (spot === 'plate') return { x: at.plate + 2 + at.course.x, y: BATTER_FOOT - BALL_HEIGHT + at.course.y };
   if (spot === 'mitt') return at.mitt;
   return { x: spot.x * width, y: spot.y };
 }
@@ -670,6 +671,27 @@ function drawRing(img, x, y, { size, outer, color }) {
   circle(outer, RING_COLORS[color]);
 }
 
+// 九分割の枠。aim は狙うマス（course.js の番号。null なら、狙わない）
+const ZONE = { line: [255, 255, 255], alpha: 0.9, back: [16, 24, 40], backAlpha: 0.42, aim: [255, 190, 30], aimAlpha: 0.72 };
+function drawZone(img, { x, y }, aim) {
+  const blend = (px, py, color, alpha) => {
+    if (px < 0 || py < 0 || px >= img.w || py >= img.h) return;
+    const key = (py * img.w + px) * 4;
+    for (let c = 0; c < 3; c += 1) img.data[key + c] += (color[c] - img.data[key + c]) * alpha;
+  };
+  const size = CELL * 3;
+  const [left, top] = [Math.round(x - size / 2), Math.round(y - size / 2)];
+  for (let dy = 0; dy <= size; dy += 1) {
+    for (let dx = 0; dx <= size; dx += 1) {
+      const isLine = dx % CELL === 0 || dy % CELL === 0;
+      const cell = Math.min(2, Math.floor(dy / CELL)) * 3 + Math.min(2, Math.floor(dx / CELL));
+      if (cell === aim) blend(left + dx, top + dy, ZONE.aim, ZONE.aimAlpha);
+      else blend(left + dx, top + dy, ZONE.back, ZONE.backAlpha);
+      if (isLine) blend(left + dx, top + dy, ZONE.line, ZONE.alpha);
+    }
+  }
+}
+
 // enemyTeam は対戦相手のチーム名。相手のユニフォームの色とマークが決まる。windMs は風の時刻（ミリ秒）
 export function composeDuel(pose, width, enemyTeam, windMs = 0) {
   const park = parkOf(enemyTeam);
@@ -685,6 +707,7 @@ export function composeDuel(pose, width, enemyTeam, windMs = 0) {
   const release = releasePoint(pose.pitcher.arm);
   const at = {
     ...spots, mitt,
+    course: Number.isInteger(pose.course) ? courseOffset(pose.course) : { x: 0, y: 0 }, // 球の来る場所。決まっていなければ、まんなか
     // 左投げの手が画面の左から出ないよう、少し右に立つ。左打者のときは、顔を隠さないように動かさない
     pitcher: spots.pitcher + (isLeftPitcher && !isLeftBatter ? LEFT_PITCHER_SHIFT : 0),
     batter: isLeftBatter ? 2 * spots.plate - spots.batter : spots.batter,
@@ -695,6 +718,7 @@ export function composeDuel(pose, width, enemyTeam, windMs = 0) {
   const [batter, pitcher, catcher] = pose.isOwnBatting ? [ownLook, RIVAL_LOOK, RIVAL_LOOK] : [RIVAL_LOOK, ownLook, catcherLook];
   const isHit = pose.ball?.from === 'plate';
   drawCatcher(img, catcher, at.catcher, at.mitt, rivalFace);
+  if (pose.zone) drawZone(img, ballPoint('plate', { ...at, course: { x: 0, y: 0 } }, img.w), pose.zone.aim);
   if (pose.ball && !isHit) drawBall(img, pose.ball, at);
   if (pose.dust) drawDust(img, 'mitt', at.mitt.x, at.mitt.y, pose.dust.mittMs);
   drawSide(img, at.batter, isLeftBatter, (x) => drawBatter(img, batter, x, pose.batter, rivalFace));

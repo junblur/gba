@@ -442,7 +442,8 @@ export function previewPitch(state, m, tacticId) {
   const { rate } = fatigueOf(rival.pitcher, m.stamina.enemy);
   const rolls = [...(m.pitchRoll ?? [0.1, 0.5])];
   const pitch = throwPitch(rivalThrower(m, rival.pitcher), { tacticId, freshness: rate }, () => rolls.shift() ?? 0.5);
-  return { pitch, control: control * rate, ballRate: ballChance(walkChance(control * rate)) };
+  const balls = rivalThrower(m, rival.pitcher).breakingBalls ?? []; // 持ち球。狙いを選ぶときの手がかりに出す
+  return { pitch, balls, control: control * rate, ballRate: ballChance(walkChance(control * rate)) };
 }
 
 function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 0, extraMeet = 0, side = null, skill = null) {

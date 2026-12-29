@@ -72,7 +72,8 @@ export function createPlayTimeline(play, holdMs = 0) {
     if (before && sinceStart < PITCH_TIMING.reset) return resetPose(before, play.isOwnBatting, sinceStart / PITCH_TIMING.reset, play.bunt, play.forms);
     if (current) return addBend(pitchPose(current.pitch, play.isOwnBatting, warp(ms - current.offsetMs, current.extraMs), play.bunt, play.forms), current.pitch, current.pitch.call === 'foul' ? -1 : ms - current.callMs);
     const passedMs = warp(ms - lastOffsetMs, lastExtraMs);
-    return addBend(playPose(play, ms <= contactMs ? passedMs : Math.max(TIMING.contact, passedMs - holdMs)), play.lastPitch);
+    const pose = addBend(playPose(play, ms <= contactMs ? passedMs : Math.max(TIMING.contact, passedMs - holdMs)), play.lastPitch);
+    return Number.isInteger(play.manual?.course) ? { ...pose, course: play.manual.course } : pose; // 自操作式で打った球の場所
   };
   return {
     calls: laid.map(({ pitch, callMs }) => ({ pitch, atMs: callMs })),

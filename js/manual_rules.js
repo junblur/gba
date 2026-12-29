@@ -1,6 +1,8 @@
 // 自操作式の決まり。押した時のずれや、止めたしるしの位置から、打席の確率をどう変えるかを決める。
 // ふつうの腕前（ずれの散らばりが0.04秒ほど）なら、作戦式と同じくらい勝てるように合わせてある。上手な人は、少し得をする
 
+import { AIM_ODDS } from './course.js';
+
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 
 // ---- 打つ ----
@@ -47,14 +49,15 @@ export function qualityOf(off, zones, isRepeated = false) {
 
 // ---- 打席の確率に効かせる ----
 const SURE = { strikeout: 0, hit: 0, homer: 0, walk: 0 };
-export function skillOdds({ touch, isBall, quality }, odds) {
+export function skillOdds({ touch, isBall, quality, aimed }, odds) {
   if (touch === 'miss' || (touch === 'take' && !isBall)) return { ...SURE, strikeout: 1 };
   if (touch === 'take') return { ...SURE, walk: 1 };
   const { strikeout = 0, hit, homer, walk = 0 } = touch ? TOUCH_ODDS[touch] : QUALITY_ODDS[quality];
+  const read = aimed === 'hit' ? AIM_ODDS : { hit: 1, homer: 1 };
   return {
     strikeout: Math.min(0.6, odds.strikeout * strikeout),
-    hit: clamp(odds.hit * hit, 0.02, 0.8),
-    homer: Math.min(0.5, odds.homer * homer),
+    hit: clamp(odds.hit * hit * read.hit, 0.02, 0.8),
+    homer: Math.min(0.5, odds.homer * homer * read.homer),
     walk: Math.min(0.4, odds.walk * walk),
   };
 }
