@@ -30,6 +30,9 @@ const SPRITES = {
   low: [...HEAD, 'kkkbbbbbbbk.', 'gggkdddddhhk', 'gggk.kk.khhk'],
   high: ['.kkk........', 'kgggkkkkk...', 'kgggcccckk..', '.kfkcccccck.', '.kfcccccccsk', '.krrrrrrrrrk', '.kfffffffffk', '.kfkffffkffk', '.kfkffffkffk', '..kfffffffk.', '..kbbbbbbbk.', '..kbbbbbbbfk', '..kbbbbbbbk.', '..kddddddk..', '..khhkkhhk..', '...kk..kk...'],
   slide: ['..kkkkk...........', '.kcccccsk.........', 'kccccccssk........', 'krrrrrrrrk........', 'kffkfffkfkkk......', 'kffkfffkfbbbkkk...', '.kffffffkbbbdddkk.', '..kkkkkkbbbbdddhhk', '........kkkkkkkkk.'],
+  // 審判の判定。片手を上げる「ひけ」（アウト）と、両手を広げる「よし」（セーフ）
+  signOut: [...HEAD.map((row, i) => `${['.kk.', 'kffk', 'kffk', 'kbbk', 'kbbk', 'kbbk', 'kbbk', 'kbbk', '.kbb'][i] ?? '..kb'}${row}....`), '...kkbbbbbbbbbk.....', '.....kbbbbbbbbk.....', '......kbbbbbbbfk....', '......kddddddk......', '......khhkkhhk......', '.......kk..kk.......'],
+  signSafe: [...HEAD.map((row) => `....${row}....`), '.kkkkkbbbbbbbbkkkkk.', 'kffbbbbbbbbbbbbbbffk', '.kkkkkbbbbbbbbkkkkk.', '......kddddddk......', '......khhkkhhk......', '.......kk..kk.......'],
   throw: ['....kkkkk.kk', '..kkccccckff', '.kccccccccff', '.kcccccccssk', '.krrrrrrrrrk', '.kfffffffffk', '.kfkffffkffk', '.kfkffffkffk', '..kfffffffk.', '.kkbbbbbbbk.', 'kggbbbbbbbk.', '.kkbbbbbbbk.', '..kddddddhk.', '.khhk..khhk.', '..kk....kk..'],
 };
 // 奥へ走るときの、うしろ姿の頭（n は髪）
@@ -215,7 +218,8 @@ function drawSlideDust(img, x, y, slideMs, toward) {
   }
 }
 
-function poseName({ isThrowing, isSliding, catching, isMoving, isReady }, step) {
+function poseName({ sign, isThrowing, isSliding, catching, isMoving, isReady }, step) {
+  if (sign) return sign;
   if (isSliding) return 'slide';
   if (isThrowing) return 'throw';
   if (catching) return catching;
@@ -267,6 +271,10 @@ function drawMark(img, { isOut, isMiss, at, sinceMs }) {
   })));
 }
 
+// 審判。黒い服で、本塁のうしろと、塁のそばに立つ
+const UMPIRE_COLORS = { c: [51, 53, 63], s: [34, 36, 44], r: [27, 29, 36], b: [58, 61, 73], d: [40, 42, 51], h: [29, 30, 37] };
+const UMPIRES = [[60, 97], [94, 57], [64, 32], [17, 57]].map((at) => ({ at, dx: 0, isReady: true, colors: UMPIRE_COLORS }));
+
 // ring は、飛びつく所の目印の輪（{ at, size, outer, color }）
 export function composeField({ plan, ms, isOwnBatting, ring }, width, enemyTeam) {
   const base = background(width, parkOf(enemyTeam));
@@ -275,7 +283,12 @@ export function composeField({ plan, ms, isOwnBatting, ring }, width, enemyTeam)
   const enemy = { c: hex(cap), s: hex(capShade), r: hex(brim), b: hex(cloth), d: hex(clothShade), h: hex(shoe) };
   const [batting, fielding] = isOwnBatting ? [OWN_COLORS, enemy] : [enemy, OWN_COLORS];
   const { people, runners, ball, marks } = fieldPose(plan, ms);
-  [...people.map((one, i) => ({ ...one, colors: fielding, seed: i })), ...runners.map((one, i) => ({ ...one, colors: batting, seed: i + 20 }))]
+  const umpires = UMPIRES.map((one) => ({ ...one }));
+  marks.filter(({ isMiss }) => !isMiss).forEach(({ at, isOut }) => { // いちばん近い審判が、判定する
+    const near = umpires.reduce((best, one) => (Math.hypot(one.at[0] - at[0], one.at[1] - at[1]) < Math.hypot(best.at[0] - at[0], best.at[1] - at[1]) ? one : best));
+    near.sign = isOut ? 'signOut' : 'signSafe';
+  });
+  [...people.map((one, i) => ({ ...one, colors: fielding, seed: i })), ...runners.map((one, i) => ({ ...one, colors: batting, seed: i + 20 })), ...umpires.map((one, i) => ({ ...one, seed: i + 40 }))]
     .sort((a, b) => a.at[1] - b.at[1])
     .forEach((one) => drawPerson(img, one, one.colors, ms, one.seed));
   const [x, y] = project(img.w, ball.at).map(Math.round);

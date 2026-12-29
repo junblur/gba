@@ -114,6 +114,9 @@ function swingOf({ kind, manual, forms }, ms) {
   return swingForm(kind === 'strikeout' ? ms - LATE_SWING_MS : ms, forms?.batter);
 }
 
+// 球審の判定（plate_gear.js）。球がミットに入ってから動く
+const umpireAt = (call, ms) => (ms >= PITCH_TIMING.call ? { call, sinceMs: ms - PITCH_TIMING.call } : null);
+
 export function playPose(play, ms) {
   if (play.bunt) return buntPose(play, ms);
   if (play.kind === 'walk') return walkPose(play, ms);
@@ -129,6 +132,7 @@ export function playPose(play, ms) {
     pitcher: pitcherPose(play.forms, ms),
     ball: ballAt(play.kind, ms),
     dust: dustAt(ms, play.kind === 'strikeout' ? TIMING.contact + TIMING.flight * STRIKEOUT_CATCH_SHARE : null),
+    umpire: play.kind === 'strikeout' ? umpireAt('out', ms) : null,
   };
 }
 
@@ -169,6 +173,7 @@ export function pitchPose(pitch, isOwnBatting, ms, bunt = null, forms = {}) {
     ball: pitchedBall(pitch.call, ms, bunt),
     mitt: mittAt(pitch, ms),
     dust: dustAt(ms, pitch.call === 'foul' ? null : PITCH_TIMING.call),
+    umpire: umpireAt(pitch.call, ms),
   };
 }
 
