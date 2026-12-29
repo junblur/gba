@@ -92,8 +92,8 @@ test('早合点は半々で当たりはずれが決まり、上ノ空は布陣�
   useMove(shift, man('akai_2', '赤井次'));
   assert.equal(shift.enemyShift, 'normal');
   const cards = scene('top');
-  useMove(cards, man('akai_3', '赤井三'), { redraw: () => [{ id: 'a', lv: 3 }, { id: 'b', lv: 7 }] });
-  assert.deepEqual(cards.tactics.map(({ lv }) => lv), [4, 7]);
+  useMove(cards, man('akai_3', '赤井三'), { redraw: () => [{ id: 'a', lv: 3 }, { id: 'b', lv: 9 }] });
+  assert.deepEqual(cards.tactics.map(({ lv }) => lv), [4, 9]);
 });
 
 test('不時着は三振も四球もなくし、号令は併殺をなくす', () => {

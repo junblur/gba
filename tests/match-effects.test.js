@@ -53,7 +53,7 @@ test('結果の文章には、次の打者ではなく、打った本人の名�
     for (const half of ['top', 'bottom']) {
       const state = { week: 16, morale: 50, team: [{ name: '前田', pos: '投' }, { name: '平田', pos: '捕' }] };
       const match = createRoyalMatchState(state);
-      Object.assign(match, { half, inningNum: 9, outs: 0, runners: 'なし' }); // 9回以降は、次の打席の前で必ず止まる
+      Object.assign(match, { half, inningNum: 9, outs: 0, runners: 'なし', tactics: [] }); // 9回以降は、次の打席の前で必ず止まる。札は引いていないことにして、レベル4で進める
       const random = t.mock.method(Math, 'random', () => 0.5);
       random.mock.mockImplementationOnce(() => first);
       applyMatchTactic(state, match, 'auto_atk');
