@@ -1,5 +1,6 @@
 // 御前試合のあとの、ごほうびを受け取る画面。賞状の形で、もらえるものを上から順に出す
 import { ABILITY_DEFS } from './abilities.js';
+import { FEATS, featMorale } from './feats.js';
 import { ITEM_DEFS } from './items.js';
 import { renderItemIcon } from './item_icon.js';
 import { ACE_GROWTH, MATE_GROWTH, moraleOf, needsAce, rewardOf, triumphOf } from './match_reward.js';
@@ -44,6 +45,7 @@ export function renderRewardScreen(state) {
       const mate = state.team.find((member) => member.id === id);
       return { label: `${escapeText(mate?.name)}が、${isNew ? '新しい球を覚えた' : '球を磨いた'}`, note: `${gloss}。${note}`, value: `${name} Lv${lv}`, className: 'is-item' };
     }),
+    ...(match.feats?.length ? [{ label: '感状', note: [...new Set(match.feats.map(({ id }) => FEATS[id].name))].join('・'), value: `士気 +${featMorale(match.feats)}` }] : []),
     triumph
       ? { label: `士気（${triumph.name}）`, value: `+${morale + triumph.morale}　ツキ +${triumph.luck}` }
       : { label: '士気', value: morale > 0 ? `+${morale}` : `${morale}`, className: morale > 0 ? '' : 'is-down' },

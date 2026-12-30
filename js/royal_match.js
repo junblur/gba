@@ -27,6 +27,8 @@ import { enemyBatterOf, enemyBatting, enemyPitcherOf, enemyPitching, guestTeamOf
 import { guestDefense } from './guest_defense.js';
 import { rivalFaceOf, rivalFaceOnField, rollRivalFaces } from './rival_faces.js';
 import { addRecap, startRecap } from './recap.js';
+import { announceFeats } from './feats.js';
+import { advanceHalf, endIfSettled, firstHalf, orderWord } from './innings.js';
 import { countDeed } from './match_deeds.js';
 import { playHit } from './hit_play.js';
 import { notePlay } from './player_record.js';
@@ -41,14 +43,14 @@ import { ballChance, skillOdds } from './manual_rules.js';
 import { bendOdds, moveEffects, readPlan, spendMoves, useMove } from './unique_moves.js';
 
 // enemyPower は試合での強さ。shownPower は画面に出す戦力で、文字が F・E・D・C・B・A になる（team_power.js）。
-// 投手が疲れると打ちやすくなる分、終盤ほど enemyPower を高くしてある。勝率を見て直すときは、rivals.js の balance を変える
+// isHome は、自軍が後攻の試合。投手が疲れると打ちやすくなる分、終盤ほど enemyPower を高くしてある。勝率を見て直すときは、rivals.js の balance を変える
 export const ROYAL_MATCH_SCHEDULE = [
   { week: 16, title: '親善試合', enemyTeam: '第二遊撃隊', enemyPower: 42, shownPower: 42 },
-  { week: 40, title: '駐屯地対抗戦', enemyTeam: '北嶺守備隊', enemyPower: 53, shownPower: 48 },
+  { week: 40, title: '駐屯地対抗戦', enemyTeam: '北嶺守備隊', enemyPower: 53, shownPower: 48, isHome: true },
   { week: 76, title: '地区予選・御前試合', enemyTeam: '鉄甲連隊', enemyPower: 61, shownPower: 53 },
-  { week: 104, title: '百年記念・御前試合', enemyTeam: '近衛独立隊', enemyPower: 72, shownPower: 56 },
+  { week: 104, title: '百年記念・御前試合', enemyTeam: '近衛独立隊', enemyPower: 72, shownPower: 56, isHome: true },
   { week: 156, title: '決戦前夜・御前試合', enemyTeam: '黒鉄大隊', enemyPower: 73, shownPower: 58 },
-  { week: 200, title: '御前大試合', enemyTeam: '帝国選抜隊', enemyPower: 76, shownPower: 60 },
+  { week: 200, title: '御前大試合', enemyTeam: '帝国選抜隊', enemyPower: 76, shownPower: 60, isHome: true },
 ];
 
 export { ATK_TACTICS, DEF_TACTICS };
@@ -113,7 +115,8 @@ export function createRoyalMatchState(state, preset = null, prep = null, pace = 
     enemyConditions: prep?.enemyConditions ?? {}, // 相手の調子。{ 名前: 調子 }
     ...(sched.isGuest ? { isGuest: true, ownPower: sched.ownPower } : {}), // ほかの人の部隊との対戦（versus.js）
     inningNum: 1,
-    half: 'top', // 'top' = 自部隊攻撃, 'bottom' = 自部隊守備
+    ...(sched.isHome ? { isHome: true } : {}), // 自部隊が後攻
+    half: firstHalf(sched.isHome), // 'top' = 自部隊攻撃, 'bottom' = 自部隊守備（表・裏の言葉は innings.js）
     inning: '1回表',
     outs: 0,
     runners: 'なし',
@@ -145,7 +148,7 @@ export function createRoyalMatchState(state, preset = null, prep = null, pace = 
     aim: null, // バントの方向を選んでいるあいだの { tacticId, side }
     conditions: prep?.conditions ?? rollConditions(team),
     activeBuffs: buildInitialBuffs(state, sched.isGuest),
-    logs: [`【${sched.isGuest ? '対戦' : '御前試合'}】${state.teamName || '第一補給隊'} vs ${sched.enemyTeam}（${sched.title}）開始！`, ...(sched.isGuest ? [] : matchGearNames(state).map((name) => `「${name}」が効いている。`))],
+    logs: [`【${sched.isGuest ? '対戦' : '御前試合'}】${state.teamName || '第一補給隊'} vs ${sched.enemyTeam}（${sched.title}）${orderWord(sched)}で開始！`, ...(sched.isGuest ? [] : matchGearNames(state).map((name) => `「${name}」が効いている。`))],
     done: false,
     resultText: '',
     needsIntervention: false,
@@ -285,40 +288,6 @@ function getBuffBonus(m, targetSide, statKey) {
     }
   }
   return sum;
-}
-
-function advanceHalfInning(m) {
-  m.outs = 0;
-  m.ownShift = 'normal';
-  m.runners = 'なし';
-  m.runnerNames = [null, null, null];
-  if (m.half === 'top') {
-    m.half = 'bottom';
-  } else {
-    if (m.inningNum >= 9 && m.score.team !== m.score.enemy) {
-      m.done = true;
-      m.resultText =
-        m.score.team > m.score.enemy
-          ? `勝利！ ${m.score.team} - ${m.score.enemy}`
-          : `敗戦… ${m.score.team} - ${m.score.enemy}`;
-      m.logs.push(`試合終了：${m.resultText}`);
-      return;
-    }
-    if (m.inningNum >= 12) {
-      m.done = true;
-      m.resultText = `引き分け（延長12回） ${m.score.team} - ${m.score.enemy}`;
-      m.logs.push(`試合終了：${m.resultText}`);
-      return;
-    }
-    if (m.inningNum >= 9) {
-      m.denreiAtk += 1;
-      m.denreiDef += 1;
-      m.logs.push('延長突入！攻撃・守備伝令が各+1された。');
-    }
-    m.inningNum += 1;
-    m.half = 'top';
-  }
-  m.inning = `${m.inningNum}回${m.half === 'top' ? '表' : '裏'}`;
 }
 
 // 2ストライクからのバントのファウルは三振になるので、その球は出さない（カウントは変わらない球なので、抜いてもずれない）
@@ -634,15 +603,9 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     ...(home ? { home } : {}),
     ...(dive ? { dive } : {}),
   };
-  const enemyLeadsAtEnd = m.inningNum >= 9 && m.score.enemy > m.score.team;
-  if (enemyLeadsAtEnd && (m.half === 'bottom' || m.outs >= 3)) {
-    const ending = m.half === 'bottom' ? '無念の幕切れ…' : '敗戦…';
-    m.done = true;
-    m.resultText = `${ending} ${m.score.team} - ${m.score.enemy}`;
-    m.logs.push(`試合終了：${m.resultText}`);
-  } else if (m.outs >= 3) {
-    advanceHalfInning(m);
-  }
+  if (!endIfSettled(m) && m.outs >= 3) advanceHalf(m);
+  else if (m.done && isOwnBatting && m.isHome) m.sayonaraBy = batterName; // 記録（feats.js）で使う
+  announceFeats(m);
   m.isSameBatter = Boolean(special?.keepsBatter) && !m.done && (m.half === 'top') === isOwnBatting && m.outs === outsAfterPlay;
 
   // 盗塁などは打席が終わらないので、打席の演出はしない
@@ -653,6 +616,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     kind,
     runs: runsScored,
     isOwnBatting,
+    isHome: Boolean(m.isHome),
     inningNum,
     leadBefore: isOwnBatting ? scoreGap : -scoreGap,
     outsAfter: outsAfterPlay, isPinch: scene.isScoring, // 「奪三振」の筆文字（turning_point.js）が使う
@@ -705,7 +669,7 @@ export function advanceUntilInterventionOrEnd(state, m, sinceInning = m.inningNu
   startRecap(m, sinceInning);
   while (!m.done && !needsDefense(m) && guard < MAX_PASSED) {
     if (tryPickoff(m, matchupOf(m, getOwnMemberOnField(state, m)).pitcher)) {
-      if (m.outs >= 3) advanceHalfInning(m);
+      if (m.outs >= 3) advanceHalf(m);
       continue;
     }
     const isStop = shouldStopForIntervention(state, m);

@@ -1,3 +1,4 @@
+import { inningText, sidesOf } from './innings.js';
 import { renderRecordBox, renderRecordStrip } from './ui_record.js';
 import { renderAimMark, renderControlSwitch } from './control_switch.js';
 import { stageClassOf } from './ballparks.js';
@@ -640,12 +641,11 @@ export function renderRoyalMatchScreen(state) {
         <div class="rm-hud-top">
           <div class="rm-score-board">
             <div class="rm-inning-box">
-              <div class="rm-inning-main">${m.inning || `${m.inningNum}回${isAtk ? '表' : '裏'}`}</div>
+              <div class="rm-inning-main">${m.inning || inningText(m)}</div>
               <div class="rm-inning-sub">${breakTitle(m.title)}</div>
             </div>
             <div class="rm-linescore">
-              ${renderTeamLine(OWN_TEAM_NAME, m.score?.team ?? 0)}
-              ${renderTeamLine(m.enemyTeam, m.score?.enemy ?? 0, m.isGuest)}
+              ${sidesOf(m).map((side) => (side === 'team' ? renderTeamLine(OWN_TEAM_NAME, m.score?.team ?? 0) : renderTeamLine(m.enemyTeam, m.score?.enemy ?? 0, m.isGuest))).join('')}
             </div>
           </div>
           ${renderCountLights(m.balls ?? 0, m.strikes ?? 0, m.outs ?? 0)}

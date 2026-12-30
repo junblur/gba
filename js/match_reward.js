@@ -1,4 +1,5 @@
 // 御前試合のごほうび。経験点と道具の量は、ここだけで決める
+import { featMorale, keepFeats } from './feats.js';
 import { keepRecords } from './player_record.js';
 import { removeAbility } from './abilities.js';
 import { giveAwards } from './ability_awards.js';
@@ -74,9 +75,10 @@ function growMates(team = [], bench = []) {
 
 export function giveMatchReward(state, match) {
   keepRecords(state, match);
+  keepFeats(state, match.feats);
   const reward = rewardOf(match);
   const triumph = triumphOf(state, match);
-  state.morale = Math.max(0, Math.min(100, (state.morale ?? 50) + moraleOf(match) + (triumph?.morale ?? 0)));
+  state.morale = Math.max(0, Math.min(100, (state.morale ?? 50) + moraleOf(match) + featMorale(match.feats) + (triumph?.morale ?? 0)));
   if (triumph) state.luck = Math.min(FULL_LUCK, (state.luck ?? 0) + triumph.luck);
   if (!reward) return state;
   state.medalCounts = countMatch(state, match);

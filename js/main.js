@@ -27,15 +27,17 @@ import { createInserts, preloadFaceoff, preloadFinish, preloadInserts, preloadSu
 import { takePassage } from './voyage.js';
 import { createStampShow } from './ui_result.js';
 import { loadSoundSwitch, saveSoundSwitch, startOnFirstTap } from './sound_switch.js';
-import { hasMedal, rollMatchAwards, rollOvercome, withMedal } from './ability_awards.js';
+import { hasMedal, withMedal } from './ability_awards.js';
 import { rollTalent } from './talent.js';
 import { applyStrength } from './strengths.js';
 import { obeyOrder, seenShift } from './tactic_quirks.js';
 import { keyPlayOf } from './key_play.js';
-import { giveMatchReward, rewardOf, rollMateGrowth } from './match_reward.js';
+import { giveMatchReward, rewardOf } from './match_reward.js';
 import { beforeRecap, hasBoard } from './recap.js';
 import { createReportShow, renderReportScreen } from './ui_report.js';
 import { renderRewardScreen } from './ui_reward.js';
+import { settleMatch } from './match_settle.js';
+import { renderFeatScreen } from './ui_feats.js';
 import { renderCitationScreen } from './ui_medal.js';
 import { startFormPreview } from './form_preview.js';
 import { FORM_CHOICES } from './player_forms.js';
@@ -178,6 +180,9 @@ function render() {
     case 'match_report':
       body = renderReportScreen(state);
       break;
+    case 'match_feats':
+      body = renderFeatScreen(state);
+      break;
     case 'match_reward':
       body = renderRewardScreen(state);
       break;
@@ -219,7 +224,7 @@ function render() {
   matchSound.setMurmur(state.screen === 'royal_match');
   playAmbience();
   matchSound.setBgm(bgmFor(state, stage.isBoardWaiting()));
-  if (!['royal_match', 'match_report', 'match_reward', 'versus'].includes(state.screen)) matchSound.stopJingle(); // 賞状や、対戦の結果の画面までは続ける
+  if (!['royal_match', 'match_report', 'match_feats', 'match_reward', 'versus'].includes(state.screen)) matchSound.stopJingle(); // 賞状や、対戦の結果の画面までは続ける
   matchSound.setBomb({ bomb: {}, bomb_fall: state.bomb }[state.screen] ?? null);
   if (['base', 'mission_select'].includes(state.screen)) {
     preloadInserts(document.body, state.front);
@@ -261,8 +266,9 @@ function setDetail(detailId) {
   else if (state.matchPrep) state.matchPrep = { ...state.matchPrep, detailId };
 }
 
-// 戦況報告のあと。ごほうびのない試合なら、そのまま片づける
+// 戦況報告のあと。記録があれば感状、次にごほうび。ごほうびのない試合なら、そのまま片づける
 function openReward() {
+  if (state.royalMatch.feats?.length && state.screen !== 'match_feats') return void (state.screen = 'match_feats');
   if (rewardOf(state.royalMatch)) state.screen = 'match_reward';
   else finishRoyalMatch();
 }
@@ -535,17 +541,12 @@ function handleAction(action, target) {
       state.message = '御前試合を終えた。';
       cursorIndex = 0;
       break;
-    case 'switch-view-tab': {
-      state.viewTab = target.dataset.tab === 'items' ? 'items' : 'team';
-      state.itemNote = null;
-      state.bagAsk = null;
+    case 'switch-view-tab':
+      Object.assign(state, { viewTab: target.dataset.tab === 'items' ? 'items' : 'team', itemNote: null, bagAsk: null });
       cursorIndex = 0;
       break;
-    }
     case 'bag-kind':
-      state.bagKind = target.dataset.kind;
-      state.itemNote = null;
-      state.bagAsk = null;
+      Object.assign(state, { bagKind: target.dataset.kind, itemNote: null, bagAsk: null });
       cursorIndex = 0;
       break;
     case 'use-item': {
@@ -711,9 +712,7 @@ function handleAction(action, target) {
       if (!state.royalMatch?.done) return;
       if (state.versus) return void handleVersus('versus-finish');
       cursorIndex = 0;
-      state.royalMatch.awards ??= rollMatchAwards(state, state.royalMatch); // 開き直しても変わらないよう、1回だけ決めて残す
-      state.royalMatch.overcome ??= rollOvercome(state, state.royalMatch) ?? false;
-      state.royalMatch.matePitches ??= rollMateGrowth(state, state.royalMatch);
+      settleMatch(state);
       if (keyPlayOf(state.royalMatch)) state.screen = 'match_report';
       else openReward();
       break;
@@ -723,8 +722,8 @@ function handleAction(action, target) {
       if (state.screen === 'match_report') state.royalMatch.isBoxOpen = !state.royalMatch.isBoxOpen;
       cursorIndex = 0;
       break;
-    case 'report-next':
-      if (state.screen !== 'match_report') return;
+    case 'report-next': case 'feat-next':
+      if (!['match_report', 'match_feats'].includes(state.screen)) return;
       cursorIndex = 0;
       openReward();
       break;

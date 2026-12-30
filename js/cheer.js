@@ -71,8 +71,19 @@ function drawSpark(pen, x, y, ms) {
   }
 }
 
+// サヨナラ勝ち。左右と奥から仲間が駆けてきて、とび上がって喜ぶ
+function paintRush(pen, ms, mates) {
+  [[-30, 34, 20, 700], [240, 178, 20, 820], [-30, 66, 32, 980], [240, 146, 32, 1100]].forEach(([from, to, up, at], i) => {
+    const look = mates[i % mates.length];
+    const near = clamp01((ms - at) / 720);
+    if (!look || near <= 0) return;
+    drawPerson(pen, { look, x: Math.round(from + (to - from) * near), ground: GROUND - up, face: near < 1 ? 'smirk' : 'kiai', stepMs: near < 1 ? ms : null, hop: near < 1 ? 0 : bounce(ms, at + 720, 10, 120 + i * 9), hands: near < 1 ? REST : UP });
+  });
+}
+
 // 1人で、こぶしを突き上げて叫び、そのこぶしを味方の席へ向ける
-function paintHero(pen, ms, { main }) {
+function paintHero(pen, ms, { main, mates, isOver }) {
+  if (isOver) paintRush(pen, ms, mates);
   const { isUp, headY, ...hands } = pump(ms, 120);
   const point = span(ms, 1500, 240);
   drawPerson(pen, { look: main, x: CENTER, face: isUp && ms < 1450 ? 'kiai' : isUp ? 'smirk' : 'base', hop: isUp && ms < 1250 ? bounce(ms, 500, 12, 120) : 0, hands: { left: hands.left, right: mix(hands.right, [29, -6], point) }, headY: headY + Math.round(2 * Math.sin(Math.PI * clamp01((ms - 1800) / 320))) });
@@ -116,14 +127,16 @@ const BASES = { single: 'first', walk: 'first', error: 'first', double: 'second'
 // どの場面を、どこで見せるか。{ kind, place }。turn は勝負どころ（turning_point.js）。なければ null
 export function cheerOf(play, turn) {
   if (!play) return null;
-  const { inningNum, isOwnBatting, outsAfter, isPinch, runs, leadBefore } = play;
+  const { inningNum, isOwnBatting, isHome = false, outsAfter, isPinch, runs, leadBefore } = play;
+  const isLastOut = inningNum >= LAST_INNING && outsAfter >= 3 && leadBefore + runs < 0; // 打つ側が、負けたまま最後のアウトになった
   const isStranded = outsAfter >= 3 && isPinch && runs === 0; // 走者を残して、回が終わった
   if (!isOwnBatting) {
-    if (inningNum >= LAST_INNING && outsAfter >= 3 && leadBefore + runs < 0) return { kind: 'victory', place: 'mound', isOver: true };
+    if (isLastOut) return { kind: 'victory', place: 'mound', isOver: true };
     if (turn?.tone === 'bad') return { kind: 'regret', place: 'mound', isOver: turn.id === 'sayonara' };
     return isStranded && Math.abs(leadBefore) <= CLOSE_RUNS ? { kind: 'escape', place: 'mound' } : null;
   }
-  if (turn?.tone === 'good' || (inningNum >= HERO_INNING && leadBefore <= 0 && leadBefore + runs > 0)) return { kind: 'hero', place: BASES[play.kind] ?? 'home' };
+  if (isHome && isLastOut) return { kind: 'regret', place: play.kind === 'strikeout' ? 'home' : 'first', isOver: true };
+  if (turn?.tone === 'good' || (inningNum >= HERO_INNING && leadBefore <= 0 && leadBefore + runs > 0)) return { kind: 'hero', place: BASES[play.kind] ?? 'home', ...(turn?.id === 'sayonara' ? { isOver: true } : {}) };
   return isStranded && inningNum >= LATE_INNING && leadBefore <= 0 && leadBefore >= -CLOSE_RUNS ? { kind: 'regret', place: play.kind === 'strikeout' ? 'home' : 'first' } : null;
 }
 

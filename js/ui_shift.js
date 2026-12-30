@@ -1,4 +1,5 @@
 // 試合画面の、守備シフトの図と、シフト選び・バントの方向選び
+import { pitchTypeOf, rivalPitches } from './pitch_types.js';
 import { seenShift } from './tactic_quirks.js';
 import { movesOf, SPOTS } from './field_positions.js';
 import { battingLabel, isLeftBatter, pitchingLabel } from './player_forms.js';
@@ -37,6 +38,16 @@ function renderField(shiftId, side, isOwn, isLeft) {
   `;
 }
 
+// 相手投手の持ち球。数字は球のレベルで、金色は決め球（特別な球）。継投で投手が代わると、その投手の球になる
+function renderArsenal(m, pitcher) {
+  const { speedKmh, breakingBalls = [] } = m.isGuest ? pitcher : rivalPitches(m.enemyTeam, m.enemyRelief);
+  const balls = [...breakingBalls].sort((a, b) => b.lv - a.lv).map(({ name, lv }) => {
+    const { name: word, gloss: plain, isSpecial } = pitchTypeOf(name);
+    return `<em class="${isSpecial ? 'is-special' : ''}">${word}${gloss(plain)}<b>${lv}</b></em>`;
+  });
+  return `<div class="sh-balls" aria-label="相手投手の持ち球"><em>直球${speedKmh ? `<b>${speedKmh}粁</b>` : ''}</em>${balls.join('')}</div>`;
+}
+
 // own は、画面に出ている自軍の隊員（攻撃中は打者、守備中は投手）
 export function renderShiftPanel(m, own) {
   if (m.half === 'top') {
@@ -46,7 +57,7 @@ export function renderShiftPanel(m, own) {
     return `
       <div class="sh-panel">
         ${renderField(shiftId, m.aim?.side, false, isLeft)}
-        <div class="sh-text"><span>投手は<strong>${pitchingLabel(pitcher)}投げ</strong></span><b>${shiftName(shiftId, isLeft)}${gloss(SHIFT_GLOSS[shiftId])}</b><small>${NOTES[shiftId].attack}</small></div>
+        <div class="sh-text"><span>投手は<strong>${pitchingLabel(pitcher)}投げ</strong></span><b>${shiftName(shiftId, isLeft)}${gloss(SHIFT_GLOSS[shiftId])}</b><small>${NOTES[shiftId].attack}</small>${renderArsenal(m, pitcher)}</div>
       </div>
     `;
   }

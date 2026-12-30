@@ -14,7 +14,7 @@ export function kanji(n) {
   return `${place(hundreds, '百')}${place(tens, '十')}${DIGITS[ones]}`;
 }
 
-const turnOf = ({ inningNum, isOwnBatting }) => `${kanji(inningNum)}回${isOwnBatting ? '表' : '裏'}`;
+const turnOf = ({ inningNum, isOwnBatting, isHome = false }) => `${kanji(inningNum)}回${isOwnBatting !== isHome ? '表' : '裏'}`;
 
 export function runnersText(bases) {
   const on = BASE_NAMES.filter((_, i) => bases[i]);
@@ -22,10 +22,10 @@ export function runnersText(bases) {
 }
 
 // 打った側から見た、一打の呼び名。弾は本塁打、打はそのほかの当たり
-function featOf({ kind, runs, isOwnBatting, inningNum }, score) {
+function featOf({ kind, runs, isOwnBatting, isHome = false, inningNum }, score) {
   const lead = (score.team - score.enemy) * (isOwnBatting ? 1 : -1);
   const tail = kind === 'homerun' ? '弾' : '打';
-  if (!isOwnBatting && inningNum >= LATE_INNING && lead <= 0 && lead + runs > 0) return `サヨナラ${tail}`;
+  if (isOwnBatting === isHome && inningNum >= LATE_INNING && lead <= 0 && lead + runs > 0) return `サヨナラ${tail}`;
   if (lead < 0 && lead + runs > 0) return `逆転${tail}`;
   if (kind === 'homerun' && runs === 4) return '満塁弾';
   if (score.team + score.enemy === 0) return `先制${tail}`;
