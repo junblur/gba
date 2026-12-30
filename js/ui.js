@@ -1,3 +1,4 @@
+import { renderRecordBox, renderRecordStrip } from './ui_record.js';
 import { renderAimMark, renderControlSwitch } from './control_switch.js';
 import { stageClassOf } from './ballparks.js';
 import { MISSIONS, STATUS_DEFAULT } from './config.js';
@@ -453,7 +454,7 @@ export function renderMemberDetailScreen(state) {
           ${renderStatusBadge(p)}
         </div>
         ${p.personality ? `<div class="detail-bio">${p.personality}</div>` : ''}
-        ${statsDetail}
+        ${renderRecordBox(p)}${statsDetail}
         <div class="detail-sub fm-row">利き手：${handLabel(p)}　構え：${[battingLabel(p), canPitch(p) && `${pitchingLabel(p)}投げ`].filter(Boolean).join('・')}${idx === 0 ? '<button type="button" class="fm-open" data-action="open-forms">フォームを変える</button>' : ''}</div>
         ${p.subPos?.length ? `<div class="detail-sub">サブ守備：${p.subPos.join('・')}</div>` : ''}
         <div class="detail-ab-box">
@@ -652,7 +653,7 @@ export function renderRoyalMatchScreen(state) {
         </div>
 
         <div class="rm-scene" data-enemy-team="${m.enemyTeam}">
-          <canvas role="img" aria-label="投手と打者の対戦"></canvas>
+          <canvas role="img" aria-label="投手と打者の対戦"></canvas>${cards.length ? renderRecordStrip(m, ownMember) : ''}
         </div>
 
         <div class="rm-matchup">${cards.length ? renderAbilityStrip(abilities, rivalAbilities(m, state)) : ''}

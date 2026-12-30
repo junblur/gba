@@ -28,6 +28,7 @@ import { guestDefense } from './guest_defense.js';
 import { rivalFaceOnField, rollRivalFaces } from './rival_faces.js';
 import { addRecap, startRecap } from './recap.js';
 import { countDeed } from './match_deeds.js';
+import { notePlay } from './player_record.js';
 import { keepKeyPlay } from './key_play.js';
 import { createLine, recordPlay } from './scoreboard.js';
 import { needsDefense } from './substitution.js';
@@ -230,11 +231,9 @@ function shouldStopForIntervention(state, m) {
   if (m.inningNum >= 7 && m.runners !== 'なし') return true;
   if (m.inningNum >= 4 && isScoringPosition(m.runners)) return true;
 
-  const batterName = getCurrentBatterName(state, m);
-  if (m.half === 'top' && batterName === m.focusPlayer) return true;
+  if (m.half === 'top' && getCurrentBatterName(state, m) === m.focusPlayer) return true;
 
-  const isFocusPitching = m.activePitcherName === m.focusPlayer;
-  if (m.half === 'bottom' && isFocusPitching && m.runners !== 'なし') return true;
+  if (m.half === 'bottom' && m.activePitcherName === m.focusPlayer && m.runners !== 'なし') return true;
 
   return false;
 }
@@ -625,6 +624,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   }
   recordPlay(m, runsScored, kind);
   m.deeds = countDeed(m.deeds, { isOwnBatting, kind, runs: runsScored, outs: m.outs - outsBefore, batter: activeBatter?.name, pitcher: activePitcher?.name }); // 能力のごほうび（ability_awards.js）で使う
+  notePlay(m, { isOwnBatting, keepsBatter: special?.keepsBatter, kind, label: special?.label ?? label, runs: runsScored, outs: m.outs - outsBefore, batter: activeBatter?.name, pitcher: activePitcher?.name }); // 成績（player_record.js）
   m.tally = tallyPlay(m.tally, isOwnBatting, kind); // 勲章（medals.js）で使う
   if (isOwnBatting && kind === 'homerun' && activeBatter?.id === 'hero') m.heroHomers = (m.heroHomers ?? 0) + 1; // ごほうび（match_reward.js）で使う
 
