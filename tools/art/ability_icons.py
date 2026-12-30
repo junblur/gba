@@ -5,7 +5,7 @@
 - 並びは ICONS の順で、js/abilities.js の ABILITY_DEFS と同じにする（tests/ability-icon.test.js が確かめる）
 - 中の絵は ability_shapes.py（丙・乙・甲・特）、ability_shapes_new.py（あとから足した丙・乙・甲）、
   ability_shapes_own.py（固有・弱点）、ability_shapes_weak.py（あとから足した弱点）、
-  ability_shapes_more.py（共同作業者が足した32個）。輪郭線は自動で付ける
+  ability_shapes_more.py（共同作業者が足した32個）、ability_shapes_field.py（走塁・送球・天気の6つ）。輪郭線は自動で付ける
 - 人や動物は描かず、道具や物で表す。実在の旗・紋章・勲章に見える絵は描かない
 """
 import os
@@ -13,6 +13,7 @@ import os
 from PIL import Image, ImageDraw
 
 import ability_shapes as s
+import ability_shapes_field as f
 import ability_shapes_more as m
 import ability_shapes_new as n
 import ability_shapes_own as o
@@ -95,6 +96,9 @@ ICONS = {
     'free_pass': ('otsu', n.open_gate),
     'cheer_lead': ('otsu', n.megaphone),
     'resourceful': ('otsu', n.go_board),
+    'gun_sight': ('otsu', f.ring_sight),
+    'rain_march': ('otsu', f.rain_boot, (92, 116, 146)),
+    'wind_reader': ('otsu', f.windsock),
     'bench_voice': ('otsu', m.bench_and_voice),
     'massed_shots': ('otsu', m.loaded_clip),
     'tie_breaker': ('otsu', m.tug_rope),
@@ -144,6 +148,7 @@ ICONS = {
     'through_night': ('kou', m.night_to_dawn),
     'clean_sweep': ('kou', m.cast_net),
     'tracer': ('kou', m.tracer_throw, NIGHT),
+    'one_breath': ('kou', f.rushing_boot),
     'gaishuu': ('toku', s.armor_sleeve),
     'gouchin': ('toku', s.blast),
     'shippuu': ('toku', s.whirlwind, NIGHT),
@@ -209,6 +214,8 @@ ICONS = {
     'loose_end': ('weak', m.overfull_box),
     'slow_delivery': ('weak', m.open_cage),
     'cleanup_fear': ('weak', m.crushed_by_four),
+    'off_sight': ('weak', f.broken_sight),
+    'hesitant': ('weak', f.hesitant_steps),
 }
 
 
