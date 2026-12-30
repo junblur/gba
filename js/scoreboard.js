@@ -1,5 +1,5 @@
 // 回ごとの得点と安打の記録。先攻は自軍（表）、後攻は相手（裏）
-const HIT_KINDS = ['single', 'double', 'homerun'];
+const HIT_KINDS = ['single', 'double', 'triple', 'homerun'];
 export const REGULAR_INNINGS = 9;
 
 export const createLine = () => ({ team: { runs: [], hits: 0 }, enemy: { runs: [], hits: 0 } });

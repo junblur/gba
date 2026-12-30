@@ -3,7 +3,7 @@ import { keyPlayOf } from './key_play.js';
 
 const LATE_INNING = 9;
 const DIGITS = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
-const HIT_NAMES = { single: '安打', double: '二塁打', homerun: '本塁打' };
+const HIT_NAMES = { single: '安打', double: '二塁打', triple: '三塁打', homerun: '本塁打' };
 const BASE_NAMES = ['一', '二', '三'];
 
 // 199 までの漢数字。0 は「零」

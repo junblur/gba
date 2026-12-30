@@ -15,6 +15,7 @@ const PLAY_LABELS = {
   walk: '四球！',
   single: '安打！',
   double: '二塁打！',
+  triple: '三塁打！',
   homerun: '本塁打！',
 };
 
@@ -25,7 +26,7 @@ export function isDecisivePlay({ runs, inningNum, leadBefore }) {
 
 export function classifyPlay(play) {
   if (play.kind === 'homerun' || isDecisivePlay(play)) return 'large';
-  if (play.cutter || play.kind === 'double' || play.runs > 0) return 'medium';
+  if (play.cutter || play.home?.isShown || ['double', 'triple'].includes(play.kind) || play.runs > 0) return 'medium';
   return 'small';
 }
 
@@ -37,8 +38,8 @@ export function describeEffect(play) {
     // isGood は打つ側から見た成否。相手の成功は、こちらには悪い知らせ
     tone: (play.isGood ?? !isOut) === play.isOwnBatting ? 'good' : 'bad',
     title: isDecisivePlay(play) ? '勝ち越し！' : play.label ?? PLAY_LABELS[play.kind],
-    gloss: play.error ? ERROR_KINDS[play.error.kind].gloss : play.cutter ? '本塁でアウト' : '',
-    detail: `${play.error?.name ?? play.diver ?? play.cutter?.name ?? play.batterName}${play.runs > 0 ? `　${play.runs}点` : ''}`,
+    gloss: play.error ? ERROR_KINDS[play.error.kind].gloss : play.cutter || (play.home?.isShown && !play.home.isSafe) ? '本塁でアウト' : '',
+    detail: `${play.error?.name ?? play.diver ?? play.cutter?.name ?? (play.home?.isShown ? play.home.name : null) ?? play.batterName}${play.runs > 0 ? `　${play.runs}点` : ''}`,
     particleCount: PARTICLE_COUNT[tier],
   };
 }

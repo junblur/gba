@@ -9,7 +9,7 @@ import { formatRunners, getRunnerList, getRunnerNames } from './runners.js';
 export const PINCH_HIT = '代打';
 const CLEANUP = 3; // 4番打者。打順は0から数える
 const LINEUP = 9;
-const HITS = ['single', 'double', 'homerun'];
+const HITS = ['single', 'double', 'triple', 'homerun'];
 const HOME_THROW = 0.4; // 曳光弾の外野手がいるとき、2塁から本塁へ走る走者を刺す割合
 const MAX_DASH = 0.95;
 const NO_RUNNERS = 'なし';

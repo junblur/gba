@@ -219,7 +219,7 @@ export function planField(play) {
     resultMs = 1450;
   } else if (type === 'hit' || type === 'dive') {
     const { dive } = field; // 自操作式で飛びついたとき。from は、捕れなければなったはずの当たり
-    const isDouble = (dive?.from ?? kind) === 'double';
+    const isDouble = ['double', 'triple'].includes(dive?.from ?? kind); // 三塁打も、外野の奥まで飛ぶ
     const free = Object.entries(spots).filter(([name]) => name !== '捕');
     const land = chooseLanding(isDouble ? DOUBLES : SINGLES, free, weights, r2);
     const reach = isDouble ? 1.05 : 1.22;
@@ -246,17 +246,17 @@ export function planField(play) {
       ball.push({ t0: landMs, t1: grabbedMs, from: land, to: rest, arc: 0, isGround: true });
       move(chaser, rest, dive ? landMs + DIVE_STAY_MS / 2 : 0, grabbedMs);
       if (field.isCutHome) { // 本塁へ走った2塁の走者を、外野からの返球で刺す（曳光弾）
-        const thrown = throwTo(chaser, 4, grabbedMs, arrivals.get(outRunner) - CUT_LEAD_MS, true);
+        const thrown = throwTo(chaser, 4, grabbedMs, arrivals.get(outRunner) - CUT_LEAD_MS, !field.home);
         outOn(outRunner, thrown, 4);
         resultMs = Math.max(thrown.atMs, lastScore());
       } else {
         const scoring = runners.find(({ to }) => to === 4);
         const isPlayAtHome = Boolean(scoring) && scoring.from < 3;
-        const base = isPlayAtHome ? 4 : 2;
-        const rival = isPlayAtHome ? lastScore() : batter.to === 2 ? arrivals.get(batter) : 0;
+        const base = isPlayAtHome ? 4 : Math.max(2, batter.to);
+        const rival = isPlayAtHome ? lastScore() : batter.to >= 2 ? arrivals.get(batter) : 0;
         const thrown = throwTo(chaser, base, grabbedMs, rival + MARGIN_MS);
         if (rival) marks.push({ atMs: rival, isOut: false, at: BASES[base] });
-        resultMs = runs > 0 ? lastScore() : kind === 'double' ? thrown.atMs : grabbedMs;
+        resultMs = runs > 0 ? lastScore() : isDouble ? thrown.atMs : grabbedMs;
       }
     }
   } else if (type === 'fly' || type === 'popup') {
@@ -348,17 +348,20 @@ export function planField(play) {
   sendHelpers({ type, fielders, busy, covering, runners, target: ball[0].to, stop: ball[1]?.isGround ? ball[1].to : ball[0].to, endMs: resultMs });
 
   const lastBallMs = ball[ball.length - 1].t1;
-  const cut = field.isCutHome ? ball.findLast(({ thrower }) => thrower) : null; // 曳光弾の返球。まっすぐ飛ぶ
+  const cut = field.isCutHome && !field.home ? ball.findLast(({ thrower }) => thrower) : null; // 曳光弾の返球。まっすぐ飛ぶ
   if (cut) cut.arc = 1;
   return {
     fielders, ball, marks, catches, dives, resultMs,
     diveMs: dives[0]?.atMs ?? null,
+    homeAskMs: BASE_MS * 0.96, // 2塁の走者が、三塁を回るころ
+    clashMs: field.home?.isShown ? (field.home.isSafe ? arrivals.get(runners.find(({ from }) => from === 2)) : outRunner.outMs) - CLASH_LEAD_MS : null, // 本塁の勝負（home_play.js）の大写しが始まる時刻
     cut: cut && { startMs: cut.t0, endMs: cut.t1, from: cut.from, to: cut.to },
     runners: runners.map((runner) => ({ ...runner, startMs: leaveMs.get(runner), endMs: arrivals.get(runner) })),
     endMs: Math.max(resultMs + AFTER_RESULT_MS, lastBallMs + 250),
   };
 }
 
+const CLASH_LEAD_MS = 330;
 const CUT_LEAD_MS = 260; // 本塁で刺すとき、走者が着くはずの時刻より、これだけ早く球が届く
 const DIVE_REACH = 3; // 飛びつく人は、球の落ちる所の、これだけ手前まで来る
 const DIVE_STAY_MS = 520; // 飛びついてから、起き上がるまで

@@ -1,9 +1,9 @@
 import { canRest } from './hardship.js';
+import { createTacticPlay } from './home_order.js';
 import { withoutMatchGear } from './gear.js';
 import { useBagItem } from './ration_use.js';
 import {
   createStoryPrep,
-  applyMatchTactic,
   createRoyalMatchState,
   getRunnerNames,
   advanceUntilInterventionOrEnd,
@@ -46,9 +46,7 @@ import {
   doEarlyReturn,
   doMission, doRest,
   ensureNineMembers, isCurseIslandShown,
-  nextEventPage,
-  skipTalk,
-  startStory,
+  nextEventPage, skipTalk, startStory,
   chooseShelter, resolveBomb, selectFront,
   upgradeHero,
 } from './flow.js';
@@ -101,6 +99,7 @@ const stage = createMatchStage({
     else renderWithNews();
   },
 });
+const tacticPlay = createTacticPlay({ getState: () => state, ask: stage.askRunner, onAnswer: (isGoing) => handleAction('match-home', { isGoing }) });
 let ambienceName = null; // いまの場面の環境音
 const enlistment = createEnlistment({ submit: enlistHero });
 const THROWN_KEPT = 2; // 「読まれる」かを決めるために覚えておく球の数
@@ -333,7 +332,7 @@ function handleAction(action, target) {
     return;
   }
   if (inserts.tap()) return;
-  if (stage.tap()) return;
+  if (stage.tap(action)) return;
 
   if (action.startsWith('den-')) {
     handleDen(action, target);
@@ -403,9 +402,7 @@ function handleAction(action, target) {
       }
       break;
     }
-    case 'pick-hand':
-    case 'pick-pos':
-    case 'pick-strength':
+    case 'pick-hand': case 'pick-pos': case 'pick-strength':
       enlistment.pick(target.dataset);
       break;
     case 'open-forms':
@@ -586,10 +583,8 @@ function handleAction(action, target) {
       break;
     case 'start-royal-match': {
       state.royalMatch = createRoyalMatchState(state, versusMatch(state), state.matchPrep, getControl());
-      state.savedLineup = state.matchPrep.lineup;
       if (!state.versus) state.gear = withoutMatchGear(state.gear);
-      state.matchPrep = null;
-      state.screen = 'royal_match';
+      Object.assign(state, { savedLineup: state.matchPrep.lineup, matchPrep: null, screen: 'royal_match' });
       hasSkipped = true;
       cursorIndex = 0;
       break;
@@ -608,8 +603,8 @@ function handleAction(action, target) {
       break;
     case 'match-aim-commit': {
       const { tacticId, side } = state.royalMatch.aim;
-      applyMatchTactic(state, state.royalMatch, tacticId, side);
-      playToShow = state.royalMatch.instructedPlay;
+      playToShow = tacticPlay.start({ tacticId, side });
+      if (tacticPlay.isAsking()) return;
       cursorIndex = 0;
       break;
     }
@@ -629,19 +624,24 @@ function handleAction(action, target) {
         return;
       } else if (state.royalMatch) {
         if (notice) state.royalMatch.logs.push(notice.text);
-        applyMatchTactic(state, state.royalMatch, tacticId);
-        playToShow = state.royalMatch.instructedPlay && { ...state.royalMatch.instructedPlay, notice };
+        playToShow = tacticPlay.start({ tacticId, dress: (play) => play && { ...play, notice } });
+        if (tacticPlay.isAsking()) return;
       }
       cursorIndex = 0;
       break;
     }
+    case 'match-home': // 本塁へ走るかの答え
+      if (!tacticPlay.isAsking()) return;
+      playToShow = tacticPlay.answer(target.isGoing);
+      cursorIndex = 0;
+      break;
     case 'match-manual': {
       const { dataset: { tacticId }, skill } = target;
       if (!skill || !state.royalMatch) return;
       if ('ball' in skill) state.royalMatch.thrown = [...(state.royalMatch.thrown ?? []), skill.ball].slice(-THROWN_KEPT);
       if ('spot' in skill) state.royalMatch.spots = [...(state.royalMatch.spots ?? []), skill.spot].slice(-THROWN_KEPT);
-      applyMatchTactic(state, state.royalMatch, tacticId, null, skill);
-      playToShow = manualPlay(state.royalMatch.instructedPlay, skill);
+      playToShow = tacticPlay.start({ tacticId, skill, dress: (play) => manualPlay(play, skill) });
+      if (tacticPlay.isAsking()) return;
       cursorIndex = 0;
       break;
     }
@@ -719,7 +719,7 @@ function handleAction(action, target) {
       break;
     case 'report-replay':
       return reportShow.replay();
-    case 'report-box':
+    case 'report-box': // 新聞と戦闘詳報を、入れ替える
       if (state.screen === 'match_report') state.royalMatch.isBoxOpen = !state.royalMatch.isBoxOpen;
       cursorIndex = 0;
       break;

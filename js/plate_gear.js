@@ -55,6 +55,7 @@ const REST = { left: [-15, 27], right: [15, 27] };
 const SIGNS = {
   looking: { left: [-32, -22] }, swinging: { left: [-32, -22] }, // 右手を上げる
   foul: { left: [-32, -22], right: [32, -22] }, // 両手を上げる
+  safe: { left: [-46, 6], right: [46, 6], isLoud: true }, // 両手を横に広げる
   out: { left: [-40, -19], isLoud: true }, // 三振。こぶしを横へ突き出して叫ぶ
 };
 const SIGN_MS = { from: 90, up: 130, hold: 430, down: 170 };

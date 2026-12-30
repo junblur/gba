@@ -55,7 +55,7 @@ export function errorRate({ errorAvoid = UNTRAINED.errorAvoid, abilities = [] },
 }
 
 // 物語の相手の守り。捕球と肩力は、部隊ごとの catching を全員に当てる（rivals.js）
-export const rivalNine = ({ players, catching }) => players.map(({ name, pos }) => ({ name, pos, errorAvoid: catching, arm: catching }));
+export const rivalNine = ({ players, catching }) => players.map(({ name, pos }) => ({ name, pos, errorAvoid: catching, arm: catching, defense: catching }));
 
 // 相手の失策で増える出塁の分だけ減らす、自軍の安打の確率
 export const errorHitTrade = (nine) => errorRate(nine[0]) * HIT_TRADE_SHARE;

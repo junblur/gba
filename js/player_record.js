@@ -1,5 +1,5 @@
 // 選手の成績。試合のあいだは match.box に1人ずつ数え、試合が終わったら、隊員の record（これまでの合計）に足す。試合の計算には影響しない
-const HIT_KINDS = ['single', 'double', 'homerun'];
+const HIT_KINDS = ['single', 'double', 'triple', 'homerun'];
 const NO_AT_BAT = ['犠牲飛球', '送り軽打成功！', '決死軽打成功！']; // 打数に数えない結果
 const NO_RBI = ['併殺打']; // 点が入っても、打点にならない結果
 const NINE = 9;

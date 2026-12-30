@@ -79,7 +79,7 @@ const OTSU = {
   tie_breaker: { name: '均衡破リ', role: 'batter', trigger: 'tied', desc: '同点の打席で打力UP', bonus: { meet: 9, power: 9 } },
   keen_eye: { name: '眼力', role: 'batter', trigger: 'always', desc: 'いつでも四球を選びやすい', bonus: { walkDrawn: 0.04 } },
   attrition: { name: '持久戦', role: 'batter', trigger: 'always', desc: '打席のたびに、相手投手の体力を多く減らす', bonus: { drain: 5 } },
-  force_through: { name: '強行突破', role: 'batter', trigger: 'runner_dash', desc: '2塁の走者のとき、安打1本で帰りやすい', bonus: { dash: 0.6 } },
+  force_through: { name: '強行突破', role: 'batter', trigger: 'runner_dash', desc: '2塁の走者のとき、本塁へ帰りやすい', bonus: { dash: 0.3 } },
   quick_draw_shot: { name: '抜キ打チ', role: 'pitcher', trigger: 'always', desc: '登板中、奪塁されにくい', bonus: { runGuard: 0.18 } },
   lookout: { name: '見張リ番', role: 'pitcher', trigger: 'first_base_pitch', desc: '登板中、1塁の走者をまれに牽制で刺す', bonus: { pickoff: 0.035 } },
   high_velocity: { name: '高初速弾', role: 'pitcher', trigger: 'fastball', desc: '登板中、直球で三振が増える', bonus: { strikeout: 0.05 } },

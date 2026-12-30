@@ -1,4 +1,5 @@
 // 試合の、どの瞬間に、どの音を、どの大きさで鳴らすか。鳴らす部品は match_sound.js
+import { homeCues } from './home_play.js';
 import { THROW_CUES } from './skill_show.js';
 
 const CATCH_MS = 72; // 空振りから、捕手が捕るまで
@@ -25,11 +26,12 @@ function batCue({ kind, bunt, error, label = '' }, atMs) {
 }
 
 // 結果が出たときの、自軍の観客の声
-export function crowdOf({ kind, runs, isOwnBatting, cutter }) {
-  const isHit = ['single', 'double', 'homerun'].includes(kind);
+export function crowdOf({ kind, runs, isOwnBatting, cutter, home }) {
+  if (home?.isShown) return null; // 歓声は、本塁の勝負の中で上がる
+  const isHit = ['single', 'double', 'triple', 'homerun'].includes(kind);
   if (isOwnBatting) {
     if (kind === 'homerun' || runs >= 2) return ['bigcheer', 0.8];
-    if (runs > 0 || kind === 'double') return ['cheer', 0.75];
+    if (runs > 0 || ['double', 'triple'].includes(kind)) return ['cheer', 0.75];
     return isHit || kind === 'error' ? ['cheer', 0.55] : null;
   }
   if (cutter) return ['bigcheer', 0.8];
@@ -57,6 +59,7 @@ export function cuesOf(play, timeline, turn = null, resultMs = timeline.resultMs
   if (play.isOutfoxed && ['out', 'strikeout'].includes(play.kind)) cues.push(cue(contactMs, 'outfox', 0.6));
   if (timeline.throwAtMs != null) cues.push(...THROW_CUES.map(([name, volume, ms]) => cue(timeline.throwAtMs + ms, name, volume)));
   if (timeline.plan?.cut) cues.push(cue(timeline.atOf(timeline.plan.cut.endMs), 'mitt', 1), cue(timeline.atOf(timeline.plan.cut.endMs) + 20, 'don', 0.8));
+  if (timeline.clashAtMs != null) cues.push(...homeCues(play.home.isSafe === play.isOwnBatting, play.home.isSafe).map(([name, volume, ms]) => cue(timeline.clashAtMs + ms, name, volume)));
   if (!turn) cues.push(...judgeCues(play, timeline));
 
   const crowd = crowdOf(play);
