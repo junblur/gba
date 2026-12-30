@@ -1,5 +1,5 @@
 // 試合での活躍の点数。いちばん活躍した人（殊勲）と2番目（敢闘）を決めるために、1打席ごとに足す
-const BAT = { homerun: 4, double: 2, single: 1, walk: 0.5 };
+const BAT = { homerun: 4, triple: 3, double: 2, single: 1, walk: 0.5 };
 const RUN_BATTED_IN = 1.5;
 const PITCH = { out: 0.15, strikeout: 0.3, run: -1 }; // 投手は打者の何倍も出番があるので、1つずつは小さくする
 

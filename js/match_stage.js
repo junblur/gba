@@ -22,6 +22,7 @@ import { hasBoard } from './recap.js';
 import { rivalFaceOf, rivalFaceOnField } from './rival_faces.js';
 import { battingStatsOf, getFormsOnField, getOwnCatcherOnField, getMatchTeam, getOwnMemberOnField, previewPitch, previewPlay } from './royal_match.js';
 import { describeChange } from './scoreboard.js';
+import { askHome, closeHomeWord, showHomeWord } from './home_play.js';
 import { closeThrow, ENTRANCE_CUES, entranceSkill, showThrow, showTrump, TRUMP_MS } from './skill_show.js';
 import { isSmallBall } from './small_ball.js';
 import { OWN_TEAM_COLOR, teamStyle } from './team_colors.js';
@@ -280,6 +281,7 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
       },
       onSound: (name, volume) => sound.play(name, volume),
       onThrow: (isOn) => (isOn ? showThrow(document, play.cutter.name) : closeThrow(document)),
+      onClash: (isOn) => (isOn ? showHomeWord(document, play.home, play.home.isSafe === play.isOwnBatting) : closeHomeWord(document)),
       onCall: (pitch, number) => showPitchCall(document, pitch, number, play.pitchesBefore),
       onLastPitch: () => {
         showPitchTag(document, play.lastPitch);
@@ -295,8 +297,37 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     });
   }
 
+  // 三塁を回るところまで見せて止め、本塁へ走るかをきく。onPick には、突入なら true を渡す
+  function askRunner(play, onPick) {
+    stopIdle();
+    stopIdle = () => {};
+    manual = { isWaiting: true };
+    document.querySelector('.rm-field-stage')?.classList.add('is-playing');
+    startDuel({
+      root: document, play: { ...play, home: null, field: { ...play.field, home: null } }, fromMs: play.word ? MANUAL_FROM_MS : 0, holdMs: HOLD_MS[classifyPlay(play)],
+      onSound: (name, volume) => sound.play(name, volume),
+      onCall: (pitch, number) => showPitchCall(document, pitch, number, play.pitchesBefore),
+      onLastPitch: () => showPitchTag(document, play.lastPitch),
+      stopMs: ({ homeAskMs }) => homeAskMs,
+      onStop: () => {
+        sound.duckBgm();
+        sound.play('heart', 0.9);
+        manual.answer = askHome(document, play.home, (isGoing) => {
+          manual = null;
+          sound.unduckBgm();
+          onPick(isGoing);
+        });
+      },
+      onResult: () => {}, onDone: () => {},
+    });
+  }
+
   // 画面を押したとき。映像やボードを先へ進めるのに使ったら true
-  function tap() {
+  function tap(action = null) {
+    if (manual?.answer) { // 本塁へ走るかは、下のA・Bボタンでも答えられる
+      if (action === 'pad-a' || action === 'pad-b') manual.answer(action === 'pad-a');
+      return true;
+    }
     if (climax) { // にらみ合いの間は、どこを押しても、先へ進めるだけにする
       climax.finish();
       return true;
@@ -333,5 +364,5 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
   // 選んだ札が金色なら、決めの音を鳴らす
   const playCard = (card) => card.classList?.contains('is-gold') && sound.play('goldcard', 0.6);
 
-  return { canPlayManually, isBoardWaiting: () => isBoardWaiting, playCard, showBoard, showIdle, showPlay, startManual, tap };
+  return { askRunner, canPlayManually, isBoardWaiting: () => isBoardWaiting, playCard, showBoard, showIdle, showPlay, startManual, tap };
 }

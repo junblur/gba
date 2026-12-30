@@ -27,7 +27,7 @@ const span = (ms, from, length) => ease(clamp01((ms - from) / length));
 const mix = (a, b, q) => a.map((one, i) => one + (b[i] - one) * q);
 const bounce = (ms, from, height, beat = 150) => (ms < from ? 0 : Math.round(Math.abs(Math.sin((ms - from) / beat)) * height));
 
-export function drawPerson(pen, { look, x, ground = GROUND, face = 'base', hop = 0, hands = REST, stepMs = null, headY = 0, bend = 0, footX = [0, 0], gear = false }) {
+export function drawPerson(pen, { look, x, ground = GROUND, face = 'base', hop = 0, hands = REST, stepMs = null, headY = 0, bend = 0, footX = [0, 0], gear = false, rivalFace = undefined }) {
   const foot = ground - hop;
   const neck = foot - WAIST + bend; // bend は、ひざを曲げて沈んだ分
   const [near, far] = stepMs === null ? [0, 0] : [Math.max(0, Math.sin(stepMs / 65)) * 6, Math.max(0, -Math.sin(stepMs / 65)) * 6]; // 走る足
@@ -35,9 +35,9 @@ export function drawPerson(pen, { look, x, ground = GROUND, face = 'base', hop =
   pen.blit(`foot_left_${look}`, x - 9 + footX[0], foot - 1 - near);
   pen.blit(`foot_right_${look}`, x + 9 + footX[1], foot - 1 - far);
   pen.blit(partName('core_front', look), x, neck);
-  if (gear) drawCatcherGear(pen, x, neck, foot, { spread: 11 });
-  pen.blit(batterHead(look, face, false), x, neck + headY);
-  if (gear) drawCatcherMask(pen, x, neck + headY, false);
+  if (gear) drawCatcherGear(pen, x, neck, foot, { spread: 11, isRival: look === 'rival' });
+  pen.blit(batterHead(look, face, false, rivalFace), x, neck + headY);
+  if (gear) drawCatcherMask(pen, x, neck + headY, look === 'rival');
   for (const side of ['left', 'right']) pen.blit(`hand_${side}_${look}`, x + hands[side][0], neck + hands[side][1]);
 }
 
@@ -111,7 +111,7 @@ function paintVictory(pen, ms, { main, catcher, mates }) {
   drawSpark(pen, ...palm, ms - CLAP_MS);
 }
 
-const BASES = { single: 'first', walk: 'first', error: 'first', double: 'second' }; // 打者が進んだ塁。本塁打や犠飛は、本塁の前
+const BASES = { single: 'first', walk: 'first', error: 'first', double: 'second', triple: 'third' }; // 打者が進んだ塁。本塁打や犠飛は、本塁の前
 
 // どの場面を、どこで見せるか。{ kind, place }。turn は勝負どころ（turning_point.js）。なければ null
 export function cheerOf(play, turn) {

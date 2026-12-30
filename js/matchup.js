@@ -29,7 +29,7 @@ export function matchupOf(m, own) {
 }
 
 // 塁の人数と、同じ攻撃側の前の打者が、安打か四球で出たか・守る側の失策か本塁打だったか
-const REACHED = ['single', 'double', 'homerun', 'walk'];
+const REACHED = ['single', 'double', 'triple', 'homerun', 'walk'];
 const JOLTS = ['error', 'homerun'];
 const lastKind = (m) => m.lastKinds?.[sideOf(m.half)];
 export const basesScene = (m) => ({ runnerCount: getRunnerList(m.runners).filter(Boolean).length, hasReached: REACHED.includes(lastKind(m)), isJolted: JOLTS.includes(lastKind(m)) });

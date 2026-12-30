@@ -1,4 +1,4 @@
-// 喜びと悔しさの場面（cheer.js）の地面。一塁・二塁・マウンドを、いつもの球場の絵の上に描く。本塁は、いつもの絵のまま
+// 喜びと悔しさの場面（cheer.js）の地面。一塁・二塁・三塁・マウンドを、いつもの球場の絵の上に描く。本塁は、いつもの絵のまま
 import { parkOf } from './ballparks.js';
 
 const GRASS_TOP = 90;
@@ -38,6 +38,10 @@ const PLACES = {
     pen.ellipse(width / 2, 206, 190, 72, duel.dirtEdge);
     pen.ellipse(width / 2, 208, 188, 70, duel.dirt);
     drawMarks(pen, duel.dirtMark, width, 148, 198);
+  },
+  // 三塁の横から、本塁へ白い線がのびる
+  third(pen, park, width, ground) {
+    PLACES.first({ ...pen, rect: (left, top, right, bottom, color) => pen.rect(width - right, top, width - left, bottom, color), ellipse: (x, ...rest) => pen.ellipse(width - x, ...rest) }, park, width, ground);
   },
   mound(pen, { duel }, width) {
     pen.ellipse(width / 2, 180, 112, 34, duel.dirtEdge);

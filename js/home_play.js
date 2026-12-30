@@ -1,0 +1,111 @@
+// 本塁の勝負。走者が滑りこみ、捕手が受けて触れるまでを、大写しで見せる。試合の計算には影響しない
+import { parkOf } from './ballparks.js';
+import { drawPerson, REST } from './cheer.js';
+import { composePark, penOf } from './duel_view.js';
+import { drawUmpire } from './plate_gear.js';
+import { teamStyle } from './team_colors.js';
+import { rateText } from './home_rules.js';
+import { SKILL_WORDS } from './skill_words.js';
+
+export const HOME_MS = 3300;
+const T = { slide: 620, catch: 900, touch: 1080, still: 1750, call: 1750 }; // still まで、時間が止まったように見せる
+const PLATE_Y = 176;
+const DUST = [226, 204, 164];
+// 音の名前・大きさ・時刻。isGood は、自軍に良い結果か
+export const homeCues = (isGood, isSafe) => [
+  ['dash', 0.6, 100], ['swing', 0.6, T.slide], ['mitt', 1, T.catch], ['heart', 1, T.touch],
+  [isSafe ? 'strikeout' : 'outcall', isSafe ? 0.5 : 0.8, T.call], [isGood ? 'don' : 'donlow', 0.9, WORD_MS + 60], [isGood ? 'bigcheer' : 'groan', 0.8, WORD_MS + 200],
+];
+const WORD_MS = 2050; // 筆文字が出る時刻
+const clamp01 = (q) => Math.min(1, Math.max(0, q));
+const ease = (q) => q * q * (3 - 2 * q);
+const between = (ms, from, to) => clamp01((ms - from) / (to - from));
+const mix = (a, b, q) => a.map((one, i) => one + (b[i] - one) * q);
+
+// home は { runnerLook, catcherLook, rivalFace, isSafe, enemyTeam }。look が null なら敵
+export function composeHomePlay({ runnerLook, catcherLook, rivalFace, isSafe, enemyTeam }, ms, W = 210) {
+  const [runner, catcher] = [runnerLook ?? 'rival', catcherLook ?? 'rival'];
+  const mid = Math.round(W / 2);
+  const sx = mid - 105; // 210ドットの幅で決めた場所を、真ん中に寄せる
+  const img = composePark(W, enemyTeam);
+  const pen = { ...penOf(img) };
+  const { grass, dirt, dirtEdge } = parkOf(enemyTeam).duel;
+  for (let y = 90; y < img.h; y++) pen.rect(0, y, W, y + 1, grass[Math.floor((y - 90) / 9) % 2]);
+  pen.ellipse(mid, 178, W / 2 + 11, 42, dirtEdge);
+  pen.ellipse(mid, 178, W / 2 + 7, 39, dirt);
+  pen.ellipse(sx + 100, PLATE_Y + 2, 15, 5, [96, 66, 44]);
+  pen.ellipse(sx + 100, PLATE_Y, 14, 4, [250, 250, 244]);
+  const called = ms >= T.call;
+  drawUmpire(pen, sx + 82, false, called ? { call: isSafe ? 'safe' : 'out', sinceMs: Math.min(300, ms - T.call) } : null);
+  const run = between(ms, 0, T.slide);
+  const slide = ease(between(ms, T.slide, T.touch));
+  const x = Math.round(sx + 136 + (W - sx - 106) * (1 - run) + 42 * (1 - slide));
+  const reach = ease(between(ms, T.catch, T.touch));
+  const joy = called ? ease(between(ms, T.call + 120, T.call + 320)) : 0;
+  pen.dyed(teamStyle(enemyTeam), (blit) => {
+    pen.blit = blit;
+    drawPerson(pen, { // 捕手
+      look: catcher, rivalFace, x: sx + 62, ground: 176, gear: true, bend: Math.round(4 + 5 * reach), face: called ? (isSafe ? 'shock' : 'kiai') : 'base',
+      hands: { left: mix(REST.left, isSafe ? [-19, 12] : [-24, -30], joy), right: mix(mix(REST.right, [36, 6], reach), isSafe ? [30, 12] : [26, -34], joy) },
+    });
+    const glove = mix(mix(REST.right, [36, 6], reach), isSafe ? [30, 12] : [26, -34], joy);
+    blit('mitt', sx + 62 + glove[0] + 2, 176 - 29 + 4 + 5 * reach + glove[1]);
+    drawPerson(pen, { // 滑りこむ走者
+      look: runner, rivalFace, x, ground: 186, stepMs: slide > 0 ? null : ms * 0.5, bend: Math.round(13 * slide), headY: Math.round(2 * slide), face: called ? (isSafe ? 'kiai' : 'shock') : slide > 0 ? 'kiai' : 'base',
+      footX: [-24 * slide, -20 * slide], hands: { left: mix(mix(REST.left, [-13, -20], slide), isSafe ? [-22, -32] : [-16, 16], joy), right: mix(mix(REST.right, [22, -14], slide), isSafe ? [22, -32] : [16, 16], joy) },
+    });
+  });
+  // 土けむり
+  if (ms > T.slide) for (let i = 0; i < 9; i++) {
+    const age = (ms - T.slide - i * 38) / 900;
+    if (age > 0 && age < 1) pen.ellipse(Math.round(x + 6 + i * 6 + age * 22), Math.round(184 - age * (14 + (i % 3) * 7)), Math.round((4 + (i % 3) * 2) * (1 - age * 0.6)), Math.round((3 + (i % 3)) * (1 - age * 0.6)), DUST);
+  }
+  // 返球
+  if (ms < T.catch) {
+    const q = between(ms, 260, T.catch);
+    const at = mix([-12, 62], [sx + 78, 150], q);
+    if (q > 0) { for (const k of [3, 2, 1]) pen.ellipse(at[0] - k * 8, at[1] - k * 8, 2, 2, [250, 240, 200]); pen.ellipse(...at, 4, 4, [58, 24, 18]); pen.ellipse(...at, 3, 3, [255, 255, 250]); }
+  }
+  // 触れる瞬間の光と、暗がり
+  const still = ms >= T.touch && ms < T.still;
+  if (still || (called && ms < T.call + 90)) for (let y = 0; y < img.h; y++) for (let i = y * W * 4, px = 0; px < W; px++, i += 4) {
+    const far = Math.hypot(px - sx - 98, y - 152);
+    const share = called ? 0.7 : Math.min(0.6, Math.max(0, far / 130 - 0.2));
+    for (let k = 0; k < 3; k++) img.data[i + k] += ((called ? 255 : 10) - img.data[i + k]) * share;
+  }
+  if (still) for (let i = 0; i < 8; i++) for (let r = 6; r < 15; r++) pen.rect(sx + 98 + Math.cos(i * 0.785) * r, 150 + Math.sin(i * 0.785) * r, sx + 99.5 + Math.cos(i * 0.785) * r, 151.5 + Math.sin(i * 0.785) * r, [255, 236, 150]);
+  return img;
+}
+
+// 大写しのあいだ、筆文字と走者の名前を重ねる
+export function showHomeWord(root, { name, isSafe }, isGood) {
+  const scene = root.querySelector('.rm-scene');
+  if (!scene) return;
+  const layer = scene.ownerDocument.createElement('div');
+  layer.className = `sk-throw hm-layer${isGood ? '' : ' is-bad'}`;
+  const { src, width, height, text } = SKILL_WORDS[isSafe ? 'safe' : 'tagged'];
+  layer.innerHTML = `<img class="sk-word" src="${src}" width="${width * 2}" height="${height * 2}" alt="${text}"><b></b>`;
+  layer.querySelector('b').textContent = isSafe ? `${name}、本塁へ生還！` : `${name}、本塁で憤死！`; // 名前は、選手が自由に付けられる
+  layer.style.setProperty('--sk-slam', `${WORD_MS}ms`);
+  scene.append(layer);
+}
+export const closeHomeWord = (root) => root.querySelector('.hm-layer')?.remove();
+
+// 三塁を回った走者を、突っこませるか。onPick には、突入なら true を渡す。返り値は、下のボタンから答えるときに使う
+export function askHome(root, { name, rate }, onPick) {
+  const scene = root.querySelector('.rm-scene');
+  const layer = scene.ownerDocument.createElement('div');
+  layer.className = 'hm-ask';
+  layer.innerHTML = `<p>三塁を回る<b></b>！<br>本塁へ突っこませるか？</p><div><button type="button" data-action="home-pick">突入！<small>${rateText(rate)}</small></button><button type="button" data-action="home-pick">止まれ<small>三塁に残る</small></button></div>`;
+  layer.querySelector('b').textContent = name;
+  const pick = (isGoing) => {
+    layer.remove();
+    onPick(isGoing);
+  };
+  layer.querySelectorAll('button').forEach((button, i) => button.addEventListener('click', (event) => {
+    event.stopPropagation();
+    pick(i === 0);
+  }));
+  scene.append(layer);
+  return pick;
+}
