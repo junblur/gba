@@ -9,7 +9,7 @@ const COMMON = {
   brown_sugar: 3, hardtack: 3, sake: 2, home_letter: 2, bitter_pills: 2, bandage: 2, tonic: 0.5, paradise_herb: 0.5,
   old_map: 2, oil_coat: 1.5, thousand_stitches: 1.5, headband: 1, rosin_bag: 1, plum_jar: 1, spirit_charm: 0.7,
   smelly_sock: 1, fried_tofu: 1, nameless_can: 2, sergeant_yokan: 1, bent_bugle: 1.5, comedy_script: 1,
-  tobacco_patch: 1.5, tobacco_vane: 1, tobacco_sakura: 1, tobacco_dune: 1, tobacco_star: 0.5,
+  tobacco_patch: 1.5, tobacco_vane: 0.75, tobacco_sakura: 0.75, tobacco_dune: 0.75, tobacco_vanilla: 0.75, tobacco_star: 0.5,
 };
 export const FRONT_FINDS = {
   north: { ...COMMON, frozen_potato: 4, dried_cod: 4 },

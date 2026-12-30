@@ -400,6 +400,7 @@ ICONS = {
     'tobacco_vane': pack(*marks.VANE, marks.vane_small),
     'tobacco_sakura': pack(*marks.SAKURA, marks.sakura_small),
     'tobacco_dune': pack(*marks.DUNE, marks.dune_small),
+    'tobacco_vanilla': pack(*marks.VANILLA, marks.vanilla_small),
     'tobacco_patch': pack(*marks.PATCH, marks.patch_small),
     'onigiri': onigiri,
     'enemy_ration': ration,

@@ -51,7 +51,7 @@ test('一服なら士気が上がり、敵に見つかると体力が減る。�
 
 test('煙草の箱からは、闇煙草のほかの、どの種類も手に入る。画面に出る名前と、道具袋に入る物が同じ', () => {
   const tobaccos = Object.values(ITEM_DEFS).filter(({ id, isTobacco }) => isTobacco && id !== 'tobacco_patch');
-  assert.equal(tobaccos.length, 7);
+  assert.equal(tobaccos.length, 8);
   BOX_STEPS.forEach((step) => tobaccos.forEach(({ id, name }, index) => {
     const state = skipTalk(meet(start(), step, (index + 0.5) / tobaccos.length));
     assert.ok(eventPage(state).text.includes(name));

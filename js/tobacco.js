@@ -20,9 +20,10 @@ const RATIONED = {
   tobacco_homare: { name: '凱歌', effect: { morale: 15, stamina: 5, luck: 1 }, smokeLine: '「上官の配給品か……悪くねぇ味だ。」' },
   tobacco_hikari: { name: '黎明', effect: { morale: 20, luck: 2 }, smokeLine: '「……よし、まだ戦える。」' },
   tobacco_star: { name: '一番星', effect: { luck: 4, morale: 5 }, moods: [TEIM], smokeLine: '「……出たな、一番星。今日は、ついてるぜ。」' },
-  tobacco_vane: { name: '風見', effect: { morale: 10, stamina: 5 }, moods: [SHORTSTOP], smokeLine: '「風が変わった。……悪くねぇ向きだ。」' },
+  tobacco_vane: { name: '風見', effect: { morale: 10, stamina: 5 }, moods: [PITCHER], smokeLine: '「風が変わった。……悪くねぇ向きだ。」' },
   tobacco_sakura: { name: '夜桜', effect: { morale: 15 }, moods: [KURODA], smokeLine: '「弾の音がしねぇ夜は、花が匂うんだな。」' },
-  tobacco_dune: { name: '砂丘', effect: { stamina: 10, morale: 5 }, moods: [PITCHER], smokeLine: '「喉が焼ける。……だが、足は前へ出る。」' },
+  tobacco_dune: { name: '砂丘', effect: { morale: 30, stamina: -30 }, smokeLine: '「喉が焼ける。……だが、足は前へ出る。」' },
+  tobacco_vanilla: { name: '香莢蘭', effect: { morale: 10, luck: 1 }, moods: [SHORTSTOP], smokeLine: '「甘ぇな……。角がなくて、まろやかな煙だ。」' },
 };
 
 // 闇煙草の中身。上から順に share の確率

@@ -24,7 +24,7 @@ function setup(isStill = false) {
 }
 
 test('使った煙草と同じ図柄の箱が出て、セリフと戻るボタンは1つずつ', () => {
-  const packs = { tobacco_bat: 'bat', tobacco_homare: 'homare', tobacco_hikari: 'hikari', tobacco_star: 'star', tobacco_vane: 'vane', tobacco_sakura: 'sakura', tobacco_dune: 'dune', tobacco_patch: 'patch' };
+  const packs = { tobacco_bat: 'bat', tobacco_homare: 'homare', tobacco_hikari: 'hikari', tobacco_star: 'star', tobacco_vane: 'vane', tobacco_sakura: 'sakura', tobacco_dune: 'dune', tobacco_vanilla: 'vanilla', tobacco_patch: 'patch' };
   const css = read('style.css').toString();
   assert.deepEqual(Object.keys(packs), Object.values(ITEM_DEFS).filter(({ isTobacco }) => isTobacco).map(({ id }) => id));
   Object.entries(packs).forEach(([id, pack]) => {

@@ -29,7 +29,7 @@ const lifted = (state, roll = 0.5) => {
 
 test('銘柄ごとに、士気・体力・ツキの上がり方がちがう', () => {
   assert.deepEqual(Object.fromEntries(branded.map(({ id, name }) => [name.replace('配給煙草・', ''), gainsOf(smoke(id))])), {
-    蝙蝠: [10, 0, 1], 凱歌: [15, 5, 1], 黎明: [20, 0, 2], 一番星: [5, 0, 4], 風見: [10, 5, 0], 夜桜: [15, 0, 0], 砂丘: [5, 10, 0],
+    蝙蝠: [10, 0, 1], 凱歌: [15, 5, 1], 黎明: [20, 0, 2], 一番星: [5, 0, 4], 風見: [10, 5, 0], 夜桜: [15, 0, 0], 砂丘: [30, -30, 0], 香莢蘭: [10, 0, 1],
   });
 });
 
@@ -42,6 +42,10 @@ test('説明の数字は、本当の効き目と同じ。結果の文にも出�
 
 test('ツキの星は10を超えない', () => {
   assert.equal(smoke('tobacco_star', { luck: 9 }).state.luck, 10);
+});
+
+test('砂丘は体力が減るが、倒れない', () => {
+  assert.equal(smoke('tobacco_dune', { stamina: 20 }).state.stamina, 1);
 });
 
 test('闇煙草は、決めた割合で中身が変わる。むせても倒れない', () => {
@@ -57,7 +61,7 @@ test('闇煙草は、決めた割合で中身が変わる。むせても倒れ�
 
 test('次の試合で、銘柄ごとに決まった1人の調子が上がる。大当たりなら4人', () => {
   const moods = (id, roll) => smoke(id, {}, roll).state.smokeMoods;
-  assert.deepEqual(['tobacco_star', 'tobacco_vane', 'tobacco_sakura', 'tobacco_dune', 'tobacco_bat'].map((id) => moods(id)), [['teim'], ['unique_shortstop'], ['kuroda'], ['unique_pitcher'], undefined]);
+  assert.deepEqual(['tobacco_star', 'tobacco_vane', 'tobacco_sakura', 'tobacco_vanilla', 'tobacco_dune'].map((id) => moods(id)), [['teim'], ['unique_pitcher'], ['kuroda'], ['unique_shortstop'], undefined]);
   assert.deepEqual([...moods(BLACK_TOBACCO, 0.7)].sort(), ['kuroda', 'teim', 'unique_pitcher', 'unique_shortstop']);
   assert.deepEqual(lifted(atMatch({ smokeMoods: ['kuroda'] })), ['kuroda']);
   assert.deepEqual(lifted(atMatch()), []);
@@ -82,6 +86,6 @@ test('任務で見つかる道具の約1割が新しい煙草で、闇煙草が�
     const sum = (entries) => entries.reduce((total, [, weight]) => total + weight, 0);
     const share = sum(smokes) / sum(Object.entries(finds));
     assert.ok(share > 0.09 && share < 0.13, `${share}`);
-    assert.deepEqual([smokes.length, smokes[0][0], smokes.at(-1)[0]], [5, BLACK_TOBACCO, 'tobacco_star']);
+    assert.deepEqual([smokes.length, smokes[0][0], smokes.at(-1)[0]], [6, BLACK_TOBACCO, 'tobacco_star']);
   });
 });

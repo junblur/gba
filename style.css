@@ -1423,7 +1423,7 @@ body {
 @media (prefers-reduced-motion: reduce) { .tk-actor[data-who="ball"] { transition: none; } }
 
 /* ===== 道具袋の絵（1つ32ドット四方・横に1列） ===== */
-.item-icon { flex: none; width: 32px; height: 32px; background: url("img/items.png?v=d4a52007") calc(var(--item) * -32px) 0 no-repeat; image-rendering: pixelated; }
+.item-icon { flex: none; width: 32px; height: 32px; background: url("img/items.png?v=31e062ac") calc(var(--item) * -32px) 0 no-repeat; image-rendering: pixelated; }
 .item-icon + .item-info .item-desc { text-wrap: balance; } /* 最後の1文字だけが、次の行に落ちないようにする */
 
 /* ごほうび・会話・帰還の画面に出す、道具の絵 */
@@ -1676,7 +1676,7 @@ body {
 /* 一服の画面（js/ui_smoke.js）。箱 0〜1.7秒 → 火 1.7〜3.8秒 → 一服 3.8秒〜 → 煙 4.7秒〜。時刻は SMOKE_MS と tools/sound/smoke.py にそろえる */
 .sm-stage { --d: 2px; position: relative; height: calc(var(--d) * 116); min-height: 0; border-bottom: 3px solid var(--border-dark); overflow: hidden; isolation: isolate; }
 .sm-stage[data-action] { cursor: pointer; }
-.sm-preload { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; background: url('img/smoke/pack_back.png?v=0014d1e7'), url('img/smoke/pack_bat.png?v=2f3eddec'), url('img/smoke/pack_homare.png?v=1b3b919f'), url('img/smoke/pack_hikari.png?v=f798acf7'), url('img/smoke/pack_star.png?v=779a9558'), url('img/smoke/pack_vane.png?v=f3aeaf16'), url('img/smoke/pack_sakura.png?v=16bf88c1'), url('img/smoke/pack_dune.png?v=cf8c665d'), url('img/smoke/pack_patch.png?v=316f6e0f'), url('img/smoke/stick.png?v=4da31b1e'), url('img/smoke/stick_side.png?v=521a13c6'), url('img/smoke/stick_small.png?v=a9ce09f7'), url('img/smoke/palm.png?v=c6dafc64'), url('img/smoke/grip.png?v=422b585a'), url('img/smoke/fist.png?v=459022fe'), url('img/smoke/thumb.png?v=079ad6a2'), url('img/smoke/lighter.png?v=ff61e945'), url('img/smoke/flame.png?v=842c8cba'), url('img/smoke/sparks.png?v=17c469e4'), url('img/smoke/glow.png?v=e925e223'), url('img/smoke/ember.png?v=e963fa73'), url('img/smoke/puff.png?v=7a82dd28'); }
+.sm-preload { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; background: url('img/smoke/pack_back.png?v=0014d1e7'), url('img/smoke/pack_bat.png?v=2f3eddec'), url('img/smoke/pack_homare.png?v=1b3b919f'), url('img/smoke/pack_hikari.png?v=f798acf7'), url('img/smoke/pack_star.png?v=779a9558'), url('img/smoke/pack_vane.png?v=f3aeaf16'), url('img/smoke/pack_sakura.png?v=16bf88c1'), url('img/smoke/pack_dune.png?v=cf8c665d'), url('img/smoke/pack_vanilla.png?v=80fb99b4'), url('img/smoke/pack_patch.png?v=316f6e0f'), url('img/smoke/stick.png?v=4da31b1e'), url('img/smoke/stick_side.png?v=521a13c6'), url('img/smoke/stick_small.png?v=a9ce09f7'), url('img/smoke/palm.png?v=c6dafc64'), url('img/smoke/grip.png?v=422b585a'), url('img/smoke/fist.png?v=459022fe'), url('img/smoke/thumb.png?v=079ad6a2'), url('img/smoke/lighter.png?v=ff61e945'), url('img/smoke/flame.png?v=842c8cba'), url('img/smoke/sparks.png?v=17c469e4'), url('img/smoke/glow.png?v=e925e223'), url('img/smoke/ember.png?v=e963fa73'), url('img/smoke/puff.png?v=7a82dd28'); }
 .sm-scene, .sm-veil { position: absolute; inset: 0; }
 .sm-veil { background: #10101e; opacity: 0.18; animation: smVeil 4.1s linear; }
 @keyframes smVeil { 0%, 92% { opacity: 0.62; } 100% { opacity: 0.18; } }
@@ -1695,6 +1695,7 @@ body {
 .sm-part.is-pack-vane { --w: 46; --h: 66; background-image: url('img/smoke/pack_vane.png?v=f3aeaf16'); }
 .sm-part.is-pack-sakura { --w: 46; --h: 66; background-image: url('img/smoke/pack_sakura.png?v=16bf88c1'); }
 .sm-part.is-pack-dune { --w: 46; --h: 66; background-image: url('img/smoke/pack_dune.png?v=cf8c665d'); }
+.sm-part.is-pack-vanilla { --w: 46; --h: 66; background-image: url('img/smoke/pack_vanilla.png?v=80fb99b4'); }
 .sm-part.is-pack-patch { --w: 46; --h: 66; background-image: url('img/smoke/pack_patch.png?v=316f6e0f'); }
 .sm-part.is-stick { --w: 9; --h: 42; background-image: url('img/smoke/stick.png?v=4da31b1e'); }
 .sm-part.is-stick-side { --w: 42; --h: 9; background-image: url('img/smoke/stick_side.png?v=521a13c6'); background-size: 200% 100%; }

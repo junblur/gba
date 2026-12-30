@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""一服の画面の絵（img/smoke/）を描く。煙草の箱8種・煙草・手・真鍮のライター・炎・火花・煙。1ドットを2pxで見せる。
+"""一服の画面の絵（img/smoke/）を描く。煙草の箱9種・煙草・手・真鍮のライター・炎・火花・煙。1ドットを2pxで見せる。
 
 使い方: python3 tools/art/smoke_parts.py   （描き直したら、python3 tools/stamp_images.py も実行する）
-- 箱の図柄は、道具袋の絵（item_icons.py）と同じ架空の8種を、大きく描いたもの
+- 箱の図柄は、道具袋の絵（item_icons.py）と同じ架空の9種を、大きく描いたもの
 - ライターは、薬莢で作った形。紋章・文字・部隊の印は入れない
 - 手は、主人公の絵に合わせた、丸くて浮いた手
 """
@@ -80,6 +80,7 @@ PACKS = {
     'vane': (*marks.VANE, marks.vane_big),
     'sakura': (*marks.SAKURA, marks.sakura_big),
     'dune': (*marks.DUNE, marks.dune_big),
+    'vanilla': (*marks.VANILLA, marks.vanilla_big),
     'patch': (*marks.PATCH, marks.patch_big),
 }
 
