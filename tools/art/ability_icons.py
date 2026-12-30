@@ -29,6 +29,13 @@ FRAMES = {
     'unique': ((107, 63, 143), (178, 140, 210), (238, 228, 244)),
     'weak': ((181, 43, 39), (232, 120, 106), (228, 214, 210)),
 }
+def waiting(d):
+    """まだ絵のない能力の、仮の絵（野球の球）。絵ができたら、下の一覧で差し替える。"""
+    d.ellipse([6, 6, 17, 17], fill=WHITE)
+    d.line([(8, 7), (10, 9), (10, 14), (8, 16)], fill=(196, 60, 50))
+    d.line([(15, 7), (13, 9), (13, 14), (15, 16)], fill=(196, 60, 50))
+
+
 ICONS = {
     'kouki_up': ('hei', s.lit_bases, (88, 142, 66)),
     'teppeki': ('hei', s.shield),
@@ -54,6 +61,11 @@ ICONS = {
     'cook_duty': ('hei', n.mess_pot),
     'jinx': ('hei', n.tea_stalk),
     'war_song': ('hei', n.song_sheet),
+    'reserve_unit': ('hei', waiting),
+    'dispatch_rider': ('hei', waiting),
+    'first_spear': ('hei', waiting),
+    'slide_in': ('hei', waiting),
+    'reinforcement': ('hei', waiting),
     'haisui': ('otsu', s.river_sword),
     'shiki_up': ('otsu', s.drum),
     'clutch': ('otsu', s.sprout),
@@ -86,6 +98,22 @@ ICONS = {
     'free_pass': ('otsu', n.open_gate),
     'cheer_lead': ('otsu', n.megaphone),
     'resourceful': ('otsu', n.go_board),
+    'bench_voice': ('otsu', waiting),
+    'massed_shots': ('otsu', waiting),
+    'tie_breaker': ('otsu', waiting),
+    'keen_eye': ('otsu', waiting),
+    'attrition': ('otsu', waiting),
+    'force_through': ('otsu', waiting),
+    'quick_draw_shot': ('otsu', waiting),
+    'lookout': ('otsu', waiting),
+    'high_velocity': ('otsu', waiting),
+    'masterwork': ('otsu', waiting),
+    'regroup': ('otsu', waiting),
+    'night_watch': ('otsu', waiting),
+    'head_hunt': ('otsu', waiting),
+    'finisher': ('otsu', waiting),
+    'rifle_arm': ('otsu', waiting),
+    'diving_catch': ('otsu', waiting),
     'kessenya': ('kou', s.crossed_swords),
     'taihou': ('kou', s.cannon),
     'hitchu': ('kou', s.arrow_target),
@@ -113,6 +141,12 @@ ICONS = {
     'one_six': ('kou', n.one_and_six),
     'foraging': ('kou', n.full_basket),
     'triumph': ('kou', n.green_arch),
+    'trump': ('kou', waiting),
+    'fire_brigade': ('kou', waiting),
+    'last_bastion': ('kou', waiting),
+    'through_night': ('kou', waiting),
+    'clean_sweep': ('kou', waiting),
+    'tracer': ('kou', waiting),
     'gaishuu': ('toku', s.armor_sleeve),
     'gouchin': ('toku', s.blast),
     'shippuu': ('toku', s.whirlwind, NIGHT),
@@ -173,6 +207,11 @@ ICONS = {
     'code_leak': ('weak', w.open_codebook),
     'conceit': ('weak', w.hand_mirror),
     'big_eater': ('weak', w.stacked_bowls),
+    'shy': ('weak', waiting),
+    'roll_over': ('weak', waiting),
+    'loose_end': ('weak', waiting),
+    'slow_delivery': ('weak', waiting),
+    'cleanup_fear': ('weak', waiting),
 }
 
 
