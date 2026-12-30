@@ -24,9 +24,12 @@ test('敬遠は、守りで、1塁が空いていて、得点圏に走者がい�
 });
 
 test('歩かせると、点もアウトも増えずに1塁が埋まり、投手は次の打者にだけ覚悟を決める。相手が歩かせたら、次の味方が意地になる', () => {
-  const { state, m } = start();
-  const [score, count, batter] = [structuredClone(m.score), m.pitchCount.team, m.enemyBatterIndex];
-  applyMatchTactic(state, m, PASS.id);
+  let [state, m, score, count, batter] = [];
+  do { // 敬遠の球は、まれにそれる（loose_ball.js）。それなかった回で確かめる
+    ({ state, m } = start());
+    [score, count, batter] = [structuredClone(m.score), m.pitchCount.team, m.enemyBatterIndex];
+    applyMatchTactic(state, m, PASS.id);
+  } while (!m.instructedPlay || m.loose); // すぐあとの打席の前に、暴投などが起きた回も数えない
   const play = m.instructedPlay;
   assert.deepEqual([play.kind, play.label, play.isPass, play.runs, play.pitches.length], ['walk', '敬遠', true, 0, 3]);
   assert.ok(m.pitchCount.team >= count + 4);

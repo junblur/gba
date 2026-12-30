@@ -1,7 +1,7 @@
 // 選手の成績。試合のあいだは match.box に1人ずつ数え、試合が終わったら、隊員の record（これまでの合計）に足す。試合の計算には影響しない
 const HIT_KINDS = ['single', 'double', 'triple', 'homerun'];
 const NO_AT_BAT = ['犠牲飛球', '送り軽打成功！', '決死軽打成功！']; // 打数に数えない結果
-const NO_RBI = ['併殺打']; // 点が入っても、打点にならない結果
+const NO_RBI = ['併殺打', '振り逃げ']; // 点が入っても、打点にならない結果
 const NINE = 9;
 const BATTING = { atBats: 0, hits: 0, doubles: 0, triples: 0, homers: 0, runs: 0, walks: 0, slams: 0 }; // slams は満塁本塁打
 const PITCHING = { outs: 0, strikeouts: 0, walks: 0, hits: 0, errors: 0, lost: 0, earned: 0 }; // lost は失点、earned は味方の失策で入った点を除いた自責点
@@ -14,7 +14,7 @@ export function notePlay(m, { isOwnBatting, keepsBatter = false, kind, label = '
   const box = m.box ?? { batting: {}, pitching: {} };
   if (!isOwnBatting) {
     m.box = pitcher ? withLine(box, 'pitching', pitcher, PITCHING, {
-      outs, hits: Number(HIT_KINDS.includes(kind)), errors: Number(kind === 'error'), lost: runs, earned: kind === 'error' ? 0 : runs, strikeouts: Number(kind === 'strikeout'), walks: Number(kind === 'walk'),
+      outs, hits: Number(HIT_KINDS.includes(kind)), errors: Number(kind === 'error'), lost: runs, earned: kind === 'error' || label === '捕逸' ? 0 : runs, strikeouts: Number(kind === 'strikeout'), walks: Number(kind === 'walk'),
     }) : box;
   } else if (batter && !keepsBatter) {
     m.box = withLine(box, 'batting', batter, BATTING, {
