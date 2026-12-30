@@ -29,9 +29,9 @@ export const SUCCESS_LIMITS = { min: 0.1, max: 0.95 };
 
 // 3戦線定義
 export const FRONTS = {
-  north: { id: 'north', name: '北方', desc: '満洲・北支' },
-  west:  { id: 'west',  name: '西方', desc: 'ビルマ・インパール' },
-  south: { id: 'south', name: '南方', desc: '南洋群島・ニューギニア・フィリピン' },
+  north: { id: 'north', name: '北方', desc: '厳州・北嶺' },
+  west:  { id: 'west',  name: '西方', desc: 'モルガ・エメパール' },
+  south: { id: 'south', name: '南方', desc: '南洋諸島・ニューガカワ・タロピン' },
 };
 
 // 行動の消耗・報酬（仮バランス）
