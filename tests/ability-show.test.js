@@ -13,7 +13,7 @@ import { renderAbilityStrip } from '../js/ui_ability_show.js';
 const TOP = { half: 'top', inning: '5回表' };
 const BOTTOM = { half: 'bottom', inning: '5回裏' };
 // 打席や守りの計算（battingBonus・pitchingBonus）とは別の所で効く条件
-const ELSEWHERE = ['steal', 'fatigue', 'stamina', 'team_stamina', 'fielding', 'high_ball', 'extra_cards', 'disobey', 'narrow_view', 'one_six', 'code_leak', 'false_report', 'fastball', 'breaking_ball', 'pinch_run', 'runner_dash', 'bench', 'home_throw'];
+const ELSEWHERE = ['steal', 'fatigue', 'stamina', 'team_stamina', 'fielding', 'high_ball', 'extra_cards', 'disobey', 'narrow_view', 'one_six', 'code_leak', 'false_report', 'fastball', 'breaking_ball', 'pinch_run', 'runner_dash', 'bench', 'home_throw', 'aim', 'wet'];
 
 // 弱点のない部隊で試合を始め、能力を消してから、選んだ場面にする
 function matchAt(over = {}, week = 104) {
@@ -89,6 +89,7 @@ test('試合で効く能力は、どれも、どこかの場面で一覧に出�
   states.push(
     matchAt({ ...TOP, pinch: { [own.id]: '代打' }, track: { turn: '4top', hits: { [`team/${own.name}`]: 1 } } }),
     matchAt({ ...BOTTOM, starter: '先に投げた人', runners: '1塁' }),
+    matchAt({ ...TOP, weather: { sky: 'rain', from: 8, speed: 8, facing: 0 } }), matchAt({ ...BOTTOM, weather: { sky: 'rain', from: 8, speed: 8, facing: 0 } }), // 雨と追い風
     matchAt({ ...TOP, runners: '2塁', runnerNames: [null, own.name, null], batterIndex: 1 }),
   );
   const elsewhere = (id) => {

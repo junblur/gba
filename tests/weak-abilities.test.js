@@ -103,6 +103,6 @@ test('固有の隊員が初めから持つ弱点は、克服で消えない', ()
 test('新しい弱点は、任務で付くことがある', () => {
   const got = new Set(['遊', '投'].flatMap((pos) => Array.from({ length: 6000 }, () => rollMissionAbility({ id: 'hero', pos, abilities: [] })?.id)));
   const missing = Object.values(ABILITY_DEFS).filter(({ isEarned }) => isEarned).filter(({ id }) => !got.has(id));
-  assert.equal(Object.values(ABILITY_DEFS).filter(({ isEarned }) => isEarned).length, 32);
+  assert.equal(Object.values(ABILITY_DEFS).filter(({ isEarned }) => isEarned).length, 34);
   assert.deepEqual(missing.map(({ id }) => id), []);
 });
