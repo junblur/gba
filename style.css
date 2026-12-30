@@ -2689,3 +2689,33 @@ body {
 .hm-layer .sk-word { width: 52%; margin-left: -26%; }
 .hm-layer.is-bad .sk-word { filter: saturate(0.35) brightness(1.05); }
 .hm-layer b { animation: tp-fade 0.2s ease-out calc(var(--sk-slam) + 0.25s) both; }
+.od-order { padding: 0 6px; border-radius: 3px; background: #b3271a; color: #fff; font-size: 0.9em; }
+
+/* 感状（js/ui_feats.js）。試合の記録を達成した隊員を表彰する紙 */
+.ft-paper { position: relative; padding: 12px 12px 12px; border: 3px double #a5822f; outline: 2px solid #14110d; background: radial-gradient(#0000000a 1px, transparent 1.4px) 0 0 / 4px 4px #fbf4dc; box-shadow: 4px 5px 0 #0007; color: #1c1813; font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; }
+.ft-paper h2 { margin: 0 0 8px; color: #7a1d12; font-size: 32px; font-weight: 900; letter-spacing: 0.6em; line-height: 1.2; text-align: center; text-indent: 0.6em; }
+.ft-body { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 6px; min-height: 258px; }
+.ft-words { grid-column: 2; grid-row: 1; height: 258px; writing-mode: vertical-rl; }
+.ft-words p { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.66; }
+.ft-words .ft-to { font-size: 19px; font-weight: 900; }
+.ft-words .ft-from { padding-top: 9em; font-size: 13px; }
+.ft-side { display: flex; grid-column: 1; grid-row: 1; flex-direction: column; align-items: center; text-align: center; }
+.ft-side b { margin-top: 8px; padding: 3px 4px; border-top: 2px solid #7a1d12; border-bottom: 2px solid #7a1d12; color: #b3271a; font-size: 17px; font-weight: 900; line-height: 1.3; white-space: nowrap; }
+.ft-side small { margin-top: 5px; font-size: 11px; font-weight: 700; line-height: 1.4; }
+.ft-paper ul { margin: 10px 0 0; padding: 6px 0 0; border-top: 1px solid #a5822f; list-style: none; }
+.ft-paper li { display: flex; align-items: baseline; gap: 8px; padding: 2px 4px; font-size: 14px; font-weight: 700; }
+.ft-paper li b { color: #b3271a; }
+.ft-paper li small { margin-left: auto; color: #6b6250; font-size: 10px; }
+.ft-seal { align-self: center; margin-top: auto; padding: 4px 5px; border: 3px solid #c0261c; border-radius: 4px; color: #c0261c; font-size: 15px; font-style: normal; font-weight: 900; line-height: 1.15; opacity: 0.85; transform: rotate(-8deg); animation: ftSeal 0.3s ease-in 0.7s both; }
+@keyframes ftSeal { from { opacity: 0; transform: rotate(-8deg) scale(2.6); } }
+@media (prefers-reduced-motion: reduce) { .ft-seal { animation: none; } }
+.rc-box .rc-feats { border-top: 1px solid #b9ac7c; font-weight: 700; }
+.rc-feats b { margin-right: 8px; padding: 0 5px; border: 1px solid #b3271a; border-radius: 3px; color: #b3271a; }
+
+/* 相手投手の持ち球（js/ui_shift.js） */
+.sh-balls { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
+.sh-balls em { display: inline-flex; align-items: center; gap: 3px; padding: 1px 2px 1px 5px; border: 1px solid #4a3b12; border-radius: 3px; background: #fffdf2; color: #111; font-size: 12px; font-style: normal; font-weight: 900; line-height: 1.3; white-space: nowrap; }
+.sh-balls em .gloss { margin: 0; font-size: 9px; }
+.sh-balls em b { display: inline-block; min-width: 15px; padding: 0 3px; border-radius: 2px; background: #2d4a7a; color: #fff; font-size: 11px; line-height: 1.35; text-align: center; }
+.sh-balls em.is-special { border-color: #95600a; background: #ffe9a0; }
+.sh-balls em.is-special b { background: #b3271a; }
