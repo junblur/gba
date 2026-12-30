@@ -60,8 +60,10 @@
    ├─ characters.js # 主要登場人物・初期部隊員（ユニーク枠）定義
    ├─ roster.js     # 途中のセーブの隊員を、いまのキャラクター設定に合わせる
    ├─ save_store.js # セーブの読み書きと、はじめの状態
+   ├─ migrate.js   # 前の版のセーブを、いまの形に直す（save_store.js が使う）
    ├─ rescue.js     # 画面を出せないセーブを、すぐ手前からやり直せるようにする
    ├─ player.js     # 選手・チーム管理（createHeroAndTeam, ensureNineMembers, upgradeHero, toRank, getUpgradeCost, ALL_BREAKING_BALLS）
+   ├─ bench.js     # ベンチの控え4人（最初の試合の前に入る。赤井三兄弟と入れ替わる）
    ├─ abilities.js  # 特殊能力の一覧（ABILITY_DEFS）と判定ヘルパー（addAbility, removeAbility, calcAbilityBonus, calcWarEffect）
    ├─ ability_ranks.js # 任務と試合でもらえる能力（レア度 丙・乙・甲・特）
    ├─ ability_unique.js # 固有の能力（主人公だけのものと、隊員ごとのもの）
@@ -100,6 +102,7 @@
    ├─ raid_scenes.js # 大空襲の、転戦命令と前後の会話
    ├─ bridge_scenes.js # 第5戦の転戦命令と、前後の「三分の橋」の会話
    ├─ homeward.js    # 結末「全員で帰る」の文・歩く順・名簿の中身（画面は ui_homeward.js）
+   ├─ ui_homeward.js # 結末の画面（夕焼けの道を歩く全員の後ろ姿）
    ├─ gameover.js    # ゲームオーバーの文（倒れ方で変える）
    ├─ ui_gameover.js # ゲームオーバーの画面（雨の補給地の墓標）
    ├─ final_scenes.js # 最終戦の、最後の命令と前後の「全員、いるか」の会話
@@ -140,9 +143,28 @@
    ├─ flow.js       # 進行ロジック（戦線選択・4週間任務・帰還・病気・爆撃・死因判定）
    ├─ match.js      # 御前試合ロジック（監督指示型ステートマシン・戦術カード・勝敗判定・特能発動）
    ├─ royal_match.js # いま使っている御前試合の本体（進行・1打席の計算）
+   ├─ lineup.js    # 試合前のオーダー（打順・守備位置・先発投手）と、隊員の調子。登板できるかも決める
+   ├─ ui_lineup.js # 試合前のオーダー画面
+   ├─ substitution.js # 試合中の選手交代（代打・代走・投手交代・守備交代）
+   ├─ ui_substitution.js # 選手交代の画面
+   ├─ rng.js       # 決まった種から作る乱数（同じ種なら同じ結果になる）
    ├─ runners.js    # 塁の走者の並び
    ├─ tactic_draw.js # 戦術カードを引く（レベルの運・全作戦）
+   ├─ card_art.js   # 作戦カードの絵（1文字が1ドット）
+   ├─ ui_card_art.js # 作戦カードの絵を、ぼけない形で画面に出す
+   ├─ words.js      # 当時の野球の言葉に添える、今の言い方
+   ├─ small_ball.js # 送りバント・スクイズ・盗塁・エンドラン・セーフティバントの、使える場面と結果
+   ├─ shift.js      # 守備の布陣（打球の結果と、バントの成功率を変える）
+   ├─ ui_shift.js   # 布陣の図と、布陣・バントの方向の選び方
+   ├─ pass_play.js  # 敬遠の決まり（こちらと相手の両方。数字はすべてここ）
+   ├─ ui_pass.js    # 敬遠のボタンと、確かめる欄
    ├─ match_stage.js # 試合の画面の動き（構え・映像・得点ボード・自操作式の順番）
+   ├─ recap.js      # 指示のない打席の記録（得点ボードで見せる材料）
+   ├─ board_view.js # 得点ボードの画面（指示のない打席を1打席ずつ見せる）
+   ├─ crowd.js      # 得点ボードの下に並ぶ、うしろ姿の観客
+   ├─ scoreboard.js # 回ごとの得点と安打の記録
+   ├─ ui_scoreboard.js # 試合画面の上の、回ごとの得点板
+   ├─ long_press.js # 長押しの見分け方
    ├─ control_switch.js # 操作のしかたと進め方の切り替え（端末に覚える）
    ├─ manual_rules.js # 自操作式の決まり（ずれ → 打席の確率）
    ├─ manual_view.js # 自操作式の画面（打つ・投げる）
@@ -187,17 +209,27 @@
    ├─ match_report.js # 「前線新聞」の見出しと記事
    ├─ ui_report.js  # 「前線新聞」の画面と、写真の再生
    ├─ match_settle.js # 試合が終わったときに、1回だけ決めるもの
+   ├─ match_reward.js # 試合のごほうび（経験点・道具・仲間の成長・士気）
+   ├─ ui_reward.js  # ごほうびを受け取る賞状の画面
    ├─ cheer.js      # 喜びと悔しさの場面（地面は cheer_ground.js）
+   ├─ cheer_ground.js # 喜びと悔しさの場面の地面
    ├─ mound_walk.js # 投手がマウンドへ向かう場面
    ├─ skill_show.js # 能力の見せ場（切リ札・火消シ・曳光弾）
    ├─ skill_words.js # 能力の見せ場・本塁の勝負・円陣の筆文字の絵
    ├─ ability_moments.js # 能力のための細かい場面と、牽制死・本塁での刺殺
    ├─ match_cues.js # 試合の、どの瞬間にどの音を鳴らすか（鳴らす部品は match_sound.js）
+   ├─ match_sound.js # 試合の音・曲・環境音・爆撃の音・ラッパを鳴らす
+   ├─ match_sound_data.js # 試合の音のデータ（計算で作った音）
    ├─ plate_gear.js # 球審と、捕手の防具（絵のデータは catcher_gear_data.js）
+   ├─ catcher_gear_data.js # 捕手の防具の絵のデータ
+   ├─ standing_catcher.js # 敬遠のとき、立って外で受ける捕手
    ├─ match_scene.js # 御前試合の打席の絵を画面に出し、1打席を再生する
+   ├─ pixels.js     # 絵のデータを画素に直し、場面を合成する
+   ├─ art.js        # 試合画面の共通の絵（自動生成。手で直さない）
    ├─ duel_motion.js # 打席の流れ（結果と時刻 → 球・表情）
    ├─ pitching_form.js # 投手の投げ方（上手・斜め・横手・下手の4種類）
    ├─ batting_form.js # 打者の構え3種類・打法5種類・振り方3種類（普通・強振・巧打）
+   ├─ form_curve.js # 時刻ごとの姿勢を、なめらかな曲線でつなぐ
    ├─ player_forms.js # 選手の利き手・フォーム・所作の割り当てと、フォームの得意・不得意
    ├─ form_growth.js # フォームごとの、上げやすい能力と上げにくい能力
    ├─ ui_forms.js   # 主人公のフォームと所作を選ぶ画面
@@ -310,6 +342,26 @@
    ├─ ui.js         # 画面描画関数群（既存HTML構造・クラス名を絶対維持）
    └─ main.js       # state管理・localStorageセーブ/ロード・イベント委譲（data-action）
 ```
+
+### いまのゲームが読み込んでいないファイル
+`main.js` からたどれない、前の作りのファイル。**新しい機能はここに足さない。** `ui_views.js` のほかは、`tests/` のテストが使っているので、消す前にテストも確かめる。
+
+- `audio.js`: 効果音を鳴らす部品
+- `sound.js`: 効果音の定義
+- `data.js`: 選手・チーム・状態の形と初期値
+- `persist.js`: 保存データの作成・検証・移行
+- `idb.js`: 保存先（IndexedDB）の入れ物
+- `timeout.js`: 保存先などを待ちすぎないための時間切れ
+- `teamio.js`: チームの書き出しと読み込み
+- `training.js`: 練習の抽選と、能力への反映
+- `rank.js`: 能力値を S〜G にする
+- `replay.js`: 試合の再生の時間管理
+- `timeline.js`: 試合の再生の時間軸
+- `scene.js`: 画面に場面と小さな絵を貼る
+- `fit.js`: 場面の窓の大きさ
+- `frame.js`: 外枠の中の窓と本文の高さ
+- `layout.js`: 外枠の寸法と色
+- `ui_views.js`: 名簿・隊員の詳しい画面・一服の画面
 
 ---
 
