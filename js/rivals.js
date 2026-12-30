@@ -230,6 +230,7 @@ export function enemyBatting(m, scene) {
     power: stats.power + (bonus.power ?? 0),
     speed: stats.speed,
     swingMiss: bonus.swingMiss ?? 0,
+    bonus,
   };
 }
 
@@ -246,5 +247,6 @@ export function enemyPitching(m, scene) {
     defense: bonus.defense ?? 0,
     strikeout: bonus.strikeout ?? 0,
     walkGiven: bonus.walkGiven ?? 0,
+    bonus,
   };
 }

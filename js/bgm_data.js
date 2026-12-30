@@ -18,6 +18,9 @@ export const BGM = {
   chanceHero: { src: 'sound/chance_night.m4a?v=c4fce2d5', volume: 0.36, startSec: 1, endSec: 23.8571, fadeSec: 0.15 }, // 夜襲
   chanceLast: { src: 'sound/chance_charge.m4a?v=092152eb', volume: 0.34, startSec: 1, endSec: 25.3038, fadeSec: 0.15 }, // 突撃ノ譜
   chanceFull: { src: 'sound/chance_galop.m4a?v=1ffc92c6', volume: 0.35, startSec: 1, endSec: 24.7037, fadeSec: 0.15 }, // 天国と地獄
+  // 窮地の曲。太鼓だけ。どの場面で流すかは、好機の曲と同じ chance_tunes.js
+  pinch: { src: 'sound/pinch_breath.m4a?v=25cd6e6c', volume: 0.66, startSec: 1, endSec: 41.0000, fadeSec: 0.4 }, // 息ヲ殺ス
+  pinchLast: { src: 'sound/pinch_steps.m4a?v=619de69f', volume: 0.58, startSec: 1, endSec: 34.1034, fadeSec: 0.4 }, // 迫ル足音
 };
 // 試合終了の短い曲。頭の0.45秒は、太鼓の音とかさならないための間
 export const JINGLES = {

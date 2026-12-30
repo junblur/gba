@@ -259,7 +259,7 @@ export function startDive({ root, ids, play, fromMs, holdMs, wide, who, onSound 
   });
   const unlisten = listenPress(root, () => {
     const ms = frames.now();
-    if (pressedMs === null && ms > slowFromMs + DIVE_DEAF_MS) pressedMs = ms;
+    if (pressedMs === null && ms > slowFromMs + DIVE_DEAF_MS) { pressedMs = ms; onSound('dash', 0.7); }
   });
   return { stop };
 }
@@ -274,11 +274,12 @@ export function showSkillWord(root, word) {
 
 // 結果の前に出す、ひとこと
 const DIVE_WORDS = { catch: '好捕！', stop: 'よく止めた！', miss: 'あと一歩……' };
+export const OUTFOXED = '裏をかいた！';
 const QUALITY_WORDS = { perfect: 'ねらいどおりの球！', good: 'まずまずの球', sweet: '甘い球になった…' };
 export function skillWord({ touch, isBall, gapMs, quality, isRepeated, aimed, dive, edge }) {
   if (dive) return DIVE_WORDS[dive];
   if (quality && isRepeated) return '続けて投げて、読まれた…';
-  if (quality && edge && quality !== 'sweet') return edge.isWaited ? '待っていた所だ…！' : quality === 'perfect' ? '裏をかいた！' : QUALITY_WORDS.good;
+  if (quality && edge && quality !== 'sweet') return edge.isWaited ? '待っていた所だ…！' : quality === 'perfect' ? OUTFOXED : QUALITY_WORDS.good;
   if (quality) return QUALITY_WORDS[quality];
   if (touch === 'take') return isBall ? 'よく見た！' : '見のがした…';
   if (isBall && touch === 'miss') return '外れた球に手を出した…';

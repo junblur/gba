@@ -29,11 +29,19 @@ export function matchupOf(m, own) {
 }
 
 // 塁の人数と、同じ攻撃側の前の打者が、安打か四球で出たか・守る側の失策か本塁打だったか
-const REACHED = ['single', 'double', 'homerun', 'walk'];
+const REACHED = ['single', 'double', 'triple', 'homerun', 'walk'];
 const JOLTS = ['error', 'homerun'];
 const lastKind = (m) => m.lastKinds?.[sideOf(m.half)];
 export const basesScene = (m) => ({ runnerCount: getRunnerList(m.runners).filter(Boolean).length, hasReached: REACHED.includes(lastKind(m)), isJolted: JOLTS.includes(lastKind(m)) });
 export const withKind = (kinds, isOwnBatting, kind) => ({ ...kinds, [isOwnBatting ? 'team' : 'enemy']: kind });
+
+// 投手の、直球と変化球で効く能力の、確率への足し引き
+export function pitchEdge(pitcher, pitch) {
+  const wanted = pitch?.type ? 'breaking_ball' : 'fastball';
+  const abilities = abilitiesOf(pitcher).filter(({ trigger }) => trigger === wanted);
+  const sum = (key) => abilities.reduce((total, { bonus }) => total + (bonus[key] ?? 0), 0);
+  return { hit: sum('enemyMeet') * RATES.hit, k: sum('strikeout') };
+}
 
 // 高めの球に強い打者と弱い打者の、確率への足し引き。自操作式で場所が決まっていればそれを、なければ球種のくせで決める
 export function highBallEdge(batter, pitch, forms, course = null, suppressRed = false) {

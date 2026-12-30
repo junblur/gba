@@ -1,5 +1,7 @@
-// 回ごとの得点と安打の記録。先攻は自軍（表）、後攻は相手（裏）
-const HIT_KINDS = ['single', 'double', 'homerun'];
+// 回ごとの得点と安打の記録
+import { halfWord, sidesOf } from './innings.js';
+
+const HIT_KINDS = ['single', 'double', 'triple', 'homerun'];
 export const REGULAR_INNINGS = 9;
 
 export const createLine = () => ({ team: { runs: [], hits: 0 }, enemy: { runs: [], hits: 0 } });
@@ -22,13 +24,13 @@ export function visibleInnings({ inningNum }) {
 export function cellOf(m, side, inning) {
   const runs = m.line?.[side].runs[inning - 1];
   if (runs != null) return String(runs);
-  return m.done && side === 'enemy' && inning === m.inningNum ? '×' : '';
+  return m.done && side === sidesOf(m)[1] && inning === m.inningNum ? '×' : '';
 }
 
 const DIGITS = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
 const toKanji = (n) => (n < 10 ? DIGITS[n] : `${n < 20 ? '' : DIGITS[Math.floor(n / 10)]}十${DIGITS[n % 10]}`);
 
-export const turnTitle = ({ inningNum, half }) => `${toKanji(inningNum)}回${half === 'top' ? '表' : '裏'}`;
+export const turnTitle = (m) => `${toKanji(m.inningNum)}回${halfWord(m)}`;
 
 // 打席の前と、回か攻守が変わったか。変わっていれば、知らせる文字を返す
 export function describeChange(play, m) {

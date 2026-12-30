@@ -8,7 +8,7 @@ import { RELEASE_MS, readyForm, resetSet, STRIDE_MS, throwForm } from './pitchin
 export const TIMING = { release: RELEASE_MS, contact: CONTACT_MS, flight: 600, react: 380, end: 1500 };
 const LATE_SWING_MS = 75; // 三振のときの振り遅れ
 
-const BATTER_FACES = { strikeout: 'cry', out: 'shock', error: 'smirk', walk: 'smirk', single: 'smirk', double: 'smirk', homerun: 'smirk' };
+const BATTER_FACES = { strikeout: 'cry', out: 'shock', error: 'smirk', walk: 'smirk', single: 'smirk', double: 'smirk', triple: 'smirk', homerun: 'smirk' };
 
 // 打球の行き先。x は画面幅に対する割合、y はドット、arc は山なりの高さ、size は手前へ来たときの大きさ
 const HIT_PATHS = {
@@ -16,6 +16,7 @@ const HIT_PATHS = {
   error: { x: 0.36, y: 112, arc: 26, size: 3 }, // 打ち取った打球なので、凡退と同じ
   single: { x: 0.52, y: 196, arc: 0, size: 6 },
   double: { x: 1.06, y: 92, arc: 14, size: 7 },
+  triple: { x: 1.06, y: 92, arc: 14, size: 7 },
   homerun: { x: 0.4, y: -14, arc: 10, size: 8 },
 };
 
@@ -114,6 +115,9 @@ function swingOf({ kind, manual, forms }, ms) {
   return swingForm(kind === 'strikeout' ? ms - LATE_SWING_MS : ms, forms?.batter);
 }
 
+// 球審の判定（plate_gear.js）。球がミットに入ってから動く
+const umpireAt = (call, ms) => (ms >= PITCH_TIMING.call ? { call, sinceMs: ms - PITCH_TIMING.call } : null);
+
 export function playPose(play, ms) {
   if (play.bunt) return buntPose(play, ms);
   if (play.kind === 'walk') return walkPose(play, ms);
@@ -129,6 +133,7 @@ export function playPose(play, ms) {
     pitcher: pitcherPose(play.forms, ms),
     ball: ballAt(play.kind, ms),
     dust: dustAt(ms, play.kind === 'strikeout' ? TIMING.contact + TIMING.flight * STRIKEOUT_CATCH_SHARE : null),
+    umpire: play.kind === 'strikeout' ? umpireAt('out', ms) : null,
   };
 }
 
@@ -169,6 +174,7 @@ export function pitchPose(pitch, isOwnBatting, ms, bunt = null, forms = {}) {
     ball: pitchedBall(pitch.call, ms, bunt),
     mitt: mittAt(pitch, ms),
     dust: dustAt(ms, pitch.call === 'foul' ? null : PITCH_TIMING.call),
+    umpire: umpireAt(pitch.call, ms),
   };
 }
 

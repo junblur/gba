@@ -2,7 +2,7 @@
 // 御前試合（監督指示型ステートマシン）
 // 1打席/場面単位で進行し、戦術カード・伝令・選手交代・特能/一服バフを反映する
 
-import { createRng } from './rng.js';
+import { withSeed } from './rng.js';
 import { rollPitchCalls } from './pitch_sequence.js';
 import { formEffects, formsFor, formsInScene, isLeftBatter } from './player_forms.js';
 import { ballEffect, rivalPitches, stuffBonus, throwChosen, throwPitch } from './pitch_types.js';
@@ -23,35 +23,41 @@ import { createMatchPrep, lineupTeam, misfitHitRate, rollTeamConditions } from '
 import { UNTRAINED } from './member_stats.js';
 import { battedBallOdds, ADVANCE_LABEL, BUNTS, DEFAULT_TRAJECTORY, pickEnemyPlan, pickEnemyShift, resolveOut, tendencyOf } from './shift.js';
 import { fatigueOf, staminaSupport, tire } from './pitcher_stamina.js';
-import { enemyBatterOf, enemyBatting, enemyPitcherOf, enemyPitching, guestTeamOf, rivalTeam } from './rivals.js';
+import { enemyBatterOf, enemyBatting, enemyPitcherOf, enemyPitching, guestTeamOf, nineOf, rivalTeam } from './rivals.js';
 import { guestDefense } from './guest_defense.js';
-import { rivalFaceOnField, rollRivalFaces } from './rival_faces.js';
+import { rivalFaceOf, rivalFaceOnField, rollRivalFaces } from './rival_faces.js';
 import { addRecap, startRecap } from './recap.js';
+import { homerWind, rollWeather, shiftWind, skyEffect } from './weather.js';
+import { announceFeats } from './feats.js';
+import { startHuddle } from './huddle.js';
+import { advanceHalf, endIfSettled, firstHalf, orderWord } from './innings.js';
 import { countDeed } from './match_deeds.js';
+import { playHit } from './hit_play.js';
+import { notePlay } from './player_record.js';
+import { keepKeyPlay } from './key_play.js';
 import { createLine, recordPlay } from './scoreboard.js';
 import { needsDefense } from './substitution.js';
-import { basesScene, extraLevelOf, hasSuppressRed, highBallEdge, matchupOf, withKind } from './matchup.js';
+import { bendRunning, momentsOf, noteTurn, tryPickoff } from './ability_moments.js';
+import { extraLevelOf, hasSuppressRed, highBallEdge, matchupOf, pitchEdge, withKind } from './matchup.js';
 import { placeRunners, playSmallBall } from './small_ball.js';
 import { handleMessenger } from './messengers.js';
 import { ballChance, skillOdds } from './manual_rules.js';
 import { bendOdds, moveEffects, readPlan, spendMoves, useMove } from './unique_moves.js';
 
 // enemyPower は試合での強さ。shownPower は画面に出す戦力で、文字が F・E・D・C・B・A になる（team_power.js）。
-// 投手が疲れると打ちやすくなる分、終盤ほど enemyPower を高くしてある。勝率を見て直すときは、rivals.js の balance を変える
+// isHome は、自軍が後攻の試合。投手が疲れると打ちやすくなる分、終盤ほど enemyPower を高くしてある。勝率を見て直すときは、rivals.js の balance を変える
 export const ROYAL_MATCH_SCHEDULE = [
   { week: 16, title: '親善試合', enemyTeam: '第二遊撃隊', enemyPower: 42, shownPower: 42 },
-  { week: 40, title: '駐屯地対抗戦', enemyTeam: '北嶺守備隊', enemyPower: 53, shownPower: 48 },
+  { week: 40, title: '駐屯地対抗戦', enemyTeam: '北嶺守備隊', enemyPower: 53, shownPower: 48, isHome: true },
   { week: 76, title: '地区予選・御前試合', enemyTeam: '鉄甲連隊', enemyPower: 61, shownPower: 53 },
-  { week: 104, title: '百年記念・御前試合', enemyTeam: '近衛独立隊', enemyPower: 72, shownPower: 56 },
+  { week: 104, title: '百年記念・御前試合', enemyTeam: '近衛独立隊', enemyPower: 72, shownPower: 56, isHome: true },
   { week: 156, title: '決戦前夜・御前試合', enemyTeam: '黒鉄大隊', enemyPower: 73, shownPower: 58 },
-  { week: 200, title: '御前大試合', enemyTeam: '帝国選抜隊', enemyPower: 76, shownPower: 60 },
+  { week: 200, title: '御前大試合', enemyTeam: '帝国選抜隊', enemyPower: 76, shownPower: 60, isHome: true },
 ];
 
 export { ATK_TACTICS, DEF_TACTICS };
 
-function clamp(v, lo, hi) {
-  return Math.max(lo, Math.min(hi, v));
-}
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 // 四球の確率。制球が悪い、または疲れた投手ほど増える
 const BASE_WALK_PROB = 0.08;
@@ -63,13 +69,9 @@ const DEFENSE_HIT_RATE = 0.001;
 // 安打のうち本塁打になる割合の上限（弾道を掛けたあと）
 const MAX_HOMER_RATE = 0.35;
 
-function walkChance(control) {
-  return clamp(BASE_WALK_PROB + (AVERAGE_CONTROL - control) * 0.0015, 0.03, 0.18);
-}
+const walkChance = (control) => clamp(BASE_WALK_PROB + (AVERAGE_CONTROL - control) * 0.0015, 0.03, 0.18);
 
-export function getScheduledMatchForWeek(week) {
-  return ROYAL_MATCH_SCHEDULE.find((m) => m.week === week) || null;
-}
+export const getScheduledMatchForWeek = (week) => ROYAL_MATCH_SCHEDULE.find((m) => m.week === week) || null;
 
 // 備え（gear.js）と勲章は、ほかの人の部隊との対戦では効かない
 function buildInitialBuffs(state, isGuest = false) {
@@ -88,7 +90,7 @@ function buildInitialBuffs(state, isGuest = false) {
 // 物語の試合の前の準備。自軍と相手の、全員の調子を決める。相手の調子は、士気に左右されない
 export function createStoryPrep(state, random = Math.random) {
   const { players } = rivalTeam(getScheduledMatchForWeek(state.week)?.enemyTeam);
-  return { ...createMatchPrep(state, random), enemyConditions: cursedConditions(state, rollTeamConditions(players, undefined, random)) };
+  return { ...createMatchPrep(state, random), weather: rollWeather(getScheduledMatchForWeek(state.week)?.enemyTeam, random), enemyConditions: cursedConditions(state, rollTeamConditions(players, undefined, random)) };
 }
 
 /**
@@ -115,7 +117,9 @@ export function createRoyalMatchState(state, preset = null, prep = null, pace = 
     enemyConditions: prep?.enemyConditions ?? {}, // 相手の調子。{ 名前: 調子 }
     ...(sched.isGuest ? { isGuest: true, ownPower: sched.ownPower } : {}), // ほかの人の部隊との対戦（versus.js）
     inningNum: 1,
-    half: 'top', // 'top' = 自部隊攻撃, 'bottom' = 自部隊守備
+    ...(prep?.weather ? { weather: prep.weather } : {}), // 天気と風（weather.js）
+    ...(sched.isHome ? { isHome: true } : {}), // 自部隊が後攻
+    half: firstHalf(sched.isHome), // 'top' = 自部隊攻撃, 'bottom' = 自部隊守備（表・裏の言葉は innings.js）
     inning: '1回表',
     outs: 0,
     runners: 'なし',
@@ -135,6 +139,7 @@ export function createRoyalMatchState(state, preset = null, prep = null, pace = 
     bench: prep ? roster.map(({ id }) => id).filter((id) => !prep.lineup.order.includes(id)) : [],
     retired: [],
     pinch: {},
+    starter: pitcher.name, // 先発した投手
     faced: { pitcher: pitcher.name, count: 0 }, // いまの投手が、この登板で相手にした打者の人数
     sub: null,
     enemyBatterIndex: 0,
@@ -146,7 +151,7 @@ export function createRoyalMatchState(state, preset = null, prep = null, pace = 
     aim: null, // バントの方向を選んでいるあいだの { tacticId, side }
     conditions: prep?.conditions ?? rollConditions(team),
     activeBuffs: buildInitialBuffs(state, sched.isGuest),
-    logs: [`【${sched.isGuest ? '対戦' : '御前試合'}】${state.teamName || '第一補給隊'} vs ${sched.enemyTeam}（${sched.title}）開始！`, ...(sched.isGuest ? [] : matchGearNames(state).map((name) => `「${name}」が効いている。`))],
+    logs: [`【${sched.isGuest ? '対戦' : '御前試合'}】${state.teamName || '第一補給隊'} vs ${sched.enemyTeam}（${sched.title}）${orderWord(sched)}で開始！`, ...(sched.isGuest ? [] : matchGearNames(state).map((name) => `「${name}」が効いている。`))],
     done: false,
     resultText: '',
     needsIntervention: false,
@@ -233,11 +238,9 @@ function shouldStopForIntervention(state, m) {
   if (m.inningNum >= 7 && m.runners !== 'なし') return true;
   if (m.inningNum >= 4 && isScoringPosition(m.runners)) return true;
 
-  const batterName = getCurrentBatterName(state, m);
-  if (m.half === 'top' && batterName === m.focusPlayer) return true;
+  if (m.half === 'top' && getCurrentBatterName(state, m) === m.focusPlayer) return true;
 
-  const isFocusPitching = m.activePitcherName === m.focusPlayer;
-  if (m.half === 'bottom' && isFocusPitching && m.runners !== 'なし') return true;
+  if (m.half === 'bottom' && m.activePitcherName === m.focusPlayer && m.runners !== 'なし') return true;
 
   return false;
 }
@@ -290,40 +293,6 @@ function getBuffBonus(m, targetSide, statKey) {
   return sum;
 }
 
-function advanceHalfInning(m) {
-  m.outs = 0;
-  m.ownShift = 'normal';
-  m.runners = 'なし';
-  m.runnerNames = [null, null, null];
-  if (m.half === 'top') {
-    m.half = 'bottom';
-  } else {
-    if (m.inningNum >= 9 && m.score.team !== m.score.enemy) {
-      m.done = true;
-      m.resultText =
-        m.score.team > m.score.enemy
-          ? `勝利！ ${m.score.team} - ${m.score.enemy}`
-          : `敗戦… ${m.score.team} - ${m.score.enemy}`;
-      m.logs.push(`試合終了：${m.resultText}`);
-      return;
-    }
-    if (m.inningNum >= 12) {
-      m.done = true;
-      m.resultText = `引き分け（延長12回） ${m.score.team} - ${m.score.enemy}`;
-      m.logs.push(`試合終了：${m.resultText}`);
-      return;
-    }
-    if (m.inningNum >= 9) {
-      m.denreiAtk += 1;
-      m.denreiDef += 1;
-      m.logs.push('延長突入！攻撃・守備伝令が各+1された。');
-    }
-    m.inningNum += 1;
-    m.half = 'top';
-  }
-  m.inning = `${m.inningNum}回${m.half === 'top' ? '表' : '裏'}`;
-}
-
 // 2ストライクからのバントのファウルは三振になるので、その球は出さない（カウントは変わらない球なので、抜いてもずれない）
 function dropThreeBuntFouls(pitches, bunt) {
   if (!bunt) return pitches;
@@ -352,8 +321,7 @@ function facedCountOf(m) {
 
 // いまの場面。特殊能力が働くかどうかを決める。試合の計算と、能力の表示（ability_show.js）の両方が使う。state を渡すと、打者と投手の組み合わせも入る
 export const sceneOf = (m, tacticId, state = null) => ({
-  ...basesScene(m),
-  ...(state && { matchup: matchupOf(m, getOwnMemberOnField(state, m)) }),
+  ...momentsOf(m, state && getOwnMemberOnField(state, m), state?.team),
   inning: m.inningNum,
   isScoring: isScoringPosition(m.runners),
   hasRunner: m.runners !== 'なし',
@@ -440,11 +408,11 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     walkProb = walkChance(pitCtrl * stamFactor) + (pitAbBonus.walkGiven || 0);
     const skill = fieldingSkill(team, enemyDef);
     hitProb = Math.max(0.05, hitProb + skill.hit);
-    for (const key of ['score', 'sac', 'dp']) odds[key] *= skill[key];
+    for (const key of ['sac', 'dp']) odds[key] *= skill[key]; // 2塁からの生還（score）は、home_rules.js が肩力を見る
     const stuff = stuffBonus(activePitcher, stamFactor);
     kProb = clamp(kProb + stuff.strikeout, 0.04, 0.5);
     hitProb = clamp(hitProb + stuff.hit, 0.08, 0.62);
-    m.stamina.team = tire(m.stamina.team, pitchingStatsOf(activePitcher).stamina + staminaSupport(team, activePitcher, { suppressRed }) + getBuffBonus(m, 'team', 'staminaStat'));
+    m.stamina.team = tire(m.stamina.team, pitchingStatsOf(activePitcher).stamina + staminaSupport(team, activePitcher, { suppressRed }) + getBuffBonus(m, 'team', 'staminaStat'), enemyBat.bonus.drain);
   } else {
     const guest = guestTeamOf(m);
     if (guest) {
@@ -452,7 +420,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
       hitProb = clamp(0.27 + (teamMeet - defense.control) * 0.003 + moraleFactor + lvFactor - enemyPit.defense * DEFENSE_HIT_RATE + defense.hit, 0.08, 0.62);
       hrProb = clamp(0.04 + defense.homer(teamPower) + (chosenTactic?.hrMod || 0) + lvFactor * 0.5, 0.01, 0.25);
       kProb = clamp(0.18 - (teamMeet - defense.control) * 0.002 + (chosenTactic?.kMod || 0) + defense.strikeout, 0.04, 0.5);
-      for (const key of Object.keys(defense.odds)) odds[key] *= defense.odds[key];
+      for (const key of ['sac', 'dp']) odds[key] *= defense.odds[key];
     } else {
       const defense = rivalDefense({ ...enemyPit.pitcher, ...rivalPitches(m.enemyTeam, m.enemyRelief) }, { control: enemyPit.control + getBuffBonus(m, 'enemy', 'control'), fatigue: enemyFatigue.rate, power: enemyDef, balance: rivalTeam(m.enemyTeam).balance.defend });
       hitProb = clamp(0.27 + (teamMeet - defense.control) * 0.003 + moraleFactor + lvFactor - enemyPit.defense * DEFENSE_HIT_RATE + defense.hit, 0.08, 0.62);
@@ -460,7 +428,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
       kProb = clamp(0.18 - (teamMeet - defense.control) * 0.002 + (chosenTactic?.kMod || 0) + defense.strikeout, 0.04, 0.5);
     }
     m.batterIndex += 1;
-    m.stamina.enemy = tire(m.stamina.enemy, enemyPit.pitcher.staminaStat + (guest ? staminaSupport(guest.nine, enemyPit.pitcher, {}) : 0));
+    m.stamina.enemy = tire(m.stamina.enemy, enemyPit.pitcher.staminaStat + (guest ? staminaSupport(guest.nine, enemyPit.pitcher, {}) : 0), batAbBonus.drain);
   }
 
   // 決め球と、利き手・フォームの得意不得意
@@ -474,14 +442,17 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   const edge = formEffects({ batter: hitter, pitcher: thrower, pitch: lastPitch, tacticId: isOwnAttack ? chosenTactic?.id : null, course: isOwnAttack ? null : chosenTactic?.id });
   const ball = ballEffect(lastPitch);
   const high = highBallEdge(hitter, lastPitch, forms, skill?.course, isOwnAttack && suppressRed);
+  const pitchSkill = pitchEdge(thrower, lastPitch);
   abilityLabels.push(...high.labels);
   const abilityK = isOwnAttack ? (batAbBonus.swingMiss ?? 0) + enemyPit.strikeout : (pitAbBonus.strikeout ?? 0) + enemyBat.swingMiss;
-  kProb = clamp(kProb + edge.k + ball.k + high.k + abilityK, 0.03, 0.5);
-  hitProb = clamp(hitProb + edge.hit + ball.hit + high.hit, 0.07, 0.62);
+  kProb = clamp(kProb + edge.k + ball.k + high.k + abilityK + pitchSkill.k, 0.03, 0.5);
+  hitProb = clamp(hitProb + edge.hit + ball.hit + high.hit + pitchSkill.hit, 0.07, 0.62);
   walkProb = Math.max(0.02, walkProb + edge.walk);
   odds.dp *= edge.dp * ball.dp;
 
-  hrProb = Math.min(MAX_HOMER_RATE, (hrProb + high.homer) * odds.homer * edge.homer * ball.homer);
+  const wet = skyEffect(m.weather);
+  walkProb += wet.walks;
+  hrProb = Math.min(MAX_HOMER_RATE, (hrProb + high.homer) * odds.homer * edge.homer * ball.homer * homerWind(m.weather));
   hitProb = Math.max(0.05, hitProb - walkProb * WALK_HIT_TRADE);
   if (isOwnAttack) walkProb += batAbBonus.walkDrawn || 0; // 安打を減らしたあとに足すので、凡退だけが減る
   const isRivalDefense = isOwnAttack && !m.isGuest;
@@ -493,13 +464,15 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   if (skill) ({ strikeout: kProb, hit: hitProb, homer: hrProb, walk: walkProb } = skillOdds(skill, { strikeout: kProb, hit: hitProb, homer: hrProb, walk: walkProb })); // 自操作式の腕前
 
   const runnerNames = getRunnerNames(m);
+  odds = bendRunning(odds, { batting: isOwnAttack ? batAbBonus : enemyBat.bonus, pitching: isOwnAttack ? enemyPit.bonus : pitAbBonus, runner: isOwnAttack ? team.find(({ name }) => name === runnerNames[1]) : guestTeamOf(m)?.nine.find(({ name }) => name === runnerNames[1]) });
   const ownSpecial = m.half === 'top' && chosenTactic
     ? playSmallBall(chosenTactic.id, {
       bases: runnerNames,
       outs: m.outs,
       batterName: activeBatter?.name ?? m.focusPlayer,
       stats: { meet: teamMeet - (chosenTactic.meetMod || 0), speed: ownStats.speed + (batAbBonus.speed ?? 0), lv },
-      speedOf: (name) => stealSpeedOf(team.find((x) => x.name === name)) + move.steal,
+      speedOf: (name) => stealSpeedOf(team.find((x) => x.name === name), m.pinch) + move.steal,
+      guard: enemyPit.bonus.runGuard ?? 0,
       hitProb,
       hrProb,
       shift: m.enemyShift,
@@ -507,7 +480,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     })
     : null;
   const special = m.half === 'bottom' && chosenTactic
-    ? playEnemyPlan(m, runnerNames, enemyBat, { speedOf: (name) => runSpeedOf(m, name), guard: stealGuard(ownCatcher, chosenTactic.id), hitProb, hrProb })
+    ? playEnemyPlan(m, runnerNames, enemyBat, { speedOf: (name) => runSpeedOf(m, name), guard: stealGuard(ownCatcher, chosenTactic.id) + (pitAbBonus.runGuard ?? 0), hitProb, hrProb })
     : ownSpecial;
   if (special && chosenTactic.id === 'safety') m.safetyCount = (m.safetyCount ?? 0) + 1;
   if (special?.keepsBatter && m.half === 'top') m.batterIndex -= 1;
@@ -528,7 +501,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   let runsScored = 0;
   let label = '';
   let error = null; // 守る側の失策。{ name, at, kind }
-  let isDivable = false; // 飛びつけば届くかもしれない、ふつうの安打
+  let hit = null; // 安打の結果（hit_play.js）
   let dive = null; // 自操作式で、飛びついた守備。{ result, from }
   const outsBefore = m.outs;
 
@@ -544,44 +517,23 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     m.outs += 1;
     outcomeText = `${m.inning}：${batterName} 三振（${m.outs}死）`;
   } else if (r < kProb + hitProb) {
-    const isHr = Math.random() < hrProb;
-    const wasDouble = !isHr && Math.random() < odds.double;
-    // 単打でも、2塁の走者は生還できることがある
-    const wasDash = !isHr && !wasDouble && bases[1] && Math.random() < odds.score;
-    isDivable = !isHr;
-    dive = isHr || !skill?.dive ? null : { result: skill.dive, from: wasDouble ? 'double' : 'single' }; // 自操作式の守備。捕れば凡退、止めれば単打
-    const is2b = wasDouble && dive?.result !== 'stop';
-    const basesMoved = isHr ? 4 : is2b ? 2 : 1;
-    kind = isHr ? 'homerun' : is2b ? 'double' : 'single';
-
-    const nextBases = [false, false, false];
-    for (let i = 2; i >= 0; i--) {
-      if (!bases[i]) continue;
-      const dest = i + 1 + basesMoved + (i === 1 && wasDash && dive?.result !== 'stop' ? 1 : 0);
-      if (dest >= 4) runsScored += 1;
-      else nextBases[dest - 1] = true;
-    }
-    if (basesMoved === 4) runsScored += 1;
-    else nextBases[basesMoved - 1] = true;
-
-    m.runners = formatRunners(nextBases);
-    const kindLabel = isHr ? '本塁打' : is2b ? '二塁打' : '安打';
-    outcomeText = `${m.inning}：${batterName} ${kindLabel}！${runsScored > 0 ? `${runsScored}点` : ''}`;
-    if (dive?.result === 'catch') {
-      kind = 'out';
-      label = '好捕';
-      runsScored = 0;
-      m.outs += 1;
-      m.runners = formatRunners(bases);
-      outcomeText = `${m.inning}：${batterName} 好捕に倒れる！（${m.outs}死）`;
-    }
+    const onSecond = isOwnBatting ? team.find(({ name }) => name === runnerNames[1]) : null;
+    hit = playHit(m, {
+      bases, names: runnerNames, odds, homerRate: hrProb, dive: skill?.dive, fielders, batterName, ids: [activeBatter?.id, onSecond?.id],
+      speed: isOwnBatting ? ownStats.speed + (batAbBonus.speed ?? 0) : runSpeedOf(m, batterName), runSpeed: isOwnBatting ? stealSpeedOf(onSecond, m.pinch) : runSpeedOf(m, runnerNames[1]),
+    });
+    ({ kind, label, dive } = hit);
+    runsScored = hit.runs;
+    m.outs += hit.outs;
+    m.runners = hit.runners;
+    outcomeText = `${m.inning}：${hit.text}`;
   } else if (r < kProb + hitProb + walkProb) {
     kind = 'walk';
     const walked = walkRunners(bases);
     runsScored = walked.runs;
     m.runners = formatRunners(walked.bases);
     outcomeText = `${m.inning}：${batterName} 四球！${runsScored > 0 ? '押し出しで1点' : ''}`;
-  } else if ((error = rollError(fielders, Math.random, { suppressRed: !isOwnBatting && suppressRed, isGrounder: chosenTactic?.id === 'grounder', shift: isOwnBatting ? m.enemyShift : m.ownShift }))) {
+  } else if ((error = rollError(fielders, Math.random, { slip: wet.errors, suppressRed: !isOwnBatting && suppressRed, isGrounder: chosenTactic?.id === 'grounder', shift: isOwnBatting ? m.enemyShift : m.ownShift }))) {
     kind = 'error';
     label = ERROR_KINDS[error.kind].word;
     const moved = advanceOnError(bases, error.kind);
@@ -611,7 +563,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
 
   m.runnerNames = special
     ? special.bases
-    : placeRunners(runnerNames, batterName, getRunnerList(m.runners), runsScored);
+    : placeRunners(hit?.names ?? runnerNames, batterName, getRunnerList(m.runners), runsScored);
 
   if (runsScored > 0) {
     if (m.half === 'top') m.score.team += runsScored;
@@ -619,6 +571,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   }
   recordPlay(m, runsScored, kind);
   m.deeds = countDeed(m.deeds, { isOwnBatting, kind, runs: runsScored, outs: m.outs - outsBefore, batter: activeBatter?.name, pitcher: activePitcher?.name }); // 能力のごほうび（ability_awards.js）で使う
+  notePlay(m, { isOwnBatting, keepsBatter: special?.keepsBatter, kind, label: special?.label ?? label, runs: runsScored, outs: m.outs - outsBefore, batter: activeBatter?.name, pitcher: activePitcher?.name }); // 成績（player_record.js）
   m.tally = tallyPlay(m.tally, isOwnBatting, kind); // 勲章（medals.js）で使う
   if (isOwnBatting && kind === 'homerun' && activeBatter?.id === 'hero') m.heroHomers = (m.heroHomers ?? 0) + 1; // ごほうび（match_reward.js）で使う
 
@@ -632,11 +585,15 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   tickBuffsOnTurn(m);
   if (!special?.keepsBatter) {
     m.lastKinds = withKind(m.lastKinds, isOwnBatting, kind);
+    noteTurn(m, isOwnBatting, batterName, kind);
     spendMoves(m, m.half);
   }
   m.pitchRoll = rollPitch();
 
   const outsAfterPlay = m.outs;
+  const { cutter = null } = hit ?? {};
+  const home = hit?.home?.isGoing || hit?.home?.isAsked ? { ...hit.home, rivalFace: rivalFaceOf(m, nineOf(m).find(({ name, pos }) => (isOwnBatting ? pos === '捕' : name === hit.home.name)) ?? enemyBatterOf(m)), runnerId: team.find(({ name }) => name === hit.home.name)?.id ?? null } : null;
+  const isCutHome = hit?.label === '本塁憤死';
   // 打ったあとの映像（fielding.js）の材料。before・after は、塁に走者がいるか
   const field = ['strikeout', 'walk'].includes(kind) ? null : {
     shift: (isOwnBatting ? m.enemyShift : m.ownShift) ?? 'normal',
@@ -644,47 +601,46 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     trajectory: isOwnBatting ? ownStats.trajectory : enemyBatter.trajectory,
     before: bases, after: getRunnerList(m.runners), outsBefore, outs: outsAfterPlay - outsBefore,
     isLeft: forms.batter.isLeft,
-    outAt: special?.outAt ?? (label === '併殺打' ? 0 : null),
+    outAt: special?.outAt ?? (label === '併殺打' ? 0 : isCutHome ? 1 : null),
     roll: [Math.random(), Math.random(), Math.random()],
     ...(error ? { errorAt: error.at, errorKind: error.kind } : {}),
-    ...(isDivable ? { isDivable } : {}),
+    ...(isCutHome ? { isCutHome } : hit?.isDivable ? { isDivable: true } : {}),
+    ...(home ? { home } : {}),
     ...(dive ? { dive } : {}),
   };
-  const enemyLeadsAtEnd = m.inningNum >= 9 && m.score.enemy > m.score.team;
-  if (enemyLeadsAtEnd && (m.half === 'bottom' || m.outs >= 3)) {
-    const ending = m.half === 'bottom' ? '無念の幕切れ…' : '敗戦…';
-    m.done = true;
-    m.resultText = `${ending} ${m.score.team} - ${m.score.enemy}`;
-    m.logs.push(`試合終了：${m.resultText}`);
-  } else if (m.outs >= 3) {
-    advanceHalfInning(m);
-  }
+  if (!endIfSettled(m) && m.outs >= 3) advanceHalf(m);
+  else if (m.done && isOwnBatting && m.isHome) m.sayonaraBy = batterName; // 記録（feats.js）で使う
+  announceFeats(m);
+  shiftWind(m);
   m.isSameBatter = Boolean(special?.keepsBatter) && !m.done && (m.half === 'top') === isOwnBatting && m.outs === outsAfterPlay;
 
   // 盗塁などは打席が終わらないので、打席の演出はしない
   if (special?.keepsBatter) return null;
 
   // 演出用の記録。ownMemberId・ownCatcherId は画面に出る自軍の隊員、rivalFace は相手の顔（絵を選ぶため）。leadBefore は打席の前の攻撃側のリード、pitches は最後の1球より前の判定
-  return {
+  return keepKeyPlay(m, {
     kind,
     runs: runsScored,
     isOwnBatting,
+    isHome: Boolean(m.isHome),
     inningNum,
     leadBefore: isOwnBatting ? scoreGap : -scoreGap,
-    isPinch: scene.isScoring, // 「奪三振」の筆文字（turning_point.js）が使う
+    outsAfter: outsAfterPlay, isPinch: scene.isScoring, // 「奪三振」の筆文字（turning_point.js）が使う
     batterName,
     ownMemberId: (isOwnBatting ? activeBatter : activePitcher)?.id ?? null,
     ownCatcherId,
     rivalFace,
     pitches,
     lastPitch,
+    ...(cutter ? { cutter: { id: cutter.id, name: cutter.name, runner: runnerNames[1] } } : {}),
+    ...(home ? { home } : {}), // 本塁の勝負
     ...(dive?.result === 'catch' ? { diver: skill.diver } : {}), // 飛びついて捕った隊員。結果の札に名前を出す
     forms,
     pitchesBefore,
     field,
     ...(error ? { error } : {}),
-    ...(special ? { label: special.label, isGood: special.isGood, bunt: special.bunt } : label ? { label, isGood: runsScored > 0 || label === ADVANCE_LABEL || ['error', 'single'].includes(kind) } : {}),
-  };
+    ...(special ? { label: special.label, isGood: special.isGood, bunt: special.bunt } : label ? { label, isGood: !isCutHome && (runsScored > 0 || label === ADVANCE_LABEL || ['error', 'single'].includes(kind)) } : {}),
+  }, { bases: bases.map(Boolean), outs: outsBefore }, outsAfterPlay);
 }
 
 /**
@@ -718,6 +674,10 @@ export function advanceUntilInterventionOrEnd(state, m, sinceInning = m.inningNu
   let guard = 0;
   startRecap(m, sinceInning);
   while (!m.done && !needsDefense(m) && guard < MAX_PASSED) {
+    if (tryPickoff(m, matchupOf(m, getOwnMemberOnField(state, m)).pitcher)) {
+      if (m.outs >= 3) advanceHalf(m);
+      continue;
+    }
     const isStop = shouldStopForIntervention(state, m);
     if (isStop && !isPassed(state, m, guard === 0 && m.isSameBatter)) break;
     manageRival(m, false);
@@ -749,8 +709,9 @@ export function advanceUntilInterventionOrEnd(state, m, sinceInning = m.inningNu
 // skill は、自操作式の腕前（manual_rules.js）。作戦式では null
 export function applyMatchTactic(state, m, tacticId, side = null, skill = null) {
   if (Number.isInteger(skill?.seed)) { // 先に見た打席（previewPlay）と、同じ乱数で進める
-    const { seed, ...rest } = skill;
-    return withSeed(seed, () => applyMatchTactic(state, m, tacticId, side, rest));
+    const { seed, homeChoice, ...rest } = skill; // homeChoice は、本塁へ走るかの答え
+    if (homeChoice !== undefined) m.homeChoice = homeChoice;
+    return withSeed(seed, () => applyMatchTactic(state, m, tacticId, side, Object.keys(rest).length > 0 ? rest : null));
   }
   if (!m || m.done || needsDefense(m)) return m;
   const member = getOwnMemberOnField(state, m);
@@ -760,25 +721,15 @@ export function applyMatchTactic(state, m, tacticId, side = null, skill = null) 
   Object.assign(m, { aim: null, isShowingAll: false, notices, quirks: null, boldId: null });
   const { inningNum } = m;
   m.instructedPlay = simulateOnePlateAppearance(state, m, tactic, power, meet, side, skill);
+  delete m.homeChoice;
   return advanceUntilInterventionOrEnd(state, m, inningNum);
 }
 
-// 乱数を種から作って run を動かす。終わったら、元の乱数に戻す
-function withSeed(seed, run) {
-  const { random } = Math;
-  Math.random = createRng(seed).next;
-  try {
-    return run();
-  } finally {
-    Math.random = random;
-  }
-}
-
 // 自操作式の守備で、打球が飛ぶ前に、その打席の結果を先に見る。試合は変えない。同じ種で applyMatchTactic を呼べば、同じ打球になる
-export function previewPlay(state, m, tacticId, skill) {
+export function previewPlay(state, m, tacticId, skill, side = null) {
   const copy = structuredClone({ ...state, royalMatch: null });
   const match = structuredClone(m);
-  return applyMatchTactic(copy, match, tacticId, null, skill)?.instructedPlay ?? null;
+  return applyMatchTactic(copy, match, tacticId, side, skill)?.instructedPlay ?? null;
 }
 
 // 確かめる欄を閉じる。「使う」を押したときだけ、固有の技を使う。「一気」なら、決着まで進める
@@ -786,6 +737,7 @@ export function useConfirmed(state, m, isUsing = true) {
   const { confirm } = m;
   m.confirm = null;
   if (isUsing && confirm === 'unique') useMove(m, getOwnMemberOnField(state, m), { redraw: () => drawTactics(state, m) });
+  if (isUsing && confirm === 'huddle') startHuddle(m);
   if (isUsing && confirm === 'rush') {
     m.isRushing = true;
     m.notices = [];

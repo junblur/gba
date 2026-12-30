@@ -55,7 +55,7 @@ export function errorRate({ errorAvoid = UNTRAINED.errorAvoid, abilities = [] },
 }
 
 // 物語の相手の守り。捕球と肩力は、部隊ごとの catching を全員に当てる（rivals.js）
-export const rivalNine = ({ players, catching }) => players.map(({ name, pos }) => ({ name, pos, errorAvoid: catching, arm: catching }));
+export const rivalNine = ({ players, catching }) => players.map(({ name, pos }) => ({ name, pos, errorAvoid: catching, arm: catching, defense: catching }));
 
 // 相手の失策で増える出塁の分だけ減らす、自軍の安打の確率
 export const errorHitTrade = (nine) => errorRate(nine[0]) * HIT_TRADE_SHARE;
@@ -80,7 +80,7 @@ export function rollError(team, random = Math.random, options = {}) {
     .filter(({ isInfield }) => isInfield || !options.isGrounder);
   let rest = random() * spots.reduce((sum, { at }) => sum + CHANCES[at], 0);
   const target = spots.find(({ at }) => (rest -= CHANCES[at]) < 0);
-  const rate = options.isGrounder ? GROUNDER_ERROR_RATE : 1;
+  const rate = (options.isGrounder ? GROUNDER_ERROR_RATE : 1) * (options.slip ?? 1); // slip は、雨や雪で手がすべる分
   if (!target || random() >= errorRate(target.member, options) * rate) return null;
   return { name: target.member.name, at: target.at, kind: kindOf(target, random) };
 }

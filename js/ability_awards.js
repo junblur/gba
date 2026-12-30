@@ -6,7 +6,6 @@ import { rankDeeds } from './match_deeds.js';
 
 export const MEDAL = 'kunshou'; // 生還勲章。金糸勲章と一緒にもらい（final_scenes.js）、次のプレイにも引き継ぐ
 const HERO = 'hero';
-const CATCHER = '捕';
 // 試合ごとの、レア度の割合。後の試合ほど、レア度が高い
 export const MATCH_RANKS = {
   第二遊撃隊: { hei: 0.7, otsu: 0.3, kou: 0 },
@@ -29,7 +28,7 @@ const hasAbility = ({ abilities = [] }, id) => abilities.some((ability) => (abil
 
 // その人が、まだ持っていなくて、役に立つ能力だけ
 export const isLearnable = (member, role) => ({ id, role: target, needs, excludes, isHeroOnly }) =>
-  (!isHeroOnly || member.id === HERO) && !hasAbility(member, excludes) && (target === 'both' || target === role) && (!needs || (needs === CATCHER && canField(member, CATCHER))) && !hasAbility(member, id);
+  (!isHeroOnly || member.id === HERO) && !hasAbility(member, excludes) && (target === 'both' || target === role) && (!needs || canField(member, needs)) && !hasAbility(member, id);
 
 function rollRank(ranks, random) {
   let rest = random();

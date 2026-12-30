@@ -1,9 +1,9 @@
 import { canRest } from './hardship.js';
+import { createTacticPlay } from './home_order.js';
 import { withoutMatchGear } from './gear.js';
 import { useBagItem } from './ration_use.js';
 import {
   createStoryPrep,
-  applyMatchTactic,
   createRoyalMatchState,
   getRunnerNames,
   advanceUntilInterventionOrEnd,
@@ -27,13 +27,17 @@ import { createInserts, preloadFaceoff, preloadFinish, preloadInserts, preloadSu
 import { takePassage } from './voyage.js';
 import { createStampShow } from './ui_result.js';
 import { loadSoundSwitch, saveSoundSwitch, startOnFirstTap } from './sound_switch.js';
-import { hasMedal, rollMatchAwards, rollOvercome, withMedal } from './ability_awards.js';
+import { hasMedal, withMedal } from './ability_awards.js';
 import { rollTalent } from './talent.js';
 import { applyStrength } from './strengths.js';
 import { obeyOrder, seenShift } from './tactic_quirks.js';
-import { giveMatchReward, rewardOf, rollMateGrowth } from './match_reward.js';
+import { keyPlayOf } from './key_play.js';
+import { giveMatchReward, rewardOf } from './match_reward.js';
 import { beforeRecap, hasBoard } from './recap.js';
+import { createReportShow, renderReportScreen } from './ui_report.js';
 import { renderRewardScreen } from './ui_reward.js';
+import { settleMatch } from './match_settle.js';
+import { renderFeatScreen } from './ui_feats.js';
 import { renderCitationScreen } from './ui_medal.js';
 import { startFormPreview } from './form_preview.js';
 import { FORM_CHOICES } from './player_forms.js';
@@ -44,9 +48,7 @@ import {
   doEarlyReturn,
   doMission, doRest,
   ensureNineMembers, isCurseIslandShown,
-  nextEventPage,
-  skipTalk,
-  startStory,
+  nextEventPage, skipTalk, startStory,
   chooseShelter, resolveBomb, selectFront,
   upgradeHero,
 } from './flow.js';
@@ -91,6 +93,7 @@ const matchSound = createMatchSound();
 const inserts = createInserts({ sound: matchSound, render: () => render() });
 const smokeShow = createSmokeShow({ sound: matchSound });
 const stampShow = createStampShow({ sound: matchSound });
+const reportShow = createReportShow({ sound: matchSound });
 const stage = createMatchStage({
   sound: matchSound, getState: () => state, render: () => render(), act: (action, target) => handleAction(action, target),
   onBoardDone() {
@@ -98,6 +101,7 @@ const stage = createMatchStage({
     else renderWithNews();
   },
 });
+const tacticPlay = createTacticPlay({ getState: () => state, ask: stage.askRunner, onAnswer: (isGoing) => handleAction('match-home', { isGoing }) });
 let ambienceName = null; // いまの場面の環境音
 const enlistment = createEnlistment({ submit: enlistHero });
 const THROWN_KEPT = 2; // 「読まれる」かを決めるために覚えておく球の数
@@ -173,6 +177,12 @@ function render() {
     case 'royal_match':
       body = state.royalMatch?.sub ? renderSubstitutionScreen(state) : renderRoyalMatchScreen(stage.isBoardWaiting() ? { ...state, royalMatch: beforeRecap(state.royalMatch) } : state);
       break;
+    case 'match_report':
+      body = renderReportScreen(state);
+      break;
+    case 'match_feats':
+      body = renderFeatScreen(state);
+      break;
     case 'match_reward':
       body = renderRewardScreen(state);
       break;
@@ -210,10 +220,11 @@ function render() {
   stage.showIdle();
   smokeShow.sync(state);
   stampShow.sync(app, state);
+  reportShow.sync(app, state);
   matchSound.setMurmur(state.screen === 'royal_match');
   playAmbience();
   matchSound.setBgm(bgmFor(state, stage.isBoardWaiting()));
-  if (!['royal_match', 'match_reward', 'versus'].includes(state.screen)) matchSound.stopJingle(); // 賞状や、対戦の結果の画面までは続ける
+  if (!['royal_match', 'match_report', 'match_feats', 'match_reward', 'versus'].includes(state.screen)) matchSound.stopJingle(); // 賞状や、対戦の結果の画面までは続ける
   matchSound.setBomb({ bomb: {}, bomb_fall: state.bomb }[state.screen] ?? null);
   if (['base', 'mission_select'].includes(state.screen)) {
     preloadInserts(document.body, state.front);
@@ -253,6 +264,13 @@ function prepareMatch() {
 function setDetail(detailId) {
   if (state.royalMatch?.sub) state.royalMatch.sub = { ...state.royalMatch.sub, detailId };
   else if (state.matchPrep) state.matchPrep = { ...state.matchPrep, detailId };
+}
+
+// 戦況報告のあと。記録があれば感状、次にごほうび。ごほうびのない試合なら、そのまま片づける
+function openReward() {
+  if (state.royalMatch.feats?.length && state.screen !== 'match_feats') return void (state.screen = 'match_feats');
+  if (rewardOf(state.royalMatch)) state.screen = 'match_reward';
+  else finishRoyalMatch();
 }
 
 // ごほうびを渡して、試合を片づける。帰還の回復や、200週を終えたときのエンディングは、任務のあとと同じにする
@@ -320,7 +338,7 @@ function handleAction(action, target) {
     return;
   }
   if (inserts.tap()) return;
-  if (stage.tap()) return;
+  if (stage.tap(action)) return;
 
   if (action.startsWith('den-')) {
     handleDen(action, target);
@@ -390,9 +408,7 @@ function handleAction(action, target) {
       }
       break;
     }
-    case 'pick-hand':
-    case 'pick-pos':
-    case 'pick-strength':
+    case 'pick-hand': case 'pick-pos': case 'pick-strength':
       enlistment.pick(target.dataset);
       break;
     case 'open-forms':
@@ -525,17 +541,12 @@ function handleAction(action, target) {
       state.message = '御前試合を終えた。';
       cursorIndex = 0;
       break;
-    case 'switch-view-tab': {
-      state.viewTab = target.dataset.tab === 'items' ? 'items' : 'team';
-      state.itemNote = null;
-      state.bagAsk = null;
+    case 'switch-view-tab':
+      Object.assign(state, { viewTab: target.dataset.tab === 'items' ? 'items' : 'team', itemNote: null, bagAsk: null });
       cursorIndex = 0;
       break;
-    }
     case 'bag-kind':
-      state.bagKind = target.dataset.kind;
-      state.itemNote = null;
-      state.bagAsk = null;
+      Object.assign(state, { bagKind: target.dataset.kind, itemNote: null, bagAsk: null });
       cursorIndex = 0;
       break;
     case 'use-item': {
@@ -573,10 +584,8 @@ function handleAction(action, target) {
       break;
     case 'start-royal-match': {
       state.royalMatch = createRoyalMatchState(state, versusMatch(state), state.matchPrep, getControl());
-      state.savedLineup = state.matchPrep.lineup;
       if (!state.versus) state.gear = withoutMatchGear(state.gear);
-      state.matchPrep = null;
-      state.screen = 'royal_match';
+      Object.assign(state, { savedLineup: state.matchPrep.lineup, matchPrep: null, screen: 'royal_match' });
       hasSkipped = true;
       cursorIndex = 0;
       break;
@@ -595,8 +604,8 @@ function handleAction(action, target) {
       break;
     case 'match-aim-commit': {
       const { tacticId, side } = state.royalMatch.aim;
-      applyMatchTactic(state, state.royalMatch, tacticId, side);
-      playToShow = state.royalMatch.instructedPlay;
+      playToShow = tacticPlay.start({ tacticId, side });
+      if (tacticPlay.isAsking()) return;
       cursorIndex = 0;
       break;
     }
@@ -605,6 +614,7 @@ function handleAction(action, target) {
       cursorIndex = 0;
       break;
     case 'match-tactic': {
+      stage.playCard(target);
       const { tacticId, notice, boldId } = obeyOrder(state.royalMatch, state.royalMatch && getOwnMemberOnField(state, state.royalMatch), target.dataset.tacticId);
       if (state.royalMatch) Object.assign(state.royalMatch, { isShowingAll: false, boldId });
       if (state.royalMatch?.half === 'top' && tacticId in BUNTS) {
@@ -615,19 +625,24 @@ function handleAction(action, target) {
         return;
       } else if (state.royalMatch) {
         if (notice) state.royalMatch.logs.push(notice.text);
-        applyMatchTactic(state, state.royalMatch, tacticId);
-        playToShow = state.royalMatch.instructedPlay && { ...state.royalMatch.instructedPlay, notice };
+        playToShow = tacticPlay.start({ tacticId, dress: (play) => play && { ...play, notice } });
+        if (tacticPlay.isAsking()) return;
       }
       cursorIndex = 0;
       break;
     }
+    case 'match-home': // 本塁へ走るかの答え
+      if (!tacticPlay.isAsking()) return;
+      playToShow = tacticPlay.answer(target.isGoing);
+      cursorIndex = 0;
+      break;
     case 'match-manual': {
       const { dataset: { tacticId }, skill } = target;
       if (!skill || !state.royalMatch) return;
       if ('ball' in skill) state.royalMatch.thrown = [...(state.royalMatch.thrown ?? []), skill.ball].slice(-THROWN_KEPT);
       if ('spot' in skill) state.royalMatch.spots = [...(state.royalMatch.spots ?? []), skill.spot].slice(-THROWN_KEPT);
-      applyMatchTactic(state, state.royalMatch, tacticId, null, skill);
-      playToShow = manualPlay(state.royalMatch.instructedPlay, skill);
+      playToShow = tacticPlay.start({ tacticId, skill, dress: (play) => manualPlay(play, skill) });
+      if (tacticPlay.isAsking()) return;
       cursorIndex = 0;
       break;
     }
@@ -660,9 +675,9 @@ function handleAction(action, target) {
     case 'ab-open': case 'ab-close':
       state.royalMatch.isShowingAbilities = action === 'ab-open';
       break;
-    case 'match-unique':
+    case 'match-unique': case 'match-huddle':
       // すぐには使わず、「使う／やめる」を確かめる
-      Object.assign(state.royalMatch, { confirm: 'unique', aim: null, isChoosingShift: false });
+      Object.assign(state.royalMatch, { confirm: action.slice(6), aim: null, isChoosingShift: false });
       break;
     case 'match-confirm-cancel': case 'match-confirm-use':
       hasSkipped = action === 'match-confirm-use' && state.royalMatch.confirm === 'rush';
@@ -697,11 +712,20 @@ function handleAction(action, target) {
       if (!state.royalMatch?.done) return;
       if (state.versus) return void handleVersus('versus-finish');
       cursorIndex = 0;
-      state.royalMatch.awards ??= rollMatchAwards(state, state.royalMatch); // 開き直しても変わらないよう、1回だけ決めて残す
-      state.royalMatch.overcome ??= rollOvercome(state, state.royalMatch) ?? false;
-      state.royalMatch.matePitches ??= rollMateGrowth(state, state.royalMatch);
-      if (rewardOf(state.royalMatch)) state.screen = 'match_reward';
-      else finishRoyalMatch();
+      settleMatch(state);
+      if (keyPlayOf(state.royalMatch)) state.screen = 'match_report';
+      else openReward();
+      break;
+    case 'report-replay':
+      return reportShow.replay();
+    case 'report-box': // 新聞と戦闘詳報を、入れ替える
+      if (state.screen === 'match_report') state.royalMatch.isBoxOpen = !state.royalMatch.isBoxOpen;
+      cursorIndex = 0;
+      break;
+    case 'report-next': case 'feat-next':
+      if (!['match_report', 'match_feats'].includes(state.screen)) return;
+      cursorIndex = 0;
+      openReward();
       break;
     case 'match-reward-take':
       if (state.screen !== 'match_reward') return;

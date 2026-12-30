@@ -34,6 +34,11 @@ const HEI = {
   cook_duty: { name: '炊事当番', role: 'both', trigger: 'passive', desc: '隊にいると、任務の成功で食糧が多く入る', teamEffect: { successFood: 2 } },
   jinx: { name: '験担ギ', role: 'both', trigger: 'passive', desc: '隊にいると、ツキが減るのをまれに防ぐ', teamEffect: { luckGuard: 0.3 } },
   war_song: { name: '軍歌演習', role: 'both', trigger: 'passive', desc: '隊にいると、休養で士気も多く上がる', teamEffect: { restMorale: 5 } },
+  reserve_unit: { name: '予備隊', role: 'batter', trigger: 'pinch_hit', desc: '代打の打席で巧打大幅UP', bonus: { meet: 15 } },
+  dispatch_rider: { name: '早馬', role: 'batter', trigger: 'pinch_run', desc: '代走で出ると、奪塁がよく決まる', bonus: { speed: 20 } },
+  first_spear: { name: '一番槍', role: 'batter', trigger: 'leadoff', desc: '回の先頭の打席で巧打UP', bonus: { meet: 10 } },
+  slide_in: { name: '滑リ込ミ', role: 'batter', trigger: 'always', desc: '併殺打になりにくい', bonus: { rollOver: -0.6 } },
+  reinforcement: { name: '増援', role: 'pitcher', trigger: 'relief', desc: '救援で登板中、制球UP', bonus: { control: 10 } },
 };
 
 const OTSU = {
@@ -69,6 +74,22 @@ const OTSU = {
   free_pass: { name: '木戸御免', role: 'both', trigger: 'passive', desc: '賭場に入るのに必要なツキが1減る', warEffect: { denEntryAdd: -1 }, isHeroOnly: true },
   cheer_lead: { name: '音頭取リ', role: 'both', trigger: 'passive', desc: '隊にいると、毎週の士気が下がりにくい', teamEffect: { weeklyMorale: 2 } },
   resourceful: { name: '機略縦横', role: 'both', trigger: 'extra_cards', desc: '全作戦で選ぶ灰色の札が、少し強くなる', bonus: { extraLevel: 1 } },
+  bench_voice: { name: '控エノ声', role: 'both', trigger: 'bench', desc: '控えにいると、味方全員の巧打が少しUP', bonus: { meet: 3 } },
+  massed_shots: { name: '固メ撃チ', role: 'batter', trigger: 'hot_bat', desc: 'その試合で安打を打つと、次の打席から打力UP', bonus: { meet: 10, power: 10 } },
+  tie_breaker: { name: '均衡破リ', role: 'batter', trigger: 'tied', desc: '同点の打席で打力UP', bonus: { meet: 9, power: 9 } },
+  keen_eye: { name: '眼力', role: 'batter', trigger: 'always', desc: 'いつでも四球を選びやすい', bonus: { walkDrawn: 0.04 } },
+  attrition: { name: '持久戦', role: 'batter', trigger: 'always', desc: '打席のたびに、相手投手の体力を多く減らす', bonus: { drain: 5 } },
+  force_through: { name: '強行突破', role: 'batter', trigger: 'runner_dash', desc: '2塁の走者のとき、本塁へ帰りやすい', bonus: { dash: 0.3 } },
+  quick_draw_shot: { name: '抜キ打チ', role: 'pitcher', trigger: 'always', desc: '登板中、奪塁されにくい', bonus: { runGuard: 0.18 } },
+  lookout: { name: '見張リ番', role: 'pitcher', trigger: 'first_base_pitch', desc: '登板中、1塁の走者をまれに牽制で刺す', bonus: { pickoff: 0.035 } },
+  high_velocity: { name: '高初速弾', role: 'pitcher', trigger: 'fastball', desc: '登板中、直球で三振が増える', bonus: { strikeout: 0.05 } },
+  masterwork: { name: '業物', role: 'pitcher', trigger: 'breaking_ball', desc: '登板中、変化球で安打を減らす', bonus: { enemyMeet: -10 } },
+  regroup: { name: '立チ直リ', role: 'pitcher', trigger: 'after_reach_pitch', desc: '登板中、安打か四球の直後の打者を抑える', bonus: { enemyMeet: -9, enemyPower: -9 } },
+  night_watch: { name: '不寝番', role: 'pitcher', trigger: 'starter_late', desc: '先発して投げ続けると、7回から制球大幅UP', bonus: { control: 16 } },
+  head_hunt: { name: '首級', role: 'pitcher', trigger: 'vs_cleanup', desc: '登板中、相手の4番打者を抑える', bonus: { enemyMeet: -16, enemyPower: -16 } },
+  finisher: { name: '仕留メ役', role: 'pitcher', trigger: 'always', desc: '登板中、いつでも三振が増える', bonus: { strikeout: 0.03 } },
+  rifle_arm: { name: '鉄砲肩', role: 'batter', needs: '捕', trigger: 'catcher', desc: '捕手のとき、奪塁を刺しやすい', bonus: { runGuard: 0.18 } },
+  diving_catch: { name: '飛ビ込ミ', role: 'batter', trigger: 'defense', desc: '自操作式で飛びついて捕りやすく、守備力も少しUP', bonus: { defense: 4, dive: 0.3 } },
 };
 
 const KOU = {
@@ -99,6 +120,12 @@ const KOU = {
   one_six: { name: '一六勝負', role: 'both', trigger: 'one_six', desc: '引く作戦のレベルが、1か6だけになる' },
   foraging: { name: '現地調達', role: 'both', trigger: 'passive', desc: '任務成功で食糧大幅UP、士気DOWN。まれに食べ物も', teamEffect: { forageFood: 5, forageMorale: -2, forageItem: 0.05 } },
   triumph: { name: '凱旋', role: 'both', trigger: 'passive', desc: '隊にいると、試合の勝利で士気とツキが上がる', teamEffect: { winMorale: 10, winLuck: 1 } },
+  trump: { name: '切リ札', role: 'batter', trigger: 'pinch_hit', desc: '代打の打席で打力特大UP', bonus: { meet: 26, power: 26 } },
+  fire_brigade: { name: '火消シ', role: 'pitcher', trigger: 'relief_runners', desc: '救援で登板中、走者がいると制球特大UP', bonus: { control: 25 } },
+  last_bastion: { name: '最後ノ砦', role: 'pitcher', trigger: 'save', desc: '登板中、9回から勝っていると制球大幅UP', bonus: { control: 20 } },
+  through_night: { name: '夜通シ', role: 'both', trigger: 'extra_inning', desc: '延長に入ると、打力も制球も特大UP', bonus: { meet: 25, power: 25, control: 25 } },
+  clean_sweep: { name: '一網打尽', role: 'pitcher', trigger: 'first_base_pitch', desc: '登板中、1塁に走者がいると併殺を取りやすい', bonus: { doublePlay: 1 } },
+  tracer: { name: '曳光弾', role: 'batter', needs: '外', trigger: 'home_throw', desc: '外野にいると、本塁へ走る走者を返球で刺すことがある', bonus: { homeThrow: 1 } },
 };
 
 // 最終戦のあとにだけもらえる、超特殊能力

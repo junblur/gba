@@ -8,12 +8,16 @@ import { composeField } from './fielding_view.js';
 import { bendOf, extraFlightMs } from './pitch_types.js';
 import { upscale } from './pixels.js';
 import { lookOf } from './player_looks.js';
+import { composeHomePlay, HOME_MS } from './home_play.js';
+import { composeThrow, THROW_MS } from './skill_show.js';
 import { LINGER_MS, SLOW, speedAt, waitMsOf } from './turning_point.js';
 
 const TARGET_WIDTH = 290; // 画面の横に入れたいドット数の目安
 const MAX_WIDTH = 480;
 const MAX_STEP_MS = 100; // タブを隠して戻ったときに、早送りしない
 const IDLE_INTERVAL_MS = 90;
+const BEAM_SLOW = 2.2; // 光が走るあいだの、時間ののび
+const BEAM_FADE_MS = 700;
 const FIELD_CUT_MS = 430; // 打ってから、グラウンドの映像に変わるまで
 
 // 1ドットを端末の何画素で描くか（整数倍）と、横に入るドット数を決める
@@ -64,8 +68,28 @@ export function createPlayTimeline(play, holdMs = 0) {
   const plan = play.field ? planField(play) : null;
   const fieldMs = contactMs + holdMs + FIELD_CUT_MS;
 
+  // 曳光弾。投げる瞬間に大写しをはさみ、光が走るあいだは、ゆっくり進める。atOf は、守りの映像の時刻が、打席の何ミリ秒目になるか
+  const cut = plan?.cut ?? null;
+  const isSeen = Boolean(cut && play.cutter && !play.isOwnBatting); // 大写しは、味方が投げるときだけ
+  const throwMs = isSeen ? THROW_MS : 0;
+  const flyMs = cut ? (cut.endMs - cut.startMs) * BEAM_SLOW : 0;
+  const lateMs = cut ? throwMs + flyMs - (cut.endMs - cut.startMs) : 0;
+  const clashMs = plan?.clashMs ?? null; // 本塁の勝負の大写しも、映像を止めてはさむ
+  const atOf = (ms) => fieldMs + ms + (cut && ms >= cut.endMs ? lateMs : 0) + (clashMs !== null && ms > clashMs ? HOME_MS : 0);
+  const fieldPose = (ms) => {
+    const base = { plan, isOwnBatting: play.isOwnBatting };
+    if (clashMs !== null && ms >= clashMs) return ms < clashMs + HOME_MS ? { clash: { ...play.home, ms: ms - clashMs, runnerLook: play.isOwnBatting ? lookOf(play.home.runnerId) : null, catcherLook: play.isOwnBatting ? null : lookOf(play.ownCatcherId) } } : { field: { ...base, ms: ms - HOME_MS } };
+    if (!cut || ms < cut.startMs) return { field: { ...base, ms } };
+    const sinceMs = ms - cut.startMs - throwMs;
+    if (sinceMs < 0) return { thrown: { look: lookOf(play.cutter.id), ms: sinceMs + throwMs } };
+    const { from, to } = cut;
+    if (sinceMs < flyMs) return { field: { ...base, ms: cut.startMs + sinceMs / BEAM_SLOW, beam: { from, to, q: sinceMs / flyMs, fade: 0 } } };
+    const fade = (sinceMs - flyMs) / BEAM_FADE_MS;
+    return { field: { ...base, ms: ms - lateMs, ...(fade < 1 ? { beam: { from, to, q: 1, fade } } : {}) } };
+  };
+
   const poseAt = (ms) => {
-    if (plan && ms >= fieldMs) return { field: { plan, ms: ms - fieldMs, isOwnBatting: play.isOwnBatting } };
+    if (plan && ms >= fieldMs) return fieldPose(ms - fieldMs);
     const current = laid.find(({ endMs }) => ms < endMs);
     const before = current ? current.before : last?.pitch;
     const sinceStart = ms - (current ? current.startMs : lastStartMs);
@@ -80,9 +104,14 @@ export function createPlayTimeline(play, holdMs = 0) {
     contactMs,
     fieldMs,
     plan,
+    atOf,
+    throwAtMs: isSeen ? fieldMs + cut.startMs : null, // 大写しが始まる時刻
+    throwEndMs: isSeen ? fieldMs + cut.startMs + throwMs : null,
+    homeAskMs: plan ? fieldMs + plan.homeAskMs : null,
+    clashAtMs: clashMs === null ? null : fieldMs + clashMs,
     diveMs: plan?.diveMs != null ? fieldMs + plan.diveMs : null,
-    resultMs: plan ? fieldMs + plan.resultMs : contactMs,
-    durationMs: plan ? fieldMs + plan.endMs : contactMs + holdMs + TIMING.end,
+    resultMs: plan ? atOf(plan.resultMs) : contactMs,
+    durationMs: plan ? atOf(plan.endMs) : contactMs + holdMs + TIMING.end,
     poseAt,
   };
 }
@@ -96,7 +125,7 @@ export function paintDuel(root, pose) {
     const { scale, width } = sceneSize(wrapper.clientWidth, dpr);
     // 風は構えと打席をまたいで続くので、画面を開いてからの時刻で動かす
     const { enemyTeam } = wrapper.dataset;
-    const image = upscale(pose.field ? composeField(pose.field, width, enemyTeam) : composeDuel(pose, width, enemyTeam, performance.now()), scale);
+    const image = upscale(pose.clash ? composeHomePlay({ ...pose.clash, enemyTeam }, pose.clash.ms, width) : pose.thrown ? composeThrow(pose.thrown, width, enemyTeam) : pose.field ? composeField(pose.field, width, enemyTeam) : composeDuel(pose, width, enemyTeam, performance.now()), scale);
     const canvas = wrapper.querySelector('canvas');
     if (canvas.width !== image.w || canvas.height !== image.h) {
       canvas.width = image.w;
@@ -135,20 +164,23 @@ export function startIdle(root, isOwnBatting, ids = {}, startMs = performance.no
 
 // 1打席を再生する。turn は勝負どころ（turning_point.js）で、打つ少し前に onTurn を呼び、そこからゆっくり動かす。onCall は1球の判定ごとに（球の情報と、何球目か）、onLastPitch は最後の球が本塁に着いたときに、onResult は結果が出た瞬間に、onDone は再生の終わりに、1回ずつ呼ぶ。onSound は、音を鳴らす瞬間ごとに（match_cues.js）。
 // 画面は途中で描き直されるので、描く先は毎回 root から探す。
-export function startDuel({ root, play, holdMs, fromMs = 0, turn = null, onTurn, onSound = () => {}, onCall, onLastPitch, onResult, onDone }) {
+export function startDuel({ root, play, holdMs, fromMs = 0, turn = null, onTurn, onSound = () => {}, onCall, onLastPitch, onThrow = () => {}, onClash = () => {}, stopMs = null, onStop, onResult, onDone }) {
   const timeline = createPlayTimeline(play, holdMs);
   const resultMs = timeline.resultMs + waitMsOf(turn);
   const endMs = timeline.durationMs + (turn ? LINGER_MS : 0);
   const looks = looksOf(play);
   // 自操作式では、打つ側は当たる瞬間から、投げる側は投げ始めから再生する
   // 飛びつく守備を見せたあとは、球が落ちる瞬間から
-  let elapsedMs = play.manual?.isSeen ? timeline.contactMs : play.isDiveSeen && timeline.diveMs ? timeline.diveMs : fromMs;
+  // 本塁へ走るかを決めたあとは、三塁を回るところから
+  let elapsedMs = play.isHomeChosen ? timeline.homeAskMs : play.manual?.isSeen ? timeline.contactMs : play.isDiveSeen && timeline.diveMs ? timeline.diveMs : fromMs;
   let sounds = cuesOf(play, timeline, turn, resultMs).filter(({ atMs }) => atMs >= elapsedMs);
   let lastMs = null;
-  let nextCall = 0;
+  let nextCall = play.isHomeChosen ? timeline.calls.length : 0; // もう見せた判定は、くり返さない
   let hasResult = false;
-  let hasLastPitch = false;
-  let hasTurned = false;
+  let hasLastPitch = Boolean(play.isHomeChosen);
+  let hasTurned = Boolean(play.isHomeChosen);
+  let clashing = false; // 本塁の勝負の大写しのあいだは true
+  let throwing = null; // 大写しのあいだは true
   let frameId = null;
 
   const tick = (nowMs) => {
@@ -166,6 +198,20 @@ export function startDuel({ root, play, holdMs, fromMs = 0, turn = null, onTurn,
     if (turn && !hasTurned && !hasResult && elapsedMs >= timeline.contactMs + SLOW.fromMs) {
       hasTurned = true;
       onTurn();
+    }
+    const isClashing = timeline.clashAtMs !== null && elapsedMs >= timeline.clashAtMs && elapsedMs < timeline.clashAtMs + HOME_MS;
+    if (isClashing !== clashing) {
+      clashing = isClashing;
+      onClash(isClashing);
+    }
+    if (stopMs !== null && elapsedMs >= stopMs(timeline)) {
+      onStop();
+      return;
+    }
+    const isThrowing = timeline.throwAtMs !== null && elapsedMs >= timeline.throwAtMs && elapsedMs < timeline.throwEndMs;
+    if (isThrowing !== Boolean(throwing)) {
+      throwing = isThrowing;
+      onThrow(isThrowing);
     }
     if (!hasResult && elapsedMs >= resultMs) {
       hasResult = true;

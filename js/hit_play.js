@@ -1,0 +1,44 @@
+// 安打の結果。塁打・走者の進み方・本塁の勝負（home_rules.js）・曳光弾・自操作式の好捕を、1つにまとめて決める
+import { throwHome } from './ability_moments.js';
+import { homeRate, isAskedHome, isLateClose, isTriple, runHome } from './home_rules.js';
+import { formatRunners } from './runners.js';
+
+const LABELS = { single: '安打', double: '二塁打', triple: '三塁打', homerun: '本塁打' };
+const LENGTHS = { single: 1, double: 2, triple: 3, homerun: 4 };
+
+// hit は { bases, names, odds, homerRate, dive（自操作式の守備の結果）, fielders, speed（打者）, runSpeed（2塁の走者）, batterName, ids（打者と走者の id） }。
+// 返り値は { kind, label, runs, outs, runners, names, text, cutter, home, dive, isDivable }
+export function playHit(m, { bases, names, odds, homerRate, dive: diveResult, fielders, speed, runSpeed, batterName, ids }, random = Math.random) {
+  const isHomer = random() < homerRate;
+  const isLong = !isHomer && random() < odds.double;
+  const dive = isHomer || !diveResult ? null : { result: diveResult, from: isLong ? 'double' : 'single' }; // 捕れば凡退、止めれば単打
+  if (dive?.result === 'catch') {
+    return { kind: 'out', label: '好捕', runs: 0, outs: 1, runners: formatRunners(bases), names, text: `${batterName} 好捕に倒れる！（${m.outs + 1}死）`, cutter: null, home: null, dive, isDivable: true };
+  }
+  const isTripled = isLong && isTriple(speed, random) && dive?.result !== 'stop';
+  const kind = isHomer ? 'homerun' : isTripled ? 'triple' : isLong && dive?.result !== 'stop' ? 'double' : 'single';
+
+  // 単打で2塁に走者がいれば、本塁へ走るかの勝負になる。前に落として止めた打球では、走れない
+  const canRun = kind === 'single' && !isLong && bases[1] && dive?.result !== 'stop';
+  const rate = canRun ? homeRate({ speed: runSpeed, fielders, outs: m.outs, score: odds.score, depth: random() }) : 0;
+  const home = canRun ? { ...runHome(rate, { choice: m.homeChoice, canAsk: isAskedHome(m, ids), isLate: isLateClose(m) }, random), name: names[1] } : null;
+  const cutter = home?.isGoing ? throwHome(fielders, random) : null;
+  const isCut = Boolean(cutter) || Boolean(home?.isGoing && !home.isSafe);
+
+  const next = [false, false, false];
+  let runs = kind === 'homerun' ? 1 : 0;
+  const length = LENGTHS[kind];
+  bases.forEach((isOn, i) => {
+    if (!isOn || (i === 1 && isCut)) return;
+    const to = i + 1 + length + (i === 1 && home?.isGoing ? 1 : 0);
+    if (to >= 4) runs += 1;
+    else next[to - 1] = true;
+  });
+  if (kind !== 'homerun') next[length - 1] = true;
+  const outs = isCut ? 1 : 0;
+  const cutText = isCut ? ` 2塁の${names[1]}は、${cutter ? `${cutter.name}の返球で` : ''}本塁憤死！（${m.outs + 1}死）${cutter ? '【曳光弾】' : ''}` : '';
+  return {
+    kind, label: isCut ? '本塁憤死' : '', runs, outs, runners: formatRunners(next), names: isCut ? [names[0], null, names[2]] : names,
+    text: `${batterName} ${LABELS[kind]}！${runs > 0 ? `${runs}点` : ''}${cutText}`, cutter, home: cutter ? null : home, dive, isDivable: !isHomer && !isTripled,
+  };
+}

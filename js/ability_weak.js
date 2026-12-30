@@ -32,6 +32,11 @@ const WEAK = {
   code_leak: { name: '暗号漏洩', role: 'both', trigger: 'code_leak', desc: 'まれに作戦が漏れて、レベルが2下がる', isEarned: true },
   conceit: { name: '慢心', role: 'both', trigger: 'big_lead', desc: '3点以上勝っていると、打力も制球もDOWN', bonus: { meet: -9, power: -9, control: -9 }, isEarned: true },
   big_eater: { name: '大食漢', role: 'both', trigger: 'passive', desc: '隊にいると、毎週の食糧が1多く減る', teamEffect: { weeklyFood: -1 }, isEarned: true },
+  shy: { name: '人見知リ', role: 'both', trigger: 'entered_late', desc: '代打の打席や、救援の登板で力がDOWN', bonus: { meet: -10, power: -10, control: -10 }, isEarned: true },
+  roll_over: { name: '引掛ケ癖', role: 'batter', trigger: 'always', desc: '併殺打になりやすい', bonus: { rollOver: 0.7 }, isEarned: true },
+  loose_end: { name: '詰メ甘シ', role: 'pitcher', trigger: 'two_outs_pitch', desc: '登板中、2アウトから制球DOWN', bonus: { control: -10 }, isEarned: true },
+  slow_delivery: { name: '走ラレ癖', role: 'pitcher', trigger: 'always', desc: '登板中、奪塁されやすい', bonus: { runGuard: -0.18 }, isEarned: true },
+  cleanup_fear: { name: '四番負ケ', role: 'pitcher', trigger: 'vs_cleanup', desc: '登板中、相手の4番打者に打たれやすい', bonus: { enemyMeet: 12, enemyPower: 12 }, isEarned: true },
 };
 
 export const WEAK_ABILITIES = Object.fromEntries(Object.entries(WEAK).map(([id, def]) => [id, { ...def, type: 'red' }]));

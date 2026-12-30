@@ -11,10 +11,10 @@ export const LINGER_MS = 900; // 筆文字を見せるために、終わりを�
 // どの場面にも当てはまらなければ null。上にあるものを優先する
 export function turningPointOf(play) {
   if (!play) return null;
-  const { isOwnBatting, inningNum, leadBefore, runs, kind, isPinch } = play;
+  const { isOwnBatting, isHome = false, inningNum, leadBefore, runs, kind, isPinch } = play;
   const isAhead = leadBefore + runs > 0;
   const tone = isOwnBatting ? 'good' : 'bad';
-  if (!isOwnBatting && inningNum >= LAST_INNING && leadBefore <= 0 && isAhead) return { id: 'sayonara', tone };
+  if (isOwnBatting === isHome && inningNum >= LAST_INNING && leadBefore <= 0 && isAhead) return { id: 'sayonara', tone };
   if (kind === 'homerun' && runs === 4) return { id: 'manrui', tone };
   if (leadBefore < 0 && isAhead) return { id: 'gyakuten', tone };
   if (isOwnBatting && inningNum >= LATE_INNING && leadBefore === 0 && isAhead && kind !== 'error') return { id: 'kesshou', tone };

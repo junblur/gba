@@ -1,5 +1,6 @@
 // 得点ボードの画面。指示のない打席を、球場の大きな得点板で1打席ずつ見せる。試合の計算には影響しない
 import { drawCrowd } from './crowd.js';
+import { sidesOf } from './innings.js';
 import { cellOf, recordPlay, turnTitle, visibleInnings } from './scoreboard.js';
 import { renderTeamBadge, shortTeamName } from './team_badge.js';
 import { OWN_TEAM_NAME } from './team_colors.js';
@@ -14,7 +15,7 @@ const winnerOf = ({ team, enemy }) => (team === enemy ? null : team > enemy ? 't
 // 得点板を1回進めるごとの、場面の一覧
 export function boardScenes(m) {
   const { view, plays } = m.recap;
-  const now = { ...structuredClone(view), enemyTeam: m.enemyTeam, isGuest: Boolean(m.isGuest), done: false, bases: [false, false, false], log: [] };
+  const now = { ...structuredClone(view), enemyTeam: m.enemyTeam, isGuest: Boolean(m.isGuest), isHome: Boolean(m.isHome), done: false, bases: [false, false, false], log: [] };
   const scenes = [];
   const push = (kind, change = {}) => scenes.push({ ...structuredClone(now), kind, ...change });
 
@@ -77,8 +78,7 @@ export function renderBoardFace(scene, before = null) {
   return `
     <table>
       <tr><th></th>${innings.map((inning) => `<th scope="col">${inning}</th>`).join('')}<th scope="col">計</th><th scope="col">安</th></tr>
-      ${row('team', OWN_TEAM_NAME)}
-      ${row('enemy', scene.enemyTeam ?? '相手', scene.isGuest)}
+      ${sidesOf(scene).map((side) => (side === 'team' ? row('team', OWN_TEAM_NAME) : row('enemy', scene.enemyTeam ?? '相手', scene.isGuest))).join('')}
     </table>
     <div class="bd-status">
       <strong>${scene.done ? '試合終了' : turnTitle(scene)}</strong>

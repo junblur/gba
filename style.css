@@ -1546,7 +1546,7 @@ body {
 }
 
 /* 特殊能力の絵（js/ui_ability.js）。24ドット四方を、等倍で見せる */
-.ability-icon { flex: none; width: 24px; height: 24px; background: url("img/abilities.png?v=485c140d") calc(var(--ability) * -24px) 0 no-repeat; image-rendering: pixelated; }
+.ability-icon { flex: none; width: 24px; height: 24px; background: url("img/abilities.png?v=b023d791") calc(var(--ability) * -24px) 0 no-repeat; image-rendering: pixelated; }
 .od-ability { display: flex; align-items: center; gap: 4px; line-height: 1.3; }
 .od-ability > :not(span:last-child) { flex: none; margin-right: 0; }
 .rw-paper li.is-ability { gap: 6px; }
@@ -2602,3 +2602,174 @@ body {
 .tk-actor[data-who^="plane_"] { z-index: 1 !important; width: 62px; height: 30px; margin-left: -31px; transition: left 1.6s linear, bottom 1.6s linear; }
 .tk-actor:is([data-who="plane_2"], [data-who="plane_3"]) { width: 32px; height: 15px; margin-left: -16px; }
 .tk-actor:is([data-who="radio"], [data-who^="plane_"]) .tk-figure { background-size: 100% 100%; }
+
+/* 戦況報告「前線新聞」（js/ui_report.js） */
+.np-desk { overflow: hidden; padding: 10px 9px 12px; border-bottom: 3px solid var(--border-dark); background: repeating-linear-gradient(90deg, #5b4630 0 46px, #543f2a 46px 48px); }
+.np-paper { padding: 8px 10px 10px; background: radial-gradient(#0000000d 1px, transparent 1.4px) 0 0 / 4px 4px #eadfc3; box-shadow: 4px 5px 0 #0007; color: #1c1813; font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; }
+.np-paper header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 4px; border-bottom: 3px double #1c1813; font-size: 11px; font-weight: 700; }
+.np-paper header i { padding: 2px 8px; background: #b3271a; color: #fff; font-size: 15px; font-style: normal; font-weight: 900; }
+.np-paper.is-lose header i { background: #3b3832; }
+.np-paper header b { font-size: 21px; font-weight: 900; letter-spacing: 0.12em; }
+.np-top { display: flex; flex-direction: row-reverse; gap: 7px; height: 306px; margin-top: 7px; }
+.np-top h2, .np-top h3 { flex: none; margin: 0; font-weight: 900; line-height: 1.1; white-space: nowrap; writing-mode: vertical-rl; text-orientation: upright; }
+.np-top h3 { font-size: 17px; line-height: 1.2; }
+.np-left { display: flex; flex: 1; flex-direction: column; gap: 8px; min-width: 0; }
+.np-photo { position: relative; flex: none; display: block; width: 100%; padding: 0; border: 2px solid #1c1813; background: #1c1813; cursor: pointer; }
+.np-photo canvas { display: block; width: 100%; height: auto; filter: grayscale(1) sepia(0.55) contrast(1.15); image-rendering: pixelated; transition: filter 0.35s; }
+.is-playing .np-photo canvas { filter: grayscale(0) sepia(0) contrast(1); }
+.np-photo span { position: absolute; right: 0; bottom: 0; padding: 2px 6px; background: #1c1813; color: #ffe27a; font: 900 11px/1.4 "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif; }
+.is-playing .np-photo span { visibility: hidden; }
+.np-score { display: grid; flex: 1; align-content: center; min-height: 0; margin: 0; border: 2px solid #1c1813; font-size: 14px; font-weight: 900; text-align: center; }
+.np-score b { font-size: 40px; font-weight: 900; line-height: 1.2; white-space: nowrap; }
+.np-body { width: 100%; height: 144px; margin: 8px 0 0; padding-top: 8px; border-top: 2px solid #1c1813; font-size: 15px; font-weight: 700; line-height: 1.65; writing-mode: vertical-rl; }
+@media (max-width: 380px) { .np-body { font-size: 14px; line-height: 1.55; } }
+.np-paper.is-arriving { animation: npArrive 0.62s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+@keyframes npArrive { from { opacity: 0; transform: rotate(-540deg) scale(0.08); } 70% { opacity: 1; } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .np-paper.is-arriving { animation: none; } .np-photo canvas { transition: none; } }
+
+/* 喜びの場面（js/cheer.js） */
+.ch-layer { position: absolute; inset: 0 0 auto; z-index: 28; height: 262px; overflow: hidden; border-bottom: 4px solid #14110d; background: #14110d; animation: chIn 0.18s ease-out both; }
+.ch-layer canvas { position: absolute; bottom: -6px; left: 0; width: 100%; height: auto; image-rendering: pixelated; }
+.ch-layer b { position: absolute; right: 0; bottom: 0; left: 0; padding: 4px 8px 5px; background: linear-gradient(90deg, transparent, #14110de6 18% 82%, transparent); color: #ffe27a; font: 900 19px/1.3 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; letter-spacing: 0.08em; text-align: center; animation: chWord 0.3s ease-out 0.42s both; }
+@keyframes chIn { from { opacity: 0; } }
+@keyframes chWord { from { opacity: 0; transform: translateY(12px); } }
+@media (prefers-reduced-motion: reduce) { .ch-layer, .ch-layer b { animation: none; } }
+/* マウンドへ向かう姿（js/mound_walk.js）。回の変わり目の紙は、この上に出す */
+.rm-field-stage:has(.mw-layer) .fx-layer { z-index: 29; }
+.mw-layer b { animation-delay: var(--mw-wait); }
+
+/* 特殊能力の見せ場（js/skill_show.js）。切リ札・火消シ・曳光弾 */
+.sk-dress { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.sk-dark { position: absolute; inset: 0; background: radial-gradient(ellipse 34% 58% at 50% 60%, transparent 40%, rgba(10, 8, 16, 0.78) 100%); animation: tp-fade 0.4s ease-out var(--sk-start) both; }
+.is-trump .sk-dark { background: radial-gradient(ellipse 62% 70% at 50% 62%, transparent 40%, rgba(10, 8, 16, 0.78) 100%); }
+.ch-layer:has(.sk-dress) > b { z-index: 1; }
+.sk-spark { position: absolute; bottom: -8px; left: calc(22% + var(--x) * 0.62); width: var(--s); height: var(--s); opacity: 0; background: #ffd65a; animation: skRise var(--t) linear calc(var(--sk-start) + 0.4s + var(--d) + 2s) infinite; }
+.is-fire_brigade .sk-spark { background: #ff783c; }
+.sk-word { position: absolute; top: 8px; left: 50%; width: 68%; height: auto; margin-left: -34%; image-rendering: pixelated; animation: tp-slam 0.32s cubic-bezier(0.2, 0.9, 0.3, 1) var(--sk-slam, 0.25s) both; }
+.sk-dress small { position: absolute; right: 0; bottom: 34px; left: 0; padding: 3px 8px; background: #14110de0; color: #f0ead6; font-size: 13px; font-weight: 900; text-align: center; animation: tp-fade 0.25s ease-out calc(var(--sk-slam) + 0.45s) both; }
+.sk-call { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; margin: 0; background: #0e0c0a; animation: skCall 1s linear var(--sk-call) both; }
+.sk-call span { padding: 0 14px 8px; border-bottom: 4px solid #b3271a; color: #fff6d6; font: 900 34px/1.3 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; }
+.sk-throw { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+.sk-throw b { position: absolute; right: 0; bottom: 0; left: 0; padding: 5px 8px; background: #14110d; color: #ffe27a; font: 900 17px/1.3 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; text-align: center; }
+@keyframes skRise { 0% { opacity: 0; transform: none; } 12% { opacity: 1; } 80% { opacity: 0.8; } 100% { opacity: 0; transform: translateY(-250px); } }
+@keyframes skCall { 0% { opacity: 1; } 88% { opacity: 1; visibility: visible; } 100% { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .sk-spark { display: none; } .sk-word, .sk-dark, .sk-dress small { animation-duration: 0.01s; } }
+.rm-field-stage:has(.sk-throw) .rm-hud-top, .rm-field-stage:has(.sk-throw) .pt-tag { visibility: hidden; }
+.sk-throw .sk-word { top: 4px; width: 62%; margin-left: -31%; }
+
+/* 選手の成績（js/ui_record.js）。打席の帯・隊員の戦績・試合のあとの戦闘詳報 */
+.rc-strip { position: absolute; bottom: 4px; left: 0; z-index: 5; display: flex; align-items: center; gap: 6px; margin: 0; padding: 4px 26px 4px 8px; border-left: 5px solid #b3271a; background: linear-gradient(90deg, #14110df2 78%, transparent); color: #fff6d6; font: 900 15px/1.35 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; pointer-events: none; }
+.rc-strip small, .rc-strip b { color: #ffe27a; }
+.rc-strip small { font-size: 11px; }
+.is-playing .rc-strip, .is-manual .rc-strip, .rm-scene:has(.cl-word) .rc-strip { visibility: hidden; }
+.rc-box { margin-top: 8px; overflow: hidden; border: 2px solid #4a4326; border-radius: 4px; background: #fdf6df; color: #111; }
+.rc-box h4 { display: flex; justify-content: space-between; margin: 0; padding: 3px 8px; background: #33421c; color: #ffe98a; font-size: 12px; font-weight: 900; }
+.rc-box p { margin: 0; padding: 6px 8px; font-size: 12px; }
+.rc-row { display: grid; grid-template-columns: repeat(4, 1fr); }
+.rc-row + .rc-row { border-top: 1px solid #b9ac7c; }
+.rc-row div { padding: 4px 2px; border-right: 1px dashed #b9ac7c; text-align: center; }
+.rc-row div:last-child { border-right: 0; }
+.rc-row i { display: block; color: #6b5a2a; font-size: 10px; font-style: normal; font-weight: 900; line-height: 1.2; }
+.rc-row b { font-size: 18px; font-weight: 900; }
+.rc-paper { padding: 9px 10px 10px; background: radial-gradient(#0000000d 1px, transparent 1.4px) 0 0 / 4px 4px #efe6c8; box-shadow: 4px 5px 0 #0007; color: #1c1813; font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; }
+.rc-paper h2 { margin: 0 0 6px; padding-bottom: 5px; border-bottom: 4px double #2a2418; font-size: 22px; font-weight: 900; letter-spacing: 0.3em; text-indent: 0.3em; text-align: center; }
+.rc-paper p { margin: 0 0 4px; font-size: 13px; font-weight: 900; }
+.rc-paper p b { color: #b3271a; }
+.rc-paper table { width: 100%; margin-bottom: 9px; border-collapse: collapse; font-size: 13px; font-weight: 700; }
+.rc-paper th { padding: 3px 1px; background: #2a2418; color: #f6eccb; font-size: 11px; font-weight: 900; }
+.rc-paper td { padding: 3px 1px; border-bottom: 1px solid #b7a980; text-align: center; white-space: nowrap; }
+.rc-paper td:first-child { padding-left: 4px; text-align: left; }
+.rc-paper .is-best td { background: #ffe9a0; }
+.rc-paper em { margin-left: 5px; padding: 0 3px; border: 1px solid #b3271a; border-radius: 3px; color: #b3271a; font-size: 10px; font-style: normal; font-weight: 900; }
+.rc-paper small { display: block; font-size: 10px; text-align: right; }
+.np-dock { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+
+/* 本塁の勝負（js/home_play.js）。突っこませるかをきく欄と、大写しの筆文字 */
+.hm-ask { position: absolute; inset: 0; z-index: 9; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; padding: 8px; background: linear-gradient(transparent 26%, #0c0a08e0 62%); animation: tp-fade 0.15s ease-out; }
+.hm-ask p { margin: 0; color: #fff6d6; font: 900 15px/1.35 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; text-align: center; }
+.hm-ask b { color: #ffe27a; font-size: 17px; }
+.hm-ask div { display: grid; grid-template-columns: 1.35fr 1fr; gap: 7px; }
+.hm-ask button { padding: 6px 4px; border: 3px solid #111; border-radius: 5px; background: #ffcf3a; color: #111; font-family: inherit; font-size: 19px; font-weight: 900; line-height: 1.25; -webkit-appearance: none; appearance: none; cursor: pointer; }
+.hm-ask button + button { background: #e9e3cc; }
+.hm-ask small { display: block; font-size: 11px; }
+.hm-layer .sk-word { width: 52%; margin-left: -26%; }
+.hm-layer.is-bad .sk-word { filter: saturate(0.35) brightness(1.05); }
+.hm-layer b { animation: tp-fade 0.2s ease-out calc(var(--sk-slam) + 0.25s) both; }
+.od-order { padding: 0 6px; border-radius: 3px; background: #b3271a; color: #fff; font-size: 0.9em; }
+
+/* 感状（js/ui_feats.js）。試合の記録を達成した隊員を表彰する紙 */
+.ft-paper { position: relative; padding: 12px 12px 12px; border: 3px double #a5822f; outline: 2px solid #14110d; background: radial-gradient(#0000000a 1px, transparent 1.4px) 0 0 / 4px 4px #fbf4dc; box-shadow: 4px 5px 0 #0007; color: #1c1813; font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; }
+.ft-paper h2 { margin: 0 0 8px; color: #7a1d12; font-size: 32px; font-weight: 900; letter-spacing: 0.6em; line-height: 1.2; text-align: center; text-indent: 0.6em; }
+.ft-body { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 6px; min-height: 258px; }
+.ft-words { grid-column: 2; grid-row: 1; height: 258px; writing-mode: vertical-rl; }
+.ft-words p { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.66; }
+.ft-words .ft-to { font-size: 19px; font-weight: 900; }
+.ft-words .ft-from { padding-top: 9em; font-size: 13px; }
+.ft-side { display: flex; grid-column: 1; grid-row: 1; flex-direction: column; align-items: center; text-align: center; }
+.ft-side b { margin-top: 8px; padding: 3px 4px; border-top: 2px solid #7a1d12; border-bottom: 2px solid #7a1d12; color: #b3271a; font-size: 17px; font-weight: 900; line-height: 1.3; white-space: nowrap; }
+.ft-side small { margin-top: 5px; font-size: 11px; font-weight: 700; line-height: 1.4; }
+.ft-paper ul { margin: 10px 0 0; padding: 6px 0 0; border-top: 1px solid #a5822f; list-style: none; }
+.ft-paper li { display: flex; align-items: baseline; gap: 8px; padding: 2px 4px; font-size: 14px; font-weight: 700; }
+.ft-paper li b { color: #b3271a; }
+.ft-paper li small { margin-left: auto; color: #6b6250; font-size: 10px; }
+.ft-seal { align-self: center; margin-top: auto; padding: 4px 5px; border: 3px solid #c0261c; border-radius: 4px; color: #c0261c; font-size: 15px; font-style: normal; font-weight: 900; line-height: 1.15; opacity: 0.85; transform: rotate(-8deg); animation: ftSeal 0.3s ease-in 0.7s both; }
+@keyframes ftSeal { from { opacity: 0; transform: rotate(-8deg) scale(2.6); } }
+@media (prefers-reduced-motion: reduce) { .ft-seal { animation: none; } }
+.rc-box .rc-feats { border-top: 1px solid #b9ac7c; font-weight: 700; }
+.rc-feats b { margin-right: 8px; padding: 0 5px; border: 1px solid #b3271a; border-radius: 3px; color: #b3271a; }
+
+/* 相手投手の持ち球（js/ui_shift.js） */
+.sh-balls { display: flex; flex-wrap: wrap; gap: 3px; margin-top: 4px; }
+.sh-balls em { display: inline-flex; align-items: center; gap: 3px; padding: 1px 2px 1px 5px; border: 1px solid #4a3b12; border-radius: 3px; background: #fffdf2; color: #111; font-size: 12px; font-style: normal; font-weight: 900; line-height: 1.3; white-space: nowrap; }
+.sh-balls em .gloss { margin: 0; font-size: 9px; }
+.sh-balls em b { display: inline-block; min-width: 15px; padding: 0 3px; border-radius: 2px; background: #2d4a7a; color: #fff; font-size: 11px; line-height: 1.35; text-align: center; }
+.sh-balls em.is-special { border-color: #95600a; background: #ffe9a0; }
+.sh-balls em.is-special b { background: #b3271a; }
+
+/* 天気と風（js/ui_weather.js）。雨と雪は、試合の絵の上に重ねて降らせる */
+.wx-rain .rm-scene::after, .wx-snow .rm-scene::after, .wx-rain .ch-layer::after, .wx-snow .ch-layer::after { content: ""; position: absolute; inset: -20px; z-index: 2; pointer-events: none; }
+.wx-rain .rm-scene::after, .wx-rain .ch-layer::after {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='120' shape-rendering='crispEdges'%3E%3Cg fill='%23dcecff'%3E%3Cpath d='M10 8h2v16h-2zM52 40h2v18h-2zM76 88h2v16h-2zM30 78h2v14h-2z'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 90px 120px,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='70' height='90' shape-rendering='crispEdges'%3E%3Cg fill='%23a9c0de' opacity='.75'%3E%3Cpath d='M6 20h1v10H6zM24 60h1v11h-1zM44 6h1v10h-1zM60 44h1v10h-1zM34 34h1v9h-1zM14 80h1v9h-1z'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 70px 90px,
+    linear-gradient(#1c2a4a5c, #1c2a4a38);
+  animation: wxRain 0.42s linear infinite;
+}
+.wx-snow .rm-scene::after, .wx-snow .ch-layer::after {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='110' height='130' shape-rendering='crispEdges'%3E%3Cg fill='%23fff'%3E%3Cpath d='M12 14h4v4h-4zM64 52h4v4h-4zM92 104h4v4h-4zM36 92h3v3h-3zM84 20h3v3h-3z'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 110px 130px,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='100' shape-rendering='crispEdges'%3E%3Cg fill='%23eef5ff' opacity='.85'%3E%3Cpath d='M8 30h2v2H8zM30 70h2v2h-2zM52 12h2v2h-2zM68 54h2v2h-2zM20 92h2v2h-2zM44 40h2v2h-2z'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 80px 100px,
+    linear-gradient(#5b6f8c3d, #5b6f8c1f);
+  animation: wxSnow 5.2s linear infinite;
+}
+.wx-cloud .rm-scene::after { content: ""; position: absolute; inset: 0; z-index: 2; background: linear-gradient(#3a48604d, #3a486026); pointer-events: none; }
+@keyframes wxRain { to { background-position: var(--wx-drift, 0) 120px, var(--wx-drift, 0) 90px, 0 0; } }
+@keyframes wxSnow { to { background-position: calc(var(--wx-drift, 0) * 2) 260px, calc(var(--wx-drift, 0) * 2) 200px, 0 0; } }
+.wx-tag { position: absolute; top: 62px; right: 4px; z-index: 3; display: flex; align-items: center; gap: 4px; padding: 2px 6px 2px 3px; border-radius: 4px; background: #14110dd9; color: #fff6d6; font-size: 11px; font-weight: 900; line-height: 1.15; pointer-events: none; }
+.wx-tag svg, .wx-line svg { width: 34px; height: 31px; }
+.wx-tag b { display: block; color: #ffe27a; font-size: 14px; }
+.is-rain b { color: #9fcaff; } .is-snow.wx-tag b { color: #fff; }
+.wx-park { fill: #5fa04a; stroke: #1c1813; stroke-width: 1.5; } .wx-dirt { fill: #c89a5e; } .wx-arrow { fill: #fff; stroke: #b3271a; stroke-width: 2.4; paint-order: stroke; }
+.is-playing .wx-tag { opacity: 0.85; }
+.rm-field-stage:has(.sk-throw) .wx-tag, .rm-field-stage:has(.hm-ask) .wx-tag { visibility: hidden; }
+.wx-line { display: flex; align-items: center; justify-content: center; gap: 9px; margin: 0; padding: 2px 8px; background: #20290f; color: #fff6d6; font-size: 13px; font-weight: 900; }
+.wx-line b { font-size: 17px; color: #ffe27a; } .wx-line em { padding: 0 6px; border-radius: 3px; background: #fff6d6; color: #1c1813; font-style: normal; }
+.wx-park-line { display: flex; align-items: baseline; justify-content: center; gap: 3px; padding: 1px 8px 3px; background: #20290f; color: #d9d2b4; font-size: 11px; font-weight: 700; }
+.wx-park-line b { color: #ffe27a; font-size: 13px; } .wx-park-line small { font-size: 9px; } .wx-park-line span { margin-left: 8px; }
+@media (prefers-reduced-motion: reduce) { .wx-rain .rm-scene::after, .wx-snow .rm-scene::after, .wx-rain .ch-layer::after, .wx-snow .ch-layer::after { animation: none; } }
+
+/* 円陣（js/huddle_view.js・js/ui_confirm.js） */
+.hd-bar { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; margin: 0 0 5px; padding: 7px 8px; border: 2px solid #ffe27a; border-radius: 4px; background: #a3201a; color: #fff6d6; font: inherit; font-size: 12px; font-weight: 900; }
+.hd-bar b { color: #ffe27a; font: 900 18px/1.2 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; letter-spacing: 0.08em; }
+button.hd-bar { cursor: pointer; animation: hdGlow 1.4s ease-in-out infinite; }
+.hd-bar.is-on { padding: 3px 8px; border-color: #95600a; background: #3a1712; }
+.hd-bar.is-on b { font-size: 14px; }
+@keyframes hdGlow { 50% { box-shadow: 0 0 10px 2px #ffd65aaa; } }
+.hd-say, .hd-shout { position: absolute; right: 0; left: 0; z-index: 2; margin: 0; text-align: center; pointer-events: none; }
+.hd-say { bottom: 0; padding: 6px 8px; background: #14110de0; color: #fff6d6; font-size: 17px; font-weight: 900; animation: hdSay 1.25s linear 1.15s both; }
+.hd-shout { top: 22px; color: #fff6d6; font: 900 52px/1 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; -webkit-text-stroke: 6px #14110d; paint-order: stroke fill; animation: hdShout 0.75s ease-out 2.5s both; }
+.hd-layer .sk-word { top: 4px; width: 56%; margin-left: -28%; }
+.hd-layer .sk-dress small { bottom: 0; padding: 7px 8px; }
+@keyframes hdSay { from, to { opacity: 0; } 8%, 92% { opacity: 1; } }
+@keyframes hdShout { from { opacity: 0; transform: scale(0.5); } 20% { opacity: 1; transform: scale(1.25); } 75% { opacity: 1; transform: scale(1.1); } to { opacity: 0; transform: scale(1.2); } }
+@media (prefers-reduced-motion: reduce) { button.hd-bar { animation: none; } }

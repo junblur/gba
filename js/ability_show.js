@@ -1,7 +1,7 @@
 // いまの場面で、どの特殊能力が効いているかを調べる。試合の計算と同じ判定（match_abilities.js の〜Triggers）を使う。
 // state は now（この場面だから効く）・always（いつも効く）・card（カードしだい）・off（いまは効かない）
 import { facesOf } from './abilities.js';
-import { abilitiesOf, batterTriggers, CARD_TRIGGERS, isLateTrailing, LINEUP_SIZE, NO_CARD, pitcherTriggers } from './match_abilities.js';
+import { abilitiesOf, batterTriggers, CARD_TRIGGERS, isLateTrailing, isPinchRunner, LINEUP_SIZE, NO_CARD, pitcherTriggers } from './match_abilities.js';
 import { fatigueOf } from './pitcher_stamina.js';
 import { runnerToGo } from './small_ball.js';
 import { enemyBatterOf, enemyPitcherOf, nineOf, TYPE_TACTICS } from './rivals.js';
@@ -9,7 +9,8 @@ import { getMatchTeam, getOwnMemberOnField, getRunnerNames, sceneOf } from './ro
 
 const LATE_INNING = 7;
 const STRIP_MAX = 3; // 試合画面に出す絵の数
-const CARDS = { ...CARD_TRIGGERS, steal: ['steal', 'hit_and_run'] };
+const RUN_CARDS = ['steal', 'hit_and_run'];
+const CARDS = { ...CARD_TRIGGERS, steal: RUN_CARDS, pinch_run: RUN_CARDS };
 
 const onlyWhen = (isOn) => (isOn ? 'now' : 'off');
 const always = () => 'always';
@@ -18,7 +19,7 @@ const always = () => 'always';
 const HAND = { disobey: always, narrow_view: always, one_six: always, code_leak: always, false_report: always }; // 数字ではなく、手札や布陣に効くもの
 const OWN_RULES = {
   batter: { always, swift: always, high_ball: always, extra_cards: always, lone_wolf: always, ...HAND },
-  pitcher: { always, extra_cards: always, ...HAND, stamina: always, fatigue: ({ isTired }) => onlyWhen(isTired) },
+  pitcher: { always, extra_cards: always, fastball: always, breaking_ball: always, ...HAND, stamina: always, fatigue: ({ isTired }) => onlyWhen(isTired) },
 };
 // 先頭9人の誰かが持っていれば、味方のために効くもの
 const TEAM_RULES = {
@@ -29,11 +30,12 @@ const TEAM_RULES = {
     fielding: always,
     team_stamina: always,
     catcher: always,
+    home_throw: always,
     catcher_late: ({ inning }) => onlyWhen(inning >= LATE_INNING),
     clutch: ({ isScoring }) => onlyWhen(isScoring),
   },
 };
-const NOT_OWN = ['defense', 'fielding', 'team_buff', 'team_rally', 'team_stamina', 'catcher', 'catcher_late', 'steal', 'stamina', 'fatigue'];
+const NOT_OWN = ['defense', 'fielding', 'team_buff', 'team_rally', 'team_stamina', 'catcher', 'catcher_late', 'steal', 'pinch_run', 'runner_dash', 'bench', 'home_throw', 'stamina', 'fatigue'];
 const NEEDS_CATCHER = ['catcher', 'catcher_late'];
 
 const hasMatchEffect = ({ bonus, trigger }) => Object.keys(bonus ?? {}).length > 0 || trigger in HAND;
@@ -51,12 +53,14 @@ function helpsTeam({ trigger, role }, member, { own, pitcher }, rules) {
   if (!(trigger in rules)) return false;
   if (trigger === 'lone_wolf') return member !== own; // 本人の分は、打者の能力として出る
   if (NEEDS_CATCHER.includes(trigger)) return member.pos === '捕';
+  if (trigger === 'home_throw') return member.pos === '外';
   if (trigger === 'fielding') return member !== pitcher; // 失策は、投手には起きない
   return trigger !== 'team_buff' || role !== 'pitcher' || member === pitcher;
 }
 
 // 1つのチームの、いまの能力。own は打者か投手、scene はそのチームから見た場面
-function entriesOf({ lineup, own, pitcher, runner = null, scene, role }) {
+// runner は次に走る走者、second は2塁の走者の名前、reserves は控えの隊員、pinch は代打・代走で出た隊員
+function entriesOf({ lineup, own, pitcher, runner = null, second = null, reserves = [], pinch = {}, scene, role }) {
   const entry = (ability, owner, state) => ({ ability, owner, isOwn: owner === own, state: scene.suppressRed && ability.type === 'red' ? 'off' : state });
   const pick = (member, isWanted, stateOf) => abilitiesOf(member).filter((ability) => hasMatchEffect(ability) && isWanted(ability)).map((ability) => entry(ability, member, stateOf(ability)));
   const isMine = ({ trigger, role: owner }) => [role, 'both'].includes(owner) && (trigger in OWN_RULES[role] || !NOT_OWN.includes(trigger));
@@ -64,7 +68,9 @@ function entriesOf({ lineup, own, pitcher, runner = null, scene, role }) {
   return [
     ...pick(own, isMine, (ability) => ownState(ability, role, scene)),
     ...lineup.flatMap((member) => pick(member, (ability) => helpsTeam(ability, member, { own, pitcher }, rules), ({ trigger }) => rules[trigger](scene))),
-    ...lineup.filter(({ name }) => name === runner).flatMap((member) => pick(member, ({ trigger }) => trigger === 'steal', () => 'card')),
+    ...lineup.filter(({ name }) => name === runner).flatMap((member) => pick(member, ({ trigger }) => trigger === 'steal' || (trigger === 'pinch_run' && isPinchRunner(member, pinch)), () => 'card')),
+    ...lineup.filter(({ name }) => name === second).flatMap((member) => pick(member, ({ trigger }) => trigger === 'runner_dash', () => 'now')),
+    ...reserves.flatMap((member) => pick(member, ({ trigger }) => trigger === 'bench', () => 'always')),
   ];
 }
 
@@ -78,7 +84,7 @@ export function ownAbilities(state, m) {
   const own = getOwnMemberOnField(state, m);
   const pitcher = lineup.find(({ name }) => name === m.activePitcherName);
   const scene = { ...sceneOf(m, null, state), isTired: !isBatting && isTiredOut(own, m.stamina.team) };
-  return entriesOf({ lineup, own, pitcher, scene, role: roleOf(isBatting), runner: isBatting ? runnerToGo(getRunnerNames(m)).name : null });
+  return entriesOf({ lineup, own, pitcher, scene, role: roleOf(isBatting), ...(isBatting && { runner: runnerToGo(getRunnerNames(m)).name, second: getRunnerNames(m)[1], pinch: m.pinch, reserves: state.team.filter(({ id }) => m.bench?.includes(id)) }) });
 }
 
 // 相手の、いまの能力。打者のねらい方は、型で決まっている

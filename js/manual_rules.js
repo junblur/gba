@@ -56,7 +56,8 @@ export const DIVE_TRADE = 1.25; // 飛びついて捕れる分だけ、安打性
 
 // 飛びつける打球か。r は 0〜1 の乱数
 export const isClosePlay = (play, r) => Boolean(play?.field?.isDivable) && !play.isOwnBatting && r < (CLOSE_SHARE[play.kind] ?? 0);
-export const diveWide = (defense = 40) => clamp(1 + (defense - 50) * 0.009, 0.75, 1.45);
+// skill は、飛ビ込ミの能力の分
+export const diveWide = (defense = 40, skill = 0) => clamp(1 + (defense - 50) * 0.009, 0.75, 1.45) * (1 + skill);
 export function diveOf(gapMs, wide) {
   if (gapMs === null) return 'miss';
   const gap = Math.abs(gapMs) / wide;
