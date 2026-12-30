@@ -2781,3 +2781,9 @@ button.hd-bar.is-pass { padding: 4px 8px; border-color: #b9c4d6; background: #1f
 .ps-row em { flex: none; width: 4.4em; font-size: 12px; font-style: normal; }
 .ps-row > :last-child { flex: 1; min-width: 0; }
 .ps-panel .cf-effect { margin-top: 2px; }
+
+/* 暴投と捕逸（js/loose_view.js） */
+.lb-layer .fx-layer { z-index: 3; }
+.lb-layer .fx-change .fx-banner { left: 70%; animation-duration: 1.8s; animation-fill-mode: forwards; } /* 球がそれるまで、紙を見せない */
+.lb-layer > b { animation-delay: var(--mw-wait); }
+.lb-layer.is-bad > b { color: #ffb3a4; }
