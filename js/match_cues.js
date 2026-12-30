@@ -1,6 +1,8 @@
 // 試合の、どの瞬間に、どの音を、どの大きさで鳴らすか。鳴らす部品は match_sound.js
 const CATCH_MS = 72; // 空振りから、捕手が捕るまで
 const SWING_LEAD_MS = 150;
+const DASH_MS = 300; // 飛びつく音は、捕る前から
+const STRIKEOUT_DRUM_MS = 120; // 球審（plate_gear.js）が、こぶしを出し始めるとき
 const SLAM_MS = 170; // 筆文字が出てから、画面にたたきつけられるまで（style.css の tp-slam）
 
 const cue = (atMs, name, volume) => ({ atMs, name, volume });
@@ -32,6 +34,14 @@ export function crowdOf({ kind, runs, isOwnBatting }) {
   return kind === 'strikeout' ? ['cheer', 0.4] : null;
 }
 
+// 審判の判定と、好捕の音。勝負どころでは、筆文字の太鼓にゆずる
+function judgeCues({ kind, isOwnBatting, field }, { contactMs, plan, fieldMs, diveMs }) {
+  if (kind === 'strikeout') return [cue(contactMs + STRIKEOUT_DRUM_MS, 'strikeout', isOwnBatting ? 0.5 : 0.8)]; // 味方の三振は、控えめに
+  const isGreatCatch = !isOwnBatting && field?.dive?.result === 'catch' && diveMs != null;
+  const outs = (plan?.marks ?? []).filter(({ isOut }) => isOut).map(({ atMs }) => cue(fieldMs + atMs, 'outcall', isOwnBatting ? 0.4 : 0.6));
+  return isGreatCatch ? [cue(diveMs - DASH_MS, 'dash', 0.7), cue(diveMs, 'greatcatch', 0.75)] : outs;
+}
+
 // 1打席の音を、時刻の順に並べる。timeline は match_scene.js の createPlayTimeline、turn は勝負どころ（あれば、歓声は筆文字に合わせる）
 export function cuesOf(play, timeline, turn = null, resultMs = timeline.resultMs) {
   const { contactMs } = timeline;
@@ -40,6 +50,9 @@ export function cuesOf(play, timeline, turn = null, resultMs = timeline.resultMs
   else if (play.kind === 'strikeout') cues.push(cue(contactMs + 75 - SWING_LEAD_MS, 'swing', 0.6), cue(contactMs + CATCH_MS, 'mitt', 0.8));
   else cues.push(batCue(play, contactMs));
   if (play.kind === 'out' && play.field) cues.push(cue(resultMs, 'mitt', 0.3)); // 野手が捕る音は、遠いので小さく
+
+  if (play.isOutfoxed && ['out', 'strikeout'].includes(play.kind)) cues.push(cue(contactMs, 'outfox', 0.6));
+  if (!turn) cues.push(...judgeCues(play, timeline));
 
   const crowd = crowdOf(play);
   if (turn) {

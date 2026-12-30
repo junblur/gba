@@ -605,6 +605,7 @@ function handleAction(action, target) {
       cursorIndex = 0;
       break;
     case 'match-tactic': {
+      stage.playCard(target);
       const { tacticId, notice, boldId } = obeyOrder(state.royalMatch, state.royalMatch && getOwnMemberOnField(state, state.royalMatch), target.dataset.tacticId);
       if (state.royalMatch) Object.assign(state.royalMatch, { isShowingAll: false, boldId });
       if (state.royalMatch?.half === 'top' && tacticId in BUNTS) {
