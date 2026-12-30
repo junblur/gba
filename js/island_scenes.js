@@ -1,4 +1,4 @@
-// 鬼哭島の話「九つの棚」。初めて上陸したとき、道具が3種類そろったとき、5種類そろったときに、1回ずつ起きる。書き方は events.js の説明と同じ
+// 鬼哭島の話「九つの棚」。初めて上陸したとき、道具が3種類そろったとき、すべてそろったときに、1回ずつ起きる。書き方は events.js の説明と同じ
 // 島の守備隊は九人。いちばん声の大きい男が、伝令として一人だけ島を出た。九つ目の棚の主は、帝国選抜隊の獅子堂
 // 島では、それが誰かを明かさない。3回目まで見た人だけに、最終戦のあと（final_scenes.js）でわかる
 import { hasBadTool } from './island.js';
@@ -31,13 +31,16 @@ export const ISLAND_SCENES = [
       { face: { hirata: 'base' }, text: '鳥居の奥に、古い小屋。壁には、<em>棚が九つ</em>あった。' },
       { who: KURODA, put: { kuroda: 'stand' }, text: '……<em>島の守備隊</em>の小屋だ。九人いたと聞く。' },
       { who: 'hirata', text: '棚の名札に、守備位置が書いてあるッス。<em>野球の道具</em>の棚ッスよ！' },
-      { who: 'hero', text: '八つは、道具の<em>跡</em>だけ残ってる。風で散らばったのか。' },
+      { who: 'hero', text: '八つは、道具の<em>跡</em>だけ残ってる。中身は、どこへ行ったんだ。' },
       { who: 'hirata', text: '九つ目は、跡もないッス。<em>名札</em>も、はがしてあるッス。' },
       { who: KURODA, text: 'その一人は、道具を<em>持って出た</em>んだろう。' },
       { who: 'hirata', face: { hirata: 'shock' }, text: '……残りの、<em>八人</em>は？' },
+      { who: KURODA, text: '……道具なら、六つは<em>船乗り</em>が持ち出したそうだ。北へ、西へ、南へとな。' },
+      { who: 'hirata', face: { hirata: 'base' }, text: 'じゃあ、あとの二つは<em>この島</em>に、まだあるッスね。' },
       { who: KURODA, text: '……道具を見つけたら、<em>拾ってやれ</em>。雨ざらしは、かわいそうだ。' },
+      { who: 'hero', text: '使う分だけ、<em>借りていこう</em>。残りは、ここで休ませる。' },
     ],
-    reward: { morale: 5, face: { hero: 'kiai', hirata: 'kiai' }, text: '島に散らばった<em>道具</em>を探そう！<br>任務のたびに、見つかることがある 士気 +5' },
+    reward: { morale: 5, face: { hero: 'kiai', hirata: 'kiai' }, text: '島と、各地の戦線で<em>道具</em>を探そう！<br>持ち出しは、試合用3つと任務用2つまで 士気 +5' },
   },
   {
     pages: [

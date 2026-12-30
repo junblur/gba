@@ -188,7 +188,7 @@ export function renderDenScreen(state, cursorIndex = 0) {
 // 拠点の「賭」のボタン。遊べないときは、わけを下に出す
 export function denTile(state) {
   const canEnter = canEnterDen(state);
-  const note = canEnter ? `あと${gamesLeft(state)}番` : gamesLeft(state) > 0 ? `ツキ${entryLuck(state)}から` : 'また次に';
+  const note = canEnter ? `あと${gamesLeft(state)}番` : gamesLeft(state) > 0 ? `ツキ${entryLuck(state)}〜` : 'また次に';
   return { label: '賭', sub: note, action: 'den-enter', cls: 'tile-den', isOff: !canEnter };
 }
 

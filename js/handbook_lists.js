@@ -70,7 +70,7 @@ export const LISTS = {
   items: [
     { label: '食べ物', rows: itemRows(({ category, isTobacco }) => category === 'consumable' && !isTobacco) },
     { label: '煙草', rows: itemRows(({ isTobacco }) => isTobacco) },
-    { label: '島の道具', note: '持っているだけで効く', rows: itemRows(isIsland, 'どこかの島で見つかる') },
+    { label: '島の道具', note: '鬼哭島の棚から、持ち出した物だけが効く', rows: itemRows(isIsland, '島や、各地の戦線で見つかる') },
     { label: '勲章', note: '条件を満たして司令本部へ帰ると、授かる。持っているだけで効く', rows: medalRows },
   ],
 };

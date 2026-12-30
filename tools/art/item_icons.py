@@ -254,6 +254,59 @@ def club(face, shade, light, is_cracked):
 
 
 # ===== 拾い物（道具袋には入らない物） =====
+def mask(face, shade, light, pad, bent):
+    """捕手の面。金網と、あごと額の当て革。かぶる人は描かない"""
+    def shape(d):
+        d.rounded_rectangle([5, 3, 26, 28], 8, fill=pad)
+        d.rounded_rectangle([8, 7, 23, 24], 5, fill=(38, 34, 40))
+        d.line([(7, 6), (6, 14)], fill=light)
+        d.rectangle([12, 3, 19, 5], fill=light)
+        for y in (10, 14, 18, 22):
+            if bent and y in (14, 18):
+                d.line([(7, y), (13, y), (17, y + 3), (20, y - 1), (24, y)], fill=face)
+            else:
+                d.line([(7, y), (24, y)], fill=face)
+                d.line([(7, y + 1), (24, y + 1)], fill=shade)
+        for x in (12, 19):
+            d.line([(x, 7), (x + (2 if bent else 0), 24)], fill=face)
+        d.line([(3, 12), (5, 12)], fill=pad, width=2); d.line([(26, 12), (29, 12)], fill=pad, width=2)
+        if bent:
+            d.polygon([(22, 21), (27, 24), (24, 28), (20, 26)], fill=(0, 0, 0, 0))
+    return shape
+
+def cap(face, shade, light, holes):
+    """印のない布の帽子。後ろに日よけの布"""
+    def shape(d):
+        d.polygon([(19, 14), (28, 14), (29, 27), (25, 25), (22, 28), (19, 25)], fill=shade)
+        d.line([(24, 15), (25, 24)], fill=face)
+        d.pieslice([5, 4, 27, 28], 180, 360, fill=face)
+        d.rectangle([5, 15, 27, 18], fill=shade)
+        d.line([(8, 11), (12, 7), (16, 6)], fill=light)
+        d.line([(17, 5), (18, 14)], fill=shade)
+        d.polygon([(2, 21), (6, 18), (17, 18), (15, 22), (6, 23)], fill=shade)
+        d.line([(4, 20), (14, 19)], fill=light)
+        if holes:
+            for x, y in ((10, 11), (20, 9), (23, 19), (26, 22)):
+                d.ellipse([x, y, x + 2, y + 2], fill=(44, 38, 40))
+    return shape
+
+def canteen(face, shade, light, leaks):
+    """布張りの水筒と、肩ひも"""
+    def shape(d):
+        d.arc([3, 1, 28, 24], 175, 365, fill=(122, 84, 50), width=2)
+        d.rectangle([13, 4, 18, 9], fill=(196, 160, 108)); d.rectangle([17, 4, 18, 9], fill=(140, 104, 64))
+        d.rounded_rectangle([5, 9, 26, 28], 7, fill=face)
+        d.polygon([(22, 11), (26, 14), (26, 24), (20, 28), (12, 28), (20, 24)], fill=shade)
+        d.line([(8, 14), (8, 22)], fill=light, width=2)
+        d.rectangle([5, 17, 26, 19], fill=(122, 84, 50)); d.rectangle([14, 16, 17, 20], fill=(214, 184, 110))
+        if leaks:
+            d.line([(12, 22), (14, 24), (13, 27)], fill=INK)
+            d.ellipse([9, 28, 12, 31], fill=(112, 180, 214)); d.point([(15, 30), (6, 30)], fill=(112, 180, 214))
+        else:
+            d.line([(29, 6), (29, 9)], fill=(255, 252, 240)); d.line([(28, 7), (30, 7)], fill=(255, 252, 240))
+    return shape
+
+
 def candy(d):
     """両端をねじった、紙包みの飴。"""
     d.polygon([(9, 16), (3, 10), (2, 14), (4, 16), (2, 19), (4, 22)], fill=PAPER)       # 左のねじり
@@ -422,11 +475,17 @@ ICONS = {
     'kikoku_boots_good': boots((130, 88, 54), (92, 56, 40), (180, 130, 82), False),
     'kikoku_band_good': band(RED, RED_DARK, RED_LIGHT),
     'kikoku_bat_good': club((222, 170, 102), (170, 114, 62), (250, 214, 150), False),
+    'kikoku_mask_good': mask((206, 210, 204), (132, 138, 140), (214, 146, 84), (150, 88, 48), False),
+    'kikoku_cap_good': cap((146, 142, 86), (100, 98, 58), (190, 186, 124), False),
+    'kikoku_canteen_good': canteen((104, 128, 92), (70, 92, 68), (156, 180, 136), False),
     'kikoku_ball_bad': ball((66, 60, 72), (42, 36, 48), (112, 104, 118), (146, 62, 62)),
     'kikoku_glove_bad': glove((124, 100, 74), (86, 68, 54), (156, 134, 102), ((7, 10), (17, 6), (22, 17), (13, 25), (7, 19))),
     'kikoku_boots_bad': boots((108, 98, 88), (76, 66, 62), (148, 138, 122), True),
     'kikoku_band_bad': band((150, 146, 142), (104, 98, 100), (192, 188, 182)),
     'kikoku_bat_bad': club((158, 138, 116), (112, 94, 82), (194, 176, 150), True),
+    'kikoku_mask_bad': mask((160, 128, 104), (104, 78, 70), (140, 128, 116), (98, 86, 78), True),
+    'kikoku_cap_bad': cap((128, 124, 112), (90, 86, 80), (160, 156, 142), True),
+    'kikoku_canteen_bad': canteen((122, 116, 104), (84, 78, 74), (156, 150, 136), True),
     'frozen_potato': SHAPES['frozen_potato'],
     'dried_cod': SHAPES['dried_cod'],
     'millet_dango': SHAPES['millet_dango'],

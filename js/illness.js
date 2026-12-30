@@ -1,7 +1,8 @@
 // 病気。戦線ごとのかかりやすさと、治るまで毎週続く害。休養で必ず治る（作者の指定）。割合と害は、すべてここで決める
 import { calcWarEffect } from './abilities.js';
 import { STATUS_DEFAULT, STATUS_INJURED, STATUS_TIRED } from './config.js';
-import { guardLuck, guardNote } from './war_abilities.js';
+import { toolWarBonus } from './island.js';
+import { guardLuck, guardNote, spillLuck } from './war_abilities.js';
 
 const COLD = '風邪';
 const HERO = 'hero';
@@ -51,7 +52,7 @@ export function illnessName(front, rng) {
 export function rollHeroIllness(state, rng) {
   const hero = heroOf(state);
   const shares = FRONT_ILLNESSES[state.front];
-  return hero && shares && !isUnwell(hero) && !isTough(hero) ? pickBy(shares, rng() / calcWarEffect(hero).illnessRateMul) : null;
+  return hero && shares && !isUnwell(hero) && !isTough(hero) ? pickBy(shares, rng() / (calcWarEffect(hero).illnessRateMul * (1 + toolWarBonus(state, 'illness')))) : null;
 }
 
 const halved = (state, amount) => Math.round(amount * calcWarEffect(heroOf(state)).diseasePenaltyMul);
@@ -81,6 +82,8 @@ export function passIllWeek(state, rng) {
     .map(([key, amount]) => [key, Math.max(lowest(key), (state[key] ?? 0) + halved(state, amount))]));
   const hasLostLuck = illness.luckLoss && rng() < illness.luckLoss * calcWarEffect(heroOf(state)).diseasePenaltyMul;
   const guard = hasLostLuck ? guardLuck(state, rng) : null;
-  const luck = hasLostLuck && !guard ? { luck: Math.max(0, (state.luck ?? 0) - 1) } : {};
-  return { changes: { ...changes, ...luck }, note: [illness.note, guardNote(guard)].filter(Boolean).join('') };
+  if (!hasLostLuck || guard) return { changes, note: [illness.note, guardNote(guard)].filter(Boolean).join('') };
+  const left = { ...state, luck: Math.max(0, (state.luck ?? 0) - 1) };
+  const spill = spillLuck(left, rng); // left.luck も減る
+  return { changes: { ...changes, luck: left.luck }, note: [illness.note, spill].filter(Boolean).join('') };
 }

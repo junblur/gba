@@ -1,8 +1,10 @@
 // 「見」の画面の道具袋。種類のボタンで、一覧を切り替える
 import { BOOK_CHOICES } from './curio_use.js';
 import { gearStatus, isPrepared } from './gear.js';
+import { toolPlace } from './island.js';
 import { renderItemIcon } from './item_icon.js';
 import { ITEM_DEFS } from './items.js';
+import { renderShelfBand } from './ui_shelf.js';
 
 export const BAG_GUIDE = '道具を使うと、効果を発揮する。'; // 道具を使ったあとは、代わりに結果（state.itemNote）を出す
 export const BAG_KINDS = { food: '食べ物', care: '養生', gear: '備え', rare: '珍品', keep: '持ち物' };
@@ -27,7 +29,6 @@ export function bagKindOf(state) {
 }
 
 const ROW_CLASSES = { passive: 'is-passive', curse: 'is-curse' };
-const KEEP_LABELS = { passive: '[永続]', curse: '[厄]' };
 
 const useButton = (id, label, choice) =>
   `<button type="button" class="item-use-btn" data-action="use-item" data-item-id="${id}"${choice ? ` data-choice="${choice}"` : ''}>${label}</button>`;
@@ -46,7 +47,7 @@ function renderRow(state, { def, qty }) {
         <div class="item-row ${ROW_CLASSES[def.category] ?? ''}">
           ${renderItemIcon(def.id)}
           <div class="item-info">
-            <div class="item-name">${def.name}<span class="item-qty">${isUsable ? `×${qty}` : def.isMedal ? '勲章' : KEEP_LABELS[def.category]}</span></div>
+            <div class="item-name">${def.name}<span class="item-qty">${isUsable ? `×${qty}` : def.isMedal ? '勲章' : `[${toolPlace(state, def.id)}]`}</span></div>
             <div class="item-desc">${def.desc}</div>
           </div>
           ${renderUse(state, def)}
@@ -61,6 +62,7 @@ export function renderBag(state) {
     `<button type="button" class="item-kind ${kind === current ? 'is-active' : ''}" data-action="bag-kind" data-kind="${kind}">${label}<b>${inKind(kind).length}</b></button>`);
   return `
     <div class="item-kinds">${buttons.join('')}</div>
+    ${current === 'keep' ? renderShelfBand(state) : ''}
     <div class="item-list">
       ${inKind(current).map((held) => renderRow(state, held)).join('') || `<div class="item-desc">${held.length === 0 ? '道具袋は空だ。' : 'この種類の道具は、持っていない。'}</div>`}
     </div>

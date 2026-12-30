@@ -2,6 +2,7 @@
 // warEffect は、主人公が持つときだけ働く。teamEffect は、隊の誰かが持てば働き、何人いても1人分だけ
 import { ABILITY_DEFS, calcWarEffect } from './abilities.js';
 import { TOUR_WEEKS } from './config.js';
+import { toolWarBonus, warToolName } from './island.js';
 import { ITEM_DEFS } from './items.js';
 
 const LOW_STAMINA = 30; // 「背水」が効く体力
@@ -22,10 +23,20 @@ export function teamKeeper({ team }, key) {
 }
 export const teamEffect = (state, key) => teamKeeper(state, key)?.value ?? 0;
 
-// ツキが減るところを防いだら、その能力の名前。防げなければ null。持つ人がいないときは、乱数を使わない
+// ツキが減るところを防いだら、その能力か水筒の名前。防げなければ null。どちらもないときは、乱数を使わない
 export function guardLuck(state, rng) {
-  const keeper = (state.luck ?? 0) > 0 ? teamKeeper(state, 'luckGuard') : null;
-  return keeper && rng() < keeper.value ? keeper.name : null;
+  if ((state.luck ?? 0) <= 0) return null;
+  const keeper = teamKeeper(state, 'luckGuard');
+  if (keeper && rng() < keeper.value) return keeper.name;
+  const chance = toolWarBonus(state, 'luckGuard');
+  return chance > 0 && rng() < chance ? warToolName(state, 'luckGuard') : null;
+}
+// ツキが減ったあとに呼ぶ。悪い水筒を持っていると、もう1つ減ることがある。減ったら、知らせる文を返す
+export function spillLuck(state, rng) {
+  const chance = -toolWarBonus(state, 'luckGuard');
+  if (chance <= 0 || (state.luck ?? 0) <= 0 || rng() >= chance) return null;
+  state.luck -= 1;
+  return `「${warToolName(state, 'luckGuard')}」から、ツキがもう1つこぼれた……。`;
 }
 export const guardNote = (name) => (name ? `「${name}」でツキを守った！` : null);
 

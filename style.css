@@ -1423,7 +1423,7 @@ body {
 @media (prefers-reduced-motion: reduce) { .tk-actor[data-who="ball"] { transition: none; } }
 
 /* ===== 道具袋の絵（1つ32ドット四方・横に1列） ===== */
-.item-icon { flex: none; width: 32px; height: 32px; background: url("img/items.png?v=31e062ac") calc(var(--item) * -32px) 0 no-repeat; image-rendering: pixelated; }
+.item-icon { flex: none; width: 32px; height: 32px; background: url("img/items.png?v=3a02f59a") calc(var(--item) * -32px) 0 no-repeat; image-rendering: pixelated; }
 .item-icon + .item-info .item-desc { text-wrap: balance; } /* 最後の1文字だけが、次の行に落ちないようにする */
 
 /* ごほうび・会話・帰還の画面に出す、道具の絵 */
@@ -2920,3 +2920,35 @@ button.hd-bar.is-pass { padding: 4px 8px; border-color: #b9c4d6; background: #1f
 @keyframes exDoorR { from { transform: scaleX(-1); } to { transform: translateX(100%) scaleX(-1); } }
 @media (max-width: 350px) { .ex-stage .stage-hero { left: -10px; } }
 @media (prefers-reduced-motion: reduce) { .ex-stage, .ex-stage *, .ex-ware::after { animation: none !important; } .ex-doors, .ex-note { display: none; } }
+
+/* ===== 鬼哭島の「九つの棚」の画面（ui_shelf.js） ===== */
+.shelf-stage { position: relative; padding: 5px 0 7px; background: #241c26 linear-gradient(180deg, #33273a, #1e1822); border-bottom: 3px solid #111; }
+.shelf-carry { display: flex; justify-content: center; gap: 12px; width: 270px; margin: 0 auto 6px; }
+.shelf-group { color: #f6e7bd; font-size: 11px; font-weight: 900; line-height: 1; }
+.shelf-group small { font-size: inherit; }
+.shelf-group > span { display: flex; justify-content: space-between; margin-bottom: 4px; }
+.shelf-slots { display: flex; gap: 4px; }
+.shelf-slot { position: relative; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; border: 2px solid #c79a55; border-radius: 3px; background: #6d5a3a; cursor: pointer; -webkit-appearance: none; appearance: none; }
+.shelf-slot.is-empty { border-style: dashed; background: #3a3036; }
+.shelf-slot.is-curse { border-color: #d9534a; background: #4b2530; }
+.shelf-slot.is-swap { border-color: #ffe35c; box-shadow: 0 0 0 2px #ffe35c; animation: shelfGlow 0.8s steps(2) infinite; }
+.shelf-box { position: relative; width: 270px; height: 180px; margin: auto; background: url('img/shelf.png?v=e265781b') 0 0 no-repeat; image-rendering: pixelated; }
+.shelf-cell { position: absolute; width: 85px; height: 55px; padding: 0 0 10px; display: grid; place-items: center; border: 0; background: none; cursor: pointer; -webkit-appearance: none; appearance: none; }
+.shelf-cell.is-picked::before, .shelf-slot.is-picked::before { content: ''; position: absolute; inset: 0 0 10px; border: 2px solid #ffe35c; background: rgba(255, 227, 92, 0.2); pointer-events: none; }
+.shelf-slot.is-picked::before { inset: -4px; border-radius: 4px; background: none; }
+.shelf-name { position: absolute; left: 4px; bottom: 1px; z-index: 1; min-width: 17px; height: 17px; display: grid; place-items: center; border: 1px solid #3a1812; background: #f3e6c1; color: #2b1a10; font-size: 12px; font-weight: 900; line-height: 1; }
+.shelf-name.is-torn { background: none; border: 0; }
+.shelf-name.is-torn::before { content: ''; position: absolute; left: 0; top: 0; width: 7px; height: 6px; background: #f3e6c1; clip-path: polygon(0 0, 100% 0, 55% 60%, 0 100%); }
+.shelf-tag { position: absolute; right: 3px; bottom: 1px; z-index: 1; height: 17px; padding: 0 4px; display: grid; place-items: center; border: 1px solid #111; font-size: 11px; font-weight: 900; line-height: 1; background: #ffe07a; color: #2b1a10; }
+.shelf-tag.is-curse { background: #b52b27; color: #fff; }
+.shelf-tag.is-unknown { border-color: #8d7a5c; background: #3a2c2c; color: #cbb991; }
+.shelf-tag.is-bag { background: #cfe0ee; }
+.shelf-trace { display: grid; filter: brightness(0) invert(0.62) sepia(0.3); opacity: 0.38; }
+.shelf-stage.is-note { background: #6f6248; } .shelf-stage.is-note .shelf-box { filter: sepia(0.75) brightness(1.18) saturate(0.7); }
+.shelf-msg .msg-inner { box-sizing: border-box; min-height: 78px; line-height: 1.5; } .shelf-msg b { display: block; color: #ffe07a; } .shelf-msg .is-bad { color: #ff9c8f; }
+.shelf-band { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px; border: 2px solid #111; border-radius: 4px; background: #704026; color: #fff6d8; font: inherit; font-size: 12px; font-weight: 900; text-align: left; cursor: pointer; } .shelf-band span { flex: 1; } .shelf-band small { display: block; font-size: 10px; color: #f0d9a0; } .shelf-band u { padding: 5px 9px; border-radius: 3px; background: #ffe07a; color: #2b1a10; text-decoration: none; }
+.shelf-dock .tile-btn { flex: 1; width: auto; min-width: 0; } .shelf-dock .tile-char { font-size: 14px; }
+@keyframes shelfGlow { 50% { box-shadow: 0 0 0 2px #b98a1e; } }
+@media (max-width: 350px) { .shelf-stage { overflow: hidden; } .cmd-dock-6:has(.tile-shelf) { gap: 3px; padding: 8px 6px; } .cmd-dock-6:has(.tile-shelf) .tile-btn { border-width: 2px; } .cmd-dock-6:has(.tile-shelf) .tile-char { font-size: 19px; } .cmd-dock-6:has(.tile-shelf) .tile-btn .tile-sub { font-size: 8px; letter-spacing: -0.6px; } }
+.tile-shelf { background: linear-gradient(180deg, #f0cd97 0%, #cf9455 100%); }
+@media (prefers-reduced-motion: reduce) { .shelf-slot.is-swap { animation: none; } }

@@ -79,6 +79,7 @@ import { leaveClinic } from './clinic.js';
 import { askClinic, performSurgery, renderClinicScreen } from './ui_clinic.js';
 import { createDenHandler, renderDenScreen } from './ui_den.js';
 import { createExchangeDesk } from './ui_exchange.js';
+import { createShelfDesk } from './ui_shelf.js';
 import { createCommandDesk } from './command_dock.js';
 import { createPyoShow } from './pyo_show.js';
 import { isLineupTab, renderLineupScreen } from './ui_lineup.js';
@@ -143,9 +144,8 @@ function render() {
     case 'command':
       body = renderCommandScreen(state, cursorIndex);
       break;
-    case 'exchange':
-      body = exchangeDesk.render(state);
-      break;
+    case 'exchange': body = exchangeDesk.render(state); break;
+    case 'shelf': body = shelfDesk.render(state); break;
     case 'upgrade':
       body = renderUpgradeScreen(state);
       break;
@@ -203,11 +203,8 @@ function render() {
     case 'ending':
       body = renderEndScreen(state, false);
       break;
-    case 'mission_select':
-      body = renderBaseScreen(state, cursorIndex);
-      break;
     default:
-      state.screen = 'base';
+      if (state.screen !== 'mission_select') state.screen = 'base';
       body = renderBaseScreen(state, cursorIndex);
       break;
   }
@@ -316,6 +313,8 @@ const exchangeDesk = createExchangeDesk({
   leave() { state.screen = 'command'; commandDesk.close('exchange-enter'); },
 });
 
+// 鬼哭島の棚の画面の操作（ui_shelf.js）
+const shelfDesk = createShelfDesk({ getState: () => state, commit() { saveState(state); render(); } });
 // 司令本部の「保」の操作（command_dock.js）
 const commandDesk = createCommandDesk({
   getState: () => state, setCursor(index) { cursorIndex = index; }, save: () => saveState(state), render: () => render(),
@@ -345,7 +344,7 @@ function handleAction(action, target) {
   if (inserts.tap()) return;
   if (stage.tap(action)) return;
 
-  if (exchangeDesk.handle(action, target) || commandDesk.handle(action)) return;
+  if (exchangeDesk.handle(action, target) || shelfDesk.handle(action, target) || commandDesk.handle(action)) return;
   if (action.startsWith('den-')) {
     handleDen(action, target);
     return;

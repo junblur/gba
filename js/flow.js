@@ -16,13 +16,13 @@ import {
 } from './config.js';
 import { changeLine, homeStamina, missionToll, passHardWeek, restGain, returnHome, successRate } from './hardship.js';
 import { illnessExtra, illnessName, isTough, isUnwell, passIllWeek, rollHeroIllness } from './illness.js';
-import { abilityMorale, abilityNotes, forage, guardLuck, guardNote, heroWarEffect, luckKeeper, teamKeeper, withAbilities } from './war_abilities.js';
+import { abilityMorale, abilityNotes, forage, guardLuck, guardNote, heroWarEffect, luckKeeper, spillLuck, teamKeeper, withAbilities } from './war_abilities.js';
 import { addItem } from './items.js';
 import { COMFORT_CHANCE, findRation, receive } from './ration_find.js';
 import { isCovered, mapRate, startGearWeek, STITCHED_DAMAGE_RATE, withoutMap } from './gear.js';
 import { growthRate } from './form_growth.js';
 import { missionPay, settlePay } from './pyo.js';
-import { searchTool, toolWarBonus } from './island.js';
+import { landTools, searchTool, toolWarBonus } from './island.js';
 import { countDodge, countMission, dueMedal, medalWarBonus } from './medals.js';
 import { AWARDS, GOLD_MEDAL } from './medal_defs.js';
 import { pitchName, SPECIAL_BALLS } from './pitch_types.js';
@@ -230,10 +230,11 @@ export function selectFront(state, frontId) {
   state.den = null; // 賭場で遊べる回数は、派遣のたびに戻る
   state.visitedFronts = Array.isArray(state.visitedFronts) ? state.visitedFronts : [];
   if (!state.visitedFronts.includes(frontId)) state.visitedFronts.push(frontId);
+  const curseNote = frontId === 'curse' ? landTools(state) : null;
   state.screen = 'base';
   state.message =
     frontId === 'curse'
-      ? '鬼哭島に上陸した。爆撃は来ないが油断するな！'
+      ? `鬼哭島に上陸した。${curseNote ?? '爆撃は来ないが油断するな！'}`
       : `戦線へ到着。${TOUR_WEEKS}週間の任務を生き残れ！`;
   return isIslandDue(state) ? openEvent(state, ISLAND) : state;
 }
@@ -343,6 +344,7 @@ export function doMission(state, riskId, rng = Math.random) {
   state.stamina = clamp(state.stamina + toll.stamina, 0, 100);
   const guard = toll.luck < 0 ? guardLuck(state, rng) : null;
   state.luck = clamp((state.luck ?? 0) + (guard ? 0 : toll.luck), 0, FULL_LUCK);
+  const spill = toll.luck < 0 && !guard ? spillLuck(state, rng) : null;
 
   const cook = isSuccess ? teamKeeper(state, 'successFood') : null;
   const foraged = isSuccess ? forage(state, rng) : null;
@@ -361,6 +363,7 @@ export function doMission(state, riskId, rng = Math.random) {
   state.points = (state.points ?? 0) + ptsEarned;
 
   const logs = [`${isCurse ? '鬼哭島での' : ''}任務（${m.label}）${isSuccess ? 'に成功した！' : 'に失敗した……。'}`, ...abilityNotes(state, isSuccess), foraged?.note, cook && `「${cook.name}」で食糧 +${cook.value}`, guardNote(guard)].filter(Boolean);
+  if (spill) logs.push(spill);
   if (foraged?.itemId) addItem(state, foraged.itemId);
   if (hasMap) logs.push('「古びた地図」を頼りに、進んだ。');
   if (starved) logs.push('食糧不足で体力を余分に削られた…');
@@ -410,7 +413,7 @@ export function doMission(state, riskId, rng = Math.random) {
     logs.push(`${rare.member.name} が特殊能力「${rare.ability.name}」を取得！`);
   }
 
-  const found = isCurse && searchTool(state, rng);
+  const found = searchTool(state, rng);
   if (found) logs.push(found);
   const ration = isSuccess && findRation(state, m.id, rng);
   if (ration) logs.push(ration);
@@ -570,11 +573,12 @@ export function resolveBomb(state, choiceIndex, rng = Math.random) {
     const keeper = isUnlucky && state.luck > 0 ? luckKeeper(state) ?? guardLuck(state, rng) : null;
     const hasLostLuck = isUnlucky && !keeper;
     if (hasLostLuck) state.luck = clamp((state.luck ?? 0) - BOMB.luckLoss, 0, FULL_LUCK);
+    const spill = hasLostLuck ? spillLuck(state, rng) : null;
     const damage = isEndured ? '「九死一生」で、体力1で耐えた' : `体力 -${staminaBefore - state.stamina}`;
     state.lastMission = {
       riskId: 'bomb',
       label: '爆撃',
-      logs: [`爆撃が直撃した！${damage}${hasLostLuck ? `／ツキ -${BOMB.luckLoss}` : ''}${keeper ? `／「${keeper}」でツキを守った` : ''}${isStitched && !isEndured && state.stamina > 0 ? '／「千人針」が傷を防いだ' : ''}`, ...(state.lastMission?.logs || [])],
+      logs: [`爆撃が直撃した！${damage}${hasLostLuck ? `／ツキ -${BOMB.luckLoss}` : ''}${spill ? `／${spill}` : ''}${keeper ? `／「${keeper}」でツキを守った` : ''}${isStitched && !isEndured && state.stamina > 0 ? '／「千人針」が傷を防いだ' : ''}`, ...(state.lastMission?.logs || [])],
       gainedAbility: state.lastMission?.gainedAbility || null,
       pyo: state.lastMission?.pyo,
     };
@@ -632,6 +636,7 @@ export function closeMissionResult(state, rng = Math.random) {
     }
     const guard = guardLuck(state, rng);
     Object.assign(state, returnHome(state, Boolean(guard)));
+    const spill = guard ? null : spillLuck(state, rng);
     const pay = state.pyoPending ?? 0;
     Object.assign(state, settlePay(state), { exchange: null }); // 交換所の品も、帰るたびに入れ替わる
     state.passage = 'home';
@@ -650,7 +655,7 @@ export function closeMissionResult(state, rng = Math.random) {
     state.screen = 'command';
     state.message = hasClinic ? `司令本部に帰還！ 霧の向こうに「軍医の孤島」が現れた！${island}` : unlockedNow
       ? '司令本部に帰還！ 地図の右に「鬼哭島」が現れた！'
-      : `司令本部に帰還した。体力 +${homeStamina(state)}／${homeMorale ? `士気 +${homeMorale}／` : ''}${pay ? `ピョー +${pay}／` : ''}${guardNote(guard) ?? `ツキ ${RETURN_HOME.luck}。`}${island}次の戦線を選べ！`;
+      : `司令本部に帰還した。体力 +${homeStamina(state)}／${homeMorale ? `士気 +${homeMorale}／` : ''}${pay ? `ピョー +${pay}／` : ''}${guardNote(guard) ?? `ツキ ${RETURN_HOME.luck}。`}${spill ?? ''}${island}次の戦線を選べ！`;
     if (rng() < COMFORT_CHANCE && receive(state, 'comfort_bag')) state.message = `${state.message}「慰問袋」も届いた！`;
     if (dueMedal(state)) return openEvent(state, AWARD, rng); // その回は、お茶の代わりになる
     if (isPyoGuideDue(state)) return openEvent(state, PYO_GUIDE, rng); // 勲章授与と重なったら、次の帰還に回る

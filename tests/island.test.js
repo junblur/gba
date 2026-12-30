@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { advanceEvent, eventPage, isIslandDue, openEvent } from '../js/events.js';
-import { chooseShelter, closeMissionResult, createHeroAndTeam, doMission, ensureNineMembers, isCurseIslandShown, isCurseIslandUnlocked, nextEventPage, selectFront } from '../js/flow.js';
+import { chooseShelter, closeMissionResult, createHeroAndTeam, doMission, ensureNineMembers, isCurseIslandShown, isCurseIslandUnlocked, nextEventPage, resolveBomb, selectFront } from '../js/flow.js';
 import { successRate } from '../js/hardship.js';
-import { countTools, mendTools, searchTool, TOOL_FIND_CHANCE, TOOL_GOOD_CHANCE, TOOL_KINDS, toolBuffs } from '../js/island.js';
+import { countTools, landTools, mendTools, outTools, searchTool, shelfOf, storeTool, takeTool, TOOL_FIND_CHANCE, TOOL_GOOD_CHANCE, TOOL_KINDS, toolBuffs, toolPlace } from '../js/island.js';
+import { passIllWeek, rollHeroIllness } from '../js/illness.js';
+import { guardLuck, spillLuck } from '../js/war_abilities.js';
 import { ISLAND_SCENES } from '../js/island_scenes.js';
 import { createRoyalMatchState } from '../js/royal_match.js';
 
@@ -27,31 +29,86 @@ const readAll = (state) => {
   return lines;
 };
 
+const at = (front, out, extra = {}) => start({ front, items: tools([...out, ...(extra.also ?? [])]), shelf: { out, bag: extra.bag ?? [] } });
+const addBad = (state, kind) => ({ ...state, items: [...state.items, ...tools([kind], 'bad')] });
+
 test('道具は、確率どおりに見つかり、良い物と悪い物に分かれる', () => {
   assert.equal(searchTool(start(), () => TOOL_FIND_CHANCE), null);
   const good = start();
-  assert.match(searchTool(good, roller(0, TOOL_GOOD_CHANCE - 0.01, 0)), /陽光の白球.*見つけた/);
+  assert.match(searchTool(good, roller(0, TOOL_GOOD_CHANCE - 0.01, 0)), /不動の捕手面」を見つけた！ さっそく、持っていく/);
   const bad = start();
-  assert.match(searchTool(bad, roller(0, TOOL_GOOD_CHANCE, 0)), /黒塗りの白球.*拾ってしまった/);
+  assert.match(searchTool(bad, roller(0, TOOL_GOOD_CHANCE, 0)), /歪んだ捕手面」を拾ってしまった……。試合用の枠が、1つふさがった/);
   assert.deepEqual([countTools(good), countTools(bad)], [1, 1]);
 });
 
-test('同じ種類は1回しか見つからず、5種類そろうと、もう見つからない', () => {
-  const state = start();
-  TOOL_KINDS.forEach(() => searchTool(state, () => 0));
-  assert.deepEqual([countTools(state), state.items.length, searchTool(state, () => 0)], [5, 5, null]);
+test('8種類は、島と3つの戦線で2つずつ見つかり、同じ種類は1回しか見つからない', () => {
+  const found = ['curse', 'north', 'west', 'south'].map((front) => {
+    const state = start({ front });
+    while (searchTool(state, () => 0));
+    return TOOL_KINDS.filter((kind) => state.items.some(({ id }) => id === `kikoku_${kind}_good`));
+  });
+  assert.deepEqual(found, [['mask', 'band'], ['boots', 'cap'], ['glove', 'bat'], ['ball', 'canteen']]);
 });
 
-test('道具が見つかるのは、鬼哭島の任務だけ。見つけたことは、任務の記録に出る', () => {
-  const missionAt = (front) => doMission(start({ front }), 'safe', () => 0.1);
-  assert.match(missionAt('curse').lastMission.logs.join(), /見つけた！/);
-  assert.equal(countTools(missionAt('south')), 0);
+test('九つの棚の1回目を見るまでは、どの戦線でも見つからず、乱数も使わない', () => {
+  const state = start({ front: 'north', eventCounts: {} });
+  assert.equal(searchTool(state, () => assert.fail('乱数を使った')), null);
+  assert.match(doMission(start({ front: 'north' }), 'safe', () => 0.1).lastMission.logs.join(), /見つけた！/);
 });
 
-test('試合に効く道具は、試合の終わりまで続く。悪い物は、同じ数だけ逆に効く', () => {
-  const effectsOf = (quality) => toolBuffs(start({ items: tools(TOOL_KINDS, quality) })).map(({ effect }) => effect);
-  assert.deepEqual(effectsOf('good'), [{ enemyMeet: -6 }, { defense: 10 }, { meet: 6, power: 8 }, { power: 10 }]);
-  assert.deepEqual(effectsOf('bad'), [{ enemyMeet: 6 }, { defense: -10 }, { meet: -6, power: -8 }, { power: -10 }]);
+test('枠がいっぱいなら、良い物は、戦線では荷に、島では棚に入る', () => {
+  const north = at('north', ['boots', 'canteen']);
+  assert.match(searchTool(north, () => 0), /荷に入れて/);
+  assert.deepEqual([north.shelf, toolPlace(north, 'kikoku_cap_good')], [{ out: ['boots', 'canteen'], bag: ['cap'] }, '荷の中']);
+  const isle = at('curse', ['ball', 'glove', 'bat']);
+  assert.match(searchTool(isle, () => 0), /小屋の棚に置いた/);
+  assert.deepEqual([isle.shelf, toolPlace(isle, 'kikoku_mask_good')], [{ out: ['ball', 'glove', 'bat'], bag: [] }, '島の棚']);
+});
+
+test('悪い物は、島では良い道具を1つ押し戻して入る。枠をふさぐのは1つだけ', () => {
+  const isle = at('curse', ['ball', 'glove', 'bat']);
+  assert.match(searchTool(isle, roller(0, 0.99, 0)), /試合用の道具を1つ、棚へ戻した/);
+  assert.deepEqual(isle.shelf.out, ['ball', 'glove', 'mask']);
+  assert.match(searchTool(isle, roller(0, 0.99, 0)), /小屋の棚に置いた/);
+  assert.deepEqual(isle.shelf.out, ['ball', 'glove', 'mask']);
+  const north = at('north', ['boots', 'canteen']);
+  assert.match(searchTool(north, roller(0, 0.99, 0)), /荷に入れて/);
+});
+
+test('荷の中の悪い物は、島に着くと枠をふさぐ。ほかの厄がふさいでいれば、棚に置く', () => {
+  const state = addBad(at('south', ['boots', 'canteen'], { bag: ['cap'] }), 'cap');
+  const landed = selectFront(state, 'curse');
+  assert.match(landed.message, /虫食いの戦闘帽」が、任務用の枠をふさいだ/);
+  assert.deepEqual(landed.shelf, { out: ['boots', 'cap'], bag: [] });
+  const second = addBad(landed, 'mask');
+  assert.equal(landTools(second), null);
+  assert.deepEqual(second.shelf.out, ['boots', 'cap']);
+});
+
+test('入れ替えは島でだけできる。厄は戻せず、種類のちがう枠には入らない', () => {
+  const isle = at('curse', ['ball', 'glove', 'bat'], { also: ['band', 'cap'] });
+  assert.deepEqual([takeTool(isle, 'band'), takeTool(isle, 'cap', 'ball'), takeTool(isle, 'band', 'glove'), takeTool(isle, 'cap')], [false, false, true, true]);
+  assert.deepEqual([outTools(isle, 'match'), outTools(isle, 'war')], [['ball', 'band', 'bat'], ['cap']]);
+  assert.deepEqual([storeTool(isle, 'ball'), storeTool(isle, 'ball')], [true, false]);
+  const north = at('north', ['ball'], { also: ['band'] });
+  const home = { ...at('curse', ['ball'], { also: ['band'] }), tourWeeksLeft: 0 }; // 司令本部に帰っても、front は残る
+  assert.deepEqual([north, home].map((state) => takeTool(state, 'band') || storeTool(state, 'ball')), [false, false]);
+  const cursed = addBad(at('curse', ['ball', 'glove']), 'mask');
+  landTools(cursed);
+  assert.deepEqual([storeTool(cursed, 'mask'), takeTool(cursed, 'mask')], [false, false]);
+});
+
+test('前のセーブは、厄1つと良い物を、枠に入るだけ持ち出した形で始まる', () => {
+  const old = start({ items: [...tools(['ball', 'glove', 'bat', 'boots']), ...tools(['band'], 'bad')] });
+  assert.deepEqual(shelfOf(old), { out: ['band', 'boots', 'bat', 'glove'], bag: [] });
+  assert.equal(old.shelf, undefined);
+});
+
+test('試合に効くのは、持ち出した試合用の道具だけ。悪い物は、同じ数だけ逆に効く', () => {
+  const state = at('curse', ['mask', 'glove', 'band', 'boots'], { also: ['ball', 'bat'] });
+  assert.deepEqual(toolBuffs(state).map(({ effect }) => effect), [{ enemyPower: -10 }, { defense: 10 }, { meet: 6, power: 8 }]);
+  const cursed = start({ items: tools(['band'], 'bad') });
+  assert.deepEqual(toolBuffs(cursed).map(({ effect }) => effect), [{ meet: -6, power: -8 }]);
   const { activeBuffs } = createRoyalMatchState(start({ items: tools(['bat']) }));
   assert.deepEqual([activeBuffs.length, activeBuffs[0].duration > 200], [1, true]);
 });
@@ -61,6 +118,33 @@ test('軍靴は、任務の成功率と、爆弾のよけやすさを変える',
   assert.deepEqual(rates, [80, 75, 70]);
   const isHit = (items) => chooseShelter(start({ items }), 0, roller(0.15, 0)).bomb.hit === 0; // 星4つでは、17.6%で当たる
   assert.deepEqual([tools(['boots']), []].map(isHit), [false, true]);
+});
+
+test('帽子は、主人公が病気にかかる確率を、半分か1.5倍にする', () => {
+  const isIll = (items, roll) => rollHeroIllness(start({ front: 'north', items }), () => roll) !== null; // 北方の風邪は3%
+  assert.deepEqual([isIll([], 0.02), isIll(tools(['cap']), 0.02), isIll([], 0.04), isIll(tools(['cap'], 'bad'), 0.04)], [true, false, false, true]);
+});
+
+test('水筒は、ツキの減りを15%で防ぐ。悪い水筒は、15%でもう1つ減らす', () => {
+  const good = start({ items: tools(['canteen']) });
+  assert.deepEqual([guardLuck(good, () => 0.14), guardLuck(good, () => 0.15), guardLuck(start(), () => 0)], ['満々たる水筒', null, null]);
+  const bad = start({ items: tools(['canteen'], 'bad') });
+  assert.deepEqual([spillLuck(bad, () => 0.15), bad.luck], [null, 4]);
+  assert.match(spillLuck(bad, () => 0.14), /底漏れの水筒/);
+  assert.equal(bad.luck, 3);
+  assert.equal(spillLuck({ ...bad, luck: 0 }, () => 0), null);
+  const feverish = { ...bad, team: bad.team.map((member) => (member.id === 'hero' ? { ...member, status: '黄熱' } : member)) };
+  assert.deepEqual([passIllWeek(feverish, () => 0).changes.luck, feverish.luck], [1, 3]); // 元の state は変えない
+});
+
+test('任務・直撃・帰還でも、悪い水筒はツキをもう1つこぼし、記録に出る', () => {
+  const luckless = (extra) => start({ front: 'south', items: tools(['canteen'], 'bad'), eventFlags: { lastEventWeek: 50 }, ...extra });
+  const failed = doMission(luckless(), 'safe', roller(0.99, 0, 0));
+  assert.deepEqual([failed.lastMission.isFailed, failed.luck, /底漏れの水筒/.test(failed.lastMission.logs.join())], [true, 2, true]);
+  const hit = resolveBomb(luckless({ bomb: { choice: 0, hit: 0 } }), 0, roller(0, 0));
+  assert.deepEqual([hit.luck, /底漏れの水筒/.test(hit.lastMission.logs[0])], [2, true]);
+  const home = closeMissionResult(luckless({ screen: 'mission_result', tourWeeksLeft: 0, eventFlags: { lastEventWeek: 50, hasSeenIsland: true } }), roller(0.5, 0));
+  assert.deepEqual([home.screen, home.luck, /底漏れの水筒/.test(home.message)], ['command', 2, true]);
 });
 
 test('初めて上陸すると、すぐに話が始まり、終わると拠点へ着く。2回目の上陸では起きない', () => {
@@ -100,9 +184,9 @@ test('迎えの船が来ない間は、鬼哭島にいられる。軍医の孤�
   assert.equal(isCurseIslandShown(clinic), false);
 });
 
-test('2回目は3種類、3回目は5種類そろった任務のあとに、同じ週にほかの話があっても起きる', () => {
-  const at = (met, count) => isIslandDue(start({ eventCounts: { island: met }, items: tools(TOOL_KINDS.slice(0, count)) }));
-  assert.deepEqual([at(1, 2), at(1, 3), at(2, 4), at(2, 5), at(3, 5)], [false, true, false, true, false]);
+test('2回目は3種類そろった任務のあとに、同じ週にほかの話があっても起きる。3回目は、悪い道具を直せるようになるまで起きない', () => {
+  const isDue = (met, count) => isIslandDue(start({ eventCounts: { island: met }, items: tools(TOOL_KINDS.slice(0, count)) }));
+  assert.deepEqual([isDue(1, 2), isDue(1, 3), isDue(2, 5), isDue(2, 8), isDue(3, 8)], [false, true, false, false, false]);
   const state = start({ screen: 'mission_result', tourWeeksLeft: 0, items: tools(TOOL_KINDS.slice(0, 3)), eventFlags: { lastEventWeek: 50 } });
   assert.equal(closeMissionResult(state, NEVER).event?.id, 'island');
   assert.equal(isIslandDue({ ...state, front: 'south' }), false);
