@@ -76,6 +76,7 @@ export function calcWarEffect(member, { suppressRed = false } = {}) {
     diseasePenaltyMul: 1,
     upgradeCostMul: 1,
     successRateAdd: 0,
+    moodLiftChance: 0, // 試合前に、隊員1人ずつの調子が1段階上がる確率
     denEntryAdd: 0, // 賭場に入るのに要るツキ
     keepLuckInBomb: false,
     surviveInstantDeathOnce: false,

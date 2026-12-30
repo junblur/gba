@@ -20,6 +20,8 @@ const HERO = {
   chouhan: { name: '丁半勝負', role: 'both', trigger: 'even_inning', desc: '偶数回だけ、打力UP、登板中は相手の打力DOWN', bonus: { meet: 6, power: 8, enemyMeet: -8, enemyPower: -8 } }, // サイコロの偶数を「丁」と呼ぶ
   itten: { name: '一天地六', role: 'both', trigger: 'first_and_sixth', desc: '1回と6回だけ、打席でも登板中でも大幅に強い', bonus: { meet: 18, power: 18, enemyMeet: -18, enemyPower: -18 } }, // サイコロの面の言い方。天が1、地が6
   kitsunebi: { name: '狐火', role: 'both', trigger: 'passive', desc: '任務に少し成功しやすく、爆撃も少しよけやすい', warEffect: { successRateAdd: 0.02, bombAvoidAdd: 0.03 } },
+  // 鬼哭島の棚に、良い道具が8つそろうと覚える（island_scenes.js）。調子は gear.js の liftedConditions で上げる
+  kyuuhou: { name: '九棚遺志', role: 'both', trigger: 'passive', desc: '任務でツキ、試合前に隊員の調子が上がりやすい', warEffect: { luckUpAdd: 0.05, moodLiftChance: 0.15 } }, // きゅうほうのいし。島に残った守備隊の志
 };
 
 // 隊員が強くなる出来事の3回目でだけ、本人が覚える。主人公・補充兵・対戦相手には付けない

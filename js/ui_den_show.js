@@ -2,6 +2,7 @@
 import { ABILITY_DEFS } from './abilities.js';
 import { MAX_GAMES, pairOf, SIDES } from './den.js';
 import { renderItemIcon } from './item_icon.js';
+import { ITEM_DEFS } from './items.js';
 import { renderAbilityBadge, renderAbilityIcon, renderRankMark } from './ui_ability.js';
 
 // 雑嚢の枠の位置と間隔（tools/art/den_parts.py の bag とそろえる）。縦に3つ並べたら、右の列へ移る
@@ -13,6 +14,7 @@ const SEIZE_EACH_MS = 450;
 const CALLS = { pin: { word: 'ピンゾロ', ms: 1900 }, pair: { word: 'ゾロ目', ms: 1500 }, spill: { word: 'ションベン', ms: 1700 } }; // 能力の演出より先に出る、掛け声
 const FACES = ['glare', 'smile', 'surprised']; // 狐の面の目（img/den/fox.png の左からの順）
 const SNACK_MS = 2000; // 狐が、食べ物を1つ食べ終えるまで
+const MEND_MS = 2600; // 厄が落ちて、道具が直る
 const RAISE_MS = 2600; // 大勝負に当たって、札がめくれる
 const HIT_MS = { hei: 900, otsu: 1100, kou: 1600, unique: 2400, weak: 1200 };
 const SPARK_COUNT = { hei: 0, otsu: 8, kou: 18, unique: 26, weak: 0 };
@@ -26,6 +28,7 @@ const slotSpot = (index) => `--slot:${index};--slot-left:${SLOT.left + Math.floo
 export function showMs(game) {
   if (game.isCalling) return CALLS[callOf(game)].ms;
   if (game.isSnacking || game.isLost) return SNACK_MS;
+  if (game.mended) return MEND_MS;
   const { abilityId, seized = [] } = game;
   if (game.stake && abilityId) return RAISE_MS;
   if (abilityId) return HIT_MS[lookOf(abilityId)] ?? HIT_MS.hei;
@@ -92,6 +95,9 @@ function renderRaise({ stake, abilityId }) {
   return `<div class="dn-fx is-raise is-${lookOf(abilityId)}" style="--show:${RAISE_MS}ms" aria-hidden="true"><i class="dn-shade"></i><i class="dn-rays"></i>${renderSparks(SPARK_COUNT[lookOf(abilityId)])}<div class="dn-turn is-old">${renderAbilityIcon({ id: stake })}</div><div class="dn-turn is-new">${renderAbilityIcon(ability)}</div><div class="dn-word">${ability.name}<br>${renderRankMark(ability)}</div></div>`;
 }
 
+// 浄化に当たった。狐が厄を食べて、下から良い道具が出てくる
+const renderMend = ({ mended: { from, to } }) => `<div class="dn-fx is-raise is-mend" style="--show:${MEND_MS}ms" aria-hidden="true"><i class="dn-shade"></i><i class="dn-rays"></i>${renderSparks(SPARK_COUNT.kou)}<div class="dn-turn is-old">${renderItemIcon(from)}</div><div class="dn-turn is-new">${renderItemIcon(to)}</div><div class="dn-word">${ITEM_DEFS[to].name}</div></div>`;
+
 // 大勝負に誘う、目の光る狐の面。丼の代わりに出す
 export const renderDare = () => `<i class="dn-dare" style="${faceVar('glare')}" role="img" aria-label="目の光る狐の面"></i>`;
 
@@ -107,6 +113,7 @@ export function renderShow({ bag = [], game, taken }) {
   if (!game?.isShowing) return '';
   if (game.isCalling) return renderCall(game);
   if (game.isSnacking) return renderSnack(game);
+  if (game.mended) return renderMend(game);
   if (game.isLost) return renderEat(renderAbilityIcon({ id: game.stake }), 'イタダキ');
   if (game.stake && game.abilityId) return renderRaise(game);
   return game.abilityId ? renderHit(game, bag.length - 1) : renderSeize(game);

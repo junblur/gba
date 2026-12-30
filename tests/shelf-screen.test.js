@@ -44,7 +44,10 @@ test('厄は手放せない。戦線では見るだけで、入れ替えられ�
   const cursed = setup({ items: tools(['mask'], 'bad'), shelf: { out: ['mask'], bag: [] } });
   cursed.press('shelf-enter');
   cursed.press('shelf-pick', { kind: 'mask' });
-  assert.match(cursed.html(), /手放せない/);
+  assert.match(cursed.html(), /厄がついて、手放せない。/);
+  assert.doesNotMatch(cursed.html(), /賭場/); // 賭場を見つけるまでは、直し方を言わない
+  cursed.state.eventCounts = { island: 1, well: 1 };
+  assert.match(cursed.html(), /手放せない。賭場で直せる。/);
   assert.doesNotMatch(cursed.html(), /shelf-store/);
   const north = setup({ front: 'north', screen: 'roster' });
   north.press('shelf-enter');

@@ -1,6 +1,7 @@
 // 鬼哭島の「九つの棚」の画面。持ち出す道具を入れ替える。戦線では、同じ棚を控えの帳面として見るだけ
 // 決まりは island.js。いま選んでいる道具などは、セーブに入れない（view）
 import { FRONTS } from './config.js';
+import { WELL } from './events.js';
 import {
   isAtShelf, isBadTool, isFound, isGoodTool, isShelfKnown, isStuck, outTools, shelfOf, storeTool, takeTool, TOOL_GROUPS, toolDef, TOOLS,
 } from './island.js';
@@ -80,8 +81,9 @@ function describe(state, kind) {
   const { place } = TOOLS[kind];
   if (!isFound(state, kind)) return `<b>？？？</b>跡だけが残っている。${place === 'curse' ? `${isAtShelf(state) ? 'この島' : '鬼哭島'}の、どこかにあるらしい。` : `${FRONTS[place].name}へ、流れたらしい。`}`;
   const { note, effect } = toolDef(state, kind);
+  const cure = state.eventCounts?.[WELL] > 0 ? '賭場で直せる。' : ''; // 賭場を見つけるまでは、直し方を言わない
   const tail = shelfOf(state).bag.includes(kind) ? '荷の中だ。島に着くまで使えない。'
-    : !isBadTool(state, kind) ? note : isStuck(state, kind) ? '厄がついて、手放せない。' : '棚にある間は、害はない。';
+    : !isBadTool(state, kind) ? note : isStuck(state, kind) ? `${cure ? '' : '厄がついて、'}手放せない。${cure}` : `棚${cure ? 'なら' : 'にある間は、'}害はない。${cure}`;
   return `${title(state, kind, `　${groupName(kind)}`)}${effect}<br>${tail}`;
 }
 

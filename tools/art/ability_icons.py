@@ -165,6 +165,7 @@ ICONS = {
     'chouhan': ('unique', o.odd_or_even),
     'itten': ('unique', o.heaven_and_earth),
     'kitsunebi': ('unique', o.fox_fire, NIGHT),
+    'kyuuhou': ('unique', o.nine_shelves),
     'rappa': ('unique', o.marching_bugle),
     'juuhou': ('unique', o.dawn_gun, (244, 190, 150)),
     'reikan': ('unique', o.cold_sweat),

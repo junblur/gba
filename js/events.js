@@ -17,8 +17,8 @@ import { FIND_SCENES } from './find_scenes.js';
 import { FOOD_SCENES } from './food_scenes.js';
 import { GASPAR_POWER_SCENES } from './gaspar_scenes.js';
 import { addItem, ITEM_DEFS } from './items.js';
-import { countTools, mendTools } from './island.js';
-import { ISLAND_SCENES } from './island_scenes.js';
+import { countGoodTools, countTools, TOOL_KINDS } from './island.js';
+import { ISLAND_SCENES, LAST_TOOL_SCENES } from './island_scenes.js';
 import { WELL_SCENES } from './den_scenes.js';
 import { DARE_SCENES, ISLE_NIGHT_SCENES, SHELF_SCENES } from './isle_night_scenes.js';
 import { CLINIC_SCENES } from './clinic_scenes.js';
@@ -184,7 +184,10 @@ export const ISLE_NIGHT_CHANCE = 0.2; // 任務や休養が1回終わるごと�
 export const DARE = 'dare'; // 肝試し。九つの棚の1回目のあと、哭き声の正体がわかる2回目の前に、1回だけ
 export const WELL = 'well'; // 井戸の底の灯り。九つの棚の1回目のあとに、1回だけ。見ると、賭場（den.js）へ行ける
 export const SHELF = 'shelf'; // 十個目の棚。九つの棚の3回目のあとに、1回だけ
-const ISLAND_TOOLS = [0, 3, Infinity]; // 1〜3回目が起きる、見つけた道具の種類の数。3回目は、賭場で悪い道具を直せるようになるまで止めておく
+export const LAST_TOOL = 'last_tool'; // 八つ目。前の版で九つの棚を3回目まで見た人が、良い道具を8つそろえたときに、1回だけ
+const LEGACY = 'kyuuhou'; // 九つの棚の3回目か、八つ目で覚える「九棚遺志」
+const ISLAND_TOOLS = [0, 3]; // 1・2回目が起きる、見つけた道具の種類の数。悪い物も数える。3回目は、良い物が8つそろったとき
+const hasAllTools = (state) => countGoodTools(state) === TOOL_KINDS.length;
 export const DOLLS = 'dolls'; // 人形の名前。軍医の孤島を訪れるたびに、手術の前に1回ずつ進む
 const FOOD = 'food'; // 食べ物だ！ 何度でも起き、見つかるものは毎回変わる
 export const FOOD_CHANCE = 0.1; // 任務や休養が1回終わるごとの確率
@@ -253,7 +256,7 @@ const REPEATABLES = {
 };
 const REPEAT_FROM_WEEK = 7;
 // 終わったあと、次の話まで4週以上あける出来事。値は、あける相手
-const GAP_BEFORE = { [WASHIO]: WASHIO, [TANK]: TANK, [SNOWMAN]: SNOWMAN, [BONFIRE]: BONFIRE, [SMOKE]: SMOKE, [TRADE]: DASH, [DASH]: DASH, [MANZAI]: MANZAI, [PAIR]: PAIR, [BUDDY]: BUDDY, [POWER]: POWER, [WINGS]: WINGS, [FAMILY]: FAMILY, [CAPTAIN]: CAPTAIN, [SCORPION]: SCORPION, [TEIM]: TEIM, [TOUJI]: TOUJI, [AKAI]: AKAI, [FOOD]: FOOD, [FIND]: FIND, [LEECH]: LEECH, [NICOTINE]: NICOTINE, [WATCH]: WATCH, [AMBUSH]: AMBUSH, [RADIO]: RADIO, [MARCO]: MARCO, [KIAI]: KIAI, [SHIMAZAKI]: SHIMAZAKI, [TEA]: TEA, [DUEL]: WHISTLE, [WHISTLE]: ACE, [ACE]: ACE, [ISLE_NIGHT]: ISLE_NIGHT, [DARE]: DARE, [WELL]: WELL, [SHELF]: SHELF, [REMATCH]: FAVOR, [FAVOR]: FAVOR, [RAIDER]: RAIDER, [WRECK_COUNT]: FLYING, [FLYING]: NO_RIDE };
+const GAP_BEFORE = { [WASHIO]: WASHIO, [TANK]: TANK, [SNOWMAN]: SNOWMAN, [BONFIRE]: BONFIRE, [SMOKE]: SMOKE, [TRADE]: DASH, [DASH]: DASH, [MANZAI]: MANZAI, [PAIR]: PAIR, [BUDDY]: BUDDY, [POWER]: POWER, [WINGS]: WINGS, [FAMILY]: FAMILY, [CAPTAIN]: CAPTAIN, [SCORPION]: SCORPION, [TEIM]: TEIM, [TOUJI]: TOUJI, [AKAI]: AKAI, [FOOD]: FOOD, [FIND]: FIND, [LEECH]: LEECH, [NICOTINE]: NICOTINE, [WATCH]: WATCH, [AMBUSH]: AMBUSH, [RADIO]: RADIO, [MARCO]: MARCO, [KIAI]: KIAI, [SHIMAZAKI]: SHIMAZAKI, [TEA]: TEA, [DUEL]: WHISTLE, [WHISTLE]: ACE, [ACE]: ACE, [ISLE_NIGHT]: ISLE_NIGHT, [DARE]: DARE, [WELL]: WELL, [SHELF]: SHELF, [LAST_TOOL]: LAST_TOOL, [REMATCH]: FAVOR, [FAVOR]: FAVOR, [RAIDER]: RAIDER, [WRECK_COUNT]: FLYING, [FLYING]: NO_RIDE };
 const MAX_STAMINA = 100;
 const MAX_STAT = 100; // 隊員の能力値の上限
 const MAX_SPEED_KMH = 165; // 球速だけは、別の上限
@@ -277,7 +280,7 @@ const MIN_STAMINA = 1; // 会話で体力が減っても、力尽きることは
 // outcomeOf: それまでの進み方（state）で結果を選ぶ話。outcomes の名前は、hit と miss でなくてよい
 // reward は、2ページに分けるなら配列
 // put と face は、変わる人だけを書く。場所と表情の名前は ui_event.js の SPOTS と FACES
-const SCENES = { ...LESSON_SCENES, [SHEEP]: SHEEP_SCENES, [AMBUSH]: AMBUSH_SCENES, [RADIO]: RADIO_SCENES, [AWARD]: AWARD_SCENES, [PYO_GUIDE]: PYO_GUIDE_SCENES, [TOUJI]: TOUJI_SCENES, [BLOOD]: BLOOD_SCENES, [SNOWMAN]: SNOWMAN_SCENES, [AKAI]: AKAI_SCENES, [RELEASE]: RELEASE_SCENES, [MUSTER]: MUSTER_SCENES, [ROLLCALL]: ROLLCALL_SCENES, [SUMMONS]: SUMMONS_SCENES, [BRIDGE]: BRIDGE_SCENES, [MINUTES]: MINUTES_SCENES, [ALARM]: ALARM_SCENES, [SIREN]: SIREN_SCENES, [CLOCK]: CLOCK_SCENES, [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [CARGO]: CARGO_SCENES, [HAYASE]: HAYASE_SCENES, [FEAST]: FEAST_SCENES, [MARCH]: MARCH_SCENES, [SNOW]: SNOW_SCENES, [INVITE]: INVITE_SCENES, [GLOVE]: GLOVE_SCENES, [BARE]: BARE_SCENES, [THAW]: THAW_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [TANK]: TANK_SCENES, [MUD]: MUD_SCENES, [SHIELD]: SHIELD_SCENES, [RIDE]: RIDE_SCENES, [ROAST]: ROAST_SCENES, [TRUTH]: TRUTH_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [PAIR]: PAIR_SCENES, [BUDDY]: BUDDY_SCENES, [POWER]: GASPAR_POWER_SCENES, [WINGS]: WINGS_SCENES, [FAMILY]: FAMILY_SCENES, [CAPTAIN]: CAPTAIN_SCENES, [SCORPION]: SCORPION_SCENES, [TEIM]: TEIM_SCENES, [ISLAND]: ISLAND_SCENES, [DOLLS]: CLINIC_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES, [NICOTINE]: NICOTINE_SCENES, [WATCH]: WATCH_SCENES, [MARCO]: MARCO_SCENES, [KIAI]: KIAI_SCENES, [SHIMAZAKI]: SHIMAZAKI_SCENES, [TEA]: TEA_SCENES, [BONFIRE]: BONFIRE_SCENES, [CAT]: CAT_SCENES, [DUEL]: DUEL_SCENES, [WHISTLE]: WHISTLE_SCENES, [ACE]: ACE_SCENES, [ISLE_NIGHT]: ISLE_NIGHT_SCENES, [DARE]: DARE_SCENES, [WELL]: WELL_SCENES, [SHELF]: SHELF_SCENES, [REMATCH]: REMATCH_SCENES, [FAVOR]: FAVOR_SCENES, [RAIDER]: RAIDER_SCENES, [WRECK_COUNT]: COUNT_SCENES, [FLYING]: FLYING_SCENES, [NO_RIDE]: NIGHT_SCENES };
+const SCENES = { ...LESSON_SCENES, [SHEEP]: SHEEP_SCENES, [AMBUSH]: AMBUSH_SCENES, [RADIO]: RADIO_SCENES, [AWARD]: AWARD_SCENES, [PYO_GUIDE]: PYO_GUIDE_SCENES, [TOUJI]: TOUJI_SCENES, [BLOOD]: BLOOD_SCENES, [SNOWMAN]: SNOWMAN_SCENES, [AKAI]: AKAI_SCENES, [RELEASE]: RELEASE_SCENES, [MUSTER]: MUSTER_SCENES, [ROLLCALL]: ROLLCALL_SCENES, [SUMMONS]: SUMMONS_SCENES, [BRIDGE]: BRIDGE_SCENES, [MINUTES]: MINUTES_SCENES, [ALARM]: ALARM_SCENES, [SIREN]: SIREN_SCENES, [CLOCK]: CLOCK_SCENES, [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [CARGO]: CARGO_SCENES, [HAYASE]: HAYASE_SCENES, [FEAST]: FEAST_SCENES, [MARCH]: MARCH_SCENES, [SNOW]: SNOW_SCENES, [INVITE]: INVITE_SCENES, [GLOVE]: GLOVE_SCENES, [BARE]: BARE_SCENES, [THAW]: THAW_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [TANK]: TANK_SCENES, [MUD]: MUD_SCENES, [SHIELD]: SHIELD_SCENES, [RIDE]: RIDE_SCENES, [ROAST]: ROAST_SCENES, [TRUTH]: TRUTH_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [PAIR]: PAIR_SCENES, [BUDDY]: BUDDY_SCENES, [POWER]: GASPAR_POWER_SCENES, [WINGS]: WINGS_SCENES, [FAMILY]: FAMILY_SCENES, [CAPTAIN]: CAPTAIN_SCENES, [SCORPION]: SCORPION_SCENES, [TEIM]: TEIM_SCENES, [ISLAND]: ISLAND_SCENES, [DOLLS]: CLINIC_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES, [NICOTINE]: NICOTINE_SCENES, [WATCH]: WATCH_SCENES, [MARCO]: MARCO_SCENES, [KIAI]: KIAI_SCENES, [SHIMAZAKI]: SHIMAZAKI_SCENES, [TEA]: TEA_SCENES, [BONFIRE]: BONFIRE_SCENES, [CAT]: CAT_SCENES, [DUEL]: DUEL_SCENES, [WHISTLE]: WHISTLE_SCENES, [ACE]: ACE_SCENES, [ISLE_NIGHT]: ISLE_NIGHT_SCENES, [DARE]: DARE_SCENES, [WELL]: WELL_SCENES, [SHELF]: SHELF_SCENES, [LAST_TOOL]: LAST_TOOL_SCENES, [REMATCH]: REMATCH_SCENES, [FAVOR]: FAVOR_SCENES, [RAIDER]: RAIDER_SCENES, [WRECK_COUNT]: COUNT_SCENES, [FLYING]: FLYING_SCENES, [NO_RIDE]: NIGHT_SCENES };
 
 // いまの出来事の場面。結果が分かれる話は、決まったほうの続きをつなげる
 function sceneOf({ id, step, outcome = 'hit' }) {
@@ -499,11 +502,13 @@ export function dueWrecks(state) {
   return areHere(state, castOf({ event: { id, step: 0 } }).filter((person) => !WRECKS_GUESTS.includes(person))) ? id : null;
 }
 
+const hasLegacy = ({ team = [] }) => team.some(({ id, abilities = [] }) => id === 'hero' && abilities.some((ability) => (ability?.id ?? ability) === LEGACY));
+
 // 鬼哭島で1回だけ起きる話。九つの棚（ISLAND）の進み具合で決まる
 export function dueIsleTale(state) {
   if (state.front !== 'curse') return null;
   const seen = countOf(state, ISLAND);
-  const tales = [seen === 1 && DARE, seen === ISLAND_SCENES.length && SHELF, seen > 0 && WELL].filter(Boolean); // 見られる間が短い話を先にする
+  const tales = [seen === 1 && DARE, seen === ISLAND_SCENES.length && SHELF, seen > 0 && WELL, seen === ISLAND_SCENES.length && hasAllTools(state) && !hasLegacy(state) && LAST_TOOL].filter(Boolean); // 見られる間が短い話を先にする
   return tales.find((id) => countOf(state, id) === 0 && areHere(state, castOf({ event: { id, step: 0 } }))) ?? null;
 }
 
@@ -608,8 +613,8 @@ export const canShareBlood = (state) => state.front === 'north' && countOf(state
 // 鬼哭島の話。1回目は上陸してすぐ、2・3回目は道具がそろった任務のあとに、必ず起きる
 export function isIslandDue(state) {
   const met = countOf(state, ISLAND);
-  return state.front === 'curse' && met < ISLAND_SCENES.length && countTools(state) >= ISLAND_TOOLS[met]
-    && areHere(state, castOf({ event: { id: ISLAND, step: met, outcome: 'shiny' } }));
+  const isReady = met < ISLAND_TOOLS.length ? countTools(state) >= ISLAND_TOOLS[met] : hasAllTools(state);
+  return state.front === 'curse' && met < ISLAND_SCENES.length && isReady && areHere(state, castOf({ event: { id: ISLAND, step: met } }));
 }
 
 // 軍医の孤島の話が、まだ残っているか
@@ -745,7 +750,7 @@ function marchTo(state, front, until = ROYAL_MATCH_SCHEDULE.find(({ week }) => w
 }
 
 // ability は主人公が覚える能力、teaches は特別な球を覚える人（{ id, ball }）、cures は主人公のケガと病気が治る、injures は負傷する隊員、grows は強くなるほかの隊員（{ id, stats, ability, loses }。2人以上なら配列）
-function giveReward(state, { food = 0, stamina = 0, luck = 0, points = 0, morale = 0, joins = null, trades = false, swaps = null, mendsTools = false, marchesTo = null, until, isLanded = false, item = null, ability = null, teaches = null, cures = false, injures = null, grows = [] }) {
+function giveReward(state, { food = 0, stamina = 0, luck = 0, points = 0, morale = 0, joins = null, trades = false, swaps = null, marchesTo = null, until, isLanded = false, item = null, ability = null, teaches = null, cures = false, injures = null, grows = [] }) {
   state.food = Math.max(0, Math.min(MAX_FOOD, (state.food ?? 0) + food));
   if (stamina) state.stamina = Math.max(MIN_STAMINA, Math.min(MAX_STAMINA, state.stamina + stamina));
   if (luck > 0) state.luck = Math.max(state.luck ?? 0, Math.min(FULL_LUCK, (state.luck ?? 0) + luck));
@@ -755,7 +760,6 @@ function giveReward(state, { food = 0, stamina = 0, luck = 0, points = 0, morale
   if (joins) state.team = [...state.team, JOINERS[joins](state.team[0]?.name)];
   if (trades) tradeForHayase(state);
   if (swaps) swapForAkai(state, swaps);
-  if (mendsTools) state.items = mendTools(state.items);
   if (marchesTo) marchTo(state, marchesTo, until, isLanded);
   if (item) addItem(state, item.id, item.count);
   if (cures) state.team = state.team.map((member) => (member.id === 'hero' ? { ...member, status: STATUS_DEFAULT } : member));

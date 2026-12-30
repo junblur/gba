@@ -6,6 +6,7 @@
 import { ABILITY_DEFS, addAbility } from './abilities.js';
 import { FULL_LUCK } from './config.js';
 import { isBigWaiting, pickRaise, stakesOf } from './den_big.js';
+import { countMiss, isPicking, isSure, mend } from './den_cleanse.js';
 import { canLearn, dealBoard, heroOf } from './den_board.js';
 import { isEaten, pickSnack } from './den_snack.js';
 import { WELL } from './events.js';
@@ -69,13 +70,17 @@ const smellsHouse = (total, random) => (random() < HUNCH_RIGHT) === (total === H
 // raised は、大勝負で当たったときに変わる能力。盤の能力の代わりにもらう
 function outcomeOf(board, side, total, raised) {
   const isHit = SIDES[side].includes(total);
-  return { side, isHit, abilityId: isHit ? raised ?? board[total] : null };
+  return { side, isHit, abilityId: isHit ? raised ?? board[total] ?? null : null };
 }
+
+// 道具を賭けた番は、盤の能力はもらえない
+const boardFor = ({ board }, kind) => (kind ? {} : board);
 
 // 結果は振る前に決めて残し、開き直しても変わらないようにする。side は low か high
 export function placeBet(state, side, random = Math.random) {
   const { den } = state;
-  if (!Object.hasOwn(SIDES, side) || !den?.board || den.game || den.isOffering || isBigWaiting(state) || !canBet(state)) return state;
+  if (!Object.hasOwn(SIDES, side) || !den?.board || den.game || den.isOffering || isBigWaiting(state) || isPicking(state) || !canBet(state)) return state;
+  const cleanse = den.cleanse?.kind ?? null;
   const cost = betCost(state);
   const first = rollDice(random);
   const isSniffed = totalOf(first) === HOUSE_TOTAL && !den.hasSniffed && hasItem(state, SOCK); // 靴下で、7を1回だけ振り直す
@@ -85,9 +90,9 @@ export function placeBet(state, side, random = Math.random) {
   const isSmelly = smellsHouse(total, random);
   const isSpilled = random() >= 1 - SPILL_CHANCE && !den.hasSpilled && !isSniffed;
   const raised = pickRaise(state, random);
-  const game = { ...outcomeOf(den.board, side, total, raised), stake: den.big?.stake ?? null, raised, isSniffed, dice, total, isSmelly, isSpilled, cost, seized: [], isHalf: false, isChosen: false, isFolded: false, isOpen: false, isShowing: false };
+  const game = { ...outcomeOf(boardFor(den, cleanse), side, total, raised), cleanse, mended: null, stake: den.big?.stake ?? null, raised, isSniffed, dice, total, isSmelly, isSpilled, cost, seized: [], isHalf: false, isChosen: false, isFolded: false, isOpen: false, isShowing: false };
   state.luck -= cost;
-  state.den = { ...den, played: den.played + 1, hasSniffed: Boolean(den.hasSniffed) || isSniffed, game, peek: null };
+  state.den = { ...den, played: den.played + 1, hasSniffed: Boolean(den.hasSniffed) || isSniffed, cleanseTries: (den.cleanseTries ?? 0) + (cleanse ? 1 : 0), game, peek: null };
   return state;
 }
 
@@ -117,7 +122,7 @@ export function switchBet(state) {
   if (!canSwitch(state)) return state;
   const { board, game } = state.den;
   state.luck -= SWITCH_LUCK;
-  choose(state, { ...outcomeOf(board, otherSide(game.side), game.total, game.raised), isSwitched: true });
+  choose(state, { ...outcomeOf(boardFor(state.den, game.cleanse), otherSide(game.side), game.total, game.raised), isSwitched: true });
   state.den = { ...state.den, hasSwitched: true };
   return state;
 }
@@ -132,7 +137,7 @@ function spillBowl(state) {
   state.luck += cost + (isSwitched ? SWITCH_LUCK : 0);
   state.morale = Math.max(0, (state.morale ?? 0) + SPILL_MORALE);
   state.den = {
-    ...den, played: den.played - 1, hasSpilled: true, hasSwitched: Boolean(den.hasSwitched) && !isSwitched,
+    ...den, played: den.played - 1, cleanseTries: (den.cleanseTries ?? 0) - (den.game.cleanse ? 1 : 0), hasSpilled: true, hasSwitched: Boolean(den.hasSwitched) && !isSwitched,
     game: { ...den.game, isHit: false, abilityId: null, isOpen: true, isShowing: true, isCalling: true }, peek: null,
   };
   return state;
@@ -148,7 +153,7 @@ function feedFox(state, { kind, food }) {
 export function openBowl(state) {
   const { den } = state;
   if (!den?.game?.isChosen || den.game.isOpen) return state;
-  const { abilityId, total, isFolded, isSpilled, stake } = den.game;
+  const { abilityId, total, isFolded, isSpilled, stake, cleanse, isHit } = den.game;
   if (isSpilled && !isFolded) return spillBowl(state);
   const pair = pairOf(den.game);
   if (pair) state.luck = Math.min(FULL_LUCK, state.luck + PAIR_GIFTS[pair]);
@@ -158,11 +163,13 @@ export function openBowl(state) {
   const isLost = Boolean(stake) && !isHouse && !abilityId;
   const snack = isHouse && bag.length === 0 ? pickSnack(state) : null; // 雑嚢が空の7だけ。没収とは重ねない
   if (isEaten(snack)) feedFox(state, snack);
+  if (cleanse && !isHit && !isFolded) countMiss(state, cleanse);
+  const mended = cleanse && isHit ? mend(state, cleanse) : null;
   state.den = {
     ...den,
     hasSnacked: Boolean(den.hasSnacked) || isEaten(snack),
     bag: isHouse ? [] : abilityId ? [...kept, abilityId] : kept,
-    game: { ...den.game, seized: isHouse ? bag : [], snack, isLost, isOpen: true, isCalling: Boolean(pair), isShowing: isHouse || isLost || Boolean(abilityId || pair) },
+    game: { ...den.game, mended, seized: isHouse ? bag : [], snack, isLost, isOpen: true, isCalling: Boolean(pair), isShowing: isHouse || isLost || Boolean(abilityId || pair || mended) },
     peek: null,
   };
   return state;
@@ -173,7 +180,17 @@ export function finishShow(state) {
   const game = state.den?.game;
   if (!game?.isShowing) return state;
   const isSnacking = isEaten(game.snack) && !game.isSnacking;
-  state.den = { ...state.den, game: { ...game, isCalling: false, isSnacking, isShowing: isSnacking || Boolean(game.isCalling && game.abilityId) } };
+  state.den = { ...state.den, game: { ...game, isCalling: false, isSnacking, isShowing: isSnacking || Boolean(game.isCalling && (game.abilityId || game.mended)) } };
+  return state;
+}
+
+// 2回外れた道具は、狐が根負けして、振らずに直す。星と1番分は、いつもどおり使う
+export function yieldTool(state) {
+  const { den } = state;
+  const kind = den?.cleanse?.kind;
+  if (!isPicking(state) || !isSure(state, kind) || !canBet(state)) return state;
+  state.luck -= betCost(state);
+  state.den = { ...den, played: den.played + 1, cleanseTries: (den.cleanseTries ?? 0) + 1, game: { isYield: true, dice: [0, 1], total: 0, side: null, cleanse: kind, mended: mend(state, kind), isHit: true, abilityId: null, seized: [], isHalf: true, isChosen: true, isOpen: true, isShowing: true }, peek: null };
   return state;
 }
 
@@ -184,7 +201,7 @@ export function nextGame(state, random = Math.random) {
   if (!state.den?.game?.isOpen || isBusy(state) || !canBet(state)) return state;
   const { board, game } = state.den;
   const isRedo = game.isSpilled && !game.isFolded; // やり直しは、同じ盤で
-  state.den = { ...state.den, board: isRedo ? board : dealBoard(heroOf(state), random, bagOf(state)), game: null, big: null, peek: null };
+  state.den = { ...state.den, board: isRedo ? board : dealBoard(heroOf(state), random, bagOf(state)), game: null, big: null, cleanse: isRedo ? state.den.cleanse : null, peek: null };
   if (gamesLeft(state) === 1 && stakesOf(state).length > 0) state.den = { ...state.den, big: { step: 'offer' } };
   return state;
 }
@@ -229,12 +246,14 @@ export function moodOf({ den }) {
   if (den?.isOffering) return 'offer';
   const game = den?.game;
   if (!game && den?.big && den.big.step !== 'set') return den.big.step === 'offer' ? 'dare' : 'pick';
+  if (isPicking({ den })) return 'tray';
   if (!game) return 'bet';
   if (isChoosing({ den })) return 'choose';
   if (!game.isOpen) return !game.isHalf ? 'rolling' : game.isFolded ? 'folding' : 'half';
   if (game.isFolded) return game.total === HOUSE_TOTAL ? 'saved' : SIDES[game.side].includes(game.total) ? 'regret' : 'folded';
   if (game.isSpilled) return 'spill';
   if (!game.isHit) return game.total === HOUSE_TOTAL ? 'house' : 'miss';
+  if (game.mended) return 'mended';
   if (!game.abilityId) return 'empty';
   const { type, rank } = ABILITY_DEFS[game.abilityId];
   if (type === 'red') return 'red';

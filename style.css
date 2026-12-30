@@ -1545,7 +1545,7 @@ body {
 }
 
 /* 特殊能力の絵（js/ui_ability.js）。24ドット四方を、等倍で見せる */
-.ability-icon { flex: none; width: 24px; height: 24px; background: url("img/abilities.png?v=d2dcd227") calc(var(--ability) * -24px) 0 no-repeat; image-rendering: pixelated; }
+.ability-icon { flex: none; width: 24px; height: 24px; background: url("img/abilities.png?v=1197928a") calc(var(--ability) * -24px) 0 no-repeat; image-rendering: pixelated; }
 .od-ability { display: flex; align-items: center; gap: 4px; line-height: 1.3; }
 .od-ability > :not(span:last-child) { flex: none; margin-right: 0; }
 .rw-paper li.is-ability { gap: 6px; }
@@ -2952,3 +2952,29 @@ button.hd-bar.is-pass { padding: 4px 8px; border-color: #b9c4d6; background: #1f
 @media (max-width: 350px) { .shelf-stage { overflow: hidden; } .cmd-dock-6:has(.tile-shelf) { gap: 3px; padding: 8px 6px; } .cmd-dock-6:has(.tile-shelf) .tile-btn { border-width: 2px; } .cmd-dock-6:has(.tile-shelf) .tile-char { font-size: 19px; } .cmd-dock-6:has(.tile-shelf) .tile-btn .tile-sub { font-size: 8px; letter-spacing: -0.6px; } }
 .tile-shelf { background: linear-gradient(180deg, #f0cd97 0%, #cf9455 100%); }
 @media (prefers-reduced-motion: reduce) { .shelf-slot.is-swap { animation: none; } }
+
+/* ===== 賭場の浄化（ui_den_cleanse.js） ===== */
+.cz-btn { background: linear-gradient(180deg, #ffd9c9 0%, #e0805f 100%); }
+.cz-tray { flex: 1; display: flex; flex-wrap: wrap; gap: 4px; align-content: center; justify-content: center; }
+.cz-tool { position: relative; box-sizing: border-box; width: calc(25% - 3px); height: 62px; padding: 3px 0 0;  display: flex; flex-direction: column; align-items: center; justify-content: space-between; border: 2px solid #33241a; border-radius: 0; background: #96764e; color: #fbf4dc; font-family: inherit; cursor: pointer; -webkit-appearance: none; appearance: none; }
+.cz-tool.is-picked { border-color: #ffe35c; background: #b8925f; box-shadow: 0 0 0 1px #ffe35c; }
+.cz-tool > b { position: absolute; left: 0; top: 0; padding: 0 3px; background: #b52b27; font-size: 11px; line-height: 15px; }
+.cz-tool > u { width: 100%; background: #ffe07a; color: #2b1a10; font-size: 11px; font-weight: 900; line-height: 16px; text-decoration: none; }
+.cz-tool .cz-pips { height: 16px; }
+.cz-pips { display: inline-flex; align-items: center; gap: 4px; }
+.cz-pips i, .cz-note i { width: 8px; height: 8px; box-sizing: border-box; border: 2px solid #fbf4dc; border-radius: 50%; }
+.cz-pips i.is-on, .cz-note i.is-on { background: #ff5a3c; border-color: #ff5a3c; }
+.cz-note { display: flex; align-items: center; justify-content: center; gap: 4px; color: #fbf4dc; font-size: 12px; font-weight: 900; line-height: 18px; }
+.cz-name i { margin: 0 4px; color: #ffe07a; font-style: normal; }
+.dn-table.is-cleanse { border-color: #7c1616; box-shadow: inset 0 0 0 2px #d08a4a, 2px 3px 0 rgba(0, 0, 0, 0.45); }
+.is-cleanse .dn-cell { height: 26px; justify-content: center; padding: 0; } .is-cleanse .dn-cell:disabled { color: #2b2314; opacity: 1; } .is-cleanse .dn-cell.is-off:disabled { opacity: 0.32; }
+.is-cleanse .dn-none { display: none; }
+.is-cleanse .dn-cell b { font-size: 15px; }
+.is-cleanse .dn-row > span { font-size: 12px; line-height: 12px; }
+.cz-stake { display: flex; align-items: center; justify-content: center; gap: 8px; height: 38px; background: #8a6a45; color: #fbf4dc; font-size: 12px; font-weight: 900; }
+.cz-stake > span { display: inline-flex; align-items: center; gap: 4px; } .cz-stake .cz-pips i { border-color: #fbf4dc; } .cz-stake .cz-pips i.is-on { border-color: #ffd0a0; background: #d8321a; }  .cz-stake > b { color: #ffe07a; }
+.is-cleanse .dn-mid:has(.dn-dare) { justify-content: center; } .is-cleanse .dn-dare { margin-right: 0; }
+.cz-goal .item-icon { opacity: 0.45; }
+.cz-stake.is-done > b, .cz-stake.is-done .cz-goal { display: none; } .cz-stake.is-done { background: #6f6a2c; }
+.is-mend .dn-turn { left: calc(50% - 16px); top: 44px; } .is-mend .dn-turn .item-icon { display: block; } .is-mend .dn-word { font-size: 28px; }
+@media (max-width: 350px) { .cmd-dock:has(.cz-btn) { gap: 3px; padding-left: 6px; padding-right: 6px; } .cmd-dock:has(.cz-btn) .tile-btn { min-width: 0; padding-left: 0; padding-right: 0; } .cmd-dock:has(.cz-btn) .tile-char { font-size: 13px; white-space: nowrap; } .is-mend .dn-word { font-size: 25px; } }

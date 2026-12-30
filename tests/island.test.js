@@ -1,15 +1,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { advanceEvent, eventPage, isIslandDue, openEvent } from '../js/events.js';
+import { advanceEvent, dueIsleTale, eventPage, isIslandDue, LAST_TOOL, openEvent } from '../js/events.js';
 import { chooseShelter, closeMissionResult, createHeroAndTeam, doMission, ensureNineMembers, isCurseIslandShown, isCurseIslandUnlocked, nextEventPage, resolveBomb, selectFront } from '../js/flow.js';
 import { successRate } from '../js/hardship.js';
-import { countTools, landTools, mendTools, outTools, searchTool, shelfOf, storeTool, takeTool, TOOL_FIND_CHANCE, TOOL_GOOD_CHANCE, TOOL_KINDS, toolBuffs, toolPlace } from '../js/island.js';
+import { countTools, landTools, outTools, searchTool, shelfOf, storeTool, takeTool, TOOL_FIND_CHANCE, TOOL_GOOD_CHANCE, TOOL_KINDS, toolBuffs, toolPlace } from '../js/island.js';
 import { passIllWeek, rollHeroIllness } from '../js/illness.js';
 import { guardLuck, spillLuck } from '../js/war_abilities.js';
 import { ISLAND_SCENES } from '../js/island_scenes.js';
 import { createRoyalMatchState } from '../js/royal_match.js';
 
 const NEVER = () => 0.99;
+const hasLegacy = ({ team }) => team.find(({ id }) => id === 'hero').abilities.some(({ id }) => id === 'kyuuhou');
 const { team: TEAM } = ensureNineMembers({ team: createHeroAndTeam('前田', '遊') });
 const tools = (kinds, quality = 'good') => kinds.map((kind) => ({ id: `kikoku_${kind}_${quality}`, qty: 1 }));
 const start = (scene = {}) => ({
@@ -184,9 +185,11 @@ test('迎えの船が来ない間は、鬼哭島にいられる。軍医の孤�
   assert.equal(isCurseIslandShown(clinic), false);
 });
 
-test('2回目は3種類そろった任務のあとに、同じ週にほかの話があっても起きる。3回目は、悪い道具を直せるようになるまで起きない', () => {
+test('2回目は3種類そろった任務のあとに、同じ週にほかの話があっても起きる。3回目は、良い道具が8つそろうまで起きない', () => {
   const isDue = (met, count) => isIslandDue(start({ eventCounts: { island: met }, items: tools(TOOL_KINDS.slice(0, count)) }));
-  assert.deepEqual([isDue(1, 2), isDue(1, 3), isDue(2, 5), isDue(2, 8), isDue(3, 8)], [false, true, false, false, false]);
+  assert.deepEqual([isDue(1, 2), isDue(1, 3), isDue(2, 7), isDue(2, 8), isDue(3, 8)], [false, true, false, true, false]);
+  const oneBad = [...tools(TOOL_KINDS.slice(1)), ...tools(TOOL_KINDS.slice(0, 1), 'bad')];
+  assert.equal(isIslandDue(start({ eventCounts: { island: 2 }, items: oneBad })), false);
   const state = start({ screen: 'mission_result', tourWeeksLeft: 0, items: tools(TOOL_KINDS.slice(0, 3)), eventFlags: { lastEventWeek: 50 } });
   assert.equal(closeMissionResult(state, NEVER).event?.id, 'island');
   assert.equal(isIslandDue({ ...state, front: 'south' }), false);
@@ -202,14 +205,22 @@ test('転戦命令と同じ週なら、島の話のあとに命令が続き、�
   assert.deepEqual([seen.slice(0, 2), state.front], [['island', 'ride'], 'west']);
 });
 
-test('3回目で、悪い道具はすべて良い道具に変わり、良い道具はそのまま', () => {
-  const items = [{ id: 'fruit', qty: 2 }, ...tools(['ball', 'bat'], 'bad'), ...tools(['glove', 'boots', 'band'])];
-  const state = openEvent(start({ eventCounts: { island: 2 }, items }), 'island', NEVER);
-  assert.match(readAll(state).at(-1), /悪い道具/);
-  assert.deepEqual(state.items, [{ id: 'fruit', qty: 2 }, ...tools(['ball', 'bat', 'glove', 'boots', 'band'])]);
-  assert.deepEqual(mendTools(state.items), state.items);
-  const shiny = openEvent(start({ eventCounts: { island: 2 }, items: tools(TOOL_KINDS) }), 'island', NEVER);
-  assert.doesNotMatch(readAll(shiny).at(-1), /悪い道具/);
+test('3回目で、主人公が「九棚遺志」を覚える。道具は変わらない', () => {
+  const state = openEvent(start({ eventCounts: { island: 2 }, items: tools(TOOL_KINDS) }), 'island', NEVER);
+  const lines = readAll(state);
+  assert.match(lines.at(-1), /九棚遺志/);
+  assert.deepEqual([hasLegacy(state), state.morale, state.items], [true, 55, tools(TOOL_KINDS)]);
+});
+
+test('八つ目は、前の版で3回目まで見た人だけに、良い道具が8つそろうと1回だけ起き、同じ能力をもらえる', () => {
+  const at = (scene) => dueIsleTale(start({ eventCounts: { island: 3, shelf: 1, well: 1 }, items: tools(TOOL_KINDS), ...scene }));
+  assert.equal(at(), LAST_TOOL);
+  const oneBad = [...tools(TOOL_KINDS.slice(1)), ...tools(TOOL_KINDS.slice(0, 1), 'bad')];
+  assert.deepEqual([at({ items: oneBad }), at({ front: 'south' }), at({ eventCounts: { island: 2, well: 1 } })], [null, null, null]);
+  const state = openEvent(start({ eventCounts: { island: 3, shelf: 1, well: 1 }, items: tools(TOOL_KINDS) }), LAST_TOOL, NEVER);
+  readAll(state);
+  assert.deepEqual([hasLegacy(state), dueIsleTale(state)], [true, null]);
+  assert.equal(at({ team: state.team }), null);
 });
 
 test('島では、九つ目の棚の主を明かさない。最終戦のあと、最後まで見た人にだけわかる', () => {

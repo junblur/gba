@@ -68,6 +68,20 @@ def snowy_pine(d):
     line(d, 6, 19, 19, 19, BLUE_LIGHT)
 
 
+def nine_shelves(d):
+    """九つに仕切った棚。八つは道具で埋まり、最後の一つだけが空いて光る。"""
+    box(d, 4, 4, 19, 19, BROWN_LIGHT)
+    fills = (RED, STRAW, BLUE_LIGHT, WHITE, ORANGE, GREEN_LIGHT, STEEL_LIGHT, STRAW_LIGHT)
+    for i in range(9):
+        x, y = 5 + i % 3 * 5, 5 + i // 3 * 5
+        box(d, x, y, x + 3, y + 3, BROWN_DARK)
+        if i < 8:
+            box(d, x, y + 1, x + 2 + i % 2, y + 3, fills[i])
+        else:
+            box(d, x, y, x + 3, y + 3, GOLD)
+            box(d, x + 1, y + 1, x + 2, y + 2, GOLD_LIGHT)
+
+
 # ===== 固有（隊員） =====
 def marching_bugle(d):
     bugle(d, 5, RED)

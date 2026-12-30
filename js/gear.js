@@ -3,6 +3,7 @@
 import { isUnwell } from './illness.js';
 import { CONDITIONS } from './lineup.js';
 import { GEAR_DEFS } from './rations.js';
+import { heroWarEffect } from './war_abilities.js';
 
 const WHOLE_MATCH = 999; // 試合が終わるまで続く
 export const MAP_RATE = 0.1; // 古びた地図で上がる、任務の成功率
@@ -39,10 +40,13 @@ const lowered = (value) => LADDER[Math.min(LADDER.length - 1, LADDER.indexOf(val
 export const cursedConditions = (state, conditions) => (isPrepared(state, 'spirit_charm')
   ? Object.fromEntries(Object.entries(conditions).map(([name, value]) => [name, lowered(value)])) : conditions);
 
-// 煙草（tobacco.js）で上がる、味方の調子。state.smokeMoods に、上がる隊員の id を並べて残す。何本吸っても1段階まで。ケガか病気の人には効かない
+// 煙草（tobacco.js）で上がる、味方の調子。state.smokeMoods に、上がる隊員の id を並べて残す。何本吸っても1段階まで。主人公の「九棚遺志」でも、隊員ごとに確率で上がる（煙草と合わせて1段階まで）。ケガか病気の人には効かない
 const raised = (value) => LADDER[Math.max(0, LADDER.indexOf(value) - 1)];
-export function liftedConditions({ team, smokeMoods = [] }, conditions) {
-  const names = team.filter((member) => smokeMoods.includes(member.id) && !isUnwell(member)).map(({ name }) => name);
+export function liftedConditions(state, conditions, random = Math.random) {
+  const { team, smokeMoods = [] } = state;
+  const { moodLiftChance } = heroWarEffect(state);
+  const isLucky = () => moodLiftChance > 0 && random() < moodLiftChance; // 能力がなければ、乱数を使わない
+  const names = team.filter((member) => !isUnwell(member) && (smokeMoods.includes(member.id) || isLucky())).map(({ name }) => name);
   return Object.fromEntries(Object.entries(conditions).map(([name, value]) => [name, names.includes(name) ? raised(value) : value]));
 }
 

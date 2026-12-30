@@ -25,14 +25,14 @@ export const TOOLS = {
 };
 export const TOOL_KINDS = Object.keys(TOOLS);
 
-const toolId = (kind, isGood) => `kikoku_${kind}_${isGood ? 'good' : 'bad'}`;
+export const toolId = (kind, isGood) => `kikoku_${kind}_${isGood ? 'good' : 'bad'}`;
 export const isBadTool = (state, kind) => hasItem(state, toolId(kind, false));
 export const isGoodTool = (state, kind) => hasItem(state, toolId(kind, true));
 export const isFound = (state, kind) => isGoodTool(state, kind) || isBadTool(state, kind);
 export const toolDef = (state, kind) => ITEM_DEFS[toolId(kind, !isBadTool(state, kind))];
 
 export const countTools = (state) => TOOL_KINDS.filter((kind) => isFound(state, kind)).length;
-export const hasBadTool = (state) => TOOL_KINDS.some((kind) => isBadTool(state, kind));
+export const countGoodTools = (state) => TOOL_KINDS.filter((kind) => isGoodTool(state, kind)).length;
 // 「九つの棚」の1回目を見たか。見るまでは、道具は見つからず、棚も出ない
 export const isShelfKnown = (state) => (state.eventCounts?.island ?? 0) > 0;
 // いま鬼哭島にいるか。帰還したあとも front は残るので、残りの週も見る
@@ -58,10 +58,10 @@ export function shelfOf(state) {
 export const outTools = (state, group) => inGroup(shelfOf(state).out, group);
 export const isStuck = (state, kind) => isBadTool(state, kind) && shelfOf(state).out.includes(kind);
 
-// いっぱいなら、最後に持ち出した良い道具を棚へ押し戻して入れる
-function forceIn(out, kind) {
+// いっぱいなら、最後に持ち出した良い道具を棚へ押し戻して入れる。kept は、押し戻さない道具
+function forceIn(out, kind, kept = null) {
   const { group } = TOOLS[kind];
-  const pushed = isFull(out, group) ? inGroup(out, group).at(-1) : null;
+  const pushed = isFull(out, group) ? inGroup(out, group).filter((other) => other !== kept).at(-1) : null;
   return [...out.filter((other) => other !== pushed), kind];
 }
 
@@ -89,12 +89,12 @@ export function searchTool(state, rng) {
   return `「${ITEM_DEFS[id].name}」を${isGood ? '見つけた！ ' : '拾ってしまった……。'}${note}`;
 }
 
-// 島に着いた。荷を棚に置く。厄がまだ枠をふさいでいなければ、1つが枠に入り、知らせる文を返す。なければ null
-export function landTools(state) {
+// 島に着いた。荷を棚に置く。厄がまだ枠をふさいでいなければ、1つが枠に入り、知らせる文を返す。なければ null。kept は、枠に残す道具
+export function landTools(state, kept = null) {
   if (countTools(state) === 0) return null;
   const { out } = shelfOf(state);
   const curse = hasStuck(state, out) ? null : TOOL_KINDS.find((kind) => isBadTool(state, kind));
-  state.shelf = { out: curse ? forceIn(out, curse) : out, bag: [] };
+  state.shelf = { out: curse ? forceIn(out, curse, kept) : out, bag: [] };
   return curse ? `「${toolDef(state, curse).name}」が、${TOOL_GROUPS[TOOLS[curse].group].name}の枠をふさいだ。` : null;
 }
 
@@ -129,11 +129,8 @@ export function toolPlace(state, id) {
   return out.includes(kind) ? '持ち出し中' : bag.includes(kind) ? '荷の中' : '島の棚';
 }
 
-// 磨いて、悪い物を良い物にする。新しい道具の一覧を返す
-export const mendTools = (items = []) => items.map((item) => {
-  const kind = TOOL_KINDS.find((name) => item.id === toolId(name, false));
-  return kind ? { ...item, id: toolId(kind, true) } : item;
-});
+// 悪い物を1つ、良い物に変える。新しい道具の一覧を返す（賭場の浄化。den_cleanse.js）
+export const mendTool = (items, kind) => items.map((item) => (item.id === toolId(kind, false) ? { ...item, id: toolId(kind, true) } : item));
 
 // 持ち出している道具の、効き目の一覧。sign は、良い物が 1、悪い物が -1
 const heldTools = (state, group) => outTools(state, group)

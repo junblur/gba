@@ -1,7 +1,10 @@
 // 鬼哭島の賭場の画面。左に平田と雑嚢、右に能力を並べた盤と丼を出す。決まりは den.js、せりふは den_lines.js、演出の部品は ui_den_show.js
 import { ABILITY_DEFS } from './abilities.js';
 import { isFirstVisit } from './descent.js';
-import { bagOf, betCost, canBet, canEnterDen, canSwitch, entryLuck, finishShow, foldBet, gamesLeft, isBusy, isChoosing, leaveDen, moodOf, nextGame, offerTofu, openBowl, openDen, otherSide, pairOf, PAIR_GIFTS, peekBag, peekCell, placeBet, SIDES, SPILL_MORALE, stayBet, stopFirst, SWITCH_LUCK, switchBet } from './den.js';
+import { bagOf, betCost, canBet, canEnterDen, canSwitch, entryLuck, finishShow, foldBet, gamesLeft, isBusy, isChoosing, leaveDen, moodOf, nextGame, offerTofu, openBowl, openDen, otherSide, pairOf, PAIR_GIFTS, peekBag, peekCell, placeBet, SIDES, SPILL_MORALE, stayBet, stopFirst, SWITCH_LUCK, switchBet, yieldTool } from './den.js';
+import { badTools, canCleanse, closeTray, isSure, LAST_GAME, openTray, pickTool, setTool, triesLeft, turnTool } from './den_cleanse.js';
+import { shelfOf, toolDef, toolId } from './island.js';
+import { mendNews, missNews, renderStake, renderTray } from './ui_den_cleanse.js';
 import { answerBig, RAISED_TO, stakeBig, stakesOf } from './den_big.js';
 import { isEaten } from './den_snack.js';
 import { hirataOf, houseOf } from './den_lines.js';
@@ -36,6 +39,9 @@ function slipText(state, mood) {
   if (mood === 'offer') return '狐が、雑嚢を見ている';
   if (mood === 'dare') return '最後の一番<b>狐の大勝負</b>';
   if (mood === 'pick') return '狐の大勝負<b>どれを賭ける？</b>';
+  if (mood === 'tray') return `厄落とし<b>どれを清める？</b>`;
+  if (mood === 'bet' && state.den.cleanse) return `浄化に挑む！<b>あと${triesLeft(state)}度</b>`;
+  if (game?.isYield) return '狐が、根負けした<b class="is-hit">浄化！</b>';
   if (mood === 'bet' && state.den.big) return `大勝負！<b>${nameOf(state.den.big.stake)}</b>`;
   if (mood === 'bet') return `${betCost(state) === 0 ? '最初の一勝負は、無料' : `ツキ${betCost(state)}つで一勝負`}<b>あと${gamesLeft(state)}番</b>`;
   if (mood === 'taken') return '引き揚げ';
@@ -51,10 +57,13 @@ function slipText(state, mood) {
 }
 
 // 当たりや没収を知らせる1行
-function newsOf(game) {
+function newsOf(game, isNextSure = false) {
   if (!game?.isOpen) return '';
+  if (game.isSniffed && game.cleanse) return `<b>7を、「平田の靴下」で振り直した！</b><br>${newsOf({ ...game, isSniffed: false, isShort: true }, isNextSure)}`;
   if (game.isSniffed) return `<b>7を、「平田の靴下」で振り直した！</b><br>胴元「……ぬ。鼻が、利かぬ」<br>${newsOf({ ...game, isSniffed: false })}`;
-  if (game.isSpilled && !game.isFolded) return `<b>ツキと番数は、元に戻った。士気${SPILL_MORALE}</b><br>`;
+  if (game.isSpilled && !game.isFolded) return `<b>${game.cleanse ? 'ツキも番数も度数も、戻った。' : 'ツキと番数は、元に戻った。'}士気${SPILL_MORALE}</b><br>`;
+  if (game.mended && !game.isShowing) return mendNews(game);
+  if (game.cleanse && !game.isFolded && !game.isSpilled && !game.isHit && !game.isShowing) return missNews(game, isNextSure);
   const gift = pairOf(game) ? ` ツキ+${PAIR_GIFTS[pairOf(game)]}` : '';
   if (game.isLost) return `<b>${nameOf(game.stake)}を、狐に食べられた……</b><br>`;
   if (game.stake && game.abilityId) return `<b>${nameOf(game.stake)}が${nameOf(game.abilityId)}に化けた！${gift}</b><br>`;
@@ -62,6 +71,15 @@ function newsOf(game) {
   if (gift) return `<b>${gift.trim()}</b><br>`;
   if (isEaten(game.snack) && !game.isShowing) return `<b>${game.snack.kind === 'food' ? `隊の食糧-${game.snack.food}` : `「${ITEM_DEFS[game.snack.kind].name}」を1つ、食べられた……`}</b><br>`;
   return game.seized?.length > 0 && !game.isShowing ? `<b>雑嚢の${game.seized.length}つを、没収された……</b><br>` : '';
+}
+
+// 盆の道具を1つ選んだときの説明。2回外れていれば、狐が根負けしている
+function trayMessage(state, line) {
+  const { kind } = state.den.cleanse;
+  const good = ITEM_DEFS[toolId(kind, true)];
+  const isGivenUp = isSure(state, kind);
+  const head = `<b class="cz-name">${toolDef(state, kind).name}<i>→</i>${good.name}</b><br>`;
+  return `${head}${isGivenUp || state.den.cleanse.isFresh ? `${renderHouseLine(houseOf(state, 'tray'))}` : ''}${speech(line)}${isGivenUp || state.den.cleanse.isFresh ? '' : `<br><small>${shelfOf(state).out.includes(kind) ? '持ち出し中で、害が出ている。' : '棚にある間は、害はない。'}</small>`}`;
 }
 
 // 下の欄。盤か雑嚢の能力を押すと、その説明に替わる
@@ -74,15 +92,19 @@ function messageOf(state, mood) {
   }
   if (mood === 'choose') return `${speech(line)}<br><small>平田の勘は、4回に3回当たる。</small>`;
   if (mood === 'offer') return `${speech(line)}<br><small>油揚げを供えると、入場と初戦が無料。</small>`;
+  if (mood === 'tray') return trayMessage(state, line);
   const house = houseOf(state, mood);
   const houseLine = house ? renderHouseLine(house) : '';
   const isBigShow = game?.isShowing && game.stake && (game.isLost || game.abilityId);
-  if (game?.isCalling || game?.isSnacking || isBigShow || mood === 'dare' || mood === 'pick') return `${houseLine}${speech(line)}`;
-  if (game?.isOpen && game.isSniffed) return newsOf(game);
+  if (mood === 'bet' && house) return `${houseLine}${speech(line)}<br><small>「浄化」で、悪い道具を賭けられる。</small>`;
+  if (game?.isCalling || (game?.mended && game.isShowing) || game?.isSnacking || isBigShow || mood === 'dare' || mood === 'pick') return `${houseLine}${speech(line)}`;
+  const isNextSure = Boolean(game?.cleanse) && isSure(state, game.cleanse);
+  if (game?.isOpen && game.isSniffed) return newsOf(game, isNextSure);
   const { stake } = state.den.big ?? {};
-  const hint = stake ? `当たれば、${RAISED_TO[ABILITY_DEFS[stake].rank]}の能力に化ける。` : bagOf(state).length > 0 ? '引き揚げるまでは、まだ預かり。' : '目を押すと、能力の説明が出る。';
-  const isSaid = isEaten(game?.snack) || game?.stake; // つまみ食いと大勝負のせりふは、演出の間に出し終えている
-  return `${newsOf(game)}${isSaid ? '' : houseLine}${speech(line)}${mood === 'bet' ? `<br><small>${hint}</small>` : ''}`;
+  const hint = state.den.cleanse ? `当たれば直る。外れても、道具は残る。${bagOf(state).length > 0 ? '<br>7が出たら、雑嚢は没収。' : ''}` : stake ? `当たれば、${RAISED_TO[ABILITY_DEFS[stake].rank]}の能力に化ける。` : bagOf(state).length > 0 ? '引き揚げるまでは、まだ預かり。' : '目を押すと、能力の説明が出る。';
+  const isSaid = (isEaten(game?.snack) && !(game.cleanse && game.isShowing)) || game?.stake || game?.mended; // つまみ食いと大勝負のせりふは、演出の間に出し終えている
+  if (game?.mended?.pushed && !game.isShowing) return newsOf(game);
+  return `${newsOf(game, isNextSure)}${isSaid ? '' : houseLine}${speech(line)}${mood === 'bet' ? `<br><small>${hint}</small>` : ''}`;
 }
 
 // 1つ目が止まったら、まだ出る目を光らせ、出ない目を薄くする
@@ -95,8 +117,8 @@ function reachOf(game, total) {
 // こぼれて、やり直しになった勝負か
 const isRedo = (game) => game.isSpilled && !game.isFolded;
 
-function renderCell({ board, game, peek }, total) {
-  const id = board[total];
+function renderCell({ board, game, peek, cleanse }, total) {
+  const id = cleanse ? null : board[total];
   const looks = [isRed(id) && 'is-red', game?.isOpen && !isRedo(game) && game.total === total && 'is-rolled', peek === total && 'is-peek', reachOf(game, total)].filter(Boolean).join(' ');
   return `<button class="dn-cell ${looks}" data-action="den-peek" data-total="${total}" ${id ? `aria-label="${total}の目 ${ABILITY_DEFS[id].name}"` : 'disabled'}><b>${total}</b>${id ? renderAbilityIcon({ id }) : '<i class="dn-none"></i>'}</button>`;
 }
@@ -142,10 +164,16 @@ function dockOf(state, mood) {
     const stakes = stakesOf(state).map((id) => ({ label: ABILITY_DEFS[id].name, sub: `→${RAISED_TO[ABILITY_DEFS[id].rank]}`, action: 'den-stake', id }));
     return [...stakes, { label: 'やめる', action: 'den-plain' }];
   }
+  if (mood === 'tray') {
+    const isGivenUp = isSure(state, state.den.cleanse.kind);
+    return [isGivenUp ? { label: '清めてもらう', sub: `ツキ${betCost(state)}つ・必ず直る`, action: 'den-yield' } : { label: 'これを賭ける', sub: `ツキ${betCost(state)}つ`, action: 'den-tool-set' }, { label: 'やめる', action: 'den-tray-close' }];
+  }
+  if (mood === 'bet' && state.den.cleanse) return [{ label: '以下', sub: '2〜6', action: 'den-bet', side: 'low' }, { label: '以上', sub: '8〜12', action: 'den-bet', side: 'high' }, { label: 'やめる', action: 'den-tray-close' }];
   if (mood === 'bet') {
     return [
       { label: '以下', sub: '2〜6', action: 'den-bet', side: 'low' },
       { label: '以上', sub: '8〜12', action: 'den-bet', side: 'high' },
+      ...(badTools(state).length > 0 ? [{ label: '浄化', sub: state.den.played >= LAST_GAME && triesLeft(state) > 0 ? '4番目まで' : triesLeft(state) > 0 ? `あと${triesLeft(state)}度` : 'また次に', action: 'den-tray', cls: 'cz-btn', isOff: !canCleanse(state) }] : []),
       leaveButton(state, '出る'),
     ];
   }
@@ -154,7 +182,7 @@ function dockOf(state, mood) {
     const { side } = state.den.game;
     return [
       { label: '待つ', sub: `「${SIDE_LABELS[side]}」のまま`, action: 'den-stay' },
-      { label: '降りる', sub: '没収を避ける', action: 'den-fold' },
+      { label: '降りる', sub: state.den.cleanse && bagOf(state).length === 0 ? '外れに数えない' : '没収を避ける', action: 'den-fold' },
       ...(canSwitch(state) ? [{ label: '張り替え', sub: `「${SIDE_LABELS[otherSide(side)]}」へ ツキ${SWITCH_LUCK}`, action: 'den-switch' }] : []),
     ];
   }
@@ -163,8 +191,16 @@ function dockOf(state, mood) {
   return mood !== 'taken' && canBet(state) ? [{ label: mood === 'spill' ? 'やり直す' : 'もう一番', sub: `あと${gamesLeft(state)}番`, action: 'den-next' }, leaveButton(state, '出る')] : [leaveButton(state, '井戸を出る')];
 }
 
-const renderButton = ({ label, sub, action, side, id }, isCursor) => `
-        <button class="tile-btn tile-wide ${isCursor ? 'is-cursor' : ''}" data-action="${action}" ${side ? `data-side="${side}"` : ''}${id ? `data-id="${id}"` : ''}><span class="tile-char">${label}</span>${sub ? `<span class="tile-sub">${sub}</span>` : ''}</button>`;
+const renderButton = ({ label, sub, action, side, id, cls = '', isOff }, isCursor) => `
+        <button class="tile-btn tile-wide ${isCursor ? 'is-cursor' : ''} ${cls}" ${isOff ? 'disabled' : ''} data-action="${action}" ${side ? `data-side="${side}"` : ''}${id ? `data-id="${id}"` : ''}><span class="tile-char">${label}</span>${sub ? `<span class="tile-sub">${sub}</span>` : ''}</button>`;
+
+function renderTable(state, mood) {
+  const { den } = state;
+  if (mood === 'tray') return renderTray(state);
+  const isCleanse = Boolean(den.cleanse);
+  const mid = `<div class="dn-mid">${den.game?.isYield ? '<i class="dn-dare" style="--face:2"></i>' : `${renderVerdict(den)}${['dare', 'pick'].includes(mood) ? renderDare() : renderBowl(den)}`}</div>`;
+  return `${renderRow(den, 'low')}${mid}${isCleanse ? renderStake(state) : ''}${renderRow(den, 'high')}`;
+}
 
 export function renderDenScreen(state, cursorIndex = 0) {
   const { den } = state;
@@ -174,9 +210,8 @@ export function renderDenScreen(state, cursorIndex = 0) {
       ${renderStatusHeader(state)}
       <div class="game-stage stage-den">
         ${renderStageHero(hirataOf(state, mood).face, 'hirata')}${renderBag(den)}
-        <div class="dn-table is-${mood}${den.big ? ' is-big' : ''}">
-          <div class="dn-slip">${slipText(state, mood)}</div>${renderRow(den, 'low')}
-          <div class="dn-mid">${renderVerdict(den)}${['dare', 'pick'].includes(mood) ? renderDare() : renderBowl(den)}</div>${renderRow(den, 'high')}
+        <div class="dn-table is-${mood}${den.big ? ' is-big' : ''}${den.cleanse ? ' is-cleanse' : ''}">
+          <div class="dn-slip">${slipText(state, mood)}</div>${renderTable(state, mood)}
         </div>${renderShow(den)}
       </div>
       <div class="msg-bar dn-msg"><div class="msg-inner" role="status">${messageOf(state, mood)}</div></div>
@@ -192,11 +227,17 @@ export function denTile(state) {
   return { label: '賭', sub: note, action: 'den-enter', cls: 'tile-den', isOff: !canEnter };
 }
 
+// 浄化を1度でも試したら、胴元は誘わない
+const learnCleanse = (state) => {
+  state.eventFlags = { ...state.eventFlags, hasSmelledCurse: true };
+  return state;
+};
+
 const ACTIONS = {
   'den-enter': (state) => openDen(state),
   'den-offer': (state) => offerTofu(state, true),
   'den-keep': (state) => offerTofu(state, false),
-  'den-bet': (state, { side }) => placeBet(state, side),
+  'den-bet': (state, { side }) => placeBet(state.den.cleanse ? learnCleanse(state) : state, side),
   'den-half': (state) => stopFirst(state),
   'den-stay': (state) => stayBet(state),
   'den-fold': (state) => foldBet(state),
@@ -206,6 +247,12 @@ const ACTIONS = {
   'den-next': (state) => nextGame(state),
   'den-big': (state) => answerBig(state, true),
   'den-plain': (state) => answerBig(state, false),
+  'den-tray': (state) => openTray(state),
+  'den-tool': (state, { id }) => pickTool(state, id),
+  'den-tool-turn': (state, { dir }) => turnTool(state, dir),
+  'den-tool-set': (state) => setTool(state),
+  'den-tray-close': (state) => closeTray(state),
+  'den-yield': (state) => yieldTool(learnCleanse(state)),
   'den-stake': (state, { id }) => stakeBig(state, id),
   'den-peek': (state, { total }) => peekCell(state, Number(total)),
   'den-peek-bag': (state, { id }) => peekBag(state, id),
@@ -222,10 +269,10 @@ function nextStep(state) {
 }
 
 // 演出に合わせる音の名前（js/dice_data.js）
-function soundOf({ abilityId, isCalling, isSpilled, isSnacking, isLost, stake }) {
+function soundOf({ mended, abilityId, isCalling, isSpilled, isSnacking, isLost, stake }) {
   if (isSnacking || isLost) return 'snack';
   if (isCalling) return isSpilled ? 'spill' : 'pair';
-  if (stake && abilityId) return 'grand';
+  if ((stake && abilityId) || mended) return 'grand';
   if (!abilityId) return 'seize';
   if (isRed(abilityId)) return 'weak';
   return ['kou', 'unique'].includes(ABILITY_DEFS[abilityId].rank) ? 'grand' : 'hit';
@@ -256,7 +303,7 @@ export function createDenHandler({ getState, commit, sound, showEntrance = (onEn
     if (action === 'den-next' && moodOf(state) === 'dare') sound.playDice('seize');
     if (action === 'den-bet' && isBusy(state)) sound.playDice('roll');
     if (CHOICES.includes(action) && ['half', 'folding'].includes(moodOf(state))) sound.playDice('settle');
-    if (['den-open', 'den-done'].includes(action) && isBusy(state)) sound.playDice(soundOf(state.den.game));
+    if (['den-open', 'den-done', 'den-yield'].includes(action) && isBusy(state)) sound.playDice(soundOf(state.den.game));
     const next = isPeek ? null : nextStep(state);
     if (next) timer = setTimeout(() => handleDen(next.action), next.ms);
   };

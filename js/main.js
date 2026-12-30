@@ -77,6 +77,7 @@ import { finishTalk, fitTalk, isSameTalk, showTalk } from './ui_event.js';
 import { departHint, frontIndex } from './ui_map.js';
 import { leaveClinic } from './clinic.js';
 import { askClinic, performSurgery, renderClinicScreen } from './ui_clinic.js';
+import { isPicking } from './den_cleanse.js';
 import { createDenHandler, renderDenScreen } from './ui_den.js';
 import { createExchangeDesk } from './ui_exchange.js';
 import { createShelfDesk } from './ui_shelf.js';
@@ -362,6 +363,10 @@ function handleAction(action, target) {
     case 'pad-dir': {
       enlistment.keepName(); // 描き直しても、書きかけの名前を残す
       const dir = target.dataset.dir;
+      if (state.screen === 'den' && isPicking(state) && ['up', 'down'].includes(dir)) {
+        handleDen('den-tool-turn', target);
+        return;
+      }
       const buttons = document.querySelectorAll('.cmd-dock .tile-btn');
       if (buttons.length > 0) {
         if (dir === 'right' || dir === 'down') {

@@ -1,5 +1,6 @@
 // 賭場で、横にいる平田の表情とせりふと、胴元（幕の奥の声）の掛け声。画面は ui_den.js、決まりは den.js
 import { pairOf } from './den.js';
+import { canCleanse, isSure } from './den_cleanse.js';
 
 // せりふの空白は、折り返してよい所
 // 平田の表情とせりふ。同じ場面でも、勝負の回数と出目で変わる
@@ -35,6 +36,16 @@ const HIRATA = {
   full: { face: 'base', lines: ['た、助かったッス……。'] },
   seized: { face: 'cry', lines: ['狐の、ひとり勝ちッス……。', '全部、持っていかれたッス……。'] },
   taken: { face: 'smirk', lines: ['本物ッス！ 葉っぱじゃないッス！'] },
+  scent: { face: 'shock', lines: ['厄を、 食べるッスか！？'] },
+  gaveIn: { face: 'smirk', lines: ['狐が、 目をそらしたッス！'] },
+  cleanseSet: { face: 'kiai', lines: ['厄だけ、 食べてほしいッス！', '狐の口、 開いたッス……！'] },
+  mended: { face: 'smirk', lines: ['ぴかぴかッス！ 別物みたいッス！', '相棒！ 生き返ったッス！'] },
+  yielded: { face: 'smirk', lines: ['相棒の、 粘り勝ちッス！'] },
+  allMended: { face: 'smirk', lines: ['厄が、 全部なくなったッス！'] },
+  nextCurse: { face: 'cry', lines: ['次の厄が、 来たッス……。'] },
+  cleanseMiss: { face: 'cry', lines: ['軍曹なみに、 がんこッス……。'] },
+  cleanseMiss2: { face: 'shock', lines: ['狐が、 引いてるッス……！'] },
+  cleanseHouse: { face: 'cry', lines: ['厄は、 いらないッスか……。'] },
   empty: { face: 'shock', lines: ['皿が、からっぽッス！ もう、教わる技がないッス！'] },
 };
 
@@ -53,15 +64,55 @@ const HOUSE = {
   pick: { face: 'smile', line: 'どれを賭ける' },
   bigWon: { face: 'surprised', line: '……見事。化かされたわ' },
   bigLost: { face: 'smile', line: '……よい味の技だ' },
+  scent: { face: 'glare', line: '厄の匂いだ。 食わせろ' },
+  tray: { face: 'smile', line: 'どの厄から、食おうか' },
+  gaveIn: { face: 'surprised', line: 'もうよい。 置いていけ' },
+  mended: { face: 'smile', line: '……苦い。だが、食えた' },
+  yielded: { face: 'glare', line: '……二度と、連れてくるな' },
+  allMended: { face: 'surprised', line: 'もう、厄の匂いがせぬ' },
+  cleanseMiss: { face: 'glare', line: '……固い。歯が立たぬ' },
+  cleanseMiss2: { face: 'surprised', line: '……歯が、欠けた' },
+  cleanseHouse: { face: 'smile', line: '七だ。厄は、返すぞ' },
   pinMiss: { face: 'smile', line: '惜しいな' }, // ピンゾロなのに、「以上」に張っていた
+};
+
+// 盆の上の、悪い道具を見た平田のひとこと
+const TOOL_LINES = {
+  ball: { face: 'shock', line: '洗っても、 黒いままッス……。' },
+  mask: { face: 'cry', line: 'のぞくと、 狐が二匹ッス……。' },
+  glove: { face: 'cry', line: 'きのこが、 生えそうッス……。' },
+  bat: { face: 'shock', line: '打ったら、 二本に増えるッス！' },
+  boots: { face: 'cry', line: '履いても、 はだしッス……。' },
+  canteen: { face: 'cry', line: '空っぽッス。 自分の腹ッス。' },
+  cap: { face: 'base', line: 'かぶると、 星が見えるッス。' },
+  band: { face: 'base', line: '巻くと、 力が抜けるッス。' },
 };
 
 const SNACK_TONES = { onigiri: 'ateOnigiri', field_crop: 'ateCrop', food: 'ateFood', full: 'full' };
 
+// 道具を賭けた番のせりふ。hirata と胴元で同じ名前を使う
+function cleanseTone({ den, toolMisses }, mood) {
+  const { cleanse, mended, isYield, isShowing, isSnacking } = den.game;
+  if (mood === 'mended') {
+    if (isYield && isShowing) return 'yielded';
+    if (mended.isLast) return 'allMended';
+    return mended.note && !isShowing ? 'nextCurse' : 'mended';
+  }
+  if (mood === 'miss') return (toolMisses?.[cleanse] ?? 0) >= 2 ? 'cleanseMiss2' : 'cleanseMiss';
+  if (mood === 'house' && isShowing && !isSnacking) return 'cleanseHouse';
+  return null;
+}
+
 // 雑嚢の中身や、七の匂い（平田の勘）で、せりふが変わる
-function toneOf({ den }, mood) {
+function toneOf(state, mood) {
+  const { den } = state;
+  if (mood === 'tray') return isSure(state, den.cleanse.kind) ? 'gaveIn' : 'tray';
+  if (mood === 'bet' && den.cleanse) return 'cleanseSet';
+  if (mood === 'bet' && !state.eventFlags?.hasSmelledCurse && canCleanse(state)) return 'scent';
   if (mood === 'choose') return den.game.isSmelly ? 'smell' : 'clear';
   if (den.game?.isCalling) return mood === 'spill' ? 'spilling' : pairOf(den.game);
+  const special = den.game?.cleanse ? cleanseTone(state, mood) : null;
+  if (special) return special;
   if (den.game?.stake && den.game.abilityId && den.game.isOpen) return 'bigWon';
   if (den.game?.isLost && (den.game.isShowing || mood === 'miss')) return 'bigLost'; // 降りたときは、食べられたあとで、降りた結果の話に戻る
   if (mood === 'bet' && den.big?.stake) return 'staked';
@@ -73,6 +124,7 @@ function toneOf({ den }, mood) {
 
 export const hirataOf = (state, mood) => {
   const { den } = state;
+  if (mood === 'tray' && toneOf(state, mood) === 'tray') return TOOL_LINES[den.cleanse.kind];
   const { face, lines } = HIRATA[toneOf(state, mood)];
   return { face, line: lines[((den.played ?? 0) + (den.game?.isOpen ? den.game.total : 0)) % lines.length] };
 };
@@ -81,6 +133,6 @@ export const hirataOf = (state, mood) => {
 export function houseOf(state, mood) {
   const { game } = state.den;
   const tone = toneOf(state, mood);
-  if (mood === 'miss' && game.total === 2 && !game.isLost) return HOUSE.pinMiss;
+  if (mood === 'miss' && game.total === 2 && !game.isLost && !game.cleanse) return HOUSE.pinMiss;
   return HOUSE[tone === 'ateFood' && game.snack.isRefusing ? 'refusing' : tone] ?? null;
 }

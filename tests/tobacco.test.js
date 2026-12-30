@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { ABILITY_DEFS } from '../js/abilities.js';
 import { createHeroAndTeam, ensureNineMembers } from '../js/flow.js';
 import { ITEM_DEFS } from '../js/items.js';
 import { createMatchPrep } from '../js/lineup.js';
 import { FRONT_FINDS } from '../js/ration_find.js';
+import { liftedConditions } from '../js/gear.js';
 import { useBagItem } from '../js/ration_use.js';
 import { createStoryPrep } from '../js/royal_match.js';
 import { createBlankState } from '../js/save_store.js';
@@ -88,4 +90,16 @@ test('任務で見つかる道具の約1割が新しい煙草で、闇煙草が�
     assert.ok(share > 0.09 && share < 0.13, `${share}`);
     assert.deepEqual([smokes.length, smokes[0][0], smokes.at(-1)[0]], [6, BLACK_TOBACCO, 'tobacco_star']);
   });
+});
+
+test('主人公が「九棚遺志」を覚えていると、試合前に、隊員ごとに15%で調子が1段階上がる。煙草と重ねても1段階まで', () => {
+  const base = atMatch();
+  const team = base.team.map((member) => (member.id === 'hero' ? { ...member, abilities: [...(member.abilities ?? []), ABILITY_DEFS.kyuuhou] } : member));
+  const flat = Object.fromEntries(team.map(({ name }) => [name, 0]));
+  const upped = (scene, roll) => Object.values(liftedConditions({ ...base, team, ...scene }, flat, () => roll)).filter((value) => value !== 0);
+  assert.equal(upped({}, 0.14).length, team.length);
+  assert.equal(upped({}, 0.15).length, 0);
+  assert.deepEqual(new Set(upped({ smokeMoods: ['kuroda'] }, 0)).size, 1);
+  assert.equal(upped({ team: team.map((member) => (member.id === 'kuroda' ? { ...member, status: '負傷' } : member)) }, 0).length, team.length - 1);
+  liftedConditions(base, flat, () => assert.fail('能力がなければ、乱数を使わない'));
 });

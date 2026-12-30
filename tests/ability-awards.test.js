@@ -31,7 +31,7 @@ test('どの能力にも、レア度か弱点の区分と、1行に収まる具�
 });
 
 test('どの能力にも、試合か戦場で働く効果がある', () => {
-  const WORKING = ['injuryRateMul', 'bombAvoidAdd', 'surviveInstantDeathOnce', 'upgradeCostMul', 'successRateAdd', 'denEntryAdd'];
+  const WORKING = ['injuryRateMul', 'bombAvoidAdd', 'surviveInstantDeathOnce', 'upgradeCostMul', 'successRateAdd', 'denEntryAdd', 'moodLiftChance'];
   const TEAM = ['successFood', 'luckGuard', 'luckUpAdd', 'weeklyMorale', 'restMorale', 'winMorale', 'weeklyFood', 'forageFood']; // 隊の誰かが持てば働く（new-abilities.test.js）
   const ELSEWHERE = ['choushi_kyokutan', 'disobedient', 'narrow_view', 'maverick', 'one_six', 'code_leak', 'false_report']; // 調子や手札に働く（weak-abilities.test.js）
   const idle = DEFS.filter(({ id, bonus, warEffect, teamEffect }) => !ELSEWHERE.includes(id) && Object.keys(bonus).length === 0 && !Object.keys(warEffect).some((key) => WORKING.includes(key)) && !Object.keys(teamEffect).some((key) => TEAM.includes(key)));

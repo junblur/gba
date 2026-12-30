@@ -92,7 +92,7 @@ function buildInitialBuffs(state, isGuest = false) {
 // 物語の試合の前の準備。自軍と相手の、全員の調子を決める。相手の調子は、士気に左右されない
 export function createStoryPrep(state, random = Math.random) {
   const { players } = rivalTeam(getScheduledMatchForWeek(state.week)?.enemyTeam);
-  return { ...createMatchPrep(state, random, (conditions) => liftedConditions(state, conditions)), weather: rollWeather(getScheduledMatchForWeek(state.week)?.enemyTeam, random), enemyConditions: cursedConditions(state, rollTeamConditions(players, undefined, random)) };
+  return { ...createMatchPrep(state, random, (conditions) => liftedConditions(state, conditions, random)), weather: rollWeather(getScheduledMatchForWeek(state.week)?.enemyTeam, random), enemyConditions: cursedConditions(state, rollTeamConditions(players, undefined, random)) };
 }
 
 /**
