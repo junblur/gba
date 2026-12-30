@@ -1,0 +1,42 @@
+# 設計書 3章 データ構造（`state`）
+
+入口は [CLAUDE.md](../CLAUDE.md)。絶対ルールと、章の一覧はそちらにある。
+
+**書くこと**: セーブに入るデータの名前と意味
+
+**書き足す場所**
+- 週・戦線・体力・食糧など → 「進行・資源」
+- 隊員に付くデータ → 「チーム」
+- 一度きりの印・回数・病気 → 「病気・フラグ・回数」
+- 道具袋・備え・画面の状態 → 「道具・UI状態」
+- 前の版のセーブにない場合にどう扱うかも、必ず書く
+
+<!-- ここから本文 -->
+
+## 3. 主要データ構造（`state`）
+- **進行・資源**: `week` / `tourWeeksLeft` / `front` (`north` | `west` | `south` | `curse`（鬼哭島） | `karakuri`（軍医の孤島。`front` には入れず、画面 `clinic` だけで進む）) / `stamina` / `food` / `morale` / `rating` / `luck`
+- **経験点（`points`）**: 単一数値ではなく、以下の4種類オブジェクトで管理する。
+  - `points: { strength: 0, agility: 0, tech: 0, breaking: 0 }`
+    - `strength`（**筋力**）: 西方戦線・150週連続爆撃などで獲得。主に パワー・球速・スタミナ の強化に使用。
+    - `agility`（**素早さ / 敏捷**）: 北方戦線（野手）などで獲得。主に 走力・守備力・捕球 の強化に使用。
+    - `tech`（**技術**）: 南方戦線・150週連続爆撃などで獲得。主に ミート・コントロール・守備力・捕球 の強化に使用。
+    - `breaking`（**変化球**）: 北方戦線（投手）などで獲得。主に 変化球の習得・レベルアップ に使用。
+  - ※セーブデータ互換: 旧セーブデータ等で `state.points` が数値（`number`）だった場合は、ロード時に `{ strength: n, agility: n, tech: n, breaking: n }` 等へ変換または補完する。
+- **チーム**: `team`（先頭が主人公。投手は `speedKmh`, `control`, `staminaStat`, `breakingBalls` ／ 野手は `trajectory`, `meet`, `power`, `speed`, `arm`, `defense`, `errorAvoid`。共通で `pos`, `subPos`（サブポジション配列）, `abilities`, `status`, `statusWeeksLeft`, `isUnique`, `originPref`, `originSchool` を保持）
+- **病気・フラグ・回数**:
+  - 病名は、各隊員の `status` に入れる（7章の病気一覧）
+  - `eventFlags`: `{}`（1回限りイベント・手榴弾出現済み・即死回避発動済み等）
+  - `eventCounts`: `{ rat: 0, slug: 0, tank: 0, railRepair: 0, scorchedEarth: 0 }`
+  - `visitedFronts`: `[]`（北方・西方・南方・鬼哭島 `curse` の訪問記録。はじめの3つがそろうと鬼哭島へ行ける。現れた知らせは最初の1回だけで、`eventFlags.hasSeenIsland` に残す。訪ねたあとの出方は9章の「鬼哭島の出方」で、いま消えている印は `eventFlags.isIslandGone`）
+  - `clinic`: 軍医の孤島にいる間だけの記録。手術の前は `{}`、あとは `{ id, label, isSuccess, changes, learnt, role, logs }`（変わった数の前とあと・覚えた能力・付いた守備位置）、島を出ると `null`。島が見えているかは `eventFlags.isClinicOpen`、次に現れてよい週は `eventFlags.clinicNextWeek`
+  - `den`: 賭場の記録 `{ played, board, bag, game, peek, taken, isClosed }`。`bag` は雑嚢に預かっている能力、`isClosed` はこの派遣ではもう入れない印。戦線を選ぶと `null` に戻る（1回の派遣で3番まで）。`isOffering` は油揚げを供えるか選んでいるか、`isFree` は供えて最初の1勝負が無料か、`hasSniffed` は平田の靴下で振り直したか。出目は張ったときに決めて `game` に残すので、開き直しても変わらない
+  - `medalCounts`: 勲章のために数える数 `{ strikeouts, homers, wins, missions, dodges }`（4章）。前の版のセーブになければ0から数える。`citation` は、勲記を見せている勲章の id
+  - `gameoverReason`: `string | null`（死因テキスト）
+- **道具・UI状態**:
+  - `viewTab`: `'team'` | `'items'`（「見」画面のタブ切り替え）
+  - `items`: `[{ id, qty }]`（セーブデータ読み込み時に未定義なら `createInitialItems()` で補完）
+  - `gear`: 効いている備え `{ 道具の id: 残り }`（4章）。週で効く物は残りの週、1回だけの物は `1`
+  - `activeSmoke`: `{ id, name, line, desc } | null`（一服インサート表示用）
+
+---
+
