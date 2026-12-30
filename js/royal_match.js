@@ -27,6 +27,7 @@ import { enemyBatterOf, enemyBatting, enemyPitcherOf, enemyPitching, guestTeamOf
 import { guestDefense } from './guest_defense.js';
 import { rivalFaceOf, rivalFaceOnField, rollRivalFaces } from './rival_faces.js';
 import { addRecap, startRecap } from './recap.js';
+import { homerWind, rollWeather, shiftWind, skyEffect } from './weather.js';
 import { announceFeats } from './feats.js';
 import { advanceHalf, endIfSettled, firstHalf, orderWord } from './innings.js';
 import { countDeed } from './match_deeds.js';
@@ -88,7 +89,7 @@ function buildInitialBuffs(state, isGuest = false) {
 // 物語の試合の前の準備。自軍と相手の、全員の調子を決める。相手の調子は、士気に左右されない
 export function createStoryPrep(state, random = Math.random) {
   const { players } = rivalTeam(getScheduledMatchForWeek(state.week)?.enemyTeam);
-  return { ...createMatchPrep(state, random), enemyConditions: cursedConditions(state, rollTeamConditions(players, undefined, random)) };
+  return { ...createMatchPrep(state, random), weather: rollWeather(getScheduledMatchForWeek(state.week)?.enemyTeam, random), enemyConditions: cursedConditions(state, rollTeamConditions(players, undefined, random)) };
 }
 
 /**
@@ -115,6 +116,7 @@ export function createRoyalMatchState(state, preset = null, prep = null, pace = 
     enemyConditions: prep?.enemyConditions ?? {}, // 相手の調子。{ 名前: 調子 }
     ...(sched.isGuest ? { isGuest: true, ownPower: sched.ownPower } : {}), // ほかの人の部隊との対戦（versus.js）
     inningNum: 1,
+    ...(prep?.weather ? { weather: prep.weather } : {}), // 天気と風（weather.js）
     ...(sched.isHome ? { isHome: true } : {}), // 自部隊が後攻
     half: firstHalf(sched.isHome), // 'top' = 自部隊攻撃, 'bottom' = 自部隊守備（表・裏の言葉は innings.js）
     inning: '1回表',
@@ -447,7 +449,9 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   walkProb = Math.max(0.02, walkProb + edge.walk);
   odds.dp *= edge.dp * ball.dp;
 
-  hrProb = Math.min(MAX_HOMER_RATE, (hrProb + high.homer) * odds.homer * edge.homer * ball.homer);
+  const wet = skyEffect(m.weather);
+  walkProb += wet.walks;
+  hrProb = Math.min(MAX_HOMER_RATE, (hrProb + high.homer) * odds.homer * edge.homer * ball.homer * homerWind(m.weather));
   hitProb = Math.max(0.05, hitProb - walkProb * WALK_HIT_TRADE);
   if (isOwnAttack) walkProb += batAbBonus.walkDrawn || 0; // 安打を減らしたあとに足すので、凡退だけが減る
   const isRivalDefense = isOwnAttack && !m.isGuest;
@@ -528,7 +532,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     runsScored = walked.runs;
     m.runners = formatRunners(walked.bases);
     outcomeText = `${m.inning}：${batterName} 四球！${runsScored > 0 ? '押し出しで1点' : ''}`;
-  } else if ((error = rollError(fielders, Math.random, { suppressRed: !isOwnBatting && suppressRed, isGrounder: chosenTactic?.id === 'grounder', shift: isOwnBatting ? m.enemyShift : m.ownShift }))) {
+  } else if ((error = rollError(fielders, Math.random, { slip: wet.errors, suppressRed: !isOwnBatting && suppressRed, isGrounder: chosenTactic?.id === 'grounder', shift: isOwnBatting ? m.enemyShift : m.ownShift }))) {
     kind = 'error';
     label = ERROR_KINDS[error.kind].word;
     const moved = advanceOnError(bases, error.kind);
@@ -606,6 +610,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   if (!endIfSettled(m) && m.outs >= 3) advanceHalf(m);
   else if (m.done && isOwnBatting && m.isHome) m.sayonaraBy = batterName; // 記録（feats.js）で使う
   announceFeats(m);
+  shiftWind(m);
   m.isSameBatter = Boolean(special?.keepsBatter) && !m.done && (m.half === 'top') === isOwnBatting && m.outs === outsAfterPlay;
 
   // 盗塁などは打席が終わらないので、打席の演出はしない

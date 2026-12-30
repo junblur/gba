@@ -80,7 +80,7 @@ export function rollError(team, random = Math.random, options = {}) {
     .filter(({ isInfield }) => isInfield || !options.isGrounder);
   let rest = random() * spots.reduce((sum, { at }) => sum + CHANCES[at], 0);
   const target = spots.find(({ at }) => (rest -= CHANCES[at]) < 0);
-  const rate = options.isGrounder ? GROUNDER_ERROR_RATE : 1;
+  const rate = (options.isGrounder ? GROUNDER_ERROR_RATE : 1) * (options.slip ?? 1); // slip は、雨や雪で手がすべる分
   if (!target || random() >= errorRate(target.member, options) * rate) return null;
   return { name: target.member.name, at: target.at, kind: kindOf(target, random) };
 }
