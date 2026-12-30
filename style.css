@@ -2596,3 +2596,38 @@ body {
 @keyframes cxLine { 0%, 38% { opacity: 0; } 43%, 100% { opacity: 1; } }
 @keyframes cxOut { 0%, 94% { opacity: 1; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .cx-layer *, .cx-layer { animation: none !important; } .cx-flash { display: none; } .cx-side.is-pitcher canvas { transform: scaleX(-1); } }
+
+/* 戦況報告「前線新聞」（js/ui_report.js） */
+.np-desk { overflow: hidden; padding: 10px 9px 12px; border-bottom: 3px solid var(--border-dark); background: repeating-linear-gradient(90deg, #5b4630 0 46px, #543f2a 46px 48px); }
+.np-paper { padding: 8px 10px 10px; background: radial-gradient(#0000000d 1px, transparent 1.4px) 0 0 / 4px 4px #eadfc3; box-shadow: 4px 5px 0 #0007; color: #1c1813; font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; }
+.np-paper header { display: flex; align-items: center; justify-content: space-between; padding-bottom: 4px; border-bottom: 3px double #1c1813; font-size: 11px; font-weight: 700; }
+.np-paper header i { padding: 2px 8px; background: #b3271a; color: #fff; font-size: 15px; font-style: normal; font-weight: 900; }
+.np-paper.is-lose header i { background: #3b3832; }
+.np-paper header b { font-size: 21px; font-weight: 900; letter-spacing: 0.12em; }
+.np-top { display: flex; flex-direction: row-reverse; gap: 7px; height: 306px; margin-top: 7px; }
+.np-top h2, .np-top h3 { flex: none; margin: 0; font-weight: 900; line-height: 1.1; white-space: nowrap; writing-mode: vertical-rl; text-orientation: upright; }
+.np-top h3 { font-size: 17px; line-height: 1.2; }
+.np-left { display: flex; flex: 1; flex-direction: column; gap: 8px; min-width: 0; }
+.np-photo { position: relative; flex: none; display: block; width: 100%; padding: 0; border: 2px solid #1c1813; background: #1c1813; cursor: pointer; }
+.np-photo canvas { display: block; width: 100%; height: auto; filter: grayscale(1) sepia(0.55) contrast(1.15); image-rendering: pixelated; transition: filter 0.35s; }
+.is-playing .np-photo canvas { filter: grayscale(0) sepia(0) contrast(1); }
+.np-photo span { position: absolute; right: 0; bottom: 0; padding: 2px 6px; background: #1c1813; color: #ffe27a; font: 900 11px/1.4 "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif; }
+.is-playing .np-photo span { visibility: hidden; }
+.np-score { display: grid; flex: 1; align-content: center; min-height: 0; margin: 0; border: 2px solid #1c1813; font-size: 14px; font-weight: 900; text-align: center; }
+.np-score b { font-size: 40px; font-weight: 900; line-height: 1.2; white-space: nowrap; }
+.np-body { width: 100%; height: 144px; margin: 8px 0 0; padding-top: 8px; border-top: 2px solid #1c1813; font-size: 15px; font-weight: 700; line-height: 1.65; writing-mode: vertical-rl; }
+@media (max-width: 380px) { .np-body { font-size: 14px; line-height: 1.55; } }
+.np-paper.is-arriving { animation: npArrive 0.62s cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+@keyframes npArrive { from { opacity: 0; transform: rotate(-540deg) scale(0.08); } 70% { opacity: 1; } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .np-paper.is-arriving { animation: none; } .np-photo canvas { transition: none; } }
+
+/* 喜びの場面（js/cheer.js） */
+.ch-layer { position: absolute; inset: 0 0 auto; z-index: 28; height: 262px; overflow: hidden; border-bottom: 4px solid #14110d; background: #14110d; animation: chIn 0.18s ease-out both; }
+.ch-layer canvas { position: absolute; bottom: -6px; left: 0; width: 100%; height: auto; image-rendering: pixelated; }
+.ch-layer b { position: absolute; right: 0; bottom: 0; left: 0; padding: 4px 8px 5px; background: linear-gradient(90deg, transparent, #14110de6 18% 82%, transparent); color: #ffe27a; font: 900 19px/1.3 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; letter-spacing: 0.08em; text-align: center; animation: chWord 0.3s ease-out 0.42s both; }
+@keyframes chIn { from { opacity: 0; } }
+@keyframes chWord { from { opacity: 0; transform: translateY(12px); } }
+@media (prefers-reduced-motion: reduce) { .ch-layer, .ch-layer b { animation: none; } }
+/* マウンドへ向かう姿（js/mound_walk.js）。回の変わり目の紙は、この上に出す */
+.rm-field-stage:has(.mw-layer) .fx-layer { z-index: 29; }
+.mw-layer b { animation-delay: var(--mw-wait); }
