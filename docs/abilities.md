@@ -12,7 +12,7 @@
 
 <!-- ここから本文 -->
 
-## 6. 特殊能力システム（`js/abilities.js` / `js/match.js` / `js/flow.js`）
+## 6. 特殊能力システム（`js/abilities.js` / `js/match_abilities.js` / `js/flow.js`）
 - **分類**:
   - `gold`（**異名**／最高位）
   - `blue`（**特技**／上位）

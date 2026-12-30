@@ -41,7 +41,7 @@
 ├─ img/commands.png # 試合の「伝令・固有・交代」の絵（自動生成。手で直さない）
 ├─ img/moves.png    # 隊員ごとの固有の技の絵（自動生成。手で直さない）
 ├─ img/messengers.png # 隊員ごとの伝令の絵（自動生成。手で直さない）
-├─ sound/           # 環境音・爆撃の効果音・出撃のラッパ（自動生成。手で直さない。tools/sound/ の ambience.py・bomb_effects.py・bugle.py・alarm.py・stamp.py・dice.py・smoke.py・surgery.py・well.py・bath.py・tank.py・crash.py・gunfire.py・sheep.py・radio.py・voyage.py・faceoff.py で作り直す）。bgm_match・late・final・final_late.m4a は試合の曲、chance_*.m4a は好機の曲（チャンステーマ）、jingle_*.m4a は試合が終わったときの曲、bgm_homeward.m4a は結末の曲、bgm_camp.m4a は拠点の曲、bgm_enlist.m4a は入隊届の曲、bgm_order.m4a は試合前のオーダーの曲、README.md は音の素材の作者名とライセンス（どちらも消さない）
+├─ sound/           # 環境音・爆撃の効果音・出撃のラッパ（自動生成。手で直さない。tools/sound/ の ambience.py・bomb_effects.py・bugle.py・alarm.py・stamp.py・dice.py・smoke.py・surgery.py・well.py・bath.py・tank.py・crash.py・gunfire.py・sheep.py・radio.py・voyage.py・faceoff.py で作り直す）。bgm_match・bgm_late・bgm_final・bgm_final_late.m4a は試合の曲、chance_*.m4a は好機の曲（チャンステーマ）、jingle_*.m4a は試合が終わったときの曲、bgm_homeward.m4a は結末の曲、bgm_camp.m4a は拠点の曲、bgm_enlist.m4a は入隊届の曲、bgm_order.m4a は試合前のオーダーの曲、README.md は音の素材の作者名とライセンス（どちらも消さない）
 ├─ tools/stamp_images.py # 絵の番号を付ける。img/ の絵を作り直したら、最後に必ず実行する
 └─ js/
    ├─ config.js     # 定数定義（戦線・任務・病気・勲章・定期イベント・最大週数等）
@@ -62,7 +62,6 @@
    ├─ save_store.js # セーブの読み書きと、はじめの状態
    ├─ migrate.js   # 前の版のセーブを、いまの形に直す（save_store.js が使う）
    ├─ rescue.js     # 画面を出せないセーブを、すぐ手前からやり直せるようにする
-   ├─ player.js     # 選手・チーム管理（createHeroAndTeam, ensureNineMembers, upgradeHero, toRank, getUpgradeCost, ALL_BREAKING_BALLS）
    ├─ bench.js     # ベンチの控え4人（最初の試合の前に入る。赤井三兄弟と入れ替わる）
    ├─ abilities.js  # 特殊能力の一覧（ABILITY_DEFS）と判定ヘルパー（addAbility, removeAbility, calcAbilityBonus, calcWarEffect）
    ├─ ability_ranks.js # 任務と試合でもらえる能力（レア度 丙・乙・甲・特）
@@ -73,7 +72,6 @@
    ├─ ui_ability.js # 能力の絵と札（色でレア度を見分ける）
    ├─ ability_show.js # 試合中に、どの能力が効いているかを調べる（相手の分も）
    ├─ ui_ability_show.js # 試合中の能力の帯・カードの印・一覧の画面
-   ├─ draft.js      # 徴兵（赤紙）イベント・都道府県エリア別スカウト定義
    ├─ events.js     # 出来事が起きる条件・ページの進み・もらえるもの（会話は *_scenes.js に書く）
    ├─ meeting_scenes.js # 平田・黒田・ガスパル・佐伯との出会いと、平田の握り飯の会話
    ├─ rescue_scenes.js # 撃墜された鷲尾を助ける話と、「九死一生」の会話
@@ -140,8 +138,7 @@
    ├─ war_abilities.js # 能力の、任務・休養・帰還・爆撃での効き目
    ├─ hardship.js   # 戦場の厳しさ（任務の成功率・毎週の消耗・休養・帰還）
    ├─ illness.js    # 病気（戦線ごとのかかりやすさ、毎週の害、拠点の札）
-   ├─ flow.js       # 進行ロジック（戦線選択・4週間任務・帰還・病気・爆撃・死因判定）
-   ├─ match.js      # 御前試合ロジック（監督指示型ステートマシン・戦術カード・勝敗判定・特能発動）
+   ├─ flow.js       # 進行ロジック（戦線選択・4週間任務・帰還・病気・爆撃・死因判定）と、主人公と隊員の用意・能力を上げる計算（createHeroAndTeam, ensureNineMembers, upgradeHero, toRank, getUpgradeCost, ALL_BREAKING_BALLS）
    ├─ royal_match.js # いま使っている御前試合の本体（進行・1打席の計算）
    ├─ lineup.js    # 試合前のオーダー（打順・守備位置・先発投手）と、隊員の調子。登板できるかも決める
    ├─ ui_lineup.js # 試合前のオーダー画面
@@ -355,6 +352,7 @@
 - `teamio.js`: チームの書き出しと読み込み
 - `training.js`: 練習の抽選と、能力への反映
 - `rank.js`: 能力値を S〜G にする
+- `match.js`: 前の作りの試合の計算（いまの試合は `royal_match.js`）
 - `replay.js`: 試合の再生の時間管理
 - `timeline.js`: 試合の再生の時間軸
 - `scene.js`: 画面に場面と小さな絵を貼る

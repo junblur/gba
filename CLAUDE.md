@@ -8,7 +8,7 @@
 
 ### 開発・差分編集ルール
 1. **差分編集を徹底**: `js/ui.js` や `style.css` を丸ごと書き換えず、既存クラス名・HTML構造を維持したまま必要な箇所だけ追記・修正する。
-2. **モジュール分割の整合性**: `export` と `import` の一致・ファイルパス（例：`./items.js`, `./player.js`, `./match.js`）を必ず確認する。
+2. **モジュール分割の整合性**: `export` と `import` の一致・ファイルパス（例：`./items.js`, `./flow.js`, `./royal_match.js`）を必ず確認する。
 3. **CSS保護**: `style.css` は既存スタイルを削除せず、原則末尾に追記する。iPhone Safari対策としてボタン類には必要に応じて `-webkit-appearance: none;` を付与する。
 4. **1機能ずつ検証**: 「道具袋タブ」→「一服インサート」→「御前試合」→「特殊能力連動」のように1機能単位で変更し、ブラウザのスーパーリロード（`Ctrl+Shift+R` / `Cmd+Shift+R`）とConsoleエラーなしを確認してから次へ進む。
 5. **変更前チェック**: 大きな変更前に、消える関数・クラスがないか確認し、動いている状態でコミットする。
@@ -37,7 +37,7 @@
 | 9 | [docs/events-random.md](docs/events-random.md) | くり返し起きる話・特別な球・本部の話・勲章授与 |
 | 9 | [docs/events-late.md](docs/events-late.md) | 凍司・轟・鷲尾などの続き物・最終戦・結末 |
 | 9 | [docs/events-island.md](docs/events-island.md) | 鬼哭島・賭場・軍医の孤島の話・未作成の案 |
-| 10・11 | [docs/draft-flow.md](docs/draft-flow.md) | 補充兵・画面の移り変わり・始まらないときの備え |
+| 10・11 | [docs/draft-flow.md](docs/draft-flow.md) | 徴兵の案（未作成）・画面の移り変わり・始まらないときの備え |
 | 12 | [docs/art.md](docs/art.md) | ドット絵の描き方・人物ごとの元の絵 |
 | 12 | [docs/screens.md](docs/screens.md) | 会話・地図・帰還・差し込みなどの画面 |
 | 12 | [docs/sound.md](docs/sound.md) | 環境音・曲・効果音・外の音の素材 |
