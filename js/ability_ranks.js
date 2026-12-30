@@ -74,6 +74,9 @@ const OTSU = {
   free_pass: { name: '木戸御免', role: 'both', trigger: 'passive', desc: '賭場に入るのに必要なツキが1減る', warEffect: { denEntryAdd: -1 }, isHeroOnly: true },
   cheer_lead: { name: '音頭取リ', role: 'both', trigger: 'passive', desc: '隊にいると、毎週の士気が下がりにくい', teamEffect: { weeklyMorale: 2 } },
   resourceful: { name: '機略縦横', role: 'both', trigger: 'extra_cards', desc: '全作戦で選ぶ灰色の札が、少し強くなる', bonus: { extraLevel: 1 } },
+  gun_sight: { name: '照準器', role: 'batter', trigger: 'aim', desc: '送球がそれにくく、外野なら本塁で刺しやすい', bonus: { aim: 1 } },
+  rain_march: { name: '雨中行軍', role: 'both', trigger: 'wet', desc: '雨や雪でも、失策や四球が増えない', bonus: { walkGiven: -0.012 } },
+  wind_reader: { name: '風読ミ', role: 'batter', trigger: 'tailwind', desc: '追い風で打力UP。向かい風でも本塁打が減らない', bonus: { meet: 6, power: 12 } },
   bench_voice: { name: '控エノ声', role: 'both', trigger: 'bench', desc: '控えにいると、味方全員の巧打が少しUP', bonus: { meet: 3 } },
   massed_shots: { name: '固メ撃チ', role: 'batter', trigger: 'hot_bat', desc: 'その試合で安打を打つと、次の打席から打力UP', bonus: { meet: 10, power: 10 } },
   tie_breaker: { name: '均衡破リ', role: 'batter', trigger: 'tied', desc: '同点の打席で打力UP', bonus: { meet: 9, power: 9 } },
@@ -126,6 +129,7 @@ const KOU = {
   through_night: { name: '夜通シ', role: 'both', trigger: 'extra_inning', desc: '延長に入ると、打力も制球も特大UP', bonus: { meet: 25, power: 25, control: 25 } },
   clean_sweep: { name: '一網打尽', role: 'pitcher', trigger: 'first_base_pitch', desc: '登板中、1塁に走者がいると併殺を取りやすい', bonus: { doublePlay: 1 } },
   tracer: { name: '曳光弾', role: 'batter', needs: '外', trigger: 'home_throw', desc: '外野にいると、本塁へ走る走者を返球で刺すことがある', bonus: { homeThrow: 1 } },
+  one_breath: { name: '一気呵成', role: 'batter', trigger: 'runner_dash', desc: '2塁の走者のとき、本塁へ帰る力が特大UP', bonus: { dash: 0.7 } },
 };
 
 // 最終戦のあとにだけもらえる、超特殊能力

@@ -7,7 +7,7 @@ import { rollPitchCalls } from './pitch_sequence.js';
 import { formEffects, formsFor, formsInScene, isLeftBatter } from './player_forms.js';
 import { ballEffect, rivalPitches, stuffBonus, throwChosen, throwPitch } from './pitch_types.js';
 import { STATUS_DEFAULT } from './config.js';
-import { battingBonus, LINEUP_SIZE, pitchingBonus, rollConditions, stealSpeedOf } from './match_abilities.js';
+import { abilitiesOf, battingBonus, LINEUP_SIZE, pitchingBonus, rollConditions, stealSpeedOf } from './match_abilities.js';
 import { getPositionFitRate } from './characters.js';
 import { cursedConditions, gearBuffs, matchGearNames } from './gear.js';
 import { medalBuffs, tallyPlay } from './medals.js';
@@ -454,7 +454,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
 
   const wet = skyEffect(m.weather);
   walkProb += wet.walks;
-  hrProb = Math.min(MAX_HOMER_RATE, (hrProb + high.homer) * odds.homer * edge.homer * ball.homer * homerWind(m.weather));
+  hrProb = Math.min(MAX_HOMER_RATE, (hrProb + high.homer) * odds.homer * edge.homer * ball.homer * homerWind(m.weather, abilitiesOf(hitter).some(({ trigger }) => trigger === 'tailwind')));
   hitProb = Math.max(0.05, hitProb - walkProb * WALK_HIT_TRADE);
   if (isOwnAttack) walkProb += batAbBonus.walkDrawn || 0; // 安打を減らしたあとに足すので、凡退だけが減る
   const isRivalDefense = isOwnAttack && !m.isGuest;

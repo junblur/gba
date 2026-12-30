@@ -1,7 +1,9 @@
-// 三塁打と、本塁の勝負の決まり。単打で2塁の走者が本塁へ走るとき、走力と、相手の外野の肩力・守備で、生還できる割合が決まる。数字はすべてここで調整する
+// 三塁打と、本塁の勝負の決まり。単打で2塁の走者が本塁へ走るとき、走力と、相手の外野の肩力・守備・送球のうまさで、生還できる割合が決まる。数字はすべてここで調整する
+
+import { aimOf } from './fielding_skill.js';
 
 const AVERAGE = 50;
-const SAFE = { base: 0.24, speed: 0.008, arm: 0.007, defense: 0.004, twoOuts: 0.1, depth: 0.36, min: 0.08, max: 0.96 }; // depth は、打球の深さによるばらつき
+const SAFE = { base: 0.24, speed: 0.008, arm: 0.007, defense: 0.004, twoOuts: 0.1, aim: 0.1, depth: 0.36, min: 0.08, max: 0.96 }; // depth は、打球の深さによるばらつき
 const GO_RATE = 0.6; // 自動のときは、これより高ければ走る
 const TRIPLE = { base: 0.1, speed: 0.007, min: 0.02, max: 0.3 }; // 二塁打になる当たりのうち、三塁打にする割合
 const CLOSE_RATE = 0.75; // 自動でも大写しにする、きわどさ
@@ -25,7 +27,7 @@ export function homeRate({ speed, fielders, outs, score, depth }) {
   const defense = averageOf(guards, 'defense');
   return clamp(
     SAFE.base + score + (speed - AVERAGE) * SAFE.speed - (arm - AVERAGE) * SAFE.arm - (defense - AVERAGE) * SAFE.defense
-      + (outs === 2 ? SAFE.twoOuts : 0) + (depth - 0.5) * SAFE.depth, SAFE.min, SAFE.max,
+      - guards.filter(isOutfielder).reduce((sum, member) => sum + aimOf(member), 0) * SAFE.aim + (outs === 2 ? SAFE.twoOuts : 0) + (depth - 0.5) * SAFE.depth, SAFE.min, SAFE.max,
   );
 }
 

@@ -1,6 +1,6 @@
 // 守る力（守備・肩力・捕球）を打席の結果に効かせる。失策は両軍に起きる。数字はすべてここで調整する。
 // 平均（AVERAGE）は、ふつうの先発9人の値。平均どおりの守りなら、結果はほとんど変わらない。投手は数えない
-import { calcAbilityBonus } from './abilities.js';
+import { ABILITY_DEFS, calcAbilityBonus } from './abilities.js';
 import { UNTRAINED } from './member_stats.js';
 
 const NINE = 9;
@@ -12,6 +12,7 @@ const ARM = { rate: 0.01, min: 0.6, max: 1.4 }; // 肩力1につき、走者の�
 const ERROR = { base: 0.048, rate: 0.0011, min: 0.008, max: 0.13 }; // 打ち取った打球を、その人が失策する確率
 const HIT_TRADE_SHARE = 0.45; // 失策で増える出塁の分だけ、安打を減らす。失策の確率1につき減らす量
 const GROUNDER_ERROR_RATE = 1.5; // 「転がせ」は、失策を誘いやすい
+const AIM = { good: 0.35, bad: 0.25 }; // 送球のうまい人は、悪送球のうち残る割合。へたな人は、悪送球になる割合に足す分
 const WILD_THROW = { base: 0.4, rate: 0.008, min: 0.1, max: 0.7 }; // 内野の失策が悪送球になる割合。肩力が低いほど多い
 // 失策の種類（作者が選んだA案）。word は紙に出す言葉、gloss は野球の言葉、bases は打者と走者が進む塁の数
 export const ERROR_KINDS = {
@@ -60,12 +61,17 @@ export const rivalNine = ({ players, catching }) => players.map(({ name, pos }) 
 // 相手の失策で増える出塁の分だけ減らす、自軍の安打の確率
 export const errorHitTrade = (nine) => errorRate(nine[0]) * HIT_TRADE_SHARE;
 
+// 送球のうまさ。照準器なら1、照準狂イなら-1
+export const aimOf = ({ abilities = [] }, options) => calcAbilityBonus({ abilities: abilities.map((ability) => ABILITY_DEFS[ability?.id ?? ability]).filter((ability) => ability?.trigger === 'aim') }, 'aim', options).aim ?? 0;
+
+const isSureInRain = ({ abilities = [] } = {}) => abilities.some((ability) => ABILITY_DEFS[ability?.id ?? ability]?.trigger === 'wet'); // 雨中行軍
+
 // 一塁手は、自分で塁を踏むので投げない。捕手の股は抜けない
 function kindOf({ at, member, isInfield }, random) {
   if (!isInfield) return 'drop';
   if (at === '捕') return 'wild';
   if (at === '一') return 'tunnel';
-  const wild = clamp(WILD_THROW.base + (AVERAGE.infieldArm - (member.arm ?? UNTRAINED.arm)) * WILD_THROW.rate, WILD_THROW.min, WILD_THROW.max);
+  const wild = clamp(WILD_THROW.base + (AVERAGE.infieldArm - (member.arm ?? UNTRAINED.arm)) * WILD_THROW.rate, WILD_THROW.min, WILD_THROW.max) + (aimOf(member) < 0 ? AIM.bad : 0);
   return random() < wild ? 'wild' : 'tunnel';
 }
 
@@ -80,9 +86,11 @@ export function rollError(team, random = Math.random, options = {}) {
     .filter(({ isInfield }) => isInfield || !options.isGrounder);
   let rest = random() * spots.reduce((sum, { at }) => sum + CHANCES[at], 0);
   const target = spots.find(({ at }) => (rest -= CHANCES[at]) < 0);
-  const rate = (options.isGrounder ? GROUNDER_ERROR_RATE : 1) * (options.slip ?? 1); // slip は、雨や雪で手がすべる分
+  const rate = (options.isGrounder ? GROUNDER_ERROR_RATE : 1) * (isSureInRain(target?.member) ? 1 : options.slip ?? 1); // slip は、雨や雪で手がすべる分
   if (!target || random() >= errorRate(target.member, options) * rate) return null;
-  return { name: target.member.name, at: target.at, kind: kindOf(target, random) };
+  const kind = kindOf(target, random);
+  if (kind === 'wild' && aimOf(target.member, options) > 0 && random() >= AIM.good) return null; // うまい人は、送球がそれない
+  return { name: target.member.name, at: target.at, kind };
 }
 
 // 守る位置（映像の名前。左・中・右・三…）にいる隊員

@@ -18,6 +18,7 @@ export const parkOf = (weather) => PARKS[weather?.park] ?? PLAIN;
 const EFFECTS = { rain: { errors: 1.5, walks: 0.012 }, snow: { errors: 1.35, walks: 0.008 } }; // 失策の倍率と、四球の増え方
 const HOMER_PER_METER = 0.04; // 追い風・向かい風1米ごとの、本塁打の増減
 const SHIFT = { innings: 3, speed: 3 }; // 風が変わる間かくと、いちばん大きな強さの変わり方（米）
+const TAILWIND = 2; // 追い風の能力が働く、外野へ押す風の強さ
 const CALM = 1; // これ以下なら無風
 const NUMBERS = ['〇', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
 
@@ -40,7 +41,13 @@ export function windParts({ from, speed, facing }) {
 }
 
 export const isCalm = ({ speed }) => speed <= CALM;
-export const homerWind = (weather) => (weather && !isCalm(weather) ? 1 + windParts(weather).out * HOMER_PER_METER : 1);
+export const isWet = (weather) => Object.hasOwn(EFFECTS, weather?.sky ?? '');
+export const isTailwind = (weather) => Boolean(weather) && windParts(weather).out >= TAILWIND;
+// 風読ミの打者（canRead）は、向かい風でも減らない
+export const homerWind = (weather, canRead = false) => {
+  const rate = weather && !isCalm(weather) ? 1 + windParts(weather).out * HOMER_PER_METER : 1;
+  return canRead ? Math.max(1, rate) : rate;
+};
 export const skyEffect = (weather) => EFFECTS[weather?.sky] ?? { errors: 1, walks: 0 };
 
 export const skyName = ({ sky }) => ({ clear: '晴', cloud: '曇', rain: '雨', snow: '雪' })[sky];
