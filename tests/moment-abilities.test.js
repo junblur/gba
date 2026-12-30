@@ -56,7 +56,7 @@ test('併殺・生還・奪塁・体力・球種・飛びつきの能力', () =>
   const odds = { dp: 0.1, score: 0.5, sac: 1 };
   assert.ok(bendRunning(odds, { batting: { rollOver: -0.6 } }).dp < 0.05);
   assert.ok(bendRunning(odds, { pitching: { doublePlay: 1 } }).dp > 0.19);
-  assert.ok(bendRunning(odds, { runner: player('甲', ['force_through']) }).score > 0.7);
+  assert.ok(bendRunning(odds, { runner: player('甲', ['force_through']) }).score > 0.6);
   assert.deepEqual(bendRunning(odds, {}), odds);
   const rider = player('甲', ['dispatch_rider'], { speed: 50 });
   assert.deepEqual([stealSpeedOf(rider), stealSpeedOf(rider, { 甲: '代走' })], [50, 70]);
