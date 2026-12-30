@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { ABILITY_DEFS } from '../js/abilities.js';
+import { battingBonus } from '../js/match_abilities.js';
 import { ambienceFor } from '../js/ambience.js';
 import { createHeroAndTeam, ensureNineMembers } from '../js/flow.js';
 import { rollError } from '../js/fielding_skill.js';
 import { createRng } from '../js/rng.js';
 import { applyMatchTactic, createRoyalMatchState, createStoryPrep, ROYAL_MATCH_SCHEDULE } from '../js/royal_match.js';
 import { renderForecast, renderWeatherTag, weatherClass } from '../js/ui_weather.js';
-import { homerWind, rollWeather, shiftWind, skyEffect, windParts, windText, windWord } from '../js/weather.js';
+import { homerWind, isTailwind, rollWeather, shiftWind, skyEffect, windParts, windText, windWord } from '../js/weather.js';
 
 const wind = (over) => ({ sky: 'clear', from: 8, speed: 10, facing: 0, ...over });
 
@@ -79,4 +81,15 @@ test('本当の試合で、天気が最後まで残り、画面に出て、雨�
     assert.equal(ambienceFor({ screen: 'royal_match', royalMatch: m }) === 'rain', m.weather.sky === 'rain');
   }
   assert.deepEqual([renderWeatherTag(undefined), renderForecast(undefined), weatherClass(undefined)], ['', '', '']);
+});
+
+test('雨中行軍は雨でも失策が増えず、風読ミは追い風で打力が上がり、向かい風でも減らない', () => {
+  const errors = (ids, slip) => { const { next } = createRng(3); return Array.from({ length: 8000 }, () => rollError([{ name: '甲', pos: '遊', abilities: ids.map((id) => ABILITY_DEFS[id]) }], next, { slip })).filter(Boolean).length; };
+  assert.equal(errors(['rain_march'], 1.5), errors(['rain_march'], 1));
+  assert.deepEqual([homerWind(wind({ from: 0 }), true), homerWind(wind(), true)], [1, 1.4]);
+  const scene = { inning: 5, isScoring: false, hasRunner: false, isOnThird: false, outs: 0, lead: 1, facedCount: 9, conditions: {}, runnerCount: 0 };
+  const batter = { name: '甲', pos: '一', abilities: [ABILITY_DEFS.wind_reader] };
+  const power = (isTail) => battingBonus({ team: [batter], batter, pitcher: null, scene: { ...scene, isTailwind: isTail } }).bonus.power ?? 0;
+  assert.deepEqual([power(false), power(true)], [0, 12]);
+  assert.deepEqual([isTailwind(wind()), isTailwind(wind({ from: 0 })), isTailwind(wind({ speed: 1 })), isTailwind(undefined)], [true, false, false, false]);
 });
