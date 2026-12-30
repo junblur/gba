@@ -1,7 +1,7 @@
 // 投手の後ろから打者を見る画面を、1枚の画像（RGBA）に組み立てる。
 // 人物は自作キャラの部品（soldier_art.js、専用の絵がある人は gaspar_art.js・unique_shortstop_art.js・unique_pitcher_art.js・hirata_art.js・kuroda_art.js・saeki_art.js・washio_art.js・teim_art.js・touji_art.js・akai_art.js、補充兵は recruit_art.js、対戦相手は rival_art.js、早瀬は相手でも自軍でも hayase_art.js、相手の雪村は yukimura_art.js、相手の轟と鬼頭は tanker_art.js、相手の御影は mikage_art.js、相手の氷室は himuro_art.js、相手の獅子堂は shishidou_art.js、相手の天城は amagi_art.js）、木は art.js の球場を使い、ほかは下の関数で描く。
 import { CIRCLE_SHIFT } from './clutch_routines.js';
-import { drawStandingCatcher } from './standing_catcher.js';
+import { drawMovingCatcher } from './standing_catcher.js';
 import { drawCatcherGear, drawCatcherMask, drawUmpire } from './plate_gear.js';
 import { ART } from './art.js';
 import { barePatch, filledHole, parkOf, puddle } from './ballparks.js';
@@ -505,6 +505,13 @@ function drawCatcher(img, team, x, mitt, rivalFace) {
   blit(img, 'mitt', mitt.x, mitt.y);
 }
 
+// 動く捕手（standing_catcher.js）に渡す、絵筆と部品の名前。sprite は部品の絵、dot は1ドットだけ塗る
+const movingPen = (img) => ({ ...penOf(img), blit: (name, x, y) => blit(img, name, x, y), sprite: (name) => part(name, img.rival), dot: (x, y, color) => put(img, x, y, color) });
+const catcherParts = (team, face = 'base', rivalFace) => ({
+  core: partName('core_front', team), head: batterHead(team, face, false, rivalFace), hand: (side) => handName(side, team, rivalFace),
+  backCore: partName('near_core_back_square', team), backHead: partName('near_head_back', team), foot: partName('near_foot_right', team), glove: partName('near_glove', team),
+});
+
 // 投手は手前にいるので、位置も部品も大きくする
 function nearPoint(x, dx, dy) {
   return { x: x + dx * NEAR_SCALE, y: PITCHER_FOOT + dy * NEAR_SCALE };
@@ -630,6 +637,9 @@ function ballPoint(spot, at, width) {
   if (spot === 'pitcher') return nearPoint(at.pitcher, at.release.x, at.release.y);
   if (spot === 'plate') return { x: at.plate + 2 + at.course.x, y: BATTER_FOOT - BALL_HEIGHT + at.course.y };
   if (spot === 'mitt') return at.mitt;
+  if (spot === 'crouch') return { x: at.catcher + MITT.x, y: CATCHER_FOOT + MITT.y };
+  if (spot === 'body') return { x: at.batter - (at.batter > at.plate ? 6 : -6), y: BATTER_FOOT - 26 };
+  if (spot === 'feet') return { x: at.batter + (at.batter > at.plate ? -22 : 22), y: BATTER_FOOT + 4 };
   return { x: spot.x * width, y: spot.y };
 }
 
@@ -763,15 +773,16 @@ export function composeDuel(pose, width, enemyTeam, windMs = 0) {
   const isBehind = walk && BATTER_FOOT - walk.up < CATCHER_FOOT; // 左打者は、捕手のうしろを回る
   drawUmpire(penOf(img), at.catcher, isLeftBatter, pose.umpire);
   if (isBehind) drawWalker();
-  if (pose.catcher) drawStandingCatcher({ ...penOf(img), blit: (name, x, y) => blit(img, name, x, y) }, catcher, CATCHER_FOOT, at.catcher + pose.catcher.shift, at.mitt, { core: partName('core_front', catcher), head: batterHead(catcher, 'base', false, rivalFace), hand: (side) => handName(side, catcher, rivalFace), isStepping: pose.catcher.isStepping });
+  if (pose.catcher) drawMovingCatcher(movingPen(img), catcher, CATCHER_FOOT - (pose.catcher.up ?? 0), at.catcher + pose.catcher.shift, at.mitt, catcherParts(catcher, pose.catcher.face, rivalFace), { ...pose.catcher, ...(pose.catcher.mask ? { mask: { ...pose.catcher.mask, x: at.catcher + pose.catcher.mask.shift, y: CATCHER_FOOT - 29 } } : {}) });
   else drawCatcher(img, catcher, at.catcher, at.mitt, rivalFace);
   if (pose.zone) drawZone(img, ballPoint('plate', { ...at, course: { x: 0, y: 0 } }, img.w), pose.zone.aim);
-  if (pose.ball && !isHit) drawBall(img, pose.ball, at);
+  const isOnBody = pose.ball?.to === 'body' || pose.ball?.from === 'body';
+  if (pose.ball && !isHit && !isOnBody) drawBall(img, pose.ball, at);
   if (pose.dust) drawDust(img, 'mitt', at.mitt.x, at.mitt.y, pose.dust.mittMs);
   if (walk && !isBehind) drawWalker();
-  if (!walk) drawSide(img, at.batter, isLeftBatter, (x) => drawBatter(img, batter, x, pose.batter, rivalFace));
+  if (!walk) drawSide(img, at.batter + (pose.batter.shake ?? 0), isLeftBatter, (x) => drawBatter(img, batter, x, pose.batter, rivalFace));
   drawSide(img, at.pitcher, isLeftPitcher, (x) => drawPitcher(img, pitcher, x, pose.pitcher, pose.dust, enemyPitcherOf({ enemyTeam })?.look));
-  if (isHit) drawBall(img, pose.ball, at);
+  if (isHit || isOnBody) drawBall(img, pose.ball, at);
   if (pose.ring) drawRing(img, ballPoint('plate', at, img.w).x, ballPoint('plate', at, img.w).y, pose.ring);
   return isPan ? cropImage(img, Math.round(walkX - (width * CAMERA_AT + (at.batter - width * CAMERA_AT) * walk.share)), width) : img;
 }

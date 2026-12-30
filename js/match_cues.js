@@ -26,7 +26,8 @@ function batCue({ kind, bunt, error, label = '' }, atMs) {
 }
 
 // 結果が出たときの、自軍の観客の声
-export function crowdOf({ kind, runs, isOwnBatting, cutter, home }) {
+export function crowdOf({ kind, runs, isOwnBatting, cutter, home, dropped }) {
+  if (dropped) return isOwnBatting ? ['cheer', 0.6] : ['groan', 0.55];
   if (home?.isShown) return null; // 歓声は、本塁の勝負の中で上がる
   const isHit = ['single', 'double', 'triple', 'homerun'].includes(kind);
   if (isOwnBatting) {
@@ -40,7 +41,8 @@ export function crowdOf({ kind, runs, isOwnBatting, cutter, home }) {
 }
 
 // 審判の判定と、好捕の音。勝負どころでは、筆文字の太鼓にゆずる
-function judgeCues({ kind, isOwnBatting, field }, { contactMs, plan, fieldMs, atOf = (ms) => fieldMs + ms, diveMs }) {
+function judgeCues({ kind, isOwnBatting, field, dropped }, { contactMs, plan, fieldMs, atOf = (ms) => fieldMs + ms, diveMs }) {
+  if (dropped) return [cue(contactMs + 220, 'dash', 0.7)];
   if (kind === 'strikeout') return [cue(contactMs + STRIKEOUT_DRUM_MS, 'strikeout', isOwnBatting ? 0.5 : 0.8)]; // 味方の三振は、控えめに
   const isGreatCatch = !isOwnBatting && field?.dive?.result === 'catch' && diveMs != null;
   const outs = (plan?.marks ?? []).filter(({ isOut }) => isOut).map(({ atMs }) => cue(atOf(atMs), 'outcall', isOwnBatting ? 0.4 : 0.6));
@@ -51,8 +53,9 @@ function judgeCues({ kind, isOwnBatting, field }, { contactMs, plan, fieldMs, at
 export function cuesOf(play, timeline, turn = null, resultMs = timeline.resultMs) {
   const { contactMs } = timeline;
   const cues = timeline.calls.flatMap((call) => pitchCues(call, play.bunt));
-  if (play.kind === 'walk') cues.push(cue(contactMs + 60, 'mitt', 0.7));
-  else if (play.kind === 'strikeout') cues.push(cue(contactMs + 75 - SWING_LEAD_MS, 'swing', 0.6), cue(contactMs + CATCH_MS, 'mitt', 0.8));
+  if (play.isHitByPitch) cues.push(cue(contactMs, 'donlow', 0.6), cue(contactMs + 120, 'murmur', 0.5));
+  else if (play.kind === 'walk') cues.push(cue(contactMs + 60, 'mitt', 0.7));
+  else if (play.kind === 'strikeout') cues.push(cue(contactMs + 75 - SWING_LEAD_MS, 'swing', 0.6), cue(contactMs + CATCH_MS, play.dropped?.kind === 'wild' ? 'bunt' : 'mitt', play.dropped ? 0.5 : 0.8));
   else cues.push(batCue(play, contactMs));
   if (play.kind === 'out' && play.field) cues.push(cue(resultMs, 'mitt', 0.3)); // 野手が捕る音は、遠いので小さく
 

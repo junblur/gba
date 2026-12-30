@@ -1,6 +1,7 @@
 // 御前試合の1打席の動き。「結果と時刻 → 姿勢」だけを決める（描くのは duel_view.js）。
 // 打者は batting_form.js、投手は pitching_form.js にフォームがある。球の位置は画面の役割（投手・本塁など）から数える。時間はミリ秒。
 
+import { loosePose } from './loose_motion.js';
 import { walkAt } from './clutch_routines.js';
 import { buntForm, CONTACT_MS, entryForm, resetBunt, resetStance, swingForm, takeForm } from './batting_form.js';
 import { RELEASE_MS, readyForm, resetSet, STRIDE_MS, throwForm } from './pitching_form.js';
@@ -126,14 +127,16 @@ export function playPose(play, ms) {
     isOwnBatting: play.isOwnBatting,
     batter: {
       ...play.forms?.batter,
-      face: batterFace(play.kind, ms),
+      face: play.dropped && ms >= TIMING.contact ? 'shock' : batterFace(play.kind, ms),
       hop: isJumping ? Math.round(Math.abs(Math.sin((ms - TIMING.contact - TIMING.react) / 110)) * 7) : 0,
       form: swingOf(play, ms),
     },
     pitcher: pitcherPose(play.forms, ms),
     ball: ballAt(play.kind, ms),
     dust: dustAt(ms, play.kind === 'strikeout' ? TIMING.contact + TIMING.flight * STRIKEOUT_CATCH_SHARE : null),
-    umpire: play.kind === 'strikeout' ? umpireAt('out', ms) : null,
+    umpire: play.kind === 'strikeout' && !play.dropped ? umpireAt('out', ms) : null,
+    // 振り逃げ。空振りした球を捕手が捕れず、打者はあわてて走り出す
+    ...(play.dropped ? { ...loosePose({ ...play.dropped, isLeft: play.forms?.batter?.isLeft, isLeftPitcher: play.forms?.pitcher?.isLeft }, ms), dust: dustAt(ms, null) } : {}),
   };
 }
 
@@ -151,7 +154,8 @@ const stepShare = (ms) => Math.min(1, Math.max(0, (ms - TIMING.release) / (MITT_
 function mittAt({ call, spot }, ms) {
   const target = MITT_SPOTS[call][spot];
   const q = Math.min(1, Math.max(0, (ms - TIMING.release) / (MITT_READY_MS - TIMING.release)));
-  return { x: target.x * q, y: target.y * q };
+  const scoop = target.y > 0 ? 7 * Math.sin(Math.PI * q) : 0; // 低い球は、ミットを下からすくい上げるように出す
+  return { x: target.x * q, y: target.y * q + scoop };
 }
 
 function pitchedBall(call, ms, bunt) {
@@ -190,9 +194,24 @@ export function pitchPose(pitch, isOwnBatting, ms, bunt = null, forms = {}) {
   };
 }
 
+// 死球。球が体に当たって足元へ落ち、打者はとび上がって痛がる
+const DROP_MS = 420;
+function hitPose(pose, play, ms) {
+  const sinceMs = ms - TIMING.contact;
+  const ball = ms < TIMING.release ? null
+    : sinceMs < 0 ? { from: 'pitcher', to: 'body', q: (ms - TIMING.release) / (TIMING.contact - TIMING.release), size: 2 }
+      : sinceMs < DROP_MS ? { from: 'body', to: 'feet', q: sinceMs / DROP_MS, arc: 12, size: 2 } : null;
+  const shake = sinceMs > 0 && sinceMs < 900 ? Math.round(Math.sin(sinceMs / 28) * 2) : 0;
+  return {
+    ...pose, ball, mitt: { x: 0, y: 0 }, dust: dustAt(ms, null), umpire: null,
+    batter: { ...pose.batter, face: sinceMs < 0 ? 'base' : sinceMs < 260 ? 'shock' : 'cry', hop: sinceMs > 0 && sinceMs < 300 ? Math.round(Math.sin((sinceMs / 300) * Math.PI) * 10) : 0, shake },
+  };
+}
+
 // 四球になる最後の1球。外れた球を見送る
 function walkPose(play, ms) {
   const pose = pitchPose({ call: 'ball', spot: 0, isWide: play.isPass }, play.isOwnBatting, ms, null, play.forms);
+  if (play.isHitByPitch) return hitPose(pose, play, ms);
   return { ...pose, batter: { ...pose.batter, face: batterFace('walk', ms) } };
 }
 
