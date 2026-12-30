@@ -2719,3 +2719,35 @@ body {
 .sh-balls em b { display: inline-block; min-width: 15px; padding: 0 3px; border-radius: 2px; background: #2d4a7a; color: #fff; font-size: 11px; line-height: 1.35; text-align: center; }
 .sh-balls em.is-special { border-color: #95600a; background: #ffe9a0; }
 .sh-balls em.is-special b { background: #b3271a; }
+
+/* 天気と風（js/ui_weather.js）。雨と雪は、試合の絵の上に重ねて降らせる */
+.wx-rain .rm-scene::after, .wx-snow .rm-scene::after, .wx-rain .ch-layer::after, .wx-snow .ch-layer::after { content: ""; position: absolute; inset: -20px; z-index: 2; pointer-events: none; }
+.wx-rain .rm-scene::after, .wx-rain .ch-layer::after {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='120' shape-rendering='crispEdges'%3E%3Cg fill='%23dcecff'%3E%3Cpath d='M10 8h2v16h-2zM52 40h2v18h-2zM76 88h2v16h-2zM30 78h2v14h-2z'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 90px 120px,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='70' height='90' shape-rendering='crispEdges'%3E%3Cg fill='%23a9c0de' opacity='.75'%3E%3Cpath d='M6 20h1v10H6zM24 60h1v11h-1zM44 6h1v10h-1zM60 44h1v10h-1zM34 34h1v9h-1zM14 80h1v9h-1z'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 70px 90px,
+    linear-gradient(#1c2a4a5c, #1c2a4a38);
+  animation: wxRain 0.42s linear infinite;
+}
+.wx-snow .rm-scene::after, .wx-snow .ch-layer::after {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='110' height='130' shape-rendering='crispEdges'%3E%3Cg fill='%23fff'%3E%3Cpath d='M12 14h4v4h-4zM64 52h4v4h-4zM92 104h4v4h-4zM36 92h3v3h-3zM84 20h3v3h-3z'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 110px 130px,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='100' shape-rendering='crispEdges'%3E%3Cg fill='%23eef5ff' opacity='.85'%3E%3Cpath d='M8 30h2v2H8zM30 70h2v2h-2zM52 12h2v2h-2zM68 54h2v2h-2zM20 92h2v2h-2zM44 40h2v2h-2z'/%3E%3C/g%3E%3C/svg%3E") 0 0 / 80px 100px,
+    linear-gradient(#5b6f8c3d, #5b6f8c1f);
+  animation: wxSnow 5.2s linear infinite;
+}
+.wx-cloud .rm-scene::after { content: ""; position: absolute; inset: 0; z-index: 2; background: linear-gradient(#3a48604d, #3a486026); pointer-events: none; }
+@keyframes wxRain { to { background-position: var(--wx-drift, 0) 120px, var(--wx-drift, 0) 90px, 0 0; } }
+@keyframes wxSnow { to { background-position: calc(var(--wx-drift, 0) * 2) 260px, calc(var(--wx-drift, 0) * 2) 200px, 0 0; } }
+.wx-tag { position: absolute; top: 62px; right: 4px; z-index: 3; display: flex; align-items: center; gap: 4px; padding: 2px 6px 2px 3px; border-radius: 4px; background: #14110dd9; color: #fff6d6; font-size: 11px; font-weight: 900; line-height: 1.15; pointer-events: none; }
+.wx-tag svg, .wx-line svg { width: 34px; height: 31px; }
+.wx-tag b { display: block; color: #ffe27a; font-size: 14px; }
+.is-rain b { color: #9fcaff; } .is-snow.wx-tag b { color: #fff; }
+.wx-park { fill: #5fa04a; stroke: #1c1813; stroke-width: 1.5; } .wx-dirt { fill: #c89a5e; } .wx-arrow { fill: #fff; stroke: #b3271a; stroke-width: 2.4; paint-order: stroke; }
+.is-playing .wx-tag { opacity: 0.85; }
+.rm-field-stage:has(.sk-throw) .wx-tag, .rm-field-stage:has(.hm-ask) .wx-tag { visibility: hidden; }
+.wx-line { display: flex; align-items: center; justify-content: center; gap: 9px; margin: 0; padding: 2px 8px; background: #20290f; color: #fff6d6; font-size: 13px; font-weight: 900; }
+.wx-line b { font-size: 17px; color: #ffe27a; } .wx-line em { padding: 0 6px; border-radius: 3px; background: #fff6d6; color: #1c1813; font-style: normal; }
+.wx-park-line { display: flex; align-items: baseline; justify-content: center; gap: 3px; padding: 1px 8px 3px; background: #20290f; color: #d9d2b4; font-size: 11px; font-weight: 700; }
+.wx-park-line b { color: #ffe27a; font-size: 13px; } .wx-park-line small { font-size: 9px; } .wx-park-line span { margin-left: 8px; }
+@media (prefers-reduced-motion: reduce) { .wx-rain .rm-scene::after, .wx-snow .rm-scene::after, .wx-rain .ch-layer::after, .wx-snow .ch-layer::after { animation: none; } }

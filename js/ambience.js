@@ -24,6 +24,7 @@ const soundOf = (place) => PLACE_SOUNDS[place] ?? (Object.hasOwn(AMBIENCE_SOUNDS
 export function ambienceFor(state, previous = null) {
   if (KEEPING_SCREENS.includes(state.screen)) return previous;
   if (isHomeward(state)) return 'homeward'; // 結末の、夕焼けの道
+  if (state.screen === 'royal_match' && state.royalMatch?.weather?.sky === 'rain') return 'rain'; // 雨の試合
   if (state.screen === 'medal' && state.citation === GOLD_MEDAL) return PLACE_SOUNDS.hq_dusk; // 日没の点呼と、結末の道のあいだ
   if (state.screen === 'event') return EVENT_SOUNDS[state.event.id] ?? soundOf(placeOf(state) ?? state.front);
   return soundOf(FRONT_SCREENS.includes(state.screen) ? state.front : SCREEN_PLACES[state.screen]);
