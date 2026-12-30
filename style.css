@@ -2751,3 +2751,19 @@ body {
 .wx-park-line { display: flex; align-items: baseline; justify-content: center; gap: 3px; padding: 1px 8px 3px; background: #20290f; color: #d9d2b4; font-size: 11px; font-weight: 700; }
 .wx-park-line b { color: #ffe27a; font-size: 13px; } .wx-park-line small { font-size: 9px; } .wx-park-line span { margin-left: 8px; }
 @media (prefers-reduced-motion: reduce) { .wx-rain .rm-scene::after, .wx-snow .rm-scene::after, .wx-rain .ch-layer::after, .wx-snow .ch-layer::after { animation: none; } }
+
+/* 円陣（js/huddle_view.js・js/ui_confirm.js） */
+.hd-bar { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; margin: 0 0 5px; padding: 7px 8px; border: 2px solid #ffe27a; border-radius: 4px; background: #a3201a; color: #fff6d6; font: inherit; font-size: 12px; font-weight: 900; }
+.hd-bar b { color: #ffe27a; font: 900 18px/1.2 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; letter-spacing: 0.08em; }
+button.hd-bar { cursor: pointer; animation: hdGlow 1.4s ease-in-out infinite; }
+.hd-bar.is-on { padding: 3px 8px; border-color: #95600a; background: #3a1712; }
+.hd-bar.is-on b { font-size: 14px; }
+@keyframes hdGlow { 50% { box-shadow: 0 0 10px 2px #ffd65aaa; } }
+.hd-say, .hd-shout { position: absolute; right: 0; left: 0; z-index: 2; margin: 0; text-align: center; pointer-events: none; }
+.hd-say { bottom: 0; padding: 6px 8px; background: #14110de0; color: #fff6d6; font-size: 17px; font-weight: 900; animation: hdSay 1.25s linear 1.15s both; }
+.hd-shout { top: 22px; color: #fff6d6; font: 900 52px/1 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; -webkit-text-stroke: 6px #14110d; paint-order: stroke fill; animation: hdShout 0.75s ease-out 2.5s both; }
+.hd-layer .sk-word { top: 4px; width: 56%; margin-left: -28%; }
+.hd-layer .sk-dress small { bottom: 0; padding: 7px 8px; }
+@keyframes hdSay { from, to { opacity: 0; } 8%, 92% { opacity: 1; } }
+@keyframes hdShout { from { opacity: 0; transform: scale(0.5); } 20% { opacity: 1; transform: scale(1.25); } 75% { opacity: 1; transform: scale(1.1); } to { opacity: 0; transform: scale(1.2); } }
+@media (prefers-reduced-motion: reduce) { button.hd-bar { animation: none; } }
