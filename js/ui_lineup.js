@@ -1,4 +1,5 @@
 // 試合前のオーダー画面
+import { orderWord } from './innings.js';
 import { renderAbilityBadge, renderAbilityIcon, renderRankMark } from './ui_ability.js';
 import { renderStatusIcon, renderStatusMark } from './ui_status.js';
 import { battingLabel, handLabel, pitchingLabel } from './player_forms.js';
@@ -181,7 +182,7 @@ export function renderLineupScreen(state) {
   const detail = state.team.find(({ id }) => id === prep.detailId);
   return `
     <section class="game-screen od-screen">
-      <div class="od-head"><span>${state.versus ? '対戦' : `${state.week}週`}</span><span>${match.title}</span></div>
+      <div class="od-head"><span>${state.versus ? '対戦' : `${state.week}週`}</span><span>${match.title}　<b class="od-order">${orderWord(match)}</b></span></div>
       ${renderVersus(state.team, prep, match)}
       <div class="od-tabs">${tabs}</div>
       <div class="od-list">${rows}</div>

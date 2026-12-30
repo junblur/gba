@@ -238,7 +238,7 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     const name = team.find(({ id }) => id === play.ownMemberId)?.name ?? '';
     closeTurn(document);
     CHEER_CUES[kind].forEach(([cueName, volume, ms]) => sound.play(cueName, volume, ms));
-    cheer = showCheer(document.querySelector('.rm-field-stage'), { kind, place, isOver, title: `${name}${CHEER_WORDS[kind]}`, enemyTeam: getState().royalMatch.enemyTeam, ...castOf(play, team) }, () => {
+    cheer = showCheer(document.querySelector('.rm-field-stage'), { kind, place, isOver, title: `${name}${isOver && kind === 'hero' ? 'の一打で、サヨナラ勝ち！' : CHEER_WORDS[kind]}`, enemyTeam: getState().royalMatch.enemyTeam, ...castOf(play, team) }, () => {
       cheer = null;
       onEnd();
     });

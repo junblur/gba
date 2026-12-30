@@ -91,7 +91,7 @@ test('大写しをはさんでも、守りの映像の時刻は前に戻らず�
 
 test('本当の試合で、きかれてから答えると、同じ打席の続きになる', () => {
   let asked = 0;
-  for (let i = 0; i < 400 && asked < 12; i++) {
+  for (let i = 0; i < 2000 && asked < 12; i++) {
     const state = ensureNineMembers({ week: 40, morale: 50, luck: 4, food: 50, stamina: 80, items: [], eventFlags: {}, team: createHeroAndTeam('前田', '遊') });
     const m = createRoyalMatchState(state);
     state.royalMatch = Object.assign(m, { half: 'top', inning: '8回表', inningNum: 8, outs: 0, score: { team: 2, enemy: 2 }, runners: '2塁', runnerNames: [null, '平田', null], needsIntervention: true });

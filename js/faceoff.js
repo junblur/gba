@@ -1,5 +1,6 @@
 // 試合の前の差し込み。両軍の色の帯が左右から走り込み、部隊章がぶつかって、筆文字「対陣」が出る。
 // 時刻は tools/sound/faceoff.py と style.css の .fo-* にそろえる。ゲームの計算には触らない
+import { orderWord } from './innings.js';
 import { badgeIndex } from './team_badge.js';
 import { OWN_TEAM_COLOR, OWN_TEAM_NAME, teamStyle } from './team_colors.js';
 
@@ -27,7 +28,7 @@ const renderSide = (side, name, color, badge) => `
     <i class="fo-badge" style="--n:${badge}"></i><b${name.length > LONG_NAME ? ' class="is-long"' : ''}>${escapeText(name)}</b>
   </span></span>`;
 
-export function renderFaceoff({ enemyTeam, title, isGuest = false }) {
+export function renderFaceoff({ enemyTeam, title, isGuest = false, isHome = false }) {
   const kind = faceoffKind({ enemyTeam, isGuest });
   const { totalMs, hitMs, wordMs, word } = FACEOFFS[kind];
   return `
@@ -40,7 +41,7 @@ export function renderFaceoff({ enemyTeam, title, isGuest = false }) {
         <i class="fo-seam"></i>
         <span class="fo-sparks">${renderSparks()}</span>
         <i class="fo-word"></i>
-        <span class="fo-title">${escapeText(title)}</span>
+        <span class="fo-title">${escapeText(title)}${title ? `　${orderWord({ isHome })}` : ''}</span>
       </span>
     </button>`;
 }

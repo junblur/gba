@@ -1,4 +1,5 @@
 // 天王山。その試合でいちばん大事な1打席の前に、1回だけ、打者と投手のにらみ合いを見せる。試合の計算には影響しない
+import { halfWord } from './innings.js';
 import { isScoringPosition } from './runners.js';
 import { composeFace } from './duel_view.js';
 import { CLIMAX_WORD } from './turn_words.js';
@@ -25,11 +26,11 @@ export const isClimax = (match) => !match.done && !match.climaxKey && match.inni
 // 「九回表 二死満塁 一点を追う」のような、場面の説明
 const KANJI = ['〇', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十'];
 const inningName = (n) => (n <= 10 ? KANJI[n] : `十${KANJI[n - 10]}`);
-export function climaxLine({ inningNum, half, outs, runners, score }) {
+export function climaxLine({ inningNum, half, isHome, outs, runners, score }) {
   const lead = score.team - score.enemy;
   const gap = lead === 0 ? '同点' : lead > 0 ? '一点を守る' : '一点を追う';
   const bases = runners.replace(/[123]/g, (digit) => KANJI[Number(digit)]);
-  return `${inningName(inningNum)}回${half === 'top' ? '表' : '裏'}　${NUMBERS[outs]}${bases}　${gap}`;
+  return `${inningName(inningNum)}回${halfWord({ half, isHome })}　${NUMBERS[outs]}${bases}　${gap}`;
 }
 
 function paint(canvas, image) {

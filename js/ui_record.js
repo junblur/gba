@@ -1,4 +1,5 @@
 // 選手の成績を出す所。打席に入ったときの帯・隊員の詳しい画面の「戦績」・試合のあとの「戦闘詳報」
+import { FEATS } from './feats.js';
 import { kanji } from './match_report.js';
 import { averageText, eraText, totalOf } from './player_record.js';
 
@@ -28,6 +29,12 @@ export function renderRecordStrip(match, member) {
 }
 
 const cell = ([label, value]) => `<div><i>${label}</i><b>${value}</b></div>`;
+// 「感状　猛打賞2回」のように、達成した記録を、値うちの高い順に出す
+function featText({ feats = {} }) {
+  const won = Object.entries(feats).filter(([id]) => FEATS[id]).sort(([a], [b]) => FEATS[b].rank - FEATS[a].rank);
+  return won.length ? `<p class="rc-feats"><b>感状</b>${won.map(([id, count]) => `${FEATS[id].name}${count > 1 ? `×${count}` : ''}`).join('　')}</p>` : '';
+}
+
 // 隊員の詳しい画面。投げたことがあれば、投手の欄も出す
 export function renderRecordBox(member) {
   const { games, batting, pitching } = totalOf(member);
@@ -40,6 +47,7 @@ export function renderRecordBox(member) {
     <div class="rc-box">
       <h4><span>戦績（これまでの試合の合計）</span><span>${kanji(games)}試合</span></h4>
       ${games > 0 ? rows.map((row) => `<div class="rc-row">${row.map(cell).join('')}</div>`).join('') : '<p>まだ試合に出ていない。</p>'}
+      ${featText(member)}
     </div>`;
 }
 

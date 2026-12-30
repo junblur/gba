@@ -25,7 +25,7 @@ test('四球・犠牲飛球・送り軽打は打数に入れず、失策と併�
   bat(m, { kind: 'error', runs: 1 });
   bat(m, { kind: 'out', label: '併殺打', runs: 1, outs: 2 });
   bat(m, { kind: 'out', keepsBatter: true, label: '奪塁失敗…', outs: 1 });
-  assert.deepEqual(m.box.batting.甲, { atBats: 3, hits: 1, homers: 0, runs: 2, walks: 1 });
+  assert.deepEqual(m.box.batting.甲, { atBats: 3, hits: 1, doubles: 0, triples: 0, homers: 0, runs: 2, walks: 1, slams: 0 });
   assert.equal(averageText(m.box.batting.甲), '.333');
 });
 
@@ -35,7 +35,7 @@ test('投手は、とったアウトを全部数え、失策で入った点は�
   pitch(m, { kind: 'out', keepsBatter: true, outs: 1 });
   pitch(m, { kind: 'error', runs: 1 });
   pitch(m, { kind: 'homerun', runs: 1 });
-  assert.deepEqual(m.box.pitching.乙, { outs: 2, strikeouts: 1, walks: 0, lost: 2, earned: 1 });
+  assert.deepEqual(m.box.pitching.乙, { outs: 2, strikeouts: 1, walks: 0, hits: 1, errors: 1, lost: 2, earned: 1 });
   assert.equal(eraText(m.box.pitching.乙), '13.50');
   assert.deepEqual([averageText({ atBats: 0, hits: 0 }), averageText({ atBats: 2, hits: 2 }), eraText({ outs: 0, earned: 3 })], ['－', '1.000', '－']);
 });
