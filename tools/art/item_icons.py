@@ -11,6 +11,7 @@ import os
 from PIL import Image, ImageDraw
 
 import summer_cap
+import tobacco_marks as marks
 from item_shapes_gear import GEAR_SHAPES
 from item_shapes_new import SHAPES
 from medal_shapes import MEDALS, draw_icon
@@ -395,6 +396,11 @@ ICONS = {
     'tobacco_bat': pack((58, 104, 84), (36, 70, 62), (112, 158, 126), bat_mark),
     'tobacco_homare': pack(PAPER, (196, 174, 130), WHITE, laurel_mark),
     'tobacco_hikari': pack((198, 74, 52), (146, 46, 42), (236, 130, 92), glint_mark),
+    'tobacco_star': pack(*marks.STAR, marks.star_small),
+    'tobacco_vane': pack(*marks.VANE, marks.vane_small),
+    'tobacco_sakura': pack(*marks.SAKURA, marks.sakura_small),
+    'tobacco_dune': pack(*marks.DUNE, marks.dune_small),
+    'tobacco_patch': pack(*marks.PATCH, marks.patch_small),
     'onigiri': onigiri,
     'enemy_ration': ration,
     'fruit': fruit,

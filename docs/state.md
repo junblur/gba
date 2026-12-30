@@ -37,6 +37,7 @@
   - `viewTab`: `'team'` | `'items'`（「見」画面のタブ切り替え）
   - `items`: `[{ id, qty }]`（セーブデータ読み込み時に未定義なら `createInitialItems()` で補完）
   - `gear`: 効いている備え `{ 道具の id: 残り }`（4章）。週で効く物は残りの週、1回だけの物は `1`
+  - `smokeMoods`: 煙草で、次の試合の調子が上がる隊員の id の並び（4章）。前の版のセーブになければ、だれも上がらない
   - `activeSmoke`: `{ id, name, line, desc } | null`（一服インサート表示用）
 
 ---

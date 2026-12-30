@@ -9,7 +9,7 @@ import { ballEffect, rivalPitches, stuffBonus, throwChosen, throwPitch } from '.
 import { STATUS_DEFAULT } from './config.js';
 import { abilitiesOf, battingBonus, LINEUP_SIZE, pitchingBonus, rollConditions, stealSpeedOf } from './match_abilities.js';
 import { getPositionFitRate } from './characters.js';
-import { cursedConditions, gearBuffs, matchGearNames } from './gear.js';
+import { cursedConditions, gearBuffs, liftedConditions, matchGearNames } from './gear.js';
 import { medalBuffs, tallyPlay } from './medals.js';
 import { toolBuffs } from './island.js';
 import { advanceOnError, ERROR_KINDS, errorHitTrade, errorText, fieldingSkill, rivalNine, rollError } from './fielding_skill.js';
@@ -92,7 +92,7 @@ function buildInitialBuffs(state, isGuest = false) {
 // 物語の試合の前の準備。自軍と相手の、全員の調子を決める。相手の調子は、士気に左右されない
 export function createStoryPrep(state, random = Math.random) {
   const { players } = rivalTeam(getScheduledMatchForWeek(state.week)?.enemyTeam);
-  return { ...createMatchPrep(state, random), weather: rollWeather(getScheduledMatchForWeek(state.week)?.enemyTeam, random), enemyConditions: cursedConditions(state, rollTeamConditions(players, undefined, random)) };
+  return { ...createMatchPrep(state, random, (conditions) => liftedConditions(state, conditions)), weather: rollWeather(getScheduledMatchForWeek(state.week)?.enemyTeam, random), enemyConditions: cursedConditions(state, rollTeamConditions(players, undefined, random)) };
 }
 
 /**

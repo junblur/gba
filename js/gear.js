@@ -1,5 +1,6 @@
 // 備え。任務や試合の前に使っておくと、あとで効く道具。いま効いている物は state.gear に { 道具の id: 残り } で残す
 // 残りは、週で効く物なら残りの週の数、1回だけ効く物なら 1。その週の仕事を始めると1つ減り、0 になっても、その週の終わりまでは効く
+import { isUnwell } from './illness.js';
 import { CONDITIONS } from './lineup.js';
 import { GEAR_DEFS } from './rations.js';
 
@@ -37,6 +38,13 @@ const LADDER = CONDITIONS.map(({ value }) => value);
 const lowered = (value) => LADDER[Math.min(LADDER.length - 1, LADDER.indexOf(value) + 1)];
 export const cursedConditions = (state, conditions) => (isPrepared(state, 'spirit_charm')
   ? Object.fromEntries(Object.entries(conditions).map(([name, value]) => [name, lowered(value)])) : conditions);
+
+// 煙草（tobacco.js）で上がる、味方の調子。state.smokeMoods に、上がる隊員の id を並べて残す。何本吸っても1段階まで。ケガか病気の人には効かない
+const raised = (value) => LADDER[Math.max(0, LADDER.indexOf(value) - 1)];
+export function liftedConditions({ team, smokeMoods = [] }, conditions) {
+  const names = team.filter((member) => smokeMoods.includes(member.id) && !isUnwell(member)).map(({ name }) => name);
+  return Object.fromEntries(Object.entries(conditions).map(([name, value]) => [name, names.includes(name) ? raised(value) : value]));
+}
 
 // 道具袋で、使うボタンの代わりに出す札。まだ使っていなければ null
 export function gearStatus(state, id) {

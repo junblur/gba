@@ -6,7 +6,7 @@ import { renderStatusHeader } from './ui_hud.js';
 export const SMOKE_MS = 5400; // セリフが出るまで
 export const SMOKE_CLOSED = { activeSmoke: null, screen: 'roster', viewTab: 'items' }; // 道具袋へ戻る
 
-const PACKS = { tobacco_bat: 'bat', tobacco_homare: 'homare', tobacco_hikari: 'hikari' };
+const PACKS = { tobacco_bat: 'bat', tobacco_homare: 'homare', tobacco_hikari: 'hikari', tobacco_star: 'star', tobacco_vane: 'vane', tobacco_sakura: 'sakura', tobacco_dune: 'dune', tobacco_patch: 'patch' };
 const PUFFS = 4;
 
 // 部品を置く。x は画面の真ん中から、y は上からのドット数

@@ -48,6 +48,7 @@
 └─ js/
    ├─ config.js     # 定数定義（戦線・任務・病気・勲章・定期イベント・最大週数等）
    ├─ items.js      # 道具・配給タバコ・食べ物・鬼哭島アイテム定義（ITEM_DEFS, createInitialItems, useItem）
+   ├─ tobacco.js    # 煙草の一覧と、闇煙草の中身（ITEM_DEFS に入る。使う処理は items.js の useItem）
    ├─ rations.js    # 戦線の食べ物・体力や士気の物・治す物・備え・珍品の一覧と、故郷の手紙の文（ITEM_DEFS に入る）
    ├─ ration_use.js # 道具を使う入口（useBagItem）。rations.js の物の効き目。煙草と前からある食べ物は items.js に渡す
    ├─ curio_use.js # 珍品の効き目（名無しの缶詰・試作品・台本・慰問袋・撃球奥義書）

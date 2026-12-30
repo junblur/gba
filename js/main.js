@@ -585,7 +585,7 @@ function handleAction(action, target) {
       break;
     case 'start-royal-match': {
       state.royalMatch = createRoyalMatchState(state, versusMatch(state), state.matchPrep, getControl());
-      if (!state.versus) state.gear = withoutMatchGear(state.gear);
+      if (!state.versus) Object.assign(state, { gear: withoutMatchGear(state.gear), smokeMoods: [] });
       Object.assign(state, { savedLineup: state.matchPrep.lineup, matchPrep: null, screen: 'royal_match' });
       hasSkipped = true;
       cursorIndex = 0;

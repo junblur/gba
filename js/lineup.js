@@ -157,8 +157,9 @@ export function isUsableLineup(lineup, team) {
 }
 
 // 試合前の準備。前の試合のオーダーがいまの隊員で組めるなら、それを使う
-export function createMatchPrep(state, random = Math.random) {
-  const conditions = rollTeamConditions(state.team, state.morale ?? AVERAGE_MORALE, random);
+// lift は、決まった調子を変える関数（煙草の効き目。物語の試合だけ）
+export function createMatchPrep(state, random = Math.random, lift = (conditions) => conditions) {
+  const conditions = lift(rollTeamConditions(state.team, state.morale ?? AVERAGE_MORALE, random));
   const lineup = isUsableLineup(state.savedLineup, state.team) ? state.savedLineup : autoLineup(state.team, conditions);
   return { week: state.week, conditions, lineup, initial: lineup, tab: 'order', selectedId: null, detailId: null };
 }

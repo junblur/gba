@@ -24,12 +24,15 @@ function setup(isStill = false) {
 }
 
 test('使った煙草と同じ図柄の箱が出て、セリフと戻るボタンは1つずつ', () => {
-  const packs = { tobacco_bat: 'bat', tobacco_homare: 'homare', tobacco_hikari: 'hikari' };
+  const packs = { tobacco_bat: 'bat', tobacco_homare: 'homare', tobacco_hikari: 'hikari', tobacco_star: 'star', tobacco_vane: 'vane', tobacco_sakura: 'sakura', tobacco_dune: 'dune', tobacco_patch: 'patch' };
+  const css = read('style.css').toString();
   assert.deepEqual(Object.keys(packs), Object.values(ITEM_DEFS).filter(({ isTobacco }) => isTobacco).map(({ id }) => id));
   Object.entries(packs).forEach(([id, pack]) => {
-    const html = renderSmokeScreen(smoked(id));
+    const state = smoked(id);
+    const html = renderSmokeScreen(state);
+    assert.ok(css.includes(`.is-pack-${pack} {`), id);
     assert.match(html, new RegExp(`is-pack-${pack} sm-pack`), id);
-    assert.equal(html.split(ITEM_DEFS[id].smokeLine).length, 2, id);
+    assert.equal(html.split(state.activeSmoke.line).length, 2, id);
     assert.equal(html.match(/<button/g).length, 1, id);
   });
 });

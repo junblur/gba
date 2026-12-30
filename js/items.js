@@ -4,36 +4,12 @@
 import { FULL_LUCK } from './config.js';
 import { MEDAL_ITEMS } from './medal_defs.js';
 import { RATION_DEFS } from './rations.js';
+import { drawTobacco, TOBACCO_DEFS } from './tobacco.js';
+
+const LOWEST_STAMINA = 1; // 煙草や食べ物では倒れない
 
 export const ITEM_DEFS = {
-  // ===== 配給タバコ（consumable / isTobacco: true）=====
-  tobacco_bat: {
-    id: 'tobacco_bat',
-    name: '配給煙草・蝙蝠',
-    category: 'consumable',
-    isTobacco: true,
-    desc: '士気+10・ツキ+1',
-    smokeLine: '「ふぅ……紫煙の向こうは、少しだけ静かだ。」',
-    effect: { morale: 10, luck: 1 },
-  },
-  tobacco_homare: {
-    id: 'tobacco_homare',
-    name: '配給煙草・ほまれ',
-    category: 'consumable',
-    isTobacco: true,
-    desc: '士気+15・体力+5・ツキ+1',
-    smokeLine: '「上官の配給品か……悪くねぇ味だ。」',
-    effect: { morale: 15, stamina: 5, luck: 1 },
-  },
-  tobacco_hikari: {
-    id: 'tobacco_hikari',
-    name: '配給煙草・ひかり',
-    category: 'consumable',
-    isTobacco: true,
-    desc: '士気+20・ツキ+2',
-    smokeLine: '「……よし、まだ戦える。」',
-    effect: { morale: 20, luck: 2 },
-  },
+  ...TOBACCO_DEFS,
 
   // ===== 食べ物（consumable）=====
   onigiri: {
@@ -232,7 +208,7 @@ function eatFood(state, itemId) {
  * 消耗品（タバコ・食べ物）を使用
  * 戻り値: { ok, msg, smoke? }
  */
-export function useItem(state, itemId) {
+export function useItem(state, itemId, rng = Math.random) {
   const def = ITEM_DEFS[itemId];
   if (!def || def.category !== 'consumable') {
     return { ok: false, msg: 'この道具は使用できません。' };
@@ -251,12 +227,13 @@ export function useItem(state, itemId) {
   let dLuck = 0;
   let dMorale = 0;
   let msg = '';
+  const smoke = def.isTobacco ? drawTobacco(def, rng) : null;
 
-  if (def.isTobacco) {
-    dMorale = def.effect.morale || 0;
-    dStamina = def.effect.stamina || 0;
-    dLuck = def.effect.luck || 0;
-    msg = `${def.name}を一服した。${def.desc}`;
+  if (smoke) {
+    dMorale = smoke.effect.morale || 0;
+    dStamina = smoke.effect.stamina || 0;
+    dLuck = smoke.effect.luck || 0;
+    msg = `${def.name}を一服した。${smoke.desc}`;
   } else {
     const food = eatFood(state, itemId);
     if (!food) return { ok: false, msg: '効果が見つかりません。' };
@@ -266,7 +243,9 @@ export function useItem(state, itemId) {
   }
 
   // ステータス反映
-  state.stamina = Math.max(0, Math.min(100, (state.stamina ?? 50) + dStamina));
+  const stamina = state.stamina ?? 50;
+  const lowest = Math.min(stamina, LOWEST_STAMINA);
+  state.stamina = Math.max(lowest, Math.min(100, stamina + dStamina));
   state.luck = Math.max(0, Math.min(FULL_LUCK, (state.luck ?? 0) + dLuck));
   state.morale = Math.max(0, Math.min(100, (state.morale ?? 50) + dMorale));
 
@@ -277,12 +256,13 @@ export function useItem(state, itemId) {
   }
 
   // タバコならインサート演出用データも返す
-  if (def.isTobacco) {
+  if (smoke) {
+    if (smoke.moods) state.smokeMoods = [...new Set([...(state.smokeMoods ?? []), ...smoke.moods])];
     state.activeSmoke = {
       id: def.id,
       name: def.name,
-      line: def.smokeLine,
-      desc: def.desc,
+      line: smoke.smokeLine,
+      desc: smoke.desc,
     };
     state.screen = 'smoke_insert';
     return { ok: true, msg, smoke: state.activeSmoke };

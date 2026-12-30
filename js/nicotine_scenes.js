@@ -2,9 +2,10 @@
 // 結末は、一服する・煙草の火で敵に見つかる・煙草の箱を見つける、の3通り。それぞれ2話ずつ
 // randomItems: この中のどれか1つをもらう。もらえるもののページの {item} が、その名前になる
 import { ITEM_DEFS } from './items.js';
+import { BLACK_TOBACCO } from './tobacco.js';
 
 const ALWAYS = { from: 1, to: 200 };
-const TOBACCOS = Object.values(ITEM_DEFS).filter(({ isTobacco }) => isTobacco).map(({ id }) => id);
+const TOBACCOS = Object.values(ITEM_DEFS).filter(({ id, isTobacco }) => isTobacco && id !== BLACK_TOBACCO).map(({ id }) => id);
 
 const TRIO = { hero: 'stand', unique_pitcher: 'stand', unique_shortstop: 'stand' };
 const QUARTET = { hero: 'back', unique_pitcher: 'side', unique_shortstop: 'edge' }; // 間に、もう1人が入る

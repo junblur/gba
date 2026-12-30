@@ -114,7 +114,7 @@ function effectOf(state, def, rng, choice) {
 // 1つ使う。戻り値は items.js の useItem と同じ { ok, msg }。使えなかったときは減らない
 export function useBagItem(state, itemId, rng = Math.random, choice = null) {
   const def = ITEM_DEFS[itemId];
-  if (!def?.isRation) return useItem(state, itemId);
+  if (!def?.isRation) return useItem(state, itemId, rng);
   if (!hasItem(state, itemId)) return { ok: false, msg: '所持していません。' };
   const result = effectOf(state, def, rng, choice);
   if (result.ok === false) return result;

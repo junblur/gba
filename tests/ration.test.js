@@ -83,7 +83,7 @@ test('極楽草は、決めた割合で良いことが起きる。悪いこと�
 
 test('道具は、危険な任務ほど見つかりやすく、いまの戦線の食べ物が出る', () => {
   assert.ok(FIND_CHANCES.safe < FIND_CHANCES.normal && FIND_CHANCES.normal < FIND_CHANCES.danger);
-  Object.values(FRONT_FINDS).forEach((finds) => Object.keys(finds).forEach((id) => assert.ok(RATION_DEFS[id], id)));
+  Object.values(FRONT_FINDS).forEach((finds) => Object.keys(finds).forEach((id) => assert.ok(RATION_DEFS[id] ?? ITEM_DEFS[id]?.isTobacco, id)));
   assert.equal(findRation(start(), 'normal', () => 0.1), null);
   const foods = (front) => new Set(Array.from({ length: 200 }, (_, i) => {
     const state = start({ front });

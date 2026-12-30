@@ -1,4 +1,4 @@
-// 任務に成功したとき、道具（rations.js）が1つ見つかることがある。確率と、戦線ごとの出やすさは、すべてここで決める
+// 任務に成功したとき、道具（rations.js と、煙草の一部）が1つ見つかることがある。確率と、戦線ごとの出やすさは、すべてここで決める
 import { addItem, ITEM_DEFS } from './items.js';
 
 export const FIND_CHANCES = { safe: 0.05, normal: 0.1, danger: 0.2 };
@@ -9,6 +9,7 @@ const COMMON = {
   brown_sugar: 3, hardtack: 3, sake: 2, home_letter: 2, bitter_pills: 2, bandage: 2, tonic: 0.5, paradise_herb: 0.5,
   old_map: 2, oil_coat: 1.5, thousand_stitches: 1.5, headband: 1, rosin_bag: 1, plum_jar: 1, spirit_charm: 0.7,
   smelly_sock: 1, fried_tofu: 1, nameless_can: 2, sergeant_yokan: 1, bent_bugle: 1.5, comedy_script: 1,
+  tobacco_patch: 1.5, tobacco_vane: 1, tobacco_sakura: 1, tobacco_dune: 1, tobacco_star: 0.5,
 };
 export const FRONT_FINDS = {
   north: { ...COMMON, frozen_potato: 4, dried_cod: 4 },
