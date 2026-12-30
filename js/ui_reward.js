@@ -7,6 +7,7 @@ import { ACE_GROWTH, MATE_GROWTH, moraleOf, needsAce, rewardOf, triumphOf } from
 import { pitchTypeOf } from './pitch_types.js';
 import { renderAbilityBadge, renderAbilityIcon, renderRankMark } from './ui_ability.js';
 import { renderStageHero } from './ui_event.js';
+import { PYO_NOTE } from './ui_hud.js';
 
 const LOOKS = {
   win: { title: '戦功賞', seal: '勝', face: 'smirk', text: 'よくやった！ この調子で頼むぞ！' },
@@ -33,7 +34,7 @@ export function renderRewardScreen(state) {
   const triumph = triumphOf(state, match);
   const rows = [
     ...reward.lines.map(({ label, points }) => ({ label, value: `経験点 +${points}` })),
-    ...(reward.pyo ? [{ icon: '<i class="pyo-large" aria-hidden="true"></i>', label: 'ピョー', note: '司令本部の交換所で使える', value: `+${reward.pyo}`, className: 'is-pyo' }] : []),
+    ...(reward.pyo ? [{ icon: PYO_NOTE, label: 'ピョー', note: '司令本部の交換所で使える', value: `+${reward.pyo}`, className: 'is-pyo' }] : []),
     ...reward.items.map(({ id, count }) => ({ icon: renderItemIcon(id), label: ITEM_DEFS[id].name, note: ITEM_DEFS[id].desc, value: `×${count}`, className: 'is-item' })),
     ...(match.awards ?? []).map(({ title, name, abilityId }) => {
       const ability = ABILITY_DEFS[abilityId];

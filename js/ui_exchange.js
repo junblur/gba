@@ -5,7 +5,7 @@ import { blockOf, buyWare, costOf, isBook, rollStock, wareOf } from './exchange.
 import { renderItemIcon } from './item_icon.js';
 import { renderAbilityBadge, renderRankMark } from './ui_ability.js';
 import { renderStageHero } from './ui_event.js';
-import { PYO_ICON, renderStatusHeader } from './ui_hud.js';
+import { PYO_ICON, PYO_NOTE, renderStatusHeader } from './ui_hud.js';
 
 export const ENTER_MS = 1500; // 戸が開き、灯りがともるまで
 export const REST_MS = 900; // 受け取る動きの間は、続けて押しても店を出ない
@@ -82,7 +82,7 @@ export function renderExchangeScreen(state, view = IDLE) {
         <div class="ex-sign">秘伝書<small>${books.length ? '帰還ごとに1冊' : '品切れ'}</small></div>
         <div class="ex-shelf">${wares(books)}</div>
         <div class="ex-counter">${wares(goods)}</div>
-        ${view.sold ? `<i class="ex-note">${PYO_ICON}</i>` : ''}
+        ${view.sold ? `<i class="ex-note">${PYO_NOTE}</i>` : ''}
         ${view.isEntering ? '<div class="ex-doors" data-action="exchange-skip"><i></i><i></i></div>' : ''}
       </div>
       <div class="msg-bar ex-msg"><div class="msg-inner" role="status">${messageOf(state, view)}</div></div>

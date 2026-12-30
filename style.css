@@ -2841,8 +2841,8 @@ button.hd-bar.is-pass { padding: 4px 8px; border-color: #b9c4d6; background: #1f
 .lb-layer.is-bad > b { color: #ffb3a4; }
 
 /* 軍票「ピョー」（js/pyo.js・js/ui_hud.js） */
-.pyo-icon { flex: none; display: inline-block; width: 16px; height: 12px; background: url('img/pyo/small.png?v=a13fee41') 0 0 no-repeat; image-rendering: pixelated; }
-.pyo-large { flex: none; width: 32px; height: 32px; background: url('img/pyo/large.png?v=6fe7aaa2') 0 0 no-repeat; image-rendering: pixelated; }
+.pyo-icon { flex: none; display: inline-block; width: 16px; height: 12px; background: url('img/pyo/small.png?v=c768bdfb') 0 0 no-repeat; image-rendering: pixelated; }
+.pyo-large { flex: none; width: 32px; height: 32px; background: url('img/pyo/large.png?v=e9eff597') 0 0 no-repeat; image-rendering: pixelated; }
 .rw-paper .pyo-large + span { flex: 1; }
 .hb-page .pyo-icon { margin-right: 4px; vertical-align: -1px; }
 .hud-week-box { flex-direction: column; align-items: stretch; justify-content: space-between; gap: 2px; padding: 0; border: 0; background: none; box-shadow: none; } /* 上に週、下にピョー */
@@ -2894,7 +2894,7 @@ button.hd-bar.is-pass { padding: 4px 8px; border-color: #b9c4d6; background: #1f
 .ex-ware.is-picked .ex-art { animation: exHop 0.5s ease-out; }
 .ex-ware.is-picked .ex-tag { background: #ffe35c; border-color: #d96b00; box-shadow: 0 0 0 2px #fff6d8; }
 .ex-note { position: absolute; left: 50%; bottom: 0; z-index: 4; pointer-events: none; animation: exPay 0.45s ease-in both; }
-.ex-note .pyo-icon { transform: scale(2.4); }
+.ex-note .pyo-large { display: block; transform: scale(1.5); }
 .ex-ware.is-new .ex-tag { animation: exStamp 0.35s 0.45s both; }
 .ex-ware.is-new.is-goods .ex-art { animation: exTake 0.9s 0.55s both; }
 .ex-ware.is-new .ex-book { animation: exOpen 0.9s 0.45s steps(1) both; }

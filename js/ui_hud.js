@@ -5,6 +5,7 @@ const HALF_HEART = MAX_VALUE / SLOTS / 2; // 体力は、ハート半分（5）�
 const LOW_VALUE = 25; // これ以下なら、ゲージを赤くして知らせる
 
 export const PYO_ICON = '<i class="pyo-icon" aria-hidden="true"></i>'; // 軍票「ピョー」の札。数字の横に置く
+export const PYO_NOTE = '<i class="pyo-large" aria-hidden="true"></i>'; // 大きい札。賞状と、交換所で飛ぶ札
 
 const clamp = (value, max) => Math.max(0, Math.min(max, value ?? 0));
 
