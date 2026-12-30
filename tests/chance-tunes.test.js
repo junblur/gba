@@ -1,4 +1,4 @@
-// 好機の曲（チャンステーマ）の試験
+// 好機の曲（チャンステーマ）と、窮地の曲の試験
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { bgmFor } from '../js/bgm.js';
@@ -22,13 +22,23 @@ test('場面ごとに、決まった曲が流れる', () => {
   assert.equal(bgmFor(at({ inningNum: 9, team: 1, runners: '満塁' })), 'chanceFull');
 });
 
-test('好機でなければ、いつもの曲。守備のピンチでも流さない', () => {
+test('好機でも窮地でもなければ、いつもの曲', () => {
   assert.equal(bgmFor(at({ runners: '1塁' })), 'match');
   assert.equal(bgmFor(at({ runners: 'なし', inningNum: 8 })), 'late');
-  assert.equal(bgmFor(at({ half: 'bottom', runners: '満塁' })), 'match');
+  assert.equal(bgmFor(at({ half: 'bottom', runners: '1塁' })), 'match');
   assert.equal(bgmFor(at({ team: 9 })), 'match', '点差が大きい');
   assert.equal(bgmFor(at(), true), 'match', '得点ボードのあいだ');
   assert.equal(bgmFor(at({ done: true })), null);
+});
+
+test('窮地では、太鼓だけの曲。満塁と土壇場は、速い曲になる', () => {
+  const pinch = (over) => bgmFor(at({ half: 'bottom', ...over }));
+  assert.equal(pinch(), 'pinch');
+  assert.equal(pinch({ inningNum: 8, runners: '1・3塁' }), 'pinch');
+  assert.equal(pinch({ runners: '満塁' }), 'pinchLast');
+  assert.equal(pinch({ inningNum: 9 }), 'pinchLast');
+  assert.equal(pinch({ enemy: 9 }), 'match', '点差が大きい');
+  assert.ok(BGM.pinch && BGM.pinchLast);
 });
 
 test('最終戦でも流れ、曲のデータがそろっている', () => {

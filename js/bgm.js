@@ -1,7 +1,7 @@
 // 曲。場面に合う曲をくり返し流し、変わったらゆっくり入れ替える。勝負どころでは、小さくして鼓動と太鼓を引き立てる
 import { fetchSound } from './ambience.js';
 import { BGM, JINGLES } from './bgm_data.js';
-import { chanceTuneOf } from './chance_tunes.js';
+import { clutchTuneOf } from './chance_tunes.js';
 import { createSingleSound } from './effect_player.js';
 import { isHomeward } from './homeward.js';
 import { MATCH_REWARDS } from './match_reward.js';
@@ -15,15 +15,15 @@ const SCREEN_TUNES = { create_hero: 'enlist', match_intro: 'order' };
 const QUIET_FRONT = 'curse'; // 鬼哭島では曲を流さず、風の音だけを聞かせる
 const DUCK = { volume: 0.1, downSec: 0.25, upSec: 1.2 };
 
-// 流す曲の名前。入隊届・拠点・試合前・試合中・結末の帰り道で流し、ほかは null。isEndHidden は、得点ボードなどで結果をまだ見せている途中（「試合終了」が出るまで曲を続ける）。自軍の好機では、チャンステーマ
+// 流す曲の名前。入隊届・拠点・試合前・試合中・結末の帰り道で流し、ほかは null。isEndHidden は、得点ボードなどで結果をまだ見せている途中（「試合終了」が出るまで曲を続ける）。自軍の好機ではチャンステーマ、窮地では太鼓の曲
 export function bgmFor(state, isEndHidden = false) {
   if (isHomeward(state)) return 'homeward';
   const { screen, royalMatch, front } = state;
   if (Object.hasOwn(SCREEN_TUNES, screen ?? '')) return SCREEN_TUNES[screen];
   if (CAMP_SCREENS.includes(screen)) return front === QUIET_FRONT ? null : 'camp';
   if (screen !== 'royal_match' || !royalMatch || (royalMatch.done && !isEndHidden)) return null;
-  const chance = isEndHidden ? null : chanceTuneOf(state); // 得点ボードを見せているあいだは、まだ次の好機を知らせない
-  if (chance) return chance;
+  const clutch = isEndHidden ? null : clutchTuneOf(state); // 得点ボードを見せているあいだは、まだ次の好機や窮地を知らせない
+  if (clutch) return clutch;
   const isLate = royalMatch.inningNum >= LATE_INNING;
   if (MATCH_REWARDS[royalMatch.enemyTeam]?.isFinal) return isLate ? 'finalLate' : 'final'; // 最終戦だけの曲
   return isLate ? 'late' : 'match';
