@@ -48,7 +48,14 @@ const abilityOf = (ability) => ABILITY_DEFS[ability?.id] ?? ability;
 const refreshAbilities = (member) => (Array.isArray(member.abilities)
   ? { ...member, abilities: member.abilities.map(abilityOf) } : member);
 
+// 早瀬は、前は自軍でも遊撃手だった。試合の途中では守備を変えない
+const refreshPlace = (member, isPlaying) => {
+  if (isPlaying || member.id !== 'hayase' || member.pos !== '遊') return member;
+  const { pos, subPos } = UNIQUE_MEMBERS.find(({ id }) => id === 'hayase');
+  return { ...member, pos, subPos: [...new Set([...subPos, ...(member.subPos ?? [])])].filter((place) => place !== pos) };
+};
+
 export function syncRoster(state) {
   const replaced = replacePlaceholders(shortenNames(state));
-  return Array.isArray(replaced.team) ? { ...replaced, team: replaced.team.map((member) => refreshAbilities(refreshProfile(member, heroNameOf(replaced)))) } : replaced;
+  return Array.isArray(replaced.team) ? { ...replaced, team: replaced.team.map((member) => refreshPlace(refreshAbilities(refreshProfile(member, heroNameOf(replaced))), Boolean(replaced.royalMatch))) } : replaced;
 }

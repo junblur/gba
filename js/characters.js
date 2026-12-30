@@ -201,8 +201,8 @@ const HAYASE_MEMBER = {
   nameMark: '駿',
   rank: '伍長',
   role: '韋駄天',
-  pos: '遊',
-  subPos: ['二', '外'],
+  pos: '二', // 第1戦で相手だったときは遊撃手。自軍の遊撃は堰口が守る
+  subPos: ['遊', '外'],
   isUnique: true,
   status: STATUS_DEFAULT,
   trajectory: 1,
