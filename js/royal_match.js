@@ -29,6 +29,7 @@ import { rivalFaceOf, rivalFaceOnField, rollRivalFaces } from './rival_faces.js'
 import { addRecap, startRecap } from './recap.js';
 import { homerWind, rollWeather, shiftWind, skyEffect } from './weather.js';
 import { announceFeats } from './feats.js';
+import { startHuddle } from './huddle.js';
 import { advanceHalf, endIfSettled, firstHalf, orderWord } from './innings.js';
 import { countDeed } from './match_deeds.js';
 import { playHit } from './hit_play.js';
@@ -736,6 +737,7 @@ export function useConfirmed(state, m, isUsing = true) {
   const { confirm } = m;
   m.confirm = null;
   if (isUsing && confirm === 'unique') useMove(m, getOwnMemberOnField(state, m), { redraw: () => drawTactics(state, m) });
+  if (isUsing && confirm === 'huddle') startHuddle(m);
   if (isUsing && confirm === 'rush') {
     m.isRushing = true;
     m.notices = [];

@@ -48,7 +48,8 @@ const SCENES = {
   twoOuts: ({ outs }) => outs === 2,
   scoring: ({ runners }) => runners !== 'なし' && runners !== '1塁',
 };
-const isActive = (m, { who, half, isShared, when }, name) => half === m.half && (isShared || who === name) && (!when || SCENES[when](m));
+// inning は、その回だけ効くもの（円陣。huddle.js）
+const isActive = (m, { who, half, isShared, when, inning }, name) => half === m.half && (isShared || who === name) && (!inning || inning === m.inningNum) && (!when || SCENES[when](m));
 
 // 画面の隊員の技。state は ready・active・used・off（いまは使えない）
 export function moveOnField(m, member) {
@@ -127,5 +128,5 @@ export function spendMoves(m, half) {
   if (!m.moves?.length) return;
   m.moves = m.moves
     .map((move) => (move.half === half ? { ...move, left: move.left - 1 } : move))
-    .filter(({ left, half: side, who, isMessage }) => left > 0 && (side === 'top' || isMessage || who === m.activePitcherName));
+    .filter(({ left, half: side, who, isMessage, inning = m.inningNum }) => left > 0 && inning === m.inningNum && (side === 'top' || isMessage || who === m.activePitcherName));
 }
