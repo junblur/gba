@@ -27,10 +27,15 @@ test('どの章も開けて、絵がそろっている', () => {
   });
 });
 
+test('章の番号は、最後まで漢数字で出る', () => {
+  assert.equal(PAGES.length, 12); // 章を足したら、handbook.js の DIGITS も足す
+  assert.match(renderPage(PAGES.length, {}), /第十二章/);
+});
+
 test('動く絵は、はじめから終わりまで描ける', () => {
-  Object.entries(FIGURES).forEach(([id, { durationMs, compose, crop }]) => {
-    for (let ms = 0; ms < durationMs; ms += 90) assert.equal(compose(ms).data.length, 290 * 200 * 4, `${id} ${ms}`);
-    assert.ok(crop.x + crop.w <= 290 && crop.y + crop.h <= 200, id);
+  Object.entries(FIGURES).forEach(([id, { durationMs, compose, crop, width = 290 }]) => {
+    for (let ms = 0; ms < durationMs; ms += 90) assert.equal(compose(ms).data.length, width * 200 * 4, `${id} ${ms}`);
+    assert.ok(crop.x + crop.w <= width && crop.y + crop.h <= 200, id);
   });
 });
 

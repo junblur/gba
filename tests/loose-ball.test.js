@@ -13,6 +13,12 @@ import { createRng } from '../js/rng.js';
 import { applyMatchTactic, createRoyalMatchState, createStoryPrep } from '../js/royal_match.js';
 import { moveEffects, spendMoves } from '../js/unique_moves.js';
 
+// さいころの出目を決めて試す。ときどき落ちる試験にしないため
+const withDice = (seed, run) => {
+  const original = Math.random;
+  Math.random = createRng(seed).next;
+  try { return run(); } finally { Math.random = original; }
+};
 const start = (over) => {
   const state = ensureNineMembers({ week: 40, morale: 50, luck: 4, food: 50, stamina: 80, items: [], eventFlags: {}, team: createHeroAndTeam('前田', '遊') });
   const m = createRoyalMatchState(state, null, createStoryPrep(state));
@@ -148,15 +154,15 @@ test('死球も、振り逃げも、暴投と捕逸の場面も、右打ちで�
 });
 
 test('敵の長打力を上げる効き目は、本当の打席の本塁打に働く', () => {
-  const homersWith = (enemyPower) => {
+  const homersWith = (enemyPower) => withDice(11, () => {
     let homers = 0;
-    for (let i = 0; i < 400; i++) {
+    for (let i = 0; i < 1200; i++) {
       const { state, m } = start(at({ runners: 'なし' }));
       m.moves = [{ id: 'revenge', name: '報復', who: '', half: 'bottom', left: 1, isShared: true, inning: 3, effect: { enemyPower } }];
       applyMatchTactic(state, m, 'inside');
       homers += Number(m.instructedPlay?.kind === 'homerun');
     }
     return homers;
-  };
+  });
   assert.ok(homersWith(200) > homersWith(0) * 2);
 });

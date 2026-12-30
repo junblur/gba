@@ -4,6 +4,7 @@ import { ABILITY_DEFS } from '../js/abilities.js';
 import { createHeroAndTeam, ensureNineMembers } from '../js/flow.js';
 import { fatigueOf, staminaSupport, tire } from '../js/pitcher_stamina.js';
 import { applyMatchTactic, createRoyalMatchState } from '../js/royal_match.js';
+import { createRng } from '../js/rng.js';
 
 const pitcherWith = (...ids) => ({ abilities: ids.map((id) => ABILITY_DEFS[id]) });
 
@@ -44,7 +45,12 @@ test('慰問ノ華は、先頭9人の誰かが持っていれば、投げてい�
   assert.equal(staminaSupport([...others, pitcherWith('imon')]), 20);
   assert.equal(staminaSupport([...others, pitcherWith(), pitcherWith('imon')]), 0);
 
-  const left = (pos, abilities) => {
+  const left = (pos, abilities) => { // 出目をそろえて、能力の差だけをくらべる
+    const { random } = Math;
+    Math.random = createRng(5).next;
+    try { return leftWith(pos, abilities); } finally { Math.random = random; }
+  };
+  const leftWith = (pos, abilities) => {
     const state = ensureNineMembers({ week: 16, morale: 50, items: [], eventFlags: {}, team: createHeroAndTeam('前田', pos) });
     const team = state.team.map((member, i) => (i === 0 ? { ...member, abilities } : member));
     const match = createRoyalMatchState({ ...state, team });
