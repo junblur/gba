@@ -25,6 +25,8 @@ import { describeChange } from './scoreboard.js';
 import { HUDDLE_GAIN, huddleLine } from './huddle.js';
 import { HUDDLE_CUES, huddleCast, showHuddle } from './huddle_view.js';
 import { PASS } from './pass_play.js';
+import { plateKey } from './loose_ball.js';
+import { LOOSE_CUES, showLoose } from './loose_view.js';
 import { askHome, closeHomeWord, showHomeWord } from './home_play.js';
 import { closeThrow, ENTRANCE_CUES, entranceSkill, showThrow, showTrump, TRUMP_MS } from './skill_show.js';
 import { isSmallBall } from './small_ball.js';
@@ -121,6 +123,16 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     });
   }
 
+  // 暴投と捕逸。いまの打席の前に起きたときだけ見せる
+  function showLooseBall(match, loose) {
+    const { ownMemberId, ownCatcherId, rivalFace } = { ownMemberId: getOwnMemberOnField(getState(), match)?.id, ownCatcherId: getOwnCatcherOnField(getState(), match)?.id ?? null, rivalFace: rivalFaceOnField(match) };
+    playCues(LOOSE_CUES[loose.style] ?? []);
+    walkIn = showLoose(document.querySelector('.rm-field-stage'), { ...loose, isOwnBatting: match.half === 'top', forms: getFormsOnField(getState(), match), ids: looksOf({ ownMemberId, ownCatcherId, rivalFace }), enemyTeam: match.enemyTeam }, () => {
+      walkIn = null;
+      showIdle();
+    });
+  }
+
   const standing = ({ batter: { entrance: _walked, ...batter }, ...forms }) => ({ ...forms, batter }); // もう打席まで歩いてきたので、くり返さない
 
   function showIdle() {
@@ -135,6 +147,9 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     if (!match) return;
     hideSkillWord(document);
     if (match.isHuddleNew) return void showTeamHuddle(match);
+    const { loose } = match;
+    match.loose = null;
+    if (loose && !match.done && loose.key === plateKey(match)) return void showLooseBall(match, loose);
     const lastKey = entry.key;
     const startMs = entryStartMs(match);
     const isNew = entry.key !== lastKey;
