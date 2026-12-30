@@ -7,7 +7,7 @@ import { getControl } from './control_switch.js';
 import { rollCourse } from './course.js';
 import { memberAt } from './fielding_skill.js';
 import { diveWide, isClosePlay } from './manual_rules.js';
-import { hideSkillWord, showSkillWord, skillWord, startAim, startDive, startSwing, startThrow } from './manual_view.js';
+import { hideSkillWord, OUTFOXED, showSkillWord, skillWord, startAim, startDive, startSwing, startThrow } from './manual_view.js';
 import { boardCues } from './match_cues.js';
 import { classifyPlay, HOLD_MS, NEWS_GAP_MS, showChange, showMatchEffect, showNews } from './match_effects.js';
 import { rollWait } from './pitch_plan.js';
@@ -27,7 +27,7 @@ const MANUAL_FROM_MS = 420; // 自操作式で投げたあと、映像を始め�
 
 // 自操作式の映像。打つ側は当たる瞬間から、投げる側は1球だけを見せる
 export const manualPlay = (play, skill) => play && {
-  ...play, pitches: [], word: skillWord(skill), isDiveSeen: Boolean(skill.dive), manual: skill.touch ? { isSeen: true, gapMs: skill.gapMs, course: skill.isBall ? null : skill.course } : 'course' in skill ? { course: skill.course } : null,
+  ...play, pitches: [], word: skillWord(skill), isOutfoxed: skillWord(skill) === OUTFOXED, isDiveSeen: Boolean(skill.dive), manual: skill.touch ? { isSeen: true, gapMs: skill.gapMs, course: skill.isBall ? null : skill.course } : 'course' in skill ? { course: skill.course } : null,
 };
 
 const AT_NAMES = { 左: '左翼', 中: '中堅', 右: '右翼' };
@@ -249,5 +249,8 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     return true;
   }
 
-  return { canPlayManually, isBoardWaiting: () => isBoardWaiting, showBoard, showIdle, showPlay, startManual, tap };
+  // 選んだ札が金色なら、決めの音を鳴らす
+  const playCard = (card) => card.classList?.contains('is-gold') && sound.play('goldcard', 0.6);
+
+  return { canPlayManually, isBoardWaiting: () => isBoardWaiting, playCard, showBoard, showIdle, showPlay, startManual, tap };
 }

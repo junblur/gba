@@ -17,7 +17,7 @@ test('打ち方と結果で、音が変わる', () => {
   assert.deepEqual(namesOf({ kind: 'single' }), [...PITCHES, 'hit', 'cheer']);
   assert.deepEqual(namesOf({ kind: 'out' }), [...PITCHES, 'weak']);
   assert.deepEqual(namesOf({ kind: 'out', label: '犠飛', runs: 1 }), [...PITCHES, 'hit', 'cheer']);
-  assert.deepEqual(namesOf({ kind: 'strikeout' }), [...PITCHES, 'swing', 'mitt']);
+  assert.deepEqual(namesOf({ kind: 'strikeout' }), [...PITCHES, 'swing', 'mitt', 'strikeout']);
   assert.deepEqual(namesOf({ kind: 'walk' }), [...PITCHES, 'mitt']);
   assert.deepEqual(namesOf({ kind: 'out', bunt: { style: 'sac' } }), ['mitt', 'bunt', 'swing', 'mitt', 'bunt']);
 });
@@ -33,8 +33,20 @@ test('勝負どころは、筆文字と同時に太鼓が鳴る', () => {
   assert.deepEqual(namesOf({ kind: 'single', runs: 1, isOwnBatting: false }, { tone: 'bad' }).slice(-2), ['donlow', 'groan']);
 });
 
+test('塁のアウトの数だけ太鼓が鳴り、好捕ではらっぱに替わる', () => {
+  const field = { contactMs: 0, resultMs: 1400, fieldMs: 300, diveMs: 700, calls: [], plan: { marks: [{ atMs: 600, isOut: true }, { atMs: 1100, isOut: true }, { atMs: 1100, isOut: false }] } };
+  const heard = (play) => cuesOf({ kind: 'out', runs: 0, isOwnBatting: false, ...play }, field).filter(({ name }) => ['outcall', 'dash', 'greatcatch'].includes(name)).map(({ name, atMs }) => [name, atMs]);
+  assert.deepEqual(heard({ field: {} }), [['outcall', 900], ['outcall', 1400]]);
+  assert.deepEqual(heard({ field: { dive: { result: 'catch' } } }), [['dash', 400], ['greatcatch', 700]]);
+});
+
+test('裏をかいた音は、打ち取ったときだけ鳴る', () => {
+  assert.ok(namesOf({ kind: 'strikeout', isOwnBatting: false, isOutfoxed: true }).includes('outfox'));
+  assert.ok(!namesOf({ kind: 'single', isOwnBatting: false, isOutfoxed: true }).includes('outfox'));
+});
+
 test('本当の試合で使う音は、全部データにあり、時刻の順に並ぶ', () => {
-  const used = new Set(['heart', 'murmur']);
+  const used = new Set(['heart', 'murmur', 'dash', 'greatcatch', 'outfox', 'goldcard']);
   for (let i = 0; i < 30; i++) {
     const state = ensureNineMembers({ week: 16, morale: 50, items: [], eventFlags: {}, team: createHeroAndTeam('前田', '遊') });
     const match = createRoyalMatchState(state);
