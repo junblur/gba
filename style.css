@@ -2767,3 +2767,11 @@ button.hd-bar { cursor: pointer; animation: hdGlow 1.4s ease-in-out infinite; }
 @keyframes hdSay { from, to { opacity: 0; } 8%, 92% { opacity: 1; } }
 @keyframes hdShout { from { opacity: 0; transform: scale(0.5); } 20% { opacity: 1; transform: scale(1.25); } 75% { opacity: 1; transform: scale(1.1); } to { opacity: 0; transform: scale(1.2); } }
 @media (prefers-reduced-motion: reduce) { button.hd-bar { animation: none; } }
+
+/* 敬遠（js/ui_pass.js） */
+button.hd-bar.is-pass { padding: 4px 8px; border-color: #b9c4d6; background: #1f3357; animation: none; }
+.hd-bar.is-pass b { font-size: 15px; }
+.ps-row { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
+.ps-row em { flex: none; width: 4.4em; font-size: 12px; font-style: normal; }
+.ps-row > :last-child { flex: 1; min-width: 0; }
+.ps-panel .cf-effect { margin-top: 2px; }
