@@ -4,7 +4,8 @@
 使い方: python3 tools/art/ability_icons.py   （描き直したら、python3 tools/stamp_images.py も実行する）
 - 並びは ICONS の順で、js/abilities.js の ABILITY_DEFS と同じにする（tests/ability-icon.test.js が確かめる）
 - 中の絵は ability_shapes.py（丙・乙・甲・特）、ability_shapes_new.py（あとから足した丙・乙・甲）、
-  ability_shapes_own.py（固有・弱点）、ability_shapes_weak.py（あとから足した弱点）。輪郭線は自動で付ける
+  ability_shapes_own.py（固有・弱点）、ability_shapes_weak.py（あとから足した弱点）、
+  ability_shapes_more.py（共同作業者が足した32個）。輪郭線は自動で付ける
 - 人や動物は描かず、道具や物で表す。実在の旗・紋章・勲章に見える絵は描かない
 """
 import os
@@ -12,6 +13,7 @@ import os
 from PIL import Image, ImageDraw
 
 import ability_shapes as s
+import ability_shapes_more as m
 import ability_shapes_new as n
 import ability_shapes_own as o
 import ability_shapes_weak as w
@@ -29,11 +31,6 @@ FRAMES = {
     'unique': ((107, 63, 143), (178, 140, 210), (238, 228, 244)),
     'weak': ((181, 43, 39), (232, 120, 106), (228, 214, 210)),
 }
-def waiting(d):
-    """まだ絵のない能力の、仮の絵（野球の球）。絵ができたら、下の一覧で差し替える。"""
-    d.ellipse([6, 6, 17, 17], fill=WHITE)
-    d.line([(8, 7), (10, 9), (10, 14), (8, 16)], fill=(196, 60, 50))
-    d.line([(15, 7), (13, 9), (13, 14), (15, 16)], fill=(196, 60, 50))
 
 
 ICONS = {
@@ -61,11 +58,11 @@ ICONS = {
     'cook_duty': ('hei', n.mess_pot),
     'jinx': ('hei', n.tea_stalk),
     'war_song': ('hei', n.song_sheet),
-    'reserve_unit': ('hei', waiting),
-    'dispatch_rider': ('hei', waiting),
-    'first_spear': ('hei', waiting),
-    'slide_in': ('hei', waiting),
-    'reinforcement': ('hei', waiting),
+    'reserve_unit': ('hei', m.spare_bats),
+    'dispatch_rider': ('hei', m.horseshoe),
+    'first_spear': ('hei', m.tasseled_spear),
+    'slide_in': ('hei', m.slide_trail),
+    'reinforcement': ('hei', m.canvas_truck),
     'haisui': ('otsu', s.river_sword),
     'shiki_up': ('otsu', s.drum),
     'clutch': ('otsu', s.sprout),
@@ -98,22 +95,22 @@ ICONS = {
     'free_pass': ('otsu', n.open_gate),
     'cheer_lead': ('otsu', n.megaphone),
     'resourceful': ('otsu', n.go_board),
-    'bench_voice': ('otsu', waiting),
-    'massed_shots': ('otsu', waiting),
-    'tie_breaker': ('otsu', waiting),
-    'keen_eye': ('otsu', waiting),
-    'attrition': ('otsu', waiting),
-    'force_through': ('otsu', waiting),
-    'quick_draw_shot': ('otsu', waiting),
-    'lookout': ('otsu', waiting),
-    'high_velocity': ('otsu', waiting),
-    'masterwork': ('otsu', waiting),
-    'regroup': ('otsu', waiting),
-    'night_watch': ('otsu', waiting),
-    'head_hunt': ('otsu', waiting),
-    'finisher': ('otsu', waiting),
-    'rifle_arm': ('otsu', waiting),
-    'diving_catch': ('otsu', waiting),
+    'bench_voice': ('otsu', m.bench_and_voice),
+    'massed_shots': ('otsu', m.loaded_clip),
+    'tie_breaker': ('otsu', m.tug_rope),
+    'keen_eye': ('otsu', m.lens_on_ball),
+    'attrition': ('otsu', m.smoke_coil),
+    'force_through': ('otsu', m.tank),
+    'quick_draw_shot': ('otsu', m.half_drawn_blade),
+    'lookout': ('otsu', m.watchtower),
+    'high_velocity': ('otsu', m.fast_shell),
+    'masterwork': ('otsu', m.sword_guard),
+    'regroup': ('otsu', m.mended_cup),
+    'night_watch': ('otsu', m.lit_hut, NIGHT),
+    'head_hunt': ('otsu', m.broken_baton),
+    'finisher': ('otsu', m.jaw_trap),
+    'rifle_arm': ('otsu', m.mask_and_throw),
+    'diving_catch': ('otsu', m.glove_in_dust),
     'kessenya': ('kou', s.crossed_swords),
     'taihou': ('kou', s.cannon),
     'hitchu': ('kou', s.arrow_target),
@@ -141,12 +138,12 @@ ICONS = {
     'one_six': ('kou', n.one_and_six),
     'foraging': ('kou', n.full_basket),
     'triumph': ('kou', n.green_arch),
-    'trump': ('kou', waiting),
-    'fire_brigade': ('kou', waiting),
-    'last_bastion': ('kou', waiting),
-    'through_night': ('kou', waiting),
-    'clean_sweep': ('kou', waiting),
-    'tracer': ('kou', waiting),
+    'trump': ('kou', m.winning_card),
+    'fire_brigade': ('kou', m.fire_hose),
+    'last_bastion': ('kou', m.pillbox),
+    'through_night': ('kou', m.night_to_dawn),
+    'clean_sweep': ('kou', m.cast_net),
+    'tracer': ('kou', m.tracer_throw, NIGHT),
     'gaishuu': ('toku', s.armor_sleeve),
     'gouchin': ('toku', s.blast),
     'shippuu': ('toku', s.whirlwind, NIGHT),
@@ -207,11 +204,11 @@ ICONS = {
     'code_leak': ('weak', w.open_codebook),
     'conceit': ('weak', w.hand_mirror),
     'big_eater': ('weak', w.stacked_bowls),
-    'shy': ('weak', waiting),
-    'roll_over': ('weak', waiting),
-    'loose_end': ('weak', waiting),
-    'slow_delivery': ('weak', waiting),
-    'cleanup_fear': ('weak', waiting),
+    'shy': ('weak', m.shy_door),
+    'roll_over': ('weak', m.hooked_ball),
+    'loose_end': ('weak', m.overfull_box),
+    'slow_delivery': ('weak', m.open_cage),
+    'cleanup_fear': ('weak', m.crushed_by_four),
 }
 
 
