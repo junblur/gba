@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { arriveClinic, leaveClinic, operate } from '../js/clinic.js';
 import { CAN_INSIDES, PROTOTYPE_ENDS } from '../js/curio_use.js';
-import { betCost, canEnterDen, offerTofu, openBowl, openDen, placeBet } from '../js/den.js';
+import { betCost, canEnterDen, offerTofu, openBowl, openDen, placeBet, stayBet, stopFirst } from '../js/den.js';
 import { WELL } from '../js/events.js';
 import { closeMissionResult, createHeroAndTeam, doMission, doRest, ensureNineMembers, resolveBomb } from '../js/flow.js';
 import { gearStatus, withoutMatchGear } from '../js/gear.js';
@@ -184,7 +184,7 @@ test('平田の靴下は、7が出たときだけ1つ使って振り直す。1�
   const state = openDen(atDen({ items: [{ id: 'smelly_sock', qty: 2 }] }), never);
   placeBet(state, 'low', rolls(die(3), die(4), die(1), die(2)));
   assert.deepEqual([state.den.game.dice, state.items[0].qty], [[1, 2], 1]);
-  openBowl(state);
+  openBowl(stayBet(stopFirst(state)));
   assert.match(renderDenScreen(state), /平田の靴下/);
   state.den = { ...state.den, game: null };
   placeBet(state, 'low', rolls(die(3), die(4), die(1), die(2)));

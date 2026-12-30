@@ -40,6 +40,9 @@ test('1つ目が止まると、まだ出る目だけが光る。2つ目が止ま
   const totals = (look) => [...renderDenScreen(state).matchAll(new RegExp(`dn-cell [^"]*${look}[^>]*data-total="(\\d+)"`, 'g'))].map(([, total]) => Number(total));
   assert.deepEqual([totals('is-live'), totals('is-off')], [[6, 8, 9, 10, 11], [2, 3, 4, 5, 12]]);
 
+  t.mock.timers.tick(60000); // 選ぶまで、進まない
+  assert.match(renderDenScreen(state), /どうする？[\s\S]*is-2 is-unknown" style="--die:0"[\s\S]*平田の勘/);
+  handle('den-stay', button());
   t.mock.timers.tick(ROLL_MS - FIRST_MS);
   assert.match(renderDenScreen(state), /dn-fx is-kou from-high/);
   assert.doesNotMatch(renderDenScreen(state), /dn-tags|dn-slot/); // 雑嚢へ入るのは、演出のあと
@@ -52,7 +55,7 @@ test('1つ目が止まると、まだ出る目だけが光る。2つ目が止ま
   assert.match(renderDenScreen(state), /1つ持ち帰る/);
   handle('den-peek', button({ total: '3' }));
   assert.doesNotMatch(renderDenScreen(state), /is-falling/); // 説明を見ても、札は落ち直さない
-  assert.deepEqual(log, ['prepare', 'roll', 'grand']);
+  assert.deepEqual(log, ['prepare', 'roll', 'stop', 'settle', 'grand']);
 });
 
 test('途中で押すと、音を止めて先へ進む。七なら、雑嚢の中身が消えて見える', (t) => {
@@ -60,18 +63,21 @@ test('途中で押すと、音を止めて先へ進む。七なら、雑嚢の�
   const { state, log, handle } = setup();
   handle('den-enter', button());
   betWith(t, handle, 'low', [1, 1]);
+  handle('den-half', button());
+  handle('den-stay', button());
   handle('den-open', button());
   handle('den-done', button());
   handle('den-next', button());
   assert.match(renderDenScreen(state), /1つ没収/);
   betWith(t, handle, 'low', [3, 4]);
   t.mock.timers.tick(FIRST_MS);
+  handle('den-stay', button());
   t.mock.timers.tick(ROLL_MS - FIRST_MS);
   assert.match(renderDenScreen(state), /dn-bag is-seized[\s\S]*dn-lost/);
   t.mock.timers.tick(showMs(state.den.game));
   assert.match(renderDenScreen(state), /雑嚢の1つを、没収された/);
   assert.doesNotMatch(renderDenScreen(state), /dn-slot/);
-  assert.deepEqual(log, ['prepare', 'roll', 'stop', 'grand', 'stop', 'roll', 'seize']);
+  assert.deepEqual(log, ['prepare', 'roll', 'stop', 'stop', 'settle', 'stop', 'grand', 'stop', 'roll', 'stop', 'settle', 'seize']);
 });
 
 test('引き揚げると、覚えた能力を紙に並べてから、拠点へ戻る', (t) => {
@@ -79,6 +85,8 @@ test('引き揚げると、覚えた能力を紙に並べてから、拠点へ�
   const { state, handle } = setup();
   handle('den-enter', button());
   betWith(t, handle, 'low', [1, 1]);
+  handle('den-half', button());
+  handle('den-stay', button());
   handle('den-open', button());
   handle('den-done', button());
   handle('den-leave', button());
@@ -91,9 +99,34 @@ test('サイコロの音の長さは、絵が止まるまでと同じで、音�
   const source = read('tools/sound/dice.py').toString();
   const secOf = (name) => Number(source.match(new RegExp(`^${name} = ([\\d.]+)`, 'm'))[1]) * 1000;
   assert.deepEqual([secOf('FIRST_SEC'), secOf('ROLL_SEC')], [FIRST_MS, ROLL_MS]);
-  assert.deepEqual(Object.keys(DICE_SOUNDS), ['roll', 'hit', 'grand', 'weak', 'seize']);
+  assert.deepEqual(Object.keys(DICE_SOUNDS), ['roll', 'settle', 'hit', 'grand', 'weak', 'seize']);
   for (const { src } of Object.values(DICE_SOUNDS)) {
     const [path, version] = src.split('?v=');
     assert.equal(createHash('md5').update(read(path)).digest('hex').slice(0, 8), version);
   }
+});
+
+test('降りると、総取りの演出も音もなく、助かったと出る。張り替えは、1度使うとボタンが消える', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { state, log, handle } = setup();
+  handle('den-enter', button());
+  betWith(t, handle, 'low', [3, 4]);
+  t.mock.timers.tick(FIRST_MS);
+  assert.match(renderDenScreen(state), /den-stay[\s\S]*den-fold[\s\S]*den-switch/);
+  handle('den-fold', button());
+  t.mock.timers.tick(ROLL_MS - FIRST_MS);
+  assert.match(renderDenScreen(state), /降りた[\s\S]*助かった/);
+  assert.doesNotMatch(renderDenScreen(state), /dn-fx/);
+  assert.equal(log.at(-1), 'settle');
+  handle('den-next', button());
+  betWith(t, handle, 'low', [5, 6]);
+  t.mock.timers.tick(FIRST_MS);
+  handle('den-switch', button());
+  assert.match(renderDenScreen(state), /dn-row is-high is-bet/);
+  t.mock.timers.tick(ROLL_MS);
+  handle('den-done', button());
+  handle('den-next', button());
+  betWith(t, handle, 'low', [5, 6]);
+  t.mock.timers.tick(FIRST_MS);
+  assert.doesNotMatch(renderDenScreen(state), /den-switch/);
 });

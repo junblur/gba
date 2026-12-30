@@ -1,7 +1,7 @@
 // 鬼哭島の賭場。ツキの星を賭けてサイコロを2つ振り、合計が「以下（2〜6）」か「以上（8〜12）」かを当てると、出た目の能力が雑嚢に入る
 // 雑嚢の中身は、引き揚げるときに主人公が覚える。7が出たら、全部没収される
 // いまの様子は state.den に残す。{ played: 遊んだ回数, board: { 合計: 能力の id }, bag: 雑嚢の能力の id, game: 勝負の結果か null,
-//   isOffering: 入口で、油揚げを供えるか選んでいるか, isFree: 供えて、最初の1勝負が無料か, hasSniffed: 靴下で振り直したか,
+//   hasSwitched: 張り替えたか（1回の派遣で1度だけ）, isOffering: 入口で、油揚げを供えるか選んでいるか, isFree: 供えて、最初の1勝負が無料か, hasSniffed: 靴下で振り直したか,
 //   peek: 説明を見ている目（雑嚢の中なら能力の id）, taken: 持ち帰った能力の id, isClosed: もう入れないか }
 import { ABILITY_DEFS, addAbility } from './abilities.js';
 import { isLearnable, roleOf } from './ability_awards.js';
@@ -12,7 +12,9 @@ import { heroWarEffect } from './war_abilities.js';
 
 export const ENTRY_LUCK = 2; // 入るのに要るツキの星。入るだけでは減らない
 export const BET_LUCK = 1; // 1勝負で賭ける星。当たっても戻らない
-export const MAX_GAMES = 3; // 1回の派遣で遊べる回数
+export const SWITCH_LUCK = 1; // 1つ目を見てから、以下と以上を張り替えるのに要る星
+export const MAX_GAMES = 5; // 1回の派遣で遊べる回数。雑嚢の枠の数も同じ
+const HUNCH_RIGHT = 0.75; // 平田の勘が当たる割合
 export const HOUSE_TOTAL = 7; // 親の総取りになる合計
 export const SIDES = { low: [2, 3, 4, 5, 6], high: [8, 9, 10, 11, 12] };
 export const DEN_ONLY = ['chouhan', 'itten', 'kitsunebi']; // ここでしか覚えられない能力
@@ -90,6 +92,14 @@ export function offerTofu(state, isGiven) {
 const rollDice = (random) => [random(), random()].map((roll) => 1 + Math.floor(roll * DICE_FACES));
 const totalOf = ([first, second]) => first + second;
 
+// 平田の勘。2つの合計が7になりそうなら true。たまに外れる
+const smellsHouse = (total, random) => (random() < HUNCH_RIGHT) === (total === HOUSE_TOTAL);
+
+function outcomeOf(board, side, total) {
+  const isHit = SIDES[side].includes(total);
+  return { side, isHit, abilityId: isHit ? board[total] : null };
+}
+
 // 結果は振る前に決めて残し、開き直しても変わらないようにする。side は low か high
 export function placeBet(state, side, random = Math.random) {
   const { den } = state;
@@ -100,26 +110,49 @@ export function placeBet(state, side, random = Math.random) {
   if (isSniffed) state.items = spend(state, SOCK);
   const dice = isSniffed ? rollDice(random) : first;
   const total = totalOf(dice);
-  const isHit = SIDES[side].includes(total);
-  const abilityId = isHit ? den.board[total] : null;
+  const game = { ...outcomeOf(den.board, side, total), isSniffed, dice, total, isSmelly: smellsHouse(total, random), seized: [], isHalf: false, isChosen: false, isFolded: false, isOpen: false, isShowing: false };
   state.luck -= cost;
-  state.den = { ...den, played: den.played + 1, hasSniffed: Boolean(den.hasSniffed) || isSniffed, game: { side, isSniffed, dice, total, isHit, abilityId, seized: [], isHalf: false, isOpen: false, isShowing: false }, peek: null };
+  state.den = { ...den, played: den.played + 1, hasSniffed: Boolean(den.hasSniffed) || isSniffed, game, peek: null };
   return state;
 }
 
-// 1つ目のサイコロが止まった
+// 1つ目のサイコロが止まった。ここで、そのまま・降りる・張り替えるのどれかを選ぶまで待つ
 export function stopFirst(state) {
   const game = state.den?.game;
   if (game && !game.isOpen) state.den = { ...state.den, game: { ...game, isHalf: true } };
   return state;
 }
 
-// 出目を見る。当たりは雑嚢へ入り、7なら雑嚢の中身を没収される。どちらも、見せる演出が終わるまで isShowing になる
+export const isChoosing = ({ den }) => Boolean(den?.game?.isHalf) && !den.game.isChosen && !den.game.isOpen;
+export const canSwitch = (state) => isChoosing(state) && !state.den.hasSwitched && (state.luck ?? 0) >= SWITCH_LUCK;
+export const otherSide = (side) => (side === 'low' ? 'high' : 'low');
+
+const choose = (state, change = {}) => {
+  state.den = { ...state.den, game: { ...state.den.game, ...change, isChosen: true }, peek: null };
+  return state;
+};
+
+export const stayBet = (state) => (isChoosing(state) ? choose(state) : state);
+
+// 降りる。賭けた星は戻らず、1番分も使うが、7でも没収されない
+export const foldBet = (state) => (isChoosing(state) ? choose(state, { isFolded: true, isHit: false, abilityId: null }) : state);
+
+// 星を払って、以下と以上を入れ替える
+export function switchBet(state) {
+  if (!canSwitch(state)) return state;
+  const { board, game } = state.den;
+  state.luck -= SWITCH_LUCK;
+  choose(state, outcomeOf(board, otherSide(game.side), game.total));
+  state.den = { ...state.den, hasSwitched: true };
+  return state;
+}
+
+// 出目を見る。選ぶ前には見られない。当たりは雑嚢へ入り、7なら雑嚢の中身を没収される。どちらも、見せる演出が終わるまで isShowing になる
 export function openBowl(state) {
   const { den } = state;
-  if (!den?.game || den.game.isOpen) return state;
-  const { abilityId, total } = den.game;
-  const isHouse = total === HOUSE_TOTAL;
+  if (!den?.game?.isChosen || den.game.isOpen) return state;
+  const { abilityId, total, isFolded } = den.game;
+  const isHouse = total === HOUSE_TOTAL && !isFolded;
   const bag = bagOf(state);
   state.den = {
     ...den,
@@ -144,14 +177,19 @@ export function nextGame(state, random = Math.random) {
   return state;
 }
 
-// 盤の目か、雑嚢の中の能力の説明を見る
+// 盤の目か、雑嚢の中の能力の説明を見る。同じものをもう一度押すと閉じる。選ぶのを待っている間も見られる
+const canPeek = (state) => !isBusy(state) || isChoosing(state);
+const togglePeek = (state, key) => {
+  state.den = { ...state.den, peek: state.den.peek === key ? null : key };
+};
+
 export function peekCell(state, total) {
-  if (!isBusy(state) && state.den?.board?.[total]) state.den = { ...state.den, peek: total };
+  if (canPeek(state) && state.den?.board?.[total]) togglePeek(state, total);
   return state;
 }
 
 export function peekBag(state, id) {
-  if (!isBusy(state) && bagOf(state).includes(id)) state.den = { ...state.den, peek: id };
+  if (canPeek(state) && bagOf(state).includes(id)) togglePeek(state, id);
   return state;
 }
 
@@ -179,7 +217,9 @@ export function moodOf({ den }) {
   if (den?.isOffering) return 'offer';
   const game = den?.game;
   if (!game) return 'bet';
-  if (!game.isOpen) return game.isHalf ? 'half' : 'rolling';
+  if (isChoosing({ den })) return 'choose';
+  if (!game.isOpen) return !game.isHalf ? 'rolling' : game.isFolded ? 'folding' : 'half';
+  if (game.isFolded) return game.total === HOUSE_TOTAL ? 'saved' : SIDES[game.side].includes(game.total) ? 'regret' : 'folded';
   if (!game.isHit) return game.total === HOUSE_TOTAL ? 'house' : 'miss';
   if (!game.abilityId) return 'empty';
   const { type, rank } = ABILITY_DEFS[game.abilityId];

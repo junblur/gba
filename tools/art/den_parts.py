@@ -58,22 +58,27 @@ def bowl():
 
 
 def bag():
-    """能力を預かる雑嚢。ふたの下に、3つの枠が縦に並ぶ（枠の位置は js/ui_den_show.js の SLOT_TOP とそろえる）。"""
-    im = Image.new('RGBA', (36, 98))
+    """能力を預かる雑嚢。ふたの下に、枠が縦に3つずつ、2列に並ぶ。右下は、縫いとじた布で、枠は5つ（位置は js/ui_den_show.js の slotSpot とそろえる）。"""
+    im = Image.new('RGBA', (63, 98))
     d = ImageDraw.Draw(im)
     ink, cloth, light, dark = (38, 24, 18, 255), (150, 132, 84, 255), (184, 166, 112, 255), (108, 92, 56, 255)
-    strap = [(6, 14), (12, 1), (23, 1), (29, 14)]
+    strap = [(17, 14), (24, 1), (38, 1), (45, 14)]
     d.line(strap, fill=ink, width=4)
     d.line(strap, fill=(94, 70, 44, 255), width=2)
-    d.rounded_rectangle([0, 10, 35, 97], 4, fill=ink)
-    d.rounded_rectangle([2, 12, 33, 95], 3, fill=cloth)
-    d.line([4, 12, 31, 12], fill=light)
+    d.rounded_rectangle([0, 10, 62, 97], 4, fill=ink)
+    d.rounded_rectangle([2, 12, 60, 95], 3, fill=cloth)
+    d.line([4, 12, 58, 12], fill=light)
     d.line([2, 15, 2, 92], fill=light)
-    d.line([33, 15, 33, 93], fill=dark)
-    d.line([4, 95, 31, 95], fill=dark)
-    for top in (26, 49, 72):
-        d.rectangle([4, top, 31, top + 22], fill=ink)
-        d.rectangle([5, top + 1, 30, top + 21], fill=(58, 46, 32, 255))
+    d.line([60, 15, 60, 93], fill=dark)
+    d.line([4, 95, 58, 95], fill=dark)
+    for left, top in ((4, 26), (4, 49), (4, 72), (31, 26), (31, 49)):
+        d.rectangle([left, top, left + 27, top + 22], fill=ink)
+        d.rectangle([left + 1, top + 1, left + 26, top + 21], fill=(58, 46, 32, 255))
+    for x in range(35, 56, 4):  # 縫い目
+        d.line([x, 76, x + 1, 76], fill=dark)
+        d.line([x, 90, x + 1, 90], fill=dark)
+    d.rectangle([43, 80, 47, 86], fill=ink)  # 木のとめ具
+    d.rectangle([44, 81, 46, 85], fill=light)
     return im
 
 

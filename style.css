@@ -1654,7 +1654,7 @@ body {
 @keyframes dn-hop { 0% { transform: translate(0, 0); } 25% { transform: translate(14px, -10px); } 50% { transform: translate(22px, 1px); } 75% { transform: translate(-12px, -8px); } 100% { transform: translate(0, 0); } }
 @keyframes dn-shake { 0% { margin-top: 0; } 50% { margin-top: -1px; } }
 @keyframes dn-flash { 0% { background: #ffd84a; } 50% { background: #fff; } }
-@media (max-width: 350px) { .dn-table { right: 5px; width: 214px; padding: 3px 4px; } .stage-den .stage-hero { left: -8px; } .dn-row { gap: 2px; }
+@media (max-width: 350px) { .dn-table { right: 2px; width: 209px; padding: 3px 4px; } .stage-den .stage-hero { left: -8px; } .dn-row { gap: 2px; }
   .cmd-dock:has(.tile-den) .tile-btn { padding-left: 0; padding-right: 0; }
   .cmd-dock:has(.tile-den) .tile-sub { font-size: 9px; letter-spacing: -0.5px; white-space: nowrap; } }
 @media (prefers-reduced-motion: reduce) { .dn-bowl, .dn-bowl .dn-die, .dn-cell.is-rolled, .dn-tags.is-falling i { animation: none !important; } }
@@ -1917,9 +1917,9 @@ body {
 }
 
 /* 賭場の雑嚢（左上）。当たった能力を、引き揚げるまで預かる */
-.dn-bag { position: absolute; left: 4px; top: 4px; z-index: 4; width: 36px; height: 98px; background: url('img/den/bag.png?v=ecf69247') 0 0 no-repeat; image-rendering: pixelated; }
-.dn-bag > b { position: absolute; left: 3px; top: 12px; width: 30px; color: #2b2314; font-size: 11px; font-weight: 900; line-height: 13px; text-align: center; }
-.dn-slot { position: absolute; left: 4px; top: calc(26px + var(--slot) * 23px); width: 28px; height: 23px; padding: 0; display: grid; place-items: center; overflow: visible; border: 0; background: none; cursor: pointer; -webkit-appearance: none; appearance: none; }
+.dn-bag { position: absolute; left: 4px; top: 4px; z-index: 4; width: 63px; height: 98px; background: url('img/den/bag.png?v=d03f2282') 0 0 no-repeat; image-rendering: pixelated; }
+.dn-bag > b { position: absolute; left: 3px; top: 12px; width: 57px; color: #2b2314; font-size: 11px; font-weight: 900; line-height: 13px; text-align: center; }
+.dn-slot { position: absolute; left: var(--slot-left); top: var(--slot-top); width: 28px; height: 23px; padding: 0; display: grid; place-items: center; overflow: visible; border: 0; background: none; cursor: pointer; -webkit-appearance: none; appearance: none; }
 .dn-msg .msg-inner { min-height: 79px; }
 /* 7の札。雑嚢の中身（--risk）が多いほど、強く脈打つ */
 .dn-mid > .dn-seven { display: flex; align-items: center; gap: 5px; padding: 3px 6px 3px 3px; border: 2px solid #1c0a0a; background: #7c1616; color: #ffe9d0; font-size: 11px; line-height: 14px; white-space: nowrap; animation: dn-pulse 0.85s ease-in-out infinite alternate; }
@@ -1931,6 +1931,8 @@ body {
 .dn-cell.is-off { opacity: 0.32; }
 .dn-row .dn-cell.is-live { border-color: #fff3b0; box-shadow: 0 0 0 1px #ffd84a, 0 0 7px 1px #ffd84a; }
 .dn-bowl.is-half .dn-die.is-2 { animation: dn-slow 1.6s steps(1) both, dn-settle 1.6s linear both; }
+/* 選ぶのを待つ間、2つ目は、こまのように同じ所で回る */
+.dn-bowl.is-choosing .dn-die.is-2 { animation: dn-spin 0.3s steps(1) infinite; }
 @keyframes dn-slow { 0% { background-position-x: -16px; } 5% { background-position-x: -64px; } 10% { background-position-x: 0; } 16% { background-position-x: -80px; } 23% { background-position-x: -32px; } 31% { background-position-x: -48px; } 40% { background-position-x: -16px; } 51% { background-position-x: -64px; } 64% { background-position-x: 0; } 79% { background-position-x: -80px; } }
 @keyframes dn-settle { 0% { transform: translate(0, 0); } 8% { transform: translate(12px, -9px); } 17% { transform: translate(18px, 1px); } 26% { transform: translate(4px, -7px); } 36% { transform: translate(-9px, 1px); } 47% { transform: translate(-2px, -4px); } 58% { transform: translate(5px, 1px); } 72% { transform: translate(2px, -1px); } 86% { transform: translate(-1px, 0); } 100% { transform: translate(0, 0); } }
 /* 当たり。能力の絵が盤から飛び出し、名前を見せて、雑嚢へ入る。長さは --show（js/ui_den_show.js） */
@@ -1946,7 +1948,7 @@ body {
 @keyframes dn-fly {
   0% { left: calc(100% - var(--tr) - var(--tw) + var(--pad) + 30px + var(--cell) * var(--step)); top: var(--sy); }
   18%, 70% { left: calc(50% - 12px); top: 66px; transform: scale(3); }
-  100% { left: 10px; top: var(--slot-top); transform: scale(1); }
+  100% { left: calc(var(--slot-left) + 6px); top: var(--slot-top); transform: scale(1); }
 }
 .dn-word { position: absolute; left: 0; right: 0; top: 116px; color: var(--ink); font: 900 34px/1.2 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", "Noto Serif JP", serif; text-align: center; text-shadow: 0 0 8px var(--halo), 0 2px 0 #2b1200; white-space: nowrap; animation: dn-word var(--show) ease-out both; }
 .dn-word .ab-rank { font-family: sans-serif; text-shadow: none; vertical-align: top; }
@@ -1972,17 +1974,18 @@ body {
 .is-seized .dn-slot { animation: dn-tremble 0.1s steps(1) 0.7s infinite, dn-gone 0.01s linear calc(1.2s + var(--slot) * 0.45s) forwards; }
 @keyframes dn-tremble { 0% { transform: translateX(-1px); } 50% { transform: translateX(1px); } }
 @keyframes dn-gone { to { opacity: 0; } }
-.dn-lost { position: absolute; left: 10px; top: var(--slot-top); width: 24px; height: 24px; opacity: 0; animation: dn-lost 0.6s ease-in calc(1.2s + var(--slot) * 0.45s); }
+.dn-lost { position: absolute; left: calc(var(--slot-left) + 6px); top: var(--slot-top); width: 24px; height: 24px; opacity: 0; animation: dn-lost 0.6s ease-in calc(1.2s + var(--slot) * 0.45s); }
 @keyframes dn-lost { 0% { opacity: 1; transform: scale(1.4); } 40% { opacity: 1; } 100% { left: calc(58% - 12px); top: 100px; opacity: 1; transform: rotate(300deg) scale(0.3); } }
 /* 引き揚げの紙 */
 .dn-paper { position: absolute; left: 14px; right: 14px; top: 8px; z-index: 9; padding: 6px 12px 2px; border: 2px solid #1d130e; background: #fbf4dc; color: #2b2314; box-shadow: 0 0 0 300px rgba(10, 4, 8, 0.6); }
 .dn-paper h2 { margin: 0 0 5px; border-bottom: 2px solid #2b2314; font: 900 16px/20px "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", "Noto Serif JP", serif; text-align: center; }
 .dn-paper p { display: flex; align-items: center; gap: 8px; margin: 0 0 5px; font-size: 12px; font-weight: 700; line-height: 15px; animation: dn-row-in 0.25s ease-out calc(0.2s + var(--slot) * 0.5s) both; }
 @keyframes dn-row-in { from { opacity: 0; transform: translateY(6px); } }
-@media (max-width: 350px) { .dn-fx { --tw: 214px; --tr: 5px; --pad: 6px; --step: 36px; } }
+@media (max-width: 350px) { .dn-bag { left: 0; } .dn-fx { --tw: 209px; --tr: 2px; --pad: 6px; --step: 35px; } }
 @media (prefers-reduced-motion: reduce) {
   .dn-fx { display: none; }
   .stage-den .dn-table { animation: none !important; }
+  .dn-die.is-unknown { visibility: hidden; }
   .dn-seven, .dn-bowl.is-half .dn-die.is-2, .is-seized .dn-slot, .dn-paper p { animation: none !important; }
 }
 

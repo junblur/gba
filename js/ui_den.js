@@ -1,14 +1,15 @@
-// 鬼哭島の賭場の画面。左に平田と雑嚢、右に能力を並べた盤と丼を出す。決まりは den.js、演出の部品は ui_den_show.js
+// 鬼哭島の賭場の画面。左に平田と雑嚢、右に能力を並べた盤と丼を出す。決まりは den.js、せりふは den_lines.js、演出の部品は ui_den_show.js
 import { ABILITY_DEFS } from './abilities.js';
 import { isFirstVisit } from './descent.js';
-import { bagOf, betCost, canBet, canEnterDen, entryLuck, finishShow, gamesLeft, isBusy, leaveDen, moodOf, nextGame, offerTofu, openBowl, openDen, peekBag, peekCell, placeBet, SIDES, stopFirst } from './den.js';
+import { bagOf, betCost, canBet, canEnterDen, canSwitch, entryLuck, finishShow, foldBet, gamesLeft, isBusy, isChoosing, leaveDen, moodOf, nextGame, offerTofu, openBowl, openDen, otherSide, peekBag, peekCell, placeBet, SIDES, stayBet, stopFirst, SWITCH_LUCK, switchBet } from './den.js';
+import { hirataOf } from './den_lines.js';
 import { renderAbilityIcon } from './ui_ability.js';
 import { renderBag, renderSeven, renderShow, showMs } from './ui_den_show.js';
 import { renderStageHero } from './ui_event.js';
 import { renderStatusHeader } from './ui_hud.js';
 
 export const FIRST_MS = 1000; // 1つ目のサイコロが止まるまで。音（tools/sound/dice.py の FIRST_SEC）とそろえる
-export const ROLL_MS = 2600; // 2つ目も止まるまで。音の ROLL_SEC とそろえる
+export const ROLL_MS = 2600; // 2つ目も止まるまで（選ぶのを待つ間は数えない）。音の ROLL_SEC とそろえる
 const DICE_FACES = 6;
 const KANJI = ['', '一', '二', '三', '四', '五', '六'];
 const SIDE_LABELS = { low: '以下', high: '以上' };
@@ -22,35 +23,6 @@ export function tagsOf(total) {
   return [total % 2 === 0 ? 'chou' : 'han', side];
 }
 
-// 平田の表情とせりふ。同じ場面でも、勝負の回数と出目で変わる
-const HIRATA = {
-  offer: { face: 'shock', lines: ['油揚げの匂いで、 狐が寄ってきたッス……！'] },
-  bet: { face: 'base', lines: ['赤だけは、かんべんッス……。', '狐と、目が合ったッス……。', '見てるだけで、汗が出るッス。'] },
-  risky: { face: 'shock', lines: ['七が出たら、 パーッス……。', 'もう、帰らないッスか……？', '雑嚢が、重いッス……。'] },
-  half: { face: 'shock', lines: ['あと一つ……！', '七だけは……！ 七だけは！', '息が、できないッス……！'] },
-  rolling: { face: 'shock', lines: ['こ、こぼれるッス！ 丼から落ちるッス！', '回ってる…… まだ回ってるッス……！', '見てられないッス！ でも見るッス！'] },
-  hit: { face: 'smirk', lines: ['当たったッス！ 狐が、くやしそうッス！', 'やったッス！ 自分の飯も、倍になるッスか！？'] },
-  unique: { face: 'smirk', lines: ['で、出たッス！ 狐に化かされてないッスよね！？'] },
-  red: { face: 'cry', lines: ['当たったのに、うれしくないッス……。', 'その目は、当てちゃだめな目ッス！'] },
-  miss: { face: 'cry', lines: ['ああっ……。 ツキが、井戸に落ちたッス。', '逆だったッス……。 自分も外したッス。'] },
-  house: { face: 'shock', lines: ['七ッス……。 狐の、ひとり勝ちッス……。'] },
-  seized: { face: 'cry', lines: ['狐の、ひとり勝ちッス……。', '全部、持っていかれたッス……。'] },
-  taken: { face: 'smirk', lines: ['本物ッス！ 葉っぱじゃないッス！'] },
-  empty: { face: 'shock', lines: ['皿が、からっぽッス！ もう、教わる技がないッス！'] },
-};
-
-// 雑嚢に中身があると、せりふが変わる
-function toneOf({ den }, mood) {
-  if (mood === 'bet' && den.bag?.length > 0) return 'risky';
-  return mood === 'house' && den.game.seized?.length > 0 && !den.game.isShowing ? 'seized' : mood;
-}
-
-const hirataOf = (state, mood) => {
-  const { den } = state;
-  const { face, lines } = HIRATA[toneOf(state, mood)];
-  return { face, line: lines[((den.played ?? 0) + (den.game?.isOpen ? den.game.total : 0)) % lines.length] };
-};
-
 const nameOf = (id) => `「${ABILITY_DEFS[id].name}」`;
 // 文の切れ目（空白）でだけ折り返す
 const speech = (line) => `<span class="dn-says">${`平田「${line}」`.split(' ').map((part) => `<span>${part}</span>`).join('')}</span>`;
@@ -62,8 +34,10 @@ function slipText(state, mood) {
   if (mood === 'bet') return `${betCost(state) === 0 ? '最初の一勝負は、無料' : `ツキ${betCost(state)}つで一勝負`}<b>あと${gamesLeft(state)}番</b>`;
   if (mood === 'taken') return '引き揚げ';
   if (mood === 'rolling') return `「${SIDE_LABELS[game.side]}」に張った！`;
+  if (mood === 'choose') return `一つ目は、${KANJI[game.dice[0]]}！<b>どうする？</b>`;
   if (mood === 'half') return `一つ目は、${KANJI[game.dice[0]]}！<b>あと一つ……</b>`;
-  const result = { miss: '外れ', house: '親の総取り', red: '当たり……' }[mood] ?? '当たり！';
+  if (mood === 'folding') return '降りた<b>二つ目は……</b>';
+  const result = { saved: '降りた', regret: '降りた', folded: '降りた', miss: '外れ', house: '親の総取り', red: '当たり……' }[mood] ?? '当たり！';
   return `${game.dice.join('＋')}＝${game.total}の${TAG_LABELS[tagsOf(game.total)[0]]}<b class="${game.isHit ? 'is-hit' : ''}">${result}</b>`;
 }
 
@@ -83,6 +57,7 @@ function messageOf(state, mood) {
     const id = board[peek] ?? peek;
     return `<b>${board[peek] ? `${peek}の目` : '雑嚢の中'}：${nameOf(id)}</b><br>${ABILITY_DEFS[id].desc}`;
   }
+  if (mood === 'choose') return `${speech(line)}<br><small>平田の勘は、4回に3回当たる。</small>`;
   if (mood === 'offer') return `${speech(line)}<br><small>油揚げを供えると、入場と初戦が無料。</small>`;
   if (game?.isOpen && game.isSniffed) return newsOf(game);
   const hint = bagOf(state).length > 0 ? '引き揚げるまでは、まだ預かり。' : '目を押すと、能力の説明が出る。';
@@ -105,11 +80,13 @@ function renderCell({ board, game, peek }, total) {
 const renderRow = (den, side) => `
           <div class="dn-row is-${side}${den.game?.side === side ? ' is-bet' : ''}"><span>${SIDE_LABELS[side]}</span>${SIDES[side].map((total) => renderCell(den, total)).join('')}</div>`;
 
-const renderDie = (face, index) => `<i class="dn-die is-${index + 1}" style="--die:${face - 1}"></i>`;
+// 2つ目は、選び終わるまで本当の目を画面に書かない（動きを減らす設定でも、先に見えないようにする）
+const renderDie = (face, index, isUnknown) => `<i class="dn-die is-${index + 1}${isUnknown ? ' is-unknown' : ''}" style="--die:${isUnknown ? 0 : face - 1}"></i>`;
 
 function renderBowl({ game }) {
-  const state = !game ? 'is-still' : game.isOpen ? 'is-open' : game.isHalf ? 'is-half' : 'is-rolling';
-  return `<div class="dn-bowl ${state}" role="img" aria-label="${game?.isOpen ? `出目は${game.dice.join('と')}` : '丼とサイコロ'}">${(game?.dice ?? [1, 6]).map(renderDie).join('')}</div>`;
+  const state = !game ? 'is-still' : game.isOpen ? 'is-open' : !game.isHalf ? 'is-rolling' : game.isChosen ? 'is-half' : 'is-choosing';
+  const isHidden = Boolean(game) && !game.isOpen && !game.isChosen;
+  return `<div class="dn-bowl ${state}" role="img" aria-label="${game?.isOpen ? `出目は${game.dice.join('と')}` : '丼とサイコロ'}">${(game?.dice ?? [1, 6]).map((face, index) => renderDie(face, index, isHidden && index === 1)).join('')}</div>`;
 }
 
 // 丼の左。演出が終わるまでは7の札、そのあとは出目の札が落ちてくる。能力の説明を見ている間は、札を動かさない
@@ -137,7 +114,16 @@ function dockOf(state, mood) {
       leaveButton(state, '出る'),
     ];
   }
-  if (mood === 'rolling' || mood === 'half') return [{ label: '丼をのぞく', action: 'den-open' }];
+  if (mood === 'rolling') return [{ label: '丼をのぞく', action: 'den-half' }];
+  if (mood === 'choose') {
+    const { side } = state.den.game;
+    return [
+      { label: '待つ', sub: `「${SIDE_LABELS[side]}」のまま`, action: 'den-stay' },
+      { label: '降りる', sub: '没収を避ける', action: 'den-fold' },
+      ...(canSwitch(state) ? [{ label: '張り替え', sub: `「${SIDE_LABELS[otherSide(side)]}」へ ツキ${SWITCH_LUCK}`, action: 'den-switch' }] : []),
+    ];
+  }
+  if (mood === 'half' || mood === 'folding') return [{ label: '丼をのぞく', action: 'den-open' }];
   if (isBusy(state)) return [{ label: 'とばす', action: 'den-done' }];
   return mood !== 'taken' && canBet(state) ? [{ label: 'もう一番', sub: `あと${gamesLeft(state)}番`, action: 'den-next' }, leaveButton(state, '出る')] : [leaveButton(state, '井戸を出る')];
 }
@@ -177,6 +163,9 @@ const ACTIONS = {
   'den-keep': (state) => offerTofu(state, false),
   'den-bet': (state, { side }) => placeBet(state, side),
   'den-half': (state) => stopFirst(state),
+  'den-stay': (state) => stayBet(state),
+  'den-fold': (state) => foldBet(state),
+  'den-switch': (state) => switchBet(state),
   'den-open': (state) => openBowl(state),
   'den-done': (state) => finishShow(state),
   'den-next': (state) => nextGame(state),
@@ -189,7 +178,8 @@ const ACTIONS = {
 function nextStep(state) {
   const mood = moodOf(state);
   if (mood === 'rolling') return { action: 'den-half', ms: FIRST_MS };
-  if (mood === 'half') return { action: 'den-open', ms: ROLL_MS - FIRST_MS };
+  if (mood === 'choose') return null; // 選ぶまで待つ
+  if (mood === 'half' || mood === 'folding') return { action: 'den-open', ms: ROLL_MS - FIRST_MS };
   return isBusy(state) ? { action: 'den-done', ms: showMs(state.den.game) } : null;
 }
 
@@ -199,6 +189,8 @@ function soundOf({ abilityId }) {
   if (isRed(abilityId)) return 'weak';
   return ['kou', 'unique'].includes(ABILITY_DEFS[abilityId].rank) ? 'grand' : 'hit';
 }
+
+const CHOICES = ['den-stay', 'den-fold', 'den-switch'];
 
 // data-action が den- で始まるボタンの操作。サイコロと演出は、しばらくするとひとりでに進む。sound は js/match_sound.js
 // showEntrance は、入る前に井戸を下りる差し込みを出し、終わったら渡した関数を呼ぶ
@@ -214,13 +206,14 @@ export function createDenHandler({ getState, commit, sound, showEntrance = (onEn
     }
     const isPeek = action.startsWith('den-peek');
     const wasBusy = isBusy(state);
-    if (isPeek && wasBusy) return; // 動いている間に描き直すと、動きが頭に戻ってしまう
+    if (isPeek && wasBusy && !isChoosing(state)) return; // 動いている間に描き直すと、動きが頭に戻ってしまう
     clearTimeout(timer);
     run(state, target?.dataset ?? {});
     commit({ keepsCursor: isPeek });
     if (action === 'den-enter') sound.prepareDice();
-    if (wasBusy && target) sound.stopDice(); // 途中で押したら、鳴っている音も止める
+    if (wasBusy && target && !isPeek) sound.stopDice(); // 途中で押したら、鳴っている音も止める
     if (action === 'den-bet' && isBusy(state)) sound.playDice('roll');
+    if (CHOICES.includes(action) && ['half', 'folding'].includes(moodOf(state))) sound.playDice('settle');
     if (action === 'den-open' && isBusy(state)) sound.playDice(soundOf(state.den.game));
     const next = isPeek ? null : nextStep(state);
     if (next) timer = setTimeout(() => handleDen(next.action), next.ms);

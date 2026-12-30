@@ -12,7 +12,7 @@ from ambience import ROOT, SR, encode
 
 SEED = 173
 FIRST_SEC = 1.0  # 1つ目が止まる時刻
-ROLL_SEC = 2.6  # 2つ目が止まる時刻。最後のひと当たりが、この少し前になる
+ROLL_SEC = 2.6  # 2つ目が止まる時刻（選ぶのを待つ間は数えない）。最後のひと当たりが、この少し前になる
 TAIL_SEC = .5
 PEAK = .9
 BOWL = ((2150, 1, .085), (3480, .7, .06), (5230, .5, .04), (7100, .3, .025))  # 瀬戸物の響き（高さ・大きさ・消える速さ）
@@ -46,15 +46,26 @@ def fade_end(out, sec=.1):
     return out * np.clip((len(out) - np.arange(len(out))) / (sec * SR), 0, 1)
 
 
-def roll(rng):
-    """1つ目は FIRST_SEC で止まる。2つ目は、そこからだんだん間をあけて転がり、ROLL_SEC で止まる。"""
-    out = np.zeros(int((ROLL_SEC + TAIL_SEC) * SR))
-    first = bounces(rng, .02, FIRST_SEC - .14, .19) + [(FIRST_SEC - .05, .7)]
-    second = bounces(rng, .09, FIRST_SEC, .16) + [(FIRST_SEC + at, .5 - at * .12) for at in (.1, .2, .32, .46, .63, .83, 1.06, 1.3)] + [(ROLL_SEC - .05, .8)]
-    for tune, hits in ((1, first), (1.07, second)):
+def tumble(rng, sec, dice):
+    """サイコロごとの、高さと「跳ねる時刻と強さ」の並びから、転がる音を作る。"""
+    out = np.zeros(int((sec + TAIL_SEC) * SR))
+    for tune, hits in dice:
         for at, loud in hits:
             add(out, tap(rng, loud * rng.uniform(.75, 1), tune * rng.uniform(.985, 1.015)), at)
     return fade_end(out)
+
+
+def roll(rng):
+    """2つとも転がり、1つ目が FIRST_SEC で止まる。2つ目は、選ぶのを待つ間、音を立てずに回る。"""
+    first = bounces(rng, .02, FIRST_SEC - .14, .19) + [(FIRST_SEC - .05, .7)]
+    return tumble(rng, FIRST_SEC, ((1, first), (1.07, bounces(rng, .09, FIRST_SEC, .16))))
+
+
+def settle(rng):
+    """選んだあと。2つ目が、だんだん間をあけて転がり、止まる。"""
+    sec = ROLL_SEC - FIRST_SEC
+    hits = [(at, .5 - at * .12) for at in (.1, .2, .32, .46, .63, .83, 1.06, 1.3)] + [(sec - .05, .8)]
+    return tumble(rng, sec, ((1.07, hits),))
 
 
 def clapper(rng, loud):
@@ -120,6 +131,7 @@ def seize(rng):
 # 名前: (ファイル, 作り方, 音量)
 SOUNDS = {
     'roll': ('dice', roll, .34),
+    'settle': ('dice_settle', settle, .27),
     'hit': ('den_hit', hit, .3),
     'grand': ('den_grand', grand, .42),
     'weak': ('den_weak', weak, .36),
