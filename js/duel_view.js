@@ -1,6 +1,7 @@
 // 投手の後ろから打者を見る画面を、1枚の画像（RGBA）に組み立てる。
 // 人物は自作キャラの部品（soldier_art.js、専用の絵がある人は gaspar_art.js・unique_shortstop_art.js・unique_pitcher_art.js・hirata_art.js・kuroda_art.js・saeki_art.js・washio_art.js・teim_art.js・touji_art.js・akai_art.js、補充兵は recruit_art.js、対戦相手は rival_art.js、早瀬は相手でも自軍でも hayase_art.js、相手の雪村は yukimura_art.js、相手の轟と鬼頭は tanker_art.js、相手の御影は mikage_art.js、相手の氷室は himuro_art.js、相手の獅子堂は shishidou_art.js、相手の天城は amagi_art.js）、木は art.js の球場を使い、ほかは下の関数で描く。
 import { CIRCLE_SHIFT } from './clutch_routines.js';
+import { drawStandingCatcher } from './standing_catcher.js';
 import { drawCatcherGear, drawCatcherMask, drawUmpire } from './plate_gear.js';
 import { ART } from './art.js';
 import { barePatch, filledHole, parkOf, puddle } from './ballparks.js';
@@ -762,7 +763,8 @@ export function composeDuel(pose, width, enemyTeam, windMs = 0) {
   const isBehind = walk && BATTER_FOOT - walk.up < CATCHER_FOOT; // 左打者は、捕手のうしろを回る
   drawUmpire(penOf(img), at.catcher, isLeftBatter, pose.umpire);
   if (isBehind) drawWalker();
-  drawCatcher(img, catcher, at.catcher, at.mitt, rivalFace);
+  if (pose.catcher) drawStandingCatcher({ ...penOf(img), blit: (name, x, y) => blit(img, name, x, y) }, catcher, CATCHER_FOOT, at.catcher + pose.catcher.shift, at.mitt, { core: partName('core_front', catcher), head: batterHead(catcher, 'base', false, rivalFace), hand: (side) => handName(side, catcher, rivalFace), isStepping: pose.catcher.isStepping });
+  else drawCatcher(img, catcher, at.catcher, at.mitt, rivalFace);
   if (pose.zone) drawZone(img, ballPoint('plate', { ...at, course: { x: 0, y: 0 } }, img.w), pose.zone.aim);
   if (pose.ball && !isHit) drawBall(img, pose.ball, at);
   if (pose.dust) drawDust(img, 'mitt', at.mitt.x, at.mitt.y, pose.dust.mittMs);

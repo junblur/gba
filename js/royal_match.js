@@ -30,6 +30,7 @@ import { addRecap, startRecap } from './recap.js';
 import { homerWind, rollWeather, shiftWind, skyEffect } from './weather.js';
 import { announceFeats } from './feats.js';
 import { startHuddle } from './huddle.js';
+import { addAfterPass, canPass, PASS, passNotice, passPitch, passPitches, playPass, rivalPasses } from './pass_play.js';
 import { advanceHalf, endIfSettled, firstHalf, orderWord } from './innings.js';
 import { countDeed } from './match_deeds.js';
 import { playHit } from './hit_play.js';
@@ -437,7 +438,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   const throwing = { tacticId: chosenTactic?.id, freshness: (isOwnAttack ? enemyFatigue : ownFatigue).rate };
   const rolls = [...(m.pitchRoll ?? [0.1, 0.5])];
   const nextRoll = () => rolls.shift() ?? 0.5;
-  const lastPitch = skill && 'ball' in skill ? throwChosen(thrower, skill.ball, throwing, nextRoll) : throwPitch(thrower, throwing, nextRoll);
+  const lastPitch = chosenTactic?.id === PASS.id ? passPitch() : skill && 'ball' in skill ? throwChosen(thrower, skill.ball, throwing, nextRoll) : throwPitch(thrower, throwing, nextRoll);
   const forms = formsFor(hitter, thrower, isOwnAttack ? chosenTactic?.id : null);
   const edge = formEffects({ batter: hitter, pitcher: thrower, pitch: lastPitch, tacticId: isOwnAttack ? chosenTactic?.id : null, course: isOwnAttack ? null : chosenTactic?.id });
   const ball = ballEffect(lastPitch);
@@ -479,7 +480,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
       side,
     })
     : null;
-  const special = m.half === 'bottom' && chosenTactic
+  const special = chosenTactic?.id === PASS.id ? playPass(runnerNames, (isOwnAttack ? activeBatter : enemyBatter).name) : m.half === 'bottom' && chosenTactic
     ? playEnemyPlan(m, runnerNames, enemyBat, { speedOf: (name) => runSpeedOf(m, name), guard: stealGuard(ownCatcher, chosenTactic.id) + (pitAbBonus.runGuard ?? 0), hitProb, hrProb })
     : ownSpecial;
   if (special && chosenTactic.id === 'safety') m.safetyCount = (m.safetyCount ?? 0) + 1;
@@ -575,18 +576,19 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   m.tally = tallyPlay(m.tally, isOwnBatting, kind); // 勲章（medals.js）で使う
   if (isOwnBatting && kind === 'homerun' && activeBatter?.id === 'hero') m.heroHomers = (m.heroHomers ?? 0) + 1; // ごほうび（match_reward.js）で使う
 
-  const pitches = (special?.keepsBatter ? [] : dropThreeBuntFouls(rollPitchCalls(kind), special?.bunt)).map((pitch) => ({ ...pitch, ...throwPitch(thrower, throwing) }));
+  const pitches = special?.isPass ? passPitches() : (special?.keepsBatter ? [] : dropThreeBuntFouls(rollPitchCalls(kind), special?.bunt)).map((pitch) => ({ ...pitch, ...throwPitch(thrower, throwing) }));
   const pitchingSide = isOwnBatting ? 'enemy' : 'team';
   const pitchesBefore = m.pitchCount[pitchingSide];
   m.pitchCount[pitchingSide] += pitches.length + 1;
 
   // その場面で働いた能力を、結果の文章に添える
-  m.logs.push(outcomeText + abilityLabels.map((label) => `【${label}】`).join(''));
+  m.logs.push(outcomeText + (special?.isPass ? [] : abilityLabels).map((label) => `【${label}】`).join(''));
   tickBuffsOnTurn(m);
   if (!special?.keepsBatter) {
     m.lastKinds = withKind(m.lastKinds, isOwnBatting, kind);
     noteTurn(m, isOwnBatting, batterName, kind);
     spendMoves(m, m.half);
+    if (special?.isPass) addAfterPass(m);
   }
   m.pitchRoll = rollPitch();
 
@@ -639,7 +641,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     pitchesBefore,
     field,
     ...(error ? { error } : {}),
-    ...(special ? { label: special.label, isGood: special.isGood, bunt: special.bunt } : label ? { label, isGood: !isCutHome && (runsScored > 0 || label === ADVANCE_LABEL || ['error', 'single'].includes(kind)) } : {}),
+    ...(special ? { label: special.label, isGood: special.isGood, bunt: special.bunt, isPass: special.isPass } : label ? { label, isGood: !isCutHome && (runsScored > 0 || label === ADVANCE_LABEL || ['error', 'single'].includes(kind)) } : {}),
   }, { bases: bases.map(Boolean), outs: outsBefore }, outsAfterPlay);
 }
 
@@ -678,6 +680,13 @@ export function advanceUntilInterventionOrEnd(state, m, sinceInning = m.inningNu
       if (m.outs >= 3) advanceHalf(m);
       continue;
     }
+    const [batter, next] = [0, 1].map((i) => getMatchTeam(state, m)[(m.batterIndex + i) % getMatchTeam(state, m).length]);
+    if (rivalPasses(m, batter, next)) {
+      addRecap(m, simulateOnePlateAppearance(state, m, PASS), getRunnerList(m.runners));
+      m.isSameBatter = false;
+      m.notices = [...(m.notices ?? []), passNotice(batter, next)];
+      continue;
+    }
     const isStop = shouldStopForIntervention(state, m);
     if (isStop && !isPassed(state, m, guard === 0 && m.isSameBatter)) break;
     manageRival(m, false);
@@ -713,9 +722,10 @@ export function applyMatchTactic(state, m, tacticId, side = null, skill = null) 
     if (homeChoice !== undefined) m.homeChoice = homeChoice;
     return withSeed(seed, () => applyMatchTactic(state, m, tacticId, side, Object.keys(rest).length > 0 ? rest : null));
   }
-  if (!m || m.done || needsDefense(m)) return m;
+  if (!m || m.done || needsDefense(m) || (tacticId === PASS.id && !canPass(m))) return m;
+  m.confirm = null;
   const member = getOwnMemberOnField(state, m);
-  const chosen = [...(m.tactics ?? []), ...extraTactics(m, extraLevelOf(m, member))].find((t) => t.id === tacticId) || { id: tacticId, name: '指示', lv: 4 };
+  const chosen = [...(m.tactics ?? []), ...extraTactics(m, extraLevelOf(m, member))].find((t) => t.id === tacticId) || (tacticId === PASS.id ? PASS : { id: tacticId, name: '指示', lv: 4 });
   const { tactic, meet, power, notices } = applyQuirks(m, member, chosen);
   m.logs.push(`【指示】${tactic.name}（Lv.${tactic.lv}）`);
   Object.assign(m, { aim: null, isShowingAll: false, notices, quirks: null, boldId: null });

@@ -137,6 +137,17 @@ export function playPose(play, ms) {
   };
 }
 
+// 敬遠。捕手は立って構え、球が投手の手を離れてから、打者と反対の外側へ踏み出して受ける（離れる前に枠から出ると反則になる）。
+// ready は構えている所、out は受ける所。ミットは左手（画面では右）にはめる。左打者では反対側へ出る
+const WIDE = { right: { ready: -11, out: -27 }, left: { ready: 8, out: 30 }, mitt: { x: 15, y: -17 } };
+function wideOf({ isWide }, forms, share) {
+  if (!isWide) return {};
+  const { ready, out } = forms.batter?.isLeft ? WIDE.left : WIDE.right;
+  const shift = Math.round(ready + (out - ready) * share);
+  return { catcher: { shift, isStepping: share > 0 && share < 1 }, mitt: { x: shift + WIDE.mitt.x, y: WIDE.mitt.y } };
+}
+const stepShare = (ms) => Math.min(1, Math.max(0, (ms - TIMING.release) / (MITT_READY_MS - TIMING.release)));
+
 function mittAt({ call, spot }, ms) {
   const target = MITT_SPOTS[call][spot];
   const q = Math.min(1, Math.max(0, (ms - TIMING.release) / (MITT_READY_MS - TIMING.release)));
@@ -175,12 +186,13 @@ export function pitchPose(pitch, isOwnBatting, ms, bunt = null, forms = {}) {
     mitt: mittAt(pitch, ms),
     dust: dustAt(ms, pitch.call === 'foul' ? null : PITCH_TIMING.call),
     umpire: umpireAt(pitch.call, ms),
+    ...wideOf(pitch, forms, stepShare(ms)),
   };
 }
 
 // 四球になる最後の1球。外れた球を見送る
 function walkPose(play, ms) {
-  const pose = pitchPose({ call: 'ball', spot: 0 }, play.isOwnBatting, ms, null, play.forms);
+  const pose = pitchPose({ call: 'ball', spot: 0, isWide: play.isPass }, play.isOwnBatting, ms, null, play.forms);
   return { ...pose, batter: { ...pose.batter, face: batterFace('walk', ms) } };
 }
 
@@ -194,5 +206,6 @@ export function resetPose(pitch, isOwnBatting, q, bunt = null, forms = {}) {
     pitcher: { ...forms.pitcher, form: resetSet(q) },
     ball: null,
     mitt: { x: mitt.x * (1 - q), y: mitt.y * (1 - q) },
+    ...wideOf(pitch, forms, 1 - q),
   };
 }

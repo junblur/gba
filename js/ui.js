@@ -37,6 +37,8 @@ import { ownAbilities, rivalAbilities } from './ability_show.js';
 import { extraLevelOf } from './matchup.js';
 import { renderAbilityScreen, renderAbilityStrip, renderCardMark } from './ui_ability_show.js';
 import { canHuddle } from './huddle.js';
+import { canPass } from './pass_play.js';
+import { PASS_DOCK, PASS_PROMPT, renderPassBar, renderPassPanel } from './ui_pass.js';
 import { CONFIRM_DOCK, CONFIRM_PROMPT, HUDDLE_PROMPT, renderConfirmPanel, renderHuddleBar, renderHuddlePanel, renderRushPanel, RUSH_DOCK, RUSH_PROMPT } from './ui_confirm.js';
 import { pitchName } from './pitch_types.js';
 import { renderCardArt } from './ui_card_art.js';
@@ -600,13 +602,14 @@ export function renderRoyalMatchScreen(state) {
   const isChoosingShift = Boolean(m.isChoosingShift) && m.half === 'bottom' && cards.length > 0;
   const isRushAsked = m.confirm === 'rush' && !m.done && !isWaitingDefense;
   const isHuddleAsked = m.confirm === 'huddle' && canHuddle(m) && !isWaitingDefense;
-  const isConfirming = (m.confirm === 'unique' || isHuddleAsked) && !m.done && !isWaitingDefense;
+  const isPassAsked = m.confirm === 'pass' && canPass(m) && cards.length > 0;
+  const isConfirming = (m.confirm === 'unique' || isHuddleAsked || isPassAsked) && !m.done && !isWaitingDefense;
   const isShowingAll = Boolean(m.isShowingAll) && cards.length > 0 && !isAiming && !isChoosingShift && !isConfirming && !isRushAsked;
   const extras = isShowingAll ? extraTactics(m, extraLevelOf(m, ownMember)) : []; // 「全作戦」を開いたときだけ、引いた4枚のあとに並べる
   const cardsHtml = isRushAsked
     ? renderRushPanel()
     : isConfirming
-    ? (isHuddleAsked ? renderHuddlePanel() : renderConfirmPanel(m, { member: ownMember }))
+    ? (isPassAsked ? renderPassPanel(m) : isHuddleAsked ? renderHuddlePanel() : renderConfirmPanel(m, { member: ownMember }))
     : isAiming
     ? renderAimCards(m, getRunnerNames(m))
     : isChoosingShift
@@ -666,11 +669,11 @@ export function renderRoyalMatchScreen(state) {
 
         ${cards.length ? renderShiftPanel(m, ownMember) : ''}
         <div class="rm-deck-panel">
-          ${cards.length ? renderHuddleBar(m) : ''}${renderCommandButtons({ isDone: Boolean(m.done), denreiLeft: messagesLeft(m), canSend: canSendMessenger(state.team, m), move: moveOnField(m, ownMember), canChange: canSubstitute(m) })}
+          ${cards.length ? renderHuddleBar(m) + renderPassBar(m) : ''}${renderCommandButtons({ isDone: Boolean(m.done), denreiLeft: messagesLeft(m), canSend: canSendMessenger(state.team, m), move: moveOnField(m, ownMember), canChange: canSubstitute(m) })}
           ${cardsHtml}
         </div>
       </div>
-      ${renderMessageBox(isRushAsked ? RUSH_PROMPT : isHuddleAsked ? HUDDLE_PROMPT : isConfirming ? CONFIRM_PROMPT : isAiming ? aimPrompt(m) : isShowingAll ? '今使える、すべての作戦。明るい札は、今日冴えている作戦だ。' : isChoosingShift ? SHIFT_PROMPT : m.done ? m.resultText : ([lastLog, noticeText(m)].filter(Boolean).join('　') || state.message || '戦術カードを選べ！'))}
+      ${renderMessageBox(isRushAsked ? RUSH_PROMPT : isPassAsked ? PASS_PROMPT : isHuddleAsked ? HUDDLE_PROMPT : isConfirming ? CONFIRM_PROMPT : isAiming ? aimPrompt(m) : isShowingAll ? '今使える、すべての作戦。明るい札は、今日冴えている作戦だ。' : isChoosingShift ? SHIFT_PROMPT : m.done ? m.resultText : ([lastLog, noticeText(m)].filter(Boolean).join('　') || state.message || '戦術カードを選べ！'))}
       <div class="cmd-dock">
         ${
           m.done
@@ -678,7 +681,7 @@ export function renderRoyalMatchScreen(state) {
             : isRushAsked
             ? RUSH_DOCK
             : isConfirming
-            ? CONFIRM_DOCK
+            ? isPassAsked ? PASS_DOCK : CONFIRM_DOCK
             : isWaitingDefense
             ? `<button class="tile-btn tile-wide is-cursor" data-action="match-sub"><span class="tile-char">守備位置を決める</span></button>`
             : isAiming
