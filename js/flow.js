@@ -228,6 +228,7 @@ export function selectFront(state, frontId) {
   state.tourWeeksLeft = TOUR_WEEKS;
   state.hasRested = false;
   state.den = null; // 賭場で遊べる回数は、派遣のたびに戻る
+  state.lizard = null; // 闇競蜥蜴の番組も、派遣のたびに替わる
   state.visitedFronts = Array.isArray(state.visitedFronts) ? state.visitedFronts : [];
   if (!state.visitedFronts.includes(frontId)) state.visitedFronts.push(frontId);
   const curseNote = frontId === 'curse' ? landTools(state) : null;

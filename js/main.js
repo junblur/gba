@@ -81,6 +81,7 @@ import { isPicking } from './den_cleanse.js';
 import { createDenHandler, renderDenScreen } from './ui_den.js';
 import { createExchangeDesk } from './ui_exchange.js';
 import { createShelfDesk } from './ui_shelf.js';
+import { createLizardDesk } from './ui_lizard.js';
 import { createCommandDesk } from './command_dock.js';
 import { createPyoShow } from './pyo_show.js';
 import { isLineupTab, renderLineupScreen } from './ui_lineup.js';
@@ -147,6 +148,7 @@ function render() {
       break;
     case 'exchange': body = exchangeDesk.render(state); break;
     case 'shelf': body = shelfDesk.render(state); break;
+    case 'lizard': body = lizardDesk.render(state); break;
     case 'upgrade':
       body = renderUpgradeScreen(state);
       break;
@@ -228,6 +230,7 @@ function render() {
   stampShow.sync(app, state);
   reportShow.sync(app, state);
   pyoShow.sync(app, state);
+  lizardDesk.sync(state);
   matchSound.setMurmur(state.screen === 'royal_match');
   playAmbience();
   matchSound.setBgm(bgmFor(state, stage.isBoardWaiting()));
@@ -316,6 +319,8 @@ const exchangeDesk = createExchangeDesk({
 
 // 鬼哭島の棚の画面の操作（ui_shelf.js）
 const shelfDesk = createShelfDesk({ getState: () => state, commit() { saveState(state); render(); } });
+// 闇競蜥蜴の画面の操作（ui_lizard.js）
+const lizardDesk = createLizardDesk({ sound: matchSound, getState: () => state, commit() { cursorIndex = 0; saveState(state); render(); } });
 // 司令本部の「保」の操作（command_dock.js）
 const commandDesk = createCommandDesk({
   getState: () => state, setCursor(index) { cursorIndex = index; }, save: () => saveState(state), render: () => render(),
@@ -335,7 +340,7 @@ function handleAction(action, target) {
   }
   if (action === 'open-handbook') {
     // 球を待つ間や、映像の途中では開かない
-    if (!document.querySelector('.hb-layer, .is-manual, .is-playing, .handheld-screen-bezel [data-action="skip-insert"]')) openHandbook(document, '.handheld-screen-bezel', state, target.dataset.chapter);
+    if (!document.querySelector('.hb-layer, .is-manual, .is-playing, .lr-track, .handheld-screen-bezel [data-action="skip-insert"]')) openHandbook(document, '.handheld-screen-bezel', state, target.dataset.chapter);
     return;
   }
   if (enlistment.isStamping()) {
@@ -345,7 +350,7 @@ function handleAction(action, target) {
   if (inserts.tap()) return;
   if (stage.tap(action)) return;
 
-  if (exchangeDesk.handle(action, target) || shelfDesk.handle(action, target) || commandDesk.handle(action)) return;
+  if (exchangeDesk.handle(action, target) || shelfDesk.handle(action, target) || lizardDesk.handle(action, target) || commandDesk.handle(action)) return;
   if (action.startsWith('den-')) {
     handleDen(action, target);
     return;

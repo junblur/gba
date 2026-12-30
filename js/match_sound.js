@@ -6,6 +6,7 @@ import { createBombSound } from './bomb_sound.js';
 import { createBugle } from './bugle.js';
 import { createDiceSound } from './dice_sound.js';
 import { createStoreSound } from './store_sound.js';
+import { createLizardSound } from './lizard_sound.js';
 import { createSmokeSound } from './smoke_sound.js';
 import { createTalkSound } from './talk_sound.js';
 
@@ -33,6 +34,7 @@ export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ??
   let store = null;
   let smoke = null;
   let talk = null;
+  let lizard = null; // 闇競蜥蜴の音
   let wantedTalk = null; // いまの会話のページの音（js/talk_sound.js の talkSoundOf）
   let wantsSmoke = false; // 道具袋を開いた（先に読んでおく）
   let wantsStore = false; // 交換所にいる（先に読んでおく）
@@ -87,6 +89,7 @@ export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ??
           store?.stop();
           smoke?.stop();
           talk?.update(null);
+          lizard?.stop();
           await context?.suspend(); // 鳴っている途中の音も止める
           return;
         }
@@ -104,6 +107,7 @@ export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ??
           store = createStoreSound({ context, output: master, load: loadStore });
           smoke = createSmokeSound({ context, output: master, load: loadSmoke });
           talk = createTalkSound({ context, output: master, load: loadTalk });
+          lizard = createLizardSound({ context, output: master });
         }
         const resumed = context.resume();
         ambience.play(wantedAmbience);
@@ -222,6 +226,15 @@ export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ??
 
     playStore(name) {
       if (isOn) store?.play(name);
+    },
+
+    // 闇競蜥蜴の音。value は、足音の番号や、残りの缶の数
+    playLizard(name, value) {
+      if (isOn) lizard?.play(name, value);
+    },
+
+    stopLizard() {
+      lizard?.stop();
     },
 
     stopDice() {

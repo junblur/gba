@@ -148,7 +148,7 @@ const TANKS = { whole: { image: 'tank', label: '轟の戦車' }, mud: { image: '
 const FRONT_LAYER = 50; // 手前の人ほど上に重ねる
 
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-const escapeText = (text) => String(text ?? '').replace(/[&<>"']/g, (letter) => ESCAPES[letter]); // 名前は、選手が自由に付けられる
+export const escapeText = (text) => String(text ?? '').replace(/[&<>"']/g, (letter) => ESCAPES[letter]); // 名前は、選手が自由に付けられる
 
 let typing = null; // 文字を1つずつ出している途中の { timer, finish }
 
@@ -176,7 +176,7 @@ function actorStyle(id, spot = 'off', face = 'base') {
 export const frontClass = ({ front }) => `stage-${STAGE_FRONTS.includes(front) ? front : 'south'}`;
 
 // 番号は、描き直したときに、ブラウザに残った古い絵を使わせないため
-const talkImage = (name) => `img/talk/${name}.png?v=${TALK_VERSIONS[name]}`;
+export const talkImage = (name) => `img/talk/${name}.png?v=${TALK_VERSIONS[name]}`;
 
 // 立ち絵1人分。表情は、外側の要素の --face で決める
 const renderFigure = (id) => `<i class="tk-figure" style="background-image:url('${talkImage(PEOPLE[id].image ?? id)}')"></i>`;
