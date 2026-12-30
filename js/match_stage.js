@@ -24,6 +24,7 @@ import { battingStatsOf, getFormsOnField, getOwnCatcherOnField, getMatchTeam, ge
 import { describeChange } from './scoreboard.js';
 import { HUDDLE_GAIN, huddleLine } from './huddle.js';
 import { HUDDLE_CUES, huddleCast, showHuddle } from './huddle_view.js';
+import { PASS } from './pass_play.js';
 import { askHome, closeHomeWord, showHomeWord } from './home_play.js';
 import { closeThrow, ENTRANCE_CUES, entranceSkill, showThrow, showTrump, TRUMP_MS } from './skill_show.js';
 import { isSmallBall } from './small_ball.js';
@@ -180,7 +181,7 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
   }
 
   // ---- 自操作式（manual_view.js） ----
-  const canPlayManually = (tacticId) => getControl().isManual && !isSmallBall(tacticId);
+  const canPlayManually = (tacticId) => getControl().isManual && !isSmallBall(tacticId) && tacticId !== PASS.id;
 
   // 作戦を選んだあと、打つか投げるかの画面を始める。終わったら、腕前をつけて打席を進める
   // notice は「命令違反」の紙。読み終わるまで、始めるのを待つ
