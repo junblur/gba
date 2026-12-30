@@ -9,7 +9,7 @@ const WILD = { base: 0.012, control: 0.025, min: 0.003, max: 0.04 }; // 走者�
 const PASSED = { base: 0.007, catching: 0.025, min: 0.001, max: 0.025 };
 const BLOCK = { base: 0.5, catching: 0.012, min: 0.15, max: 0.9 }; // 手前で跳ねる球を、捕手が体で止める割合。catching は捕球1ごとの増減
 const PASS_WILD = 0.04; // 敬遠の球がそれる割合
-export const REVENGE = { gain: 6, batters: 3 }; // 当てられたチームが怒り、続く打者の巧打と長打力に足す
+export const REVENGE = { gain: 6, batters: 3 }; // 当てられたチームが怒り、続く打者の巧打と長打力に足す。敵味方で同じ（対戦でも公平にするため）
 
 const pickOne = (list, random) => list[Math.floor(random() * list.length)];
 const clamp = (value, { min, max }) => Math.min(max, Math.max(min, value));
@@ -67,6 +67,6 @@ export function noteLoose(m, { kind, who, style, runs = 0 }, random = Math.rando
 export function addRevenge(m) {
   const isOurs = m.half === 'top';
   const { gain, batters } = REVENGE;
-  m.moves = [...(m.moves ?? []), { id: 'revenge', name: '報復', who: '', half: m.half, left: batters, isShared: true, isMessage: true, inning: m.inningNum, effect: isOurs ? { meet: gain, power: gain } : { enemyMeet: gain } }];
-  m.notices = [...(m.notices ?? []), { title: '報復', gloss: `${isOurs ? '味方' : '敵'}が怒る・${batters}人`, detail: `${isOurs ? '打力' : '巧打'}+${gain}`, text: isOurs ? `当てられて、みんなが怒った！ 次の${batters}人の打力+${gain}` : `敵が怒った。次の${batters}人の巧打+${gain}`, isShown: false }];
+  m.moves = [...(m.moves ?? []), { id: 'revenge', name: '報復', who: '', half: m.half, left: batters, isShared: true, isMessage: true, inning: m.inningNum, effect: isOurs ? { meet: gain, power: gain } : { enemyMeet: gain, enemyPower: gain } }];
+  m.notices = [...(m.notices ?? []), { title: '報復', gloss: `${isOurs ? '味方' : '敵'}が怒る・${batters}人`, detail: `打力+${gain}`, text: `${isOurs ? '当てられて、みんなが怒った！' : '敵が怒った。'} 次の${batters}人の打力+${gain}`, isShown: false }];
 }

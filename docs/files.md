@@ -220,7 +220,10 @@
    ├─ match_sound_data.js # 試合の音のデータ（計算で作った音）
    ├─ plate_gear.js # 球審と、捕手の防具（絵のデータは catcher_gear_data.js）
    ├─ catcher_gear_data.js # 捕手の防具の絵のデータ
-   ├─ standing_catcher.js # 敬遠のとき、立って外で受ける捕手
+   ├─ standing_catcher.js # しゃがんでいない捕手（敬遠で立つ・体で止める・それた球を追う）
+   ├─ loose_ball.js # 死球・暴投・捕逸・振り逃げ・死守・報復の決まり（数字はすべてここ）
+   ├─ loose_motion.js # それた球と、追いかける捕手の動き
+   ├─ loose_view.js # 暴投・捕逸・死守の場面と音の時刻
    ├─ match_scene.js # 御前試合の打席の絵を画面に出し、1打席を再生する
    ├─ pixels.js     # 絵のデータを画素に直し、場面を合成する
    ├─ art.js        # 試合画面の共通の絵（自動生成。手で直さない）

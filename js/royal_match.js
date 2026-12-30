@@ -400,7 +400,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     const pitCtrl = pitchingStatsOf(activePitcher).control + (pitAbBonus.control || 0) + getBuffBonus(m, 'team', 'control') + move.control + (chosenTactic?.controlMod || 0);
     const stamFactor = ownFatigue.rate;
     const enemyMeet = enemyBat.meet + getBuffBonus(m, 'enemy', 'meet') + (pitAbBonus.enemyMeet || 0) + getBuffBonus(m, 'team', 'enemyMeet') + move.enemyMeet + (chosenTactic?.contactMod || 0);
-    const enemyPower = enemyBat.power + getBuffBonus(m, 'enemy', 'power') + (pitAbBonus.enemyPower || 0) + (chosenTactic?.powerMod || 0);
+    const enemyPower = enemyBat.power + getBuffBonus(m, 'enemy', 'power') + (pitAbBonus.enemyPower || 0) + move.enemyPower + (chosenTactic?.powerMod || 0);
     m.enemyBatterIndex = (m.enemyBatterIndex ?? 0) + 1;
     if (m.faced) m.faced = { pitcher: m.activePitcherName, count: scene.facedCount + 1 };
     const fielding = ((pitAbBonus.defense || 0) + getBuffBonus(m, 'team', 'defense')) * DEFENSE_HIT_RATE - misfitHitRate(team);

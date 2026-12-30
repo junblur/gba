@@ -98,7 +98,7 @@ export function moveEffects(m, name) {
   const has = (key) => active.some(({ effect }) => effect[key]);
   return {
     labels: active.map(({ id, name: label }) => label ?? MOVES[id].name),
-    meet: sum('meet'), power: sum('power'), control: sum('control'), enemyControl: sum('enemyControl'), enemyMeet: sum('enemyMeet'), steal: sum('steal'),
+    meet: sum('meet'), power: sum('power'), control: sum('control'), enemyControl: sum('enemyControl'), enemyMeet: sum('enemyMeet'), enemyPower: sum('enemyPower'), steal: sum('steal'),
     strikeout: sum('strikeout'), walk: sum('walk'), hit: sum('hit'), contact: sum('contact'), legHit: sum('legHit'),
     homer: times('homer'), double: times('double'), score: times('score'),
     advances: has('advances'), stopsRun: has('stopsRun'), stopsBunt: has('stopsBunt'),

@@ -106,7 +106,7 @@ test('捕手は、低い球を手と上半身から前へ落ちて止めにい�
 test('死球は制球が悪いほど多く、内角攻めで増える。当てられたチームは、3人だけ打力が上がる', () => {
   const rate = (control, tactic) => { const { next } = createRng(5); return Array.from({ length: 6000 }, () => isHitBatter(control, tactic, next)).filter(Boolean).length; };
   assert.ok(rate(20) > rate(50) && rate(50) > rate(80) && rate(50, 'inside') > rate(50) * 1.6);
-  for (const [half, keys] of [['top', ['meet', 'power']], ['bottom', ['enemyMeet']]]) {
+  for (const [half, keys] of [['top', ['meet', 'power']], ['bottom', ['enemyMeet', 'enemyPower']]]) {
     const m = at({ half, moves: [], notices: [] });
     addRevenge(m);
     for (let i = 0; i < REVENGE.batters; i++) {
@@ -145,4 +145,18 @@ test('死球も、振り逃げも、暴投と捕逸の場面も、右打ちで�
     for (const style of Object.keys(LOOSE_CUES)) for (let ms = 0; ms <= LOOSE_MS; ms += 600) assert.ok(composeLoose({ style, isOwnBatting, forms, enemyTeam: '近衛独立隊' }, ms).data.length > 0);
   }
   assert.ok(Object.values(LOOSE_CUES).flat().every(([, volume, ms]) => volume <= 1 && ms < LOOSE_MS));
+});
+
+test('敵の長打力を上げる効き目は、本当の打席の本塁打に働く', () => {
+  const homersWith = (enemyPower) => {
+    let homers = 0;
+    for (let i = 0; i < 400; i++) {
+      const { state, m } = start(at({ runners: 'なし' }));
+      m.moves = [{ id: 'revenge', name: '報復', who: '', half: 'bottom', left: 1, isShared: true, inning: 3, effect: { enemyPower } }];
+      applyMatchTactic(state, m, 'inside');
+      homers += Number(m.instructedPlay?.kind === 'homerun');
+    }
+    return homers;
+  };
+  assert.ok(homersWith(200) > homersWith(0) * 2);
 });
