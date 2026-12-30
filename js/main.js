@@ -31,8 +31,10 @@ import { hasMedal, rollMatchAwards, rollOvercome, withMedal } from './ability_aw
 import { rollTalent } from './talent.js';
 import { applyStrength } from './strengths.js';
 import { obeyOrder, seenShift } from './tactic_quirks.js';
+import { keyPlayOf } from './key_play.js';
 import { giveMatchReward, rewardOf, rollMateGrowth } from './match_reward.js';
 import { beforeRecap, hasBoard } from './recap.js';
+import { createReportShow, renderReportScreen } from './ui_report.js';
 import { renderRewardScreen } from './ui_reward.js';
 import { renderCitationScreen } from './ui_medal.js';
 import { startFormPreview } from './form_preview.js';
@@ -91,6 +93,7 @@ const matchSound = createMatchSound();
 const inserts = createInserts({ sound: matchSound, render: () => render() });
 const smokeShow = createSmokeShow({ sound: matchSound });
 const stampShow = createStampShow({ sound: matchSound });
+const reportShow = createReportShow({ sound: matchSound });
 const stage = createMatchStage({
   sound: matchSound, getState: () => state, render: () => render(), act: (action, target) => handleAction(action, target),
   onBoardDone() {
@@ -173,6 +176,9 @@ function render() {
     case 'royal_match':
       body = state.royalMatch?.sub ? renderSubstitutionScreen(state) : renderRoyalMatchScreen(stage.isBoardWaiting() ? { ...state, royalMatch: beforeRecap(state.royalMatch) } : state);
       break;
+    case 'match_report':
+      body = renderReportScreen(state);
+      break;
     case 'match_reward':
       body = renderRewardScreen(state);
       break;
@@ -210,10 +216,11 @@ function render() {
   stage.showIdle();
   smokeShow.sync(state);
   stampShow.sync(app, state);
+  reportShow.sync(app, state);
   matchSound.setMurmur(state.screen === 'royal_match');
   playAmbience();
   matchSound.setBgm(bgmFor(state, stage.isBoardWaiting()));
-  if (!['royal_match', 'match_reward', 'versus'].includes(state.screen)) matchSound.stopJingle(); // 賞状や、対戦の結果の画面までは続ける
+  if (!['royal_match', 'match_report', 'match_reward', 'versus'].includes(state.screen)) matchSound.stopJingle(); // 賞状や、対戦の結果の画面までは続ける
   matchSound.setBomb({ bomb: {}, bomb_fall: state.bomb }[state.screen] ?? null);
   if (['base', 'mission_select'].includes(state.screen)) {
     preloadInserts(document.body, state.front);
@@ -253,6 +260,12 @@ function prepareMatch() {
 function setDetail(detailId) {
   if (state.royalMatch?.sub) state.royalMatch.sub = { ...state.royalMatch.sub, detailId };
   else if (state.matchPrep) state.matchPrep = { ...state.matchPrep, detailId };
+}
+
+// 戦況報告のあと。ごほうびのない試合なら、そのまま片づける
+function openReward() {
+  if (rewardOf(state.royalMatch)) state.screen = 'match_reward';
+  else finishRoyalMatch();
 }
 
 // ごほうびを渡して、試合を片づける。帰還の回復や、200週を終えたときのエンディングは、任務のあとと同じにする
@@ -701,8 +714,15 @@ function handleAction(action, target) {
       state.royalMatch.awards ??= rollMatchAwards(state, state.royalMatch); // 開き直しても変わらないよう、1回だけ決めて残す
       state.royalMatch.overcome ??= rollOvercome(state, state.royalMatch) ?? false;
       state.royalMatch.matePitches ??= rollMateGrowth(state, state.royalMatch);
-      if (rewardOf(state.royalMatch)) state.screen = 'match_reward';
-      else finishRoyalMatch();
+      if (keyPlayOf(state.royalMatch)) state.screen = 'match_report';
+      else openReward();
+      break;
+    case 'report-replay':
+      return reportShow.replay();
+    case 'report-next':
+      if (state.screen !== 'match_report') return;
+      cursorIndex = 0;
+      openReward();
       break;
     case 'match-reward-take':
       if (state.screen !== 'match_reward') return;

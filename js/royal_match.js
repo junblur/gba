@@ -28,6 +28,7 @@ import { guestDefense } from './guest_defense.js';
 import { rivalFaceOnField, rollRivalFaces } from './rival_faces.js';
 import { addRecap, startRecap } from './recap.js';
 import { countDeed } from './match_deeds.js';
+import { keepKeyPlay } from './key_play.js';
 import { createLine, recordPlay } from './scoreboard.js';
 import { needsDefense } from './substitution.js';
 import { basesScene, extraLevelOf, hasSuppressRed, highBallEdge, matchupOf, withKind } from './matchup.js';
@@ -665,13 +666,13 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   if (special?.keepsBatter) return null;
 
   // 演出用の記録。ownMemberId・ownCatcherId は画面に出る自軍の隊員、rivalFace は相手の顔（絵を選ぶため）。leadBefore は打席の前の攻撃側のリード、pitches は最後の1球より前の判定
-  return {
+  return keepKeyPlay(m, {
     kind,
     runs: runsScored,
     isOwnBatting,
     inningNum,
     leadBefore: isOwnBatting ? scoreGap : -scoreGap,
-    isPinch: scene.isScoring, // 「奪三振」の筆文字（turning_point.js）が使う
+    outsAfter: outsAfterPlay, isPinch: scene.isScoring, // 「奪三振」の筆文字（turning_point.js）が使う
     batterName,
     ownMemberId: (isOwnBatting ? activeBatter : activePitcher)?.id ?? null,
     ownCatcherId,
@@ -684,7 +685,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     field,
     ...(error ? { error } : {}),
     ...(special ? { label: special.label, isGood: special.isGood, bunt: special.bunt } : label ? { label, isGood: runsScored > 0 || label === ADVANCE_LABEL || ['error', 'single'].includes(kind) } : {}),
-  };
+  }, { bases: bases.map(Boolean), outs: outsBefore }, outsAfterPlay);
 }
 
 /**

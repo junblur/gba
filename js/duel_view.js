@@ -425,7 +425,7 @@ function blendForm(a, b, q) {
 }
 
 // rivalFace は相手の顔の種類（rival_faces.js）。その顔の絵がない表情は、共通の絵を使う
-function batterHead(team, face, isHeadSide, rivalFace) {
+export function batterHead(team, face, isHeadSide, rivalFace) {
   const side = isHeadSide && (face === 'base' || face === 'kiai') ? 'side_' : '';
   const ownHead = `head_${side}${rivalFace}_${face}_${team}`;
   if (team === RIVAL_LOOK && hasPart(ownHead)) return ownHead;
@@ -488,7 +488,7 @@ const MASKS = {
 };
 
 // 防具と球審（plate_gear.js）に渡す、塗る道具
-const penOf = (img) => ({
+export const penOf = (img) => ({
   rect: (...args) => rect(img, ...args.map((one) => (Array.isArray(one) ? one : Math.round(one)))),
   ellipse: (...args) => ellipse(img, ...args),
   shadow: (...args) => shadow(img, ...args),
@@ -551,7 +551,7 @@ function lighten(img, touched, amount) {
 const hasPart = (name) => Object.hasOwn(PARTS, name);
 
 // 部品の名前。専用の絵にない部品（投手のグラブと靴の裏、夏帽の人の胴など）は、自軍の共通の絵を使う。相手には使わない
-function partName(name, team) {
+export function partName(name, team) {
   const isShared = team !== RIVAL_LOOK && !hasPart(`${name}_${team}`);
   return `${name}_${isShared ? OWN_LOOK : team}`;
 }
