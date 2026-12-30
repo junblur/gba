@@ -128,6 +128,40 @@ def seize(rng):
     return fade_end(out + moan * swell * .16, .3)
 
 
+def pair(rng):
+    """ゾロ目の掛け声。拍子木が「チョン、チョン」と鳴り、鈴が2つそろう。"""
+    out = np.zeros(int(1.4 * SR))
+    for at, loud in ((.02, .7), (.24, .9)):
+        add(out, clapper(rng, loud), at)
+    for pitch in (1568, 2349):
+        add(out, bell(pitch, .3, 1.1), .26)
+    return fade_end(out)
+
+
+def spill(rng):
+    """丼のふちで「カチン」と跳ね、板の床を「コツ、コツ、コロロ」と転がる。"""
+    out = np.zeros(int(1.4 * SR))
+    add(out, tap(rng, 1, 1.12), .1)
+    t = np.arange(int(.12 * SR)) / SR
+    for at, loud in ((.52, .9), (.74, .6), (.88, .42), (.97, .32), (1.04, .24), (1.1, .18)):
+        knock = np.sin(2 * np.pi * rng.uniform(400, 460) * t) * np.exp(-t / .018) + rng.standard_normal(len(t)) * np.exp(-t / .002) * .4
+        add(out, knock * loud, at)
+    return fade_end(out)
+
+
+def snack(rng):
+    """狐のつまみ食い。「シャク、シャク、シャク」と3口かじり、「ゴクン」と飲む。口の動き（style.css の dn-bite）とそろえる。"""
+    out = np.zeros(int(2 * SR))
+    for at in (.84, 1.08, 1.32):
+        t = np.arange(int(.14 * SR)) / SR
+        grains = np.repeat(rng.random(len(t) // 180 + 1), 180)[:len(t)] ** 2
+        crunch = np.convolve(rng.standard_normal(len(t)), np.ones(5) / 5, 'same')
+        add(out, crunch * grains * np.exp(-t / .05) * 1.4, at)
+    t = np.arange(int(.16 * SR)) / SR
+    add(out, np.sin(2 * np.pi * (230 * t - 480 * t ** 2)) * np.sin(np.pi * t / .16) ** 2 * .6, 1.62)
+    return fade_end(out)
+
+
 # 名前: (ファイル, 作り方, 音量)
 SOUNDS = {
     'roll': ('dice', roll, .34),
@@ -136,6 +170,9 @@ SOUNDS = {
     'grand': ('den_grand', grand, .42),
     'weak': ('den_weak', weak, .36),
     'seize': ('den_seize', seize, .46),
+    'pair': ('den_pair', pair, .32),
+    'spill': ('den_spill', spill, .34),
+    'snack': ('den_snack', snack, .34),
 }
 
 

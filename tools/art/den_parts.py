@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 from PIL import Image, ImageDraw
 
-from well_den import fox_mask
+from well_den import fox_mask, MASK
 
 OUT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'img', 'den'))
 DIE = 16
@@ -82,15 +82,40 @@ def bag():
     return im
 
 
+def glare(d, x):
+    """赤く光る目。総取りとピンゾロ。"""
+    d.rectangle([x, 12, x + 5, 14], fill=(255, 42, 28, 255))
+    d.line([x + 1, 13, x + 4, 13], fill=(255, 190, 150, 255))
+
+
+def smile(d, x):
+    """弓なりに細めた、笑う目。"""
+    d.line([(x, 14), (x + 1, 13), (x + 4, 13), (x + 5, 14)], fill=INK)
+    d.line([x + 1, 12, x + 4, 12], fill=INK)
+
+
+def surprised(d, x):
+    """丸く見開いた目。"""
+    d.rectangle([x + 1, 11, x + 4, 15], fill=INK)
+    d.rectangle([x, 12, x + 5, 14], fill=INK)
+    d.rectangle([x + 1, 12, x + 4, 14], fill=(255, 236, 150, 255))
+    d.rectangle([x + 2, 13, x + 3, 14], fill=INK)
+
+
 def fox():
-    """総取りで迫ってくる狐の面。壁の面と同じ絵の、目だけを赤く光らせる。"""
-    im = Image.new('RGBA', (26, 28))
-    d = ImageDraw.Draw(im)
-    fox_mask(SimpleNamespace(draw=d), 13, 13)
-    for x in (5, 16):
-        d.rectangle([x, 12, x + 5, 14], fill=(255, 42, 28, 255))
-        d.line([x + 1, 13, x + 4, 13], fill=(255, 190, 150, 255))
-    return im
+    """胴元の狐の面。壁の面と同じ絵の、目だけを変えて、左から並べる（順番は js/ui_den_show.js の FACES とそろえる）。"""
+    faces = (glare, smile, surprised)
+    sheet = Image.new('RGBA', (26 * len(faces), 28))
+    for index, eyes in enumerate(faces):
+        im = Image.new('RGBA', (26, 28))
+        d = ImageDraw.Draw(im)
+        fox_mask(SimpleNamespace(draw=d), 13, 13)
+        for x in (5, 16):
+            if eyes is not glare:
+                d.rectangle([x, 11, x + 5, 15], fill=MASK[2] if x == 5 else MASK[1])
+            eyes(d, x)
+        sheet.paste(im, (index * 26, 0))
+    return sheet
 
 
 def main():

@@ -18,12 +18,13 @@ function setup() {
 const button = (dataset = {}) => ({ dataset });
 
 test('出目の札は、偶数なら丁、奇数なら半。もう1枚は、以下・以上・総取りになる', () => {
-  assert.deepEqual([2, 5, 7, 9, 12].map(tagsOf), [['chou', 'low'], ['han', 'low'], ['han', 'house'], ['han', 'high'], ['chou', 'high']]);
+  assert.deepEqual([2, 5, 7, 9, 12].map((total) => tagsOf(total)), [['chou', 'low'], ['han', 'low'], ['han', 'house'], ['han', 'high'], ['chou', 'high']]);
+  assert.deepEqual(tagsOf(4, true), ['pair', 'low']);
 });
 
 // 出目を決めて張る。目は1つずつ順に使う
-function betWith(t, handle, side, dice) {
-  const values = dice.map((face) => (face - 0.5) / 6);
+function betWith(t, handle, side, dice, ...rest) {
+  const values = [...dice.map((face) => (face - 0.5) / 6), ...rest];
   t.mock.method(Math, 'random', () => values.shift() ?? 0.3);
   handle('den-bet', button({ side }));
   t.mock.restoreAll();
@@ -67,6 +68,7 @@ test('途中で押すと、音を止めて先へ進む。七なら、雑嚢の�
   handle('den-stay', button());
   handle('den-open', button());
   handle('den-done', button());
+  handle('den-done', button());
   handle('den-next', button());
   assert.match(renderDenScreen(state), /1つ没収/);
   betWith(t, handle, 'low', [3, 4]);
@@ -77,7 +79,7 @@ test('途中で押すと、音を止めて先へ進む。七なら、雑嚢の�
   t.mock.timers.tick(showMs(state.den.game));
   assert.match(renderDenScreen(state), /雑嚢の1つを、没収された/);
   assert.doesNotMatch(renderDenScreen(state), /dn-slot/);
-  assert.deepEqual(log, ['prepare', 'roll', 'stop', 'stop', 'settle', 'stop', 'grand', 'stop', 'roll', 'stop', 'settle', 'seize']);
+  assert.deepEqual(log, ['prepare', 'roll', 'stop', 'stop', 'settle', 'stop', 'pair', 'stop', 'grand', 'stop', 'roll', 'stop', 'settle', 'seize']);
 });
 
 test('引き揚げると、覚えた能力を紙に並べてから、拠点へ戻る', (t) => {
@@ -89,6 +91,7 @@ test('引き揚げると、覚えた能力を紙に並べてから、拠点へ�
   handle('den-stay', button());
   handle('den-open', button());
   handle('den-done', button());
+  handle('den-done', button());
   handle('den-leave', button());
   assert.match(renderDenScreen(state), /雑嚢ヲ改メル[\s\S]*を覚えた！/);
   handle('den-leave', button());
@@ -99,7 +102,7 @@ test('サイコロの音の長さは、絵が止まるまでと同じで、音�
   const source = read('tools/sound/dice.py').toString();
   const secOf = (name) => Number(source.match(new RegExp(`^${name} = ([\\d.]+)`, 'm'))[1]) * 1000;
   assert.deepEqual([secOf('FIRST_SEC'), secOf('ROLL_SEC')], [FIRST_MS, ROLL_MS]);
-  assert.deepEqual(Object.keys(DICE_SOUNDS), ['roll', 'settle', 'hit', 'grand', 'weak', 'seize']);
+  assert.deepEqual(Object.keys(DICE_SOUNDS), ['roll', 'settle', 'hit', 'grand', 'weak', 'seize', 'pair', 'spill', 'snack']);
   for (const { src } of Object.values(DICE_SOUNDS)) {
     const [path, version] = src.split('?v=');
     assert.equal(createHash('md5').update(read(path)).digest('hex').slice(0, 8), version);
@@ -129,4 +132,87 @@ test('降りると、総取りの演出も音もなく、助かったと出る�
   betWith(t, handle, 'low', [5, 6]);
   t.mock.timers.tick(FIRST_MS);
   assert.doesNotMatch(renderDenScreen(state), /den-switch/);
+});
+
+test('ゾロ目は、胴元の掛け声のあとに、能力の演出と「揃」の札が続く', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { state, log, handle } = setup();
+  handle('den-enter', button());
+  betWith(t, handle, 'low', [2, 2]);
+  t.mock.timers.tick(FIRST_MS);
+  handle('den-stay', button());
+  t.mock.timers.tick(ROLL_MS - FIRST_MS);
+  assert.match(renderDenScreen(state), /is-call is-pair[\s\S]*揃ったか/);
+  t.mock.timers.tick(showMs(state.den.game));
+  assert.match(renderDenScreen(state), /dn-fx is-otsu/);
+  t.mock.timers.tick(showMs(state.den.game));
+  assert.match(renderDenScreen(state), /ゾロ目！[\s\S]*aria-label="揃い、以下"[\s\S]*ツキ\+1/);
+  assert.deepEqual(log.slice(-2), ['pair', 'hit']);
+});
+
+test('こぼれると、サイコロが丼の外へ出て、出目の札も総取りの演出も出ず、やり直せる', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { state, log, handle } = setup();
+  handle('den-enter', button());
+  betWith(t, handle, 'low', [3, 4], 0, 0.99);
+  t.mock.timers.tick(FIRST_MS);
+  assert.doesNotMatch(renderDenScreen(state), /こぼれた|is-spill/); // 選ぶ前には、わからない
+  handle('den-stay', button());
+  t.mock.timers.tick(ROLL_MS - FIRST_MS);
+  assert.match(renderDenScreen(state), /is-spilling[\s\S]*ションベン[\s\S]*拾え/);
+  t.mock.timers.tick(showMs(state.den.game));
+  assert.match(renderDenScreen(state), /やり直し[\s\S]*士気-2[\s\S]*やり直す/);
+  assert.doesNotMatch(renderDenScreen(state), /is-spilling|dn-tags|is-rolled|dn-fx/);
+  assert.equal(log.at(-1), 'spill');
+});
+
+test('外れは「目なし」。ピンゾロを逆に張ったときは、胴元が惜しいと笑う', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const missWith = (dice) => {
+    const { state, handle } = setup();
+    handle('den-enter', button());
+    betWith(t, handle, 'high', dice);
+    ['den-half', 'den-stay', 'den-open'].forEach((action) => handle(action, button()));
+    return renderDenScreen(state);
+  };
+  assert.match(missWith([1, 3]), /目なし<\/b>[\s\S]*目なしだ。次/);
+  assert.match(missWith([1, 1]), /惜しいな/);
+});
+
+test('雑嚢が空の7は、総取りのあとに狐がつまみ食いし、食べた物を知らせる。2度目は満腹で断る', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { state, log, handle } = setup();
+  state.items = [{ id: 'onigiri', qty: 1 }];
+  const playSeven = () => {
+    betWith(t, handle, 'low', [3, 4]);
+    ['den-half', 'den-stay', 'den-open'].forEach((action) => handle(action, button()));
+  };
+  handle('den-enter', button());
+  playSeven();
+  assert.match(renderDenScreen(state), /総取リ/);
+  assert.doesNotMatch(renderDenScreen(state), /握り飯|塩が/); // 総取りの間は、まだ言わない
+  t.mock.timers.tick(showMs(state.den.game));
+  assert.match(renderDenScreen(state), /is-snack[\s\S]*塩が、きいておる[\s\S]*自分の握り飯ッス/);
+  assert.equal(log.at(-1), 'snack');
+  t.mock.timers.tick(showMs(state.den.game));
+  assert.match(renderDenScreen(state), /「平田の握り飯」を1つ、食べられた/);
+  assert.doesNotMatch(renderDenScreen(state), /塩が/);
+  handle('den-next', button());
+  playSeven();
+  t.mock.timers.tick(showMs(state.den.game));
+  assert.match(renderDenScreen(state), /腹いっぱいだ/);
+  assert.doesNotMatch(renderDenScreen(state), /is-snack|食べられた/);
+});
+
+test('トカゲやネズミしかなければ、狐は断って、隊の食糧を食べる', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { state, handle } = setup();
+  state.items = [{ id: 'rat', qty: 1 }];
+  handle('den-enter', button());
+  betWith(t, handle, 'low', [3, 4]);
+  ['den-half', 'den-stay', 'den-open', 'den-done'].forEach((action) => handle(action, button()));
+  assert.match(renderDenScreen(state), /dn-ration[\s\S]*それは、いらぬ/);
+  handle('den-done', button());
+  assert.match(renderDenScreen(state), /隊の食糧-3/);
+  assert.deepEqual([state.food, state.items], [47, [{ id: 'rat', qty: 1 }]]);
 });

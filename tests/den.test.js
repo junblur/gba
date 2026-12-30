@@ -36,15 +36,15 @@ test('盤は決まったレア度で並び、同じ能力はなく、主人公�
 });
 
 test('当たれば出た目の能力が雑嚢に入り、まだ覚えない。外れと七は何もない。星は毎回1つ減る', () => {
-  const play = (side, a, b) => {
+  const play = (side, a, b, gift = 0) => {
     const state = reveal(placeBet(openDen(start()), side, rolls(die(a), die(b))));
     const gained = bagOf(state).at(-1) ?? null;
     assert.equal(gained, state.den.game.abilityId);
     assert.deepEqual(state.team[0].abilities, []);
-    assert.equal(state.luck, 4);
+    assert.equal(state.luck, 4 + gift);
     return [moodOf(state), gained === null ? null : state.den.board[a + b] === gained];
   };
-  assert.deepEqual(play('low', 1, 1), ['unique', true]);
+  assert.deepEqual(play('low', 1, 1, 2), ['unique', true]);
   assert.deepEqual(play('high', 5, 6), ['hit', true]);
   assert.deepEqual(play('low', 1, 4), ['red', true]);
   assert.deepEqual(play('high', 1, 4), ['miss', null]);
@@ -56,22 +56,24 @@ test('1回の派遣で5勝負まで。勝負の前なら、出入りしても盤
   const { board } = state.den;
   assert.deepEqual(openDen(leaveDen(state)).den.board, board);
   for (let i = 0; i < 5; i += 1) {
-    placeBet(state, 'low');
+    placeBet(state, 'low', rolls(die(1 + i), die(2)));
     assert.equal(leaveDen(state).screen, 'den'); // 振っている間は出られない
     const { game } = state.den;
     assert.equal(placeBet(state, 'high').den.game, game);
-    nextGame(finishShow(reveal(state)));
+    nextGame(finishShow(finishShow(reveal(state))));
   }
-  assert.deepEqual([state.den.played, state.luck, canEnterDen(state)], [5, 2, false]);
+  assert.deepEqual([state.den.played, state.luck, canEnterDen(state)], [5, 3, false]);
   leaveDen(state);
   assert.equal(leaveDen(state).screen, 'base'); // 雑嚢に中身があれば、1回目は中身を見せる
   assert.equal(canEnterDen(selectFront(state, 'curse')), true);
 });
 
 // 決まった目で、続けて勝負する
+// 掛け声と能力の、2つの演出を終える
+const settle = (state) => finishShow(finishShow(reveal(state)));
 const playAll = (state, ...games) => games.reduce((now, [side, a, b]) => {
   if (now.den.game) nextGame(now);
-  return finishShow(reveal(placeBet(now, side, rolls(die(a), die(b)))));
+  return settle(placeBet(now, side, rolls(die(a), die(b))));
 }, state);
 
 test('引き揚げると、雑嚢の中身を全部覚える。そのあとは、次の派遣まで入れない', () => {
@@ -155,8 +157,8 @@ test('降りると、七でも雑嚢は無事で、当たりでも何も入ら�
 test('張り替えると、星1つで以下と以上が入れ替わる。1回の派遣で1度だけで、星がなければできない', () => {
   const state = halfway('low', 6, 6);
   openBowl(switchBet(state));
-  assert.deepEqual([state.den.game.side, bagOf(state), state.luck], ['high', [state.den.board[12]], 3]);
-  stopFirst(placeBet(nextGame(finishShow(state)), 'low', rolls(die(6), die(6))));
+  assert.deepEqual([state.den.game.side, bagOf(state), state.luck], ['high', [state.den.board[12]], 4]);
+  stopFirst(placeBet(nextGame(finishShow(finishShow(state))), 'low', rolls(die(6), die(6))));
   assert.equal(canSwitch(state), false);
   assert.equal(moodOf(switchBet(state)), 'choose');
   const poor = halfway('low', 6, 6, { luck: 2 });
@@ -166,4 +168,78 @@ test('張り替えると、星1つで以下と以上が入れ替わる。1回の
 test('平田の勘は、七でもそうでなくても、4回に3回当たる', () => {
   const smell = (b, luck) => placeBet(openDen(start()), 'low', rolls(die(3), die(b), luck)).den.game.isSmelly;
   assert.deepEqual([smell(4, 0.74), smell(4, 0.76), smell(5, 0.74), smell(5, 0.76)], [true, false, false, true]);
+});
+
+const SPILL = 0.99; // こぼれる目
+const spilled = (scene = {}) => stopFirst(placeBet(openDen(start({ morale: 50, ...scene })), 'low', rolls(die(6), die(6), 0, SPILL)));
+
+test('ゾロ目で当てると、星が1つ、ピンゾロなら2つ増える。10をこえず、外れや降りたときは増えない', () => {
+  const luckAfter = (side, a, luck = 5) => openBowl(stayBet(stopFirst(placeBet(openDen(start({ luck })), side, rolls(die(a), die(a)))))).luck;
+  assert.deepEqual([luckAfter('low', 1), luckAfter('low', 3), luckAfter('high', 6), luckAfter('high', 1)], [6, 5, 5, 4]);
+  assert.equal(luckAfter('low', 1, 10), 10);
+  assert.equal(openBowl(foldBet(halfway('low', 1, 1))).luck, 4);
+});
+
+test('ゾロ目の演出は、掛け声、能力の順に2つ続く', () => {
+  const state = openBowl(stayBet(halfway('low', 2, 2)));
+  assert.deepEqual([state.den.game.isCalling, state.den.game.isShowing], [true, true]);
+  finishShow(state);
+  assert.deepEqual([state.den.game.isCalling, state.den.game.isShowing], [false, true]);
+  assert.equal(finishShow(state).den.game.isShowing, false);
+});
+
+test('こぼれたら、星・張り替え・1番分が戻り、雑嚢も盤もそのままで、士気だけ2下がる', () => {
+  const state = spilled();
+  const { board } = state.den;
+  openBowl(switchBet(state));
+  assert.deepEqual([moodOf(state), state.luck, state.morale, state.den.played, state.den.hasSwitched, bagOf(state)], ['spill', 5, 48, 0, false, []]);
+  nextGame(finishShow(state));
+  assert.deepEqual([state.den.game, state.den.board], [null, board]);
+  assert.equal(placeBet(state, 'low', rolls(die(6), die(6), 0, SPILL)).den.game.isSpilled, false); // 1回の派遣で1度だけ
+});
+
+test('降りたときはこぼれず、出入りしても、もう一度はこぼれない。無料の1勝負は無料のまま', () => {
+  assert.equal(moodOf(openBowl(foldBet(spilled()))), 'folded');
+  const state = spilled();
+  openDen(leaveDen(finishShow(openBowl(stayBet(state)))));
+  assert.equal(placeBet(state, 'low', rolls(die(6), die(6), 0, SPILL)).den.game.isSpilled, false);
+  const free = start({ luck: 0, morale: 1, den: { played: 0, isFree: true } });
+  openBowl(stayBet(stopFirst(placeBet(openDen(free), 'low', rolls(die(6), die(6), 0, SPILL)))));
+  assert.deepEqual([free.luck, free.morale, free.den.isFree, free.den.played], [0, 0, true, 0]);
+});
+
+const SEVEN = ['low', 3, 4];
+const bagItem = (id, qty = 1) => ({ id, qty });
+
+test('雑嚢が空で7が出ると、狐が握り飯、なければ作物を1つ食べる。どちらもなければ食糧が3減る。士気は減らない', () => {
+  const eat = (scene) => {
+    const state = playAll(openDen(start({ food: 10, morale: 50, ...scene })), SEVEN);
+    assert.equal(state.morale, 50);
+    return [state.den.game.snack, state.items ?? [], state.food];
+  };
+  assert.deepEqual(eat({ items: [bagItem('field_crop'), bagItem('onigiri', 2)] }), [{ kind: 'onigiri' }, [bagItem('field_crop'), bagItem('onigiri')], 10]);
+  assert.deepEqual(eat({ items: [bagItem('field_crop')] }), [{ kind: 'field_crop' }, [], 10]);
+  assert.deepEqual(eat({ items: [bagItem('rat'), bagItem('coconut')] }), [{ kind: 'food', food: 3, isRefusing: true }, [bagItem('rat'), bagItem('coconut')], 7]);
+  assert.deepEqual(eat({ items: [], food: 2 }), [{ kind: 'food', food: 2, isRefusing: false }, [], 0]);
+  assert.deepEqual(eat({ items: [], food: 0 }), [null, [], 0]);
+});
+
+test('つまみ食いは1回の派遣で1度だけ。雑嚢に中身があるときと、降りたときは起きない', () => {
+  const items = [bagItem('onigiri', 3)];
+  const state = playAll(openDen(start({ items })), SEVEN, SEVEN);
+  assert.deepEqual([state.den.game.snack, state.items], [{ kind: 'full' }, [bagItem('onigiri', 2)]]);
+  const seized = playAll(openDen(start({ items })), ['high', 6, 5], SEVEN);
+  assert.deepEqual([seized.den.game.snack, seized.den.game.seized.length, seized.items], [null, 1, items]);
+  const folded = openBowl(foldBet(stopFirst(placeBet(openDen(start({ items })), 'low', rolls(die(3), die(4))))));
+  assert.deepEqual([folded.den.game.snack, folded.items], [null, items]);
+});
+
+test('総取りの演出のあとに、つまみ食いの演出が続く。満腹なら続かない', () => {
+  const state = reveal(placeBet(openDen(start({ items: [bagItem('onigiri')] })), 'low', rolls(die(3), die(4))));
+  assert.deepEqual([state.den.game.isShowing, Boolean(state.den.game.isSnacking)], [true, false]);
+  finishShow(state);
+  assert.deepEqual([state.den.game.isShowing, state.den.game.isSnacking], [true, true]);
+  assert.equal(finishShow(state).den.game.isShowing, false);
+  nextGame(state);
+  assert.equal(finishShow(reveal(placeBet(state, 'low', rolls(die(3), die(4))))).den.game.isShowing, false);
 });

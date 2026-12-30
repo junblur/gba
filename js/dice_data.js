@@ -6,4 +6,7 @@ export const DICE_SOUNDS = {
   grand: { src: 'sound/den_grand.m4a?v=84e13cd9', volume: 0.467 },
   weak: { src: 'sound/den_weak.m4a?v=27acd6fb', volume: 0.400 },
   seize: { src: 'sound/den_seize.m4a?v=1bd5960d', volume: 0.511 },
+  pair: { src: 'sound/den_pair.m4a?v=60de2904', volume: 0.356 },
+  spill: { src: 'sound/den_spill.m4a?v=ab3ea862', volume: 0.378 },
+  snack: { src: 'sound/den_snack.m4a?v=fedf87a6', volume: 0.378 },
 };

@@ -1,6 +1,7 @@
-// 賭場の見せ方の部品: 雑嚢・7の札・当たりと総取りの演出・引き揚げの紙。画面の組み立ては ui_den.js、動きは style.css の .dn-*
+// 賭場の見せ方の部品: 雑嚢・7の札・ゾロ目とこぼれたときの掛け声・当たりと総取りとつまみ食いの演出・胴元の声・引き揚げの紙。画面の組み立ては ui_den.js、動きは style.css の .dn-*
 import { ABILITY_DEFS } from './abilities.js';
-import { MAX_GAMES, SIDES } from './den.js';
+import { MAX_GAMES, pairOf, SIDES } from './den.js';
+import { renderItemIcon } from './item_icon.js';
 import { renderAbilityBadge, renderAbilityIcon, renderRankMark } from './ui_ability.js';
 
 // 雑嚢の枠の位置と間隔（tools/art/den_parts.py の bag とそろえる）。縦に3つ並べたら、右の列へ移る
@@ -9,14 +10,22 @@ const MANY_TAKEN = 4; // 引き揚げの紙で、説明を省いて詰める数
 const HOUSE_MS = 1500; // 総取り。没収される物があれば、1つごとに長くなる
 const SEIZE_MS = 2700;
 const SEIZE_EACH_MS = 450;
+const CALLS = { pin: { word: 'ピンゾロ', ms: 1900 }, pair: { word: 'ゾロ目', ms: 1500 }, spill: { word: 'ションベン', ms: 1700 } }; // 能力の演出より先に出る、掛け声
+const FACES = ['glare', 'smile', 'surprised']; // 狐の面の目（img/den/fox.png の左からの順）
+const SNACK_MS = 2000; // 狐が、食べ物を1つ食べ終えるまで
 const HIT_MS = { hei: 900, otsu: 1100, kou: 1600, unique: 2400, weak: 1200 };
 const SPARK_COUNT = { hei: 0, otsu: 8, kou: 18, unique: 26, weak: 0 };
 
+const callOf = (game) => (game.isSpilled ? 'spill' : pairOf(game));
+const faceVar = (face) => `--face:${FACES.indexOf(face)}`;
 const lookOf = (id) => ABILITY_DEFS[id].rank ?? 'weak';
 const slotSpot = (index) => `--slot:${index};--slot-left:${SLOT.left + Math.floor(index / SLOT.rows) * SLOT.across}px;--slot-top:${SLOT.top + (index % SLOT.rows) * SLOT.down}px`;
 
 // 演出の長さ（ミリ秒）。押せば飛ばせる
-export function showMs({ abilityId, seized = [] }) {
+export function showMs(game) {
+  if (game.isCalling) return CALLS[callOf(game)].ms;
+  if (game.isSnacking) return SNACK_MS;
+  const { abilityId, seized = [] } = game;
   if (abilityId) return HIT_MS[lookOf(abilityId)] ?? HIT_MS.hei;
   return seized.length > 0 ? SEIZE_MS + seized.length * SEIZE_EACH_MS : HOUSE_MS;
 }
@@ -52,7 +61,25 @@ function renderHit({ abilityId, total }, slot) {
   return `<div class="dn-fx is-${lookOf(abilityId)} from-${side}" style="${vars}" aria-hidden="true"><i class="dn-shade"></i><i class="dn-rays"></i>${renderSparks(SPARK_COUNT[lookOf(abilityId)] ?? 0)}<div class="dn-word">${ability.name}<br>${renderRankMark(ability)}</div><div class="dn-fly">${renderAbilityIcon(ability)}</div></div>`;
 }
 
+// 掛け声。ピンゾロは、赤い目の狐と、赤い1の目が2つ。ゾロ目は、驚いた狐と「揃」の札。こぼれたときは、丼の外へ転がるサイコロを隠さない
+const CALL_PARTS = {
+  pin: `<i class="dn-fox" style="${faceVar('glare')}"></i><i class="dn-pip is-left"></i><i class="dn-pip is-right"></i>`,
+  pair: `<i class="dn-fox" style="${faceVar('surprised')}"></i><i class="dn-match"></i>`,
+  spill: '',
+};
+
+function renderCall(game) {
+  const call = callOf(game);
+  return `<div class="dn-fx is-call is-${call}" style="--show:${CALLS[call].ms}ms" aria-hidden="true"><i class="dn-shade"></i>${CALL_PARTS[call]}<div class="dn-word">${CALLS[call].word}</div></div>`;
+}
+
+// 胴元の声。体は出さず、狐の面だけを添える
+export const renderHouseLine = ({ face, line }) => `<span class="dn-house"><i style="${faceVar(face)}"></i><span class="dn-says">${`胴元『${line}』`.split(' ').map((part) => `<span>${part}</span>`).join('')}</span></span>`;
+
 const renderSeize = (game) => `<div class="dn-fx is-house${game.seized.length > 0 ? '' : ' is-bare'}" style="--show:${showMs(game)}ms" aria-hidden="true"><i class="dn-shade"></i><i class="dn-fox"></i><div class="dn-word">総取リ</div>${game.seized.map((id, index) => `<div class="dn-lost" style="${slotSpot(index)}">${renderAbilityIcon({ id })}</div>`).join('')}</div>`;
+
+// つまみ食い。食べ物が狐の口もとへ上がり、3口でなくなる。隊の食糧は、上の帯と同じ絵にする
+const renderSnack = ({ snack: { kind } }) => `<div class="dn-fx is-call is-snack" style="--show:${SNACK_MS}ms" aria-hidden="true"><i class="dn-shade"></i><i class="dn-fox" style="${faceVar('smile')}"></i><div class="dn-bite">${kind === 'food' ? '<i class="dn-ration"></i>' : renderItemIcon(kind)}</div><div class="dn-word">ツマミ食イ</div></div>`;
 
 function renderTaken(taken) {
   const isMany = taken.length >= MANY_TAKEN;
@@ -64,5 +91,7 @@ function renderTaken(taken) {
 export function renderShow({ bag = [], game, taken }) {
   if (taken) return renderTaken(taken);
   if (!game?.isShowing) return '';
+  if (game.isCalling) return renderCall(game);
+  if (game.isSnacking) return renderSnack(game);
   return game.abilityId ? renderHit(game, bag.length - 1) : renderSeize(game);
 }

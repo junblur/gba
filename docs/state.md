@@ -29,7 +29,7 @@
   - `eventCounts`: `{ rat: 0, slug: 0, tank: 0, railRepair: 0, scorchedEarth: 0 }`
   - `visitedFronts`: `[]`（北方・西方・南方・鬼哭島 `curse` の訪問記録。はじめの3つがそろうと鬼哭島へ行ける。現れた知らせは最初の1回だけで、`eventFlags.hasSeenIsland` に残す。訪ねたあとの出方は9章の「鬼哭島の出方」で、いま消えている印は `eventFlags.isIslandGone`）
   - `clinic`: 軍医の孤島にいる間だけの記録。手術の前は `{}`、あとは `{ id, label, isSuccess, changes, learnt, role, logs }`（変わった数の前とあと・覚えた能力・付いた守備位置）、島を出ると `null`。島が見えているかは `eventFlags.isClinicOpen`、次に現れてよい週は `eventFlags.clinicNextWeek`
-  - `den`: 賭場の記録 `{ played, board, bag, game, peek, taken, isClosed }`。`bag` は雑嚢に預かっている能力、`isClosed` はこの派遣ではもう入れない印。戦線を選ぶと `null` に戻る（1回の派遣で5番まで）。`hasSwitched` は張り替えたか。`game` の `isChosen` は1つ目を見て選び終えたか、`isFolded` は降りたか、`isSmelly` は平田の勘。`isOffering` は油揚げを供えるか選んでいるか、`isFree` は供えて最初の1勝負が無料か、`hasSniffed` は平田の靴下で振り直したか。出目は張ったときに決めて `game` に残すので、開き直しても変わらない
+  - `den`: 賭場の記録 `{ played, board, bag, game, peek, taken, isClosed }`。`bag` は雑嚢に預かっている能力、`isClosed` はこの派遣ではもう入れない印。戦線を選ぶと `null` に戻る（1回の派遣で5番まで）。`hasSwitched` は張り替えたか。`game` の `isChosen` は1つ目を見て選び終えたか、`isFolded` は降りたか、`isSmelly` は平田の勘。`isOffering` は油揚げを供えるか選んでいるか、`isFree` は供えて最初の1勝負が無料か、`hasSniffed` は平田の靴下で振り直したか、`hasSpilled` はサイコロがこぼれたか、`hasSnacked` は狐がつまみ食いしたか（どれも1回の派遣で1度）。`game` の `isSpilled` はこぼれる勝負か、`isCalling` はゾロ目・こぼれたときの掛け声を見せている間か、`cost`・`isSwitched` はこぼれたときに戻す分、`snack` は狐が食べた物 `{ kind, food, isRefusing }`（なければ `null`）、`isSnacking` はそれを見せている間か。出目は張ったときに決めて `game` に残すので、開き直しても変わらない
   - `medalCounts`: 勲章のために数える数 `{ strikeouts, homers, wins, missions, dodges }`（4章）。前の版のセーブになければ0から数える。`citation` は、勲記を見せている勲章の id
   - `gameoverReason`: `string | null`（死因テキスト）
 - **道具・UI状態**:

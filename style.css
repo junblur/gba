@@ -1646,7 +1646,7 @@ body {
 .dn-msg small { color: #ffe07a; font-size: 12px; }
 .dn-mid { position: relative; z-index: 2; height: 56px; }
 .dn-tags { display: flex; gap: 3px; }
-.dn-tags i { width: 44px; height: 56px; background: url('img/den/tags.png?v=9f25e523') calc(var(--tag) * -44px) 0 no-repeat; image-rendering: pixelated; }
+.dn-tags i { width: 44px; height: 56px; background: url('img/den/tags.png?v=ec20cdbd') calc(var(--tag) * -44px) 0 no-repeat; image-rendering: pixelated; }
 .dn-tags.is-falling i { animation: dn-tag 0.42s steps(1) both; }
 .dn-tags.is-falling i + i { animation-delay: 0.45s; }
 @keyframes dn-tag { 0% { opacity: 0; transform: scale(3); } 12% { opacity: 1; transform: scale(3); } 34% { transform: scale(2); } 56% { transform: translateY(3px); } 72% { transform: translateY(-2px); } 88% { transform: translateY(1px); } 100% { opacity: 1; transform: none; } }
@@ -1967,7 +1967,7 @@ body {
 @keyframes dn-jolt { 0% { transform: translateX(-3px); } 17% { transform: translateX(3px); } 34% { transform: translateX(-2px); } 51% { transform: translateX(2px); } 68% { transform: translateX(-1px); } 85% { transform: translateX(1px); } }
 /* 総取り。狐の面が迫り、雑嚢の中身が1つずつ吸われる */
 .dn-fx.is-house { --dark: 0.86; --ink: #ff4a30; --halo: #a00; }
-.dn-fox { position: absolute; left: calc(58% - 13px); top: 18px; width: 26px; height: 28px; background: url('img/den/fox.png?v=019604a0') 0 0 no-repeat; image-rendering: pixelated; transform-origin: 50% 0; animation: dn-fox var(--show) ease-out both; }
+.dn-fox { position: absolute; left: calc(58% - 13px); top: 18px; width: 26px; height: 28px; background: url('img/den/fox.png?v=ce6eb3c7') calc(var(--face, 0) * -26px) 0 no-repeat; image-rendering: pixelated; transform-origin: 50% 0; animation: dn-fox var(--show) ease-out both; }
 @keyframes dn-fox { 0% { opacity: 0; transform: scale(2); } 14% { opacity: 1; } 24%, 82% { opacity: 1; transform: scale(4); } 100% { opacity: 0; transform: scale(4); } }
 .is-house .dn-word { left: 58%; right: auto; top: auto; bottom: 20px; width: 200px; margin-left: -100px; font-size: 36px; }
 .dn-bag.is-seized { z-index: 9; }
@@ -1976,6 +1976,33 @@ body {
 @keyframes dn-gone { to { opacity: 0; } }
 .dn-lost { position: absolute; left: calc(var(--slot-left) + 6px); top: var(--slot-top); width: 24px; height: 24px; opacity: 0; animation: dn-lost 0.6s ease-in calc(1.2s + var(--slot) * 0.45s); }
 @keyframes dn-lost { 0% { opacity: 1; transform: scale(1.4); } 40% { opacity: 1; } 100% { left: calc(58% - 12px); top: 100px; opacity: 1; transform: rotate(300deg) scale(0.3); } }
+/* 掛け声（ピンゾロ・ゾロ目・ションベン）。このあと、当たった能力の演出へ続く */
+.dn-fx.is-pin { --dark: 0.88; --ink: #ff5a3c; --halo: #a00; }
+.dn-fx.is-pair { --dark: 0.72; }
+.dn-fx.is-spill { --dark: 0; --ink: #fff; --halo: #35557a; }
+.is-call .dn-word { top: auto; bottom: 12px; font-size: 36px; }
+.is-call .dn-fox { left: calc(50% - 13px); top: 14px; }
+.is-pair .dn-fox { left: calc(34% - 13px); }
+.is-spill .dn-word { bottom: 8px; padding: 6px 0; background: rgba(12, 16, 26, 0.86); font-size: 34px; }
+.dn-pip { position: absolute; left: calc(50% - 8px); top: 68px; width: 16px; height: 16px; background: url('img/den/dice.png?v=8a58e1ec') 0 0 no-repeat; image-rendering: pixelated; animation: dn-pip var(--show) ease-out both; }
+.dn-pip.is-left { margin-left: -92px; }
+.dn-pip.is-right { margin-left: 92px; }
+@keyframes dn-pip { 0%, 22% { opacity: 0; transform: scale(6); } 32%, 84% { opacity: 1; transform: scale(3); box-shadow: 0 0 8px 2px #ff4a30; } 100% { opacity: 0; transform: scale(3); } }
+.dn-match { position: absolute; left: calc(68% - 22px); top: 40px; width: 44px; height: 56px; background: url('img/den/tags.png?v=ec20cdbd') calc(5 * -44px) 0 no-repeat; image-rendering: pixelated; animation: dn-match var(--show) ease-out both; }
+@keyframes dn-match { 0%, 16% { opacity: 0; transform: translateY(-120px) scale(2); } 30% { opacity: 1; transform: translateY(6px) scale(2); } 38%, 84% { opacity: 1; transform: scale(2); } 100% { opacity: 0; transform: scale(2); } }
+/* 狐のつまみ食い。食べ物が、3口でなくなる */
+.dn-fx.is-snack { --dark: 0.8; }
+.dn-bite { position: absolute; left: calc(50% - 16px); top: 88px; width: 32px; height: 32px; animation: dn-bite var(--show) steps(1) both; }
+.dn-bite .item-icon, .dn-ration { display: block; margin: 0 auto; }
+.dn-ration { width: 16px; height: 14px; background: url('img/hud/food.png?v=1170e8a0') 0 0 no-repeat; image-rendering: pixelated; transform: translateY(9px) scale(2); }
+@keyframes dn-bite { 0% { opacity: 0; transform: translateY(28px); } 16% { opacity: 1; transform: translateY(28px); } 22% { transform: translateY(18px); } 28% { transform: translateY(8px); } 34% { transform: translateY(0); clip-path: inset(0); } 42% { clip-path: inset(11px 0 0 0); } 45% { transform: translateY(-9px); clip-path: inset(11px 0 0 0); } 54% { transform: translateY(-9px); clip-path: inset(21px 0 0 0); } 57% { transform: translateY(-18px); clip-path: inset(21px 0 0 0); } 66%, 100% { opacity: 0; } }
+/* 2つ目のサイコロが、丼のふちで跳ねて、外へ転がる */
+.dn-bowl.is-spilled .dn-die.is-2 { transform: translate(-66px, 22px); }
+.dn-bowl.is-spilling .dn-die.is-2 { animation: dn-spill 1.1s linear; }
+@keyframes dn-spill { 0% { transform: translate(0, 0); } 9% { transform: translate(-14px, -12px); } 18% { transform: translate(-30px, -4px); } 32% { transform: translate(-42px, -20px); } 47% { transform: translate(-52px, 22px); } 58% { transform: translate(-58px, 8px); } 67% { transform: translate(-61px, 22px); } 74% { transform: translate(-63px, 16px); } 80%, 100% { transform: translate(-66px, 22px); } }
+/* 胴元の声。狐の面を、小さく添える */
+.dn-house { display: flex; align-items: center; gap: 6px; color: #ffc9a8; }
+.dn-house i { flex: none; width: 26px; height: 28px; margin: -4px 0; background: url('img/den/fox.png?v=ce6eb3c7') calc(var(--face) * -26px) 0 no-repeat; image-rendering: pixelated; }
 /* 引き揚げの紙 */
 .dn-paper { position: absolute; left: 14px; right: 14px; top: 8px; z-index: 9; padding: 6px 12px 2px; border: 2px solid #1d130e; background: #fbf4dc; color: #2b2314; box-shadow: 0 0 0 300px rgba(10, 4, 8, 0.6); }
 .dn-paper h2 { margin: 0 0 5px; border-bottom: 2px solid #2b2314; font: 900 16px/20px "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif CJK JP", "Noto Serif JP", serif; text-align: center; }
@@ -1986,7 +2013,7 @@ body {
   .dn-fx { display: none; }
   .stage-den .dn-table { animation: none !important; }
   .dn-die.is-unknown { visibility: hidden; }
-  .dn-seven, .dn-bowl.is-half .dn-die.is-2, .is-seized .dn-slot, .dn-paper p { animation: none !important; }
+  .dn-bowl.is-spilling .dn-die.is-2, .dn-seven, .dn-bowl.is-half .dn-die.is-2, .is-seized .dn-slot, .dn-paper p { animation: none !important; }
 }
 
 /* 軍医の孤島の手術の差し込み（js/surgery.js） */
