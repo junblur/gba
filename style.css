@@ -2677,3 +2677,15 @@ body {
 .rc-paper em { margin-left: 5px; padding: 0 3px; border: 1px solid #b3271a; border-radius: 3px; color: #b3271a; font-size: 10px; font-style: normal; font-weight: 900; }
 .rc-paper small { display: block; font-size: 10px; text-align: right; }
 .np-dock { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+
+/* 本塁の勝負（js/home_play.js）。突っこませるかをきく欄と、大写しの筆文字 */
+.hm-ask { position: absolute; inset: 0; z-index: 9; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; padding: 8px; background: linear-gradient(transparent 26%, #0c0a08e0 62%); animation: tp-fade 0.15s ease-out; }
+.hm-ask p { margin: 0; color: #fff6d6; font: 900 15px/1.35 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; text-align: center; }
+.hm-ask b { color: #ffe27a; font-size: 17px; }
+.hm-ask div { display: grid; grid-template-columns: 1.35fr 1fr; gap: 7px; }
+.hm-ask button { padding: 6px 4px; border: 3px solid #111; border-radius: 5px; background: #ffcf3a; color: #111; font-family: inherit; font-size: 19px; font-weight: 900; line-height: 1.25; -webkit-appearance: none; appearance: none; cursor: pointer; }
+.hm-ask button + button { background: #e9e3cc; }
+.hm-ask small { display: block; font-size: 11px; }
+.hm-layer .sk-word { width: 52%; margin-left: -26%; }
+.hm-layer.is-bad .sk-word { filter: saturate(0.35) brightness(1.05); }
+.hm-layer b { animation: tp-fade 0.2s ease-out calc(var(--sk-slam) + 0.25s) both; }
