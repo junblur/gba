@@ -22,6 +22,8 @@ import { hasBoard } from './recap.js';
 import { rivalFaceOf, rivalFaceOnField } from './rival_faces.js';
 import { battingStatsOf, getFormsOnField, getOwnCatcherOnField, getMatchTeam, getOwnMemberOnField, previewPitch, previewPlay } from './royal_match.js';
 import { describeChange } from './scoreboard.js';
+import { HUDDLE_GAIN, huddleLine } from './huddle.js';
+import { HUDDLE_CUES, huddleCast, showHuddle } from './huddle_view.js';
 import { askHome, closeHomeWord, showHomeWord } from './home_play.js';
 import { closeThrow, ENTRANCE_CUES, entranceSkill, showThrow, showTrump, TRUMP_MS } from './skill_show.js';
 import { isSmallBall } from './small_ball.js';
@@ -105,6 +107,19 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     });
   }
 
+  // 円陣。組んだすぐあとに1回だけ見せてから、打席に戻る
+  function showTeamHuddle(match) {
+    match.isHuddleNew = false;
+    const team = getMatchTeam(getState(), match);
+    sound.duckBgm();
+    playCues(HUDDLE_CUES);
+    walkIn = showHuddle(document.querySelector('.rm-field-stage'), { ...huddleCast(team, getOwnMemberOnField(getState(), match)?.id), enemyTeam: match.enemyTeam, gain: HUDDLE_GAIN, line: huddleLine(match) }, () => {
+      walkIn = null;
+      sound.unduckBgm();
+      showIdle();
+    });
+  }
+
   const standing = ({ batter: { entrance: _walked, ...batter }, ...forms }) => ({ ...forms, batter }); // もう打席まで歩いてきたので、くり返さない
 
   function showIdle() {
@@ -118,6 +133,7 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     const match = getState().royalMatch;
     if (!match) return;
     hideSkillWord(document);
+    if (match.isHuddleNew) return void showTeamHuddle(match);
     const lastKey = entry.key;
     const startMs = entryStartMs(match);
     const isNew = entry.key !== lastKey;
