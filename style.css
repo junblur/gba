@@ -1546,7 +1546,7 @@ body {
 }
 
 /* 特殊能力の絵（js/ui_ability.js）。24ドット四方を、等倍で見せる */
-.ability-icon { flex: none; width: 24px; height: 24px; background: url("img/abilities.png?v=485c140d") calc(var(--ability) * -24px) 0 no-repeat; image-rendering: pixelated; }
+.ability-icon { flex: none; width: 24px; height: 24px; background: url("img/abilities.png?v=1ff51684") calc(var(--ability) * -24px) 0 no-repeat; image-rendering: pixelated; }
 .od-ability { display: flex; align-items: center; gap: 4px; line-height: 1.3; }
 .od-ability > :not(span:last-child) { flex: none; margin-right: 0; }
 .rw-paper li.is-ability { gap: 6px; }
@@ -2631,3 +2631,22 @@ body {
 /* マウンドへ向かう姿（js/mound_walk.js）。回の変わり目の紙は、この上に出す */
 .rm-field-stage:has(.mw-layer) .fx-layer { z-index: 29; }
 .mw-layer b { animation-delay: var(--mw-wait); }
+
+/* 特殊能力の見せ場（js/skill_show.js）。切リ札・火消シ・曳光弾 */
+.sk-dress { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.sk-dark { position: absolute; inset: 0; background: radial-gradient(ellipse 34% 58% at 50% 60%, transparent 40%, rgba(10, 8, 16, 0.78) 100%); animation: tp-fade 0.4s ease-out var(--sk-start) both; }
+.is-trump .sk-dark { background: radial-gradient(ellipse 62% 70% at 50% 62%, transparent 40%, rgba(10, 8, 16, 0.78) 100%); }
+.ch-layer:has(.sk-dress) > b { z-index: 1; }
+.sk-spark { position: absolute; bottom: -8px; left: calc(22% + var(--x) * 0.62); width: var(--s); height: var(--s); opacity: 0; background: #ffd65a; animation: skRise var(--t) linear calc(var(--sk-start) + 0.4s + var(--d) + 2s) infinite; }
+.is-fire_brigade .sk-spark { background: #ff783c; }
+.sk-word { position: absolute; top: 8px; left: 50%; width: 68%; height: auto; margin-left: -34%; image-rendering: pixelated; animation: tp-slam 0.32s cubic-bezier(0.2, 0.9, 0.3, 1) var(--sk-slam, 0.25s) both; }
+.sk-dress small { position: absolute; right: 0; bottom: 34px; left: 0; padding: 3px 8px; background: #14110de0; color: #f0ead6; font-size: 13px; font-weight: 900; text-align: center; animation: tp-fade 0.25s ease-out calc(var(--sk-slam) + 0.45s) both; }
+.sk-call { position: absolute; inset: 0; z-index: 2; display: flex; align-items: center; justify-content: center; margin: 0; background: #0e0c0a; animation: skCall 1s linear var(--sk-call) both; }
+.sk-call span { padding: 0 14px 8px; border-bottom: 4px solid #b3271a; color: #fff6d6; font: 900 34px/1.3 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; }
+.sk-throw { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+.sk-throw b { position: absolute; right: 0; bottom: 0; left: 0; padding: 5px 8px; background: #14110d; color: #ffe27a; font: 900 17px/1.3 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; text-align: center; }
+@keyframes skRise { 0% { opacity: 0; transform: none; } 12% { opacity: 1; } 80% { opacity: 0.8; } 100% { opacity: 0; transform: translateY(-250px); } }
+@keyframes skCall { 0% { opacity: 1; } 88% { opacity: 1; visibility: visible; } 100% { opacity: 0; visibility: hidden; } }
+@media (prefers-reduced-motion: reduce) { .sk-spark { display: none; } .sk-word, .sk-dark, .sk-dress small { animation-duration: 0.01s; } }
+.rm-field-stage:has(.sk-throw) .rm-hud-top, .rm-field-stage:has(.sk-throw) .pt-tag { visibility: hidden; }
+.sk-throw .sk-word { top: 4px; width: 62%; margin-left: -31%; }
