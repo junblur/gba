@@ -2650,3 +2650,30 @@ body {
 @media (prefers-reduced-motion: reduce) { .sk-spark { display: none; } .sk-word, .sk-dark, .sk-dress small { animation-duration: 0.01s; } }
 .rm-field-stage:has(.sk-throw) .rm-hud-top, .rm-field-stage:has(.sk-throw) .pt-tag { visibility: hidden; }
 .sk-throw .sk-word { top: 4px; width: 62%; margin-left: -31%; }
+
+/* 選手の成績（js/ui_record.js）。打席の帯・隊員の戦績・試合のあとの戦闘詳報 */
+.rc-strip { position: absolute; bottom: 4px; left: 0; z-index: 5; display: flex; align-items: center; gap: 6px; margin: 0; padding: 4px 26px 4px 8px; border-left: 5px solid #b3271a; background: linear-gradient(90deg, #14110df2 78%, transparent); color: #fff6d6; font: 900 15px/1.35 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; pointer-events: none; }
+.rc-strip small, .rc-strip b { color: #ffe27a; }
+.rc-strip small { font-size: 11px; }
+.is-playing .rc-strip, .is-manual .rc-strip, .rm-scene:has(.cl-word) .rc-strip { visibility: hidden; }
+.rc-box { margin-top: 8px; overflow: hidden; border: 2px solid #4a4326; border-radius: 4px; background: #fdf6df; color: #111; }
+.rc-box h4 { display: flex; justify-content: space-between; margin: 0; padding: 3px 8px; background: #33421c; color: #ffe98a; font-size: 12px; font-weight: 900; }
+.rc-box p { margin: 0; padding: 6px 8px; font-size: 12px; }
+.rc-row { display: grid; grid-template-columns: repeat(4, 1fr); }
+.rc-row + .rc-row { border-top: 1px solid #b9ac7c; }
+.rc-row div { padding: 4px 2px; border-right: 1px dashed #b9ac7c; text-align: center; }
+.rc-row div:last-child { border-right: 0; }
+.rc-row i { display: block; color: #6b5a2a; font-size: 10px; font-style: normal; font-weight: 900; line-height: 1.2; }
+.rc-row b { font-size: 18px; font-weight: 900; }
+.rc-paper { padding: 9px 10px 10px; background: radial-gradient(#0000000d 1px, transparent 1.4px) 0 0 / 4px 4px #efe6c8; box-shadow: 4px 5px 0 #0007; color: #1c1813; font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; }
+.rc-paper h2 { margin: 0 0 6px; padding-bottom: 5px; border-bottom: 4px double #2a2418; font-size: 22px; font-weight: 900; letter-spacing: 0.3em; text-indent: 0.3em; text-align: center; }
+.rc-paper p { margin: 0 0 4px; font-size: 13px; font-weight: 900; }
+.rc-paper p b { color: #b3271a; }
+.rc-paper table { width: 100%; margin-bottom: 9px; border-collapse: collapse; font-size: 13px; font-weight: 700; }
+.rc-paper th { padding: 3px 1px; background: #2a2418; color: #f6eccb; font-size: 11px; font-weight: 900; }
+.rc-paper td { padding: 3px 1px; border-bottom: 1px solid #b7a980; text-align: center; white-space: nowrap; }
+.rc-paper td:first-child { padding-left: 4px; text-align: left; }
+.rc-paper .is-best td { background: #ffe9a0; }
+.rc-paper em { margin-left: 5px; padding: 0 3px; border: 1px solid #b3271a; border-radius: 3px; color: #b3271a; font-size: 10px; font-style: normal; font-weight: 900; }
+.rc-paper small { display: block; font-size: 10px; text-align: right; }
+.np-dock { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
