@@ -12,7 +12,7 @@ const { team: TEAM } = ensureNineMembers({ team: createHeroAndTeam('前田', '�
 const tools = (kinds, quality = 'good') => kinds.map((kind) => ({ id: `kikoku_${kind}_${quality}`, qty: 1 }));
 const start = (scene = {}) => ({
   week: 50, food: 50, stamina: 80, luck: 4, morale: 50, rating: 0, points: 0, tourWeeksLeft: 4, items: [], front: 'curse', screen: 'base',
-  visitedFronts: ['north', 'west', 'south'], team: structuredClone(TEAM), eventFlags: {}, eventCounts: { island: 1, hayase: 1, washio: 3, mud: 1 }, ...scene,
+  visitedFronts: ['north', 'west', 'south'], team: structuredClone(TEAM), eventFlags: {}, eventCounts: { island: 1, hayase: 1, washio: 3, mud: 1, pyo_guide: 1 }, ...scene,
 });
 const roller = (...rolls) => () => rolls.shift() ?? 0.99;
 const readAll = (state) => {

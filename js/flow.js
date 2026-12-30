@@ -28,7 +28,7 @@ import { AWARDS, GOLD_MEDAL } from './medal_defs.js';
 import { pitchName, SPECIAL_BALLS } from './pitch_types.js';
 import { arriveClinic, CLINIC, hideClinic, openClinic, rollClinic } from './clinic.js';
 import { createUniqueMembers } from './characters.js';
-import { AWARD, ROLLCALL, advanceEvent, canSkipEvent, dueEvent, finishRaid, INTRO, DOLLS, ISLAND, TEA, isDollsDue, isIslandDue, isRaidDue, isTeaDue, openEvent, skipToReward } from './events.js';
+import { AWARD, ROLLCALL, advanceEvent, canSkipEvent, dueEvent, finishRaid, INTRO, DOLLS, ISLAND, PYO_GUIDE, TEA, isDollsDue, isIslandDue, isPyoGuideDue, isRaidDue, isTeaDue, openEvent, skipToReward } from './events.js';
 
 export { TOUR_WEEKS };
 export const RETURN_ALLOW_WEEK = 41;
@@ -653,6 +653,7 @@ export function closeMissionResult(state, rng = Math.random) {
       : `司令本部に帰還した。体力 +${homeStamina(state)}／${homeMorale ? `士気 +${homeMorale}／` : ''}${pay ? `ピョー +${pay}／` : ''}${guardNote(guard) ?? `ツキ ${RETURN_HOME.luck}。`}${island}次の戦線を選べ！`;
     if (rng() < COMFORT_CHANCE && receive(state, 'comfort_bag')) state.message = `${state.message}「慰問袋」も届いた！`;
     if (dueMedal(state)) return openEvent(state, AWARD, rng); // その回は、お茶の代わりになる
+    if (isPyoGuideDue(state)) return openEvent(state, PYO_GUIDE, rng); // 勲章授与と重なったら、次の帰還に回る
     return isTeaDue(state, rng) ? openEvent(state, TEA, rng) : state;
   }
 
@@ -700,6 +701,10 @@ export function nextEventPage(state, rng = Math.random) {
   if (id === AWARD) return showCitation(state, AWARDS[step]);
   if (id === ROLLCALL) return showCitation(state, GOLD_MEDAL);
   if (id === DOLLS) return openClinic(state); // 週は進んでいないので、任務のあとの続きへは戻らない
+  if (id === PYO_GUIDE) {
+    state.message = `${state.message}『交』で、ピョーを品物に換えられる。`; // 帰還の知らせは残す
+    return backToHome(state);
+  }
   if (id === TEA) return backToHome(state); // もう帰還は済んでいるので、同じ
   return id === INTRO ? chooseFirstFront(state) : closeMissionResult(state, rng);
 }

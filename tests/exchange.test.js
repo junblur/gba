@@ -92,3 +92,9 @@ test('足りないとき、持てないとき、並んでいない品は、交�
   assert.deepEqual(['brown_sugar', 'old_map', 'hardtack'].map((id) => buyWare(state, id)), [false, false, false]);
   assert.equal(state.pyo, 9);
 });
+
+test('煙草で並ぶのは、12ピョーの蝙蝠だけ', () => {
+  const tobaccos = SHELVES.flatMap(({ ids }) => ids).filter((id) => ITEM_DEFS[id].isTobacco);
+  assert.deepEqual(tobaccos, ['tobacco_bat']);
+  assert.equal(costOf('tobacco_bat'), 12);
+});

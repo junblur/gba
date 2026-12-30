@@ -16,7 +16,7 @@ import { renderBag } from '../js/ui_bag.js';
 import { renderDenScreen } from '../js/ui_den.js';
 
 const start = (patch = {}, pos = '遊') => ({
-  ...createBlankState(), team: createHeroAndTeam('主人公', pos), week: 10, front: 'north', stamina: 60, food: 60, luck: 4, morale: 50, items: [], eventCounts: {}, eventFlags: {}, ...patch,
+  ...createBlankState(), team: createHeroAndTeam('主人公', pos), week: 10, front: 'north', stamina: 60, food: 60, luck: 4, morale: 50, items: [], eventCounts: { pyo_guide: 1 }, eventFlags: {}, ...patch,
 });
 const holding = (id, patch, pos) => start({ items: [{ id, qty: 2 }], ...patch }, pos);
 const used = (id, patch, pos) => { const state = holding(id, patch, pos); assert.equal(useBagItem(state, id, () => 0).ok, true, id); return state; };

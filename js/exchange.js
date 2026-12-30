@@ -8,7 +8,7 @@ import { MAX_HELD, receive } from './ration_find.js';
 export const SHELVES = [
   { cost: 8, ids: ['brown_sugar', 'hardtack'] },
   { cost: 10, ids: ['old_map', 'sake', 'home_letter'] },
-  { cost: 12, ids: ['bitter_pills', 'bandage', 'headband', 'plum_jar'] },
+  { cost: 12, ids: ['bitter_pills', 'bandage', 'headband', 'plum_jar', 'tobacco_bat'] },
   { cost: 16, ids: ['thousand_stitches', 'oil_coat'] },
 ];
 export const BOOK_COST = 80;

@@ -141,6 +141,7 @@
    ├─ marco_scenes.js # 捕虜マルコの話「またお世話になります」の会話
    ├─ kiai_scenes.js # 九条剛の話「気合ガ足ラン」の会話
    ├─ shimazaki_scenes.js # 南方の島崎曹長の話「顔が怖い」の会話
+   ├─ pyo_scenes.js # 「ピョーって何だ？」の会話（軍票と交換所の説明）
    ├─ tea_scenes.js # 九条司の話「お茶を一杯」の会話
    ├─ bonfire_scenes.js # 北方の樺山の話「火の番」の会話
    ├─ cat_scenes.js # 桐谷と松下の話「隊長には内緒で」の会話
