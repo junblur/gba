@@ -7,6 +7,11 @@ const HIRATA = {
   offer: { face: 'shock', lines: ['油揚げの匂いで、 狐が寄ってきたッス……！'] },
   bet: { face: 'base', lines: ['赤だけは、かんべんッス……。', '狐と、目が合ったッス……。', '見てるだけで、汗が出るッス。'] },
   risky: { face: 'shock', lines: ['七が出たら、 パーッス……。', 'もう、帰らないッスか……？', '雑嚢が、重いッス……。'] },
+  dare: { face: 'shock', lines: ['の、乗っちゃだめッス！ ……でも、見たいッス！'] },
+  pick: { face: 'shock', lines: ['よく考えるッス！ 戻らないかもッス……。'] },
+  staked: { face: 'cry', lines: ['し、心臓が、 もたないッス……！'] },
+  bigWon: { face: 'smirk', lines: ['ば、化けたッス！ 本物ッスよね！？'] },
+  bigLost: { face: 'cry', lines: ['技まで、食べるッスか……！'] },
   smell: { face: 'cry', lines: ['七の匂いが、 するッス……！', 'くさいッス。 これは、七の匂いッス！', '鼻が、むずむずするッス……。 七ッス！'] },
   clear: { face: 'base', lines: ['七の匂いは、 しないッス。 ……たぶん。', '匂わないッス。 いけるッス！', '鼻は、静かッス。 七じゃないッス！'] },
   folding: { face: 'shock', lines: ['降りたッス……。 でも、気になるッス！'] },
@@ -44,6 +49,10 @@ const HOUSE = {
   ateFood: { face: 'smile', line: '隊の飯を、もらうぞ' },
   refusing: { face: 'glare', line: 'それは、いらぬ。 飯をよこせ' }, // トカゲ・ネズミ・なめくじしか持っていない
   full: { face: 'smile', line: 'もう、腹いっぱいだ' },
+  dare: { face: 'glare', line: '最後だ。その雑嚢の中身、 ひとつ賭けぬか' },
+  pick: { face: 'smile', line: 'どれを賭ける' },
+  bigWon: { face: 'surprised', line: '……見事。化かされたわ' },
+  bigLost: { face: 'smile', line: '……よい味の技だ' },
   pinMiss: { face: 'smile', line: '惜しいな' }, // ピンゾロなのに、「以上」に張っていた
 };
 
@@ -53,6 +62,9 @@ const SNACK_TONES = { onigiri: 'ateOnigiri', field_crop: 'ateCrop', food: 'ateFo
 function toneOf({ den }, mood) {
   if (mood === 'choose') return den.game.isSmelly ? 'smell' : 'clear';
   if (den.game?.isCalling) return mood === 'spill' ? 'spilling' : pairOf(den.game);
+  if (den.game?.stake && den.game.abilityId && den.game.isOpen) return 'bigWon';
+  if (den.game?.isLost && (den.game.isShowing || mood === 'miss')) return 'bigLost'; // 降りたときは、食べられたあとで、降りた結果の話に戻る
+  if (mood === 'bet' && den.big?.stake) return 'staked';
   if (mood === 'bet' && den.bag?.length > 0) return 'risky';
   if (mood !== 'house' || (den.game.isShowing && !den.game.isSnacking)) return mood; // 総取りの演出が終わるまでは、何が減ったか言わない
   if (den.game.snack) return SNACK_TONES[den.game.snack.kind];
@@ -69,6 +81,6 @@ export const hirataOf = (state, mood) => {
 export function houseOf(state, mood) {
   const { game } = state.den;
   const tone = toneOf(state, mood);
-  if (mood === 'miss' && game.total === 2) return HOUSE.pinMiss;
+  if (mood === 'miss' && game.total === 2 && !game.isLost) return HOUSE.pinMiss;
   return HOUSE[tone === 'ateFood' && game.snack.isRefusing ? 'refusing' : tone] ?? null;
 }

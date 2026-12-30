@@ -216,3 +216,43 @@ test('トカゲやネズミしかなければ、狐は断って、隊の食糧�
   assert.match(renderDenScreen(state), /隊の食糧-3/);
   assert.deepEqual([state.food, state.items], [47, [{ id: 'rat', qty: 1 }]]);
 });
+
+// 雑嚢に能力を持って、5番目に進んだ画面
+function atLast(handle, state, bag) {
+  handle('den-enter', button());
+  state.den = { ...state.den, played: 4, bag, game: { side: 'low', dice: [5, 4], total: 9, isHit: false, abilityId: null, seized: [], isChosen: true, isOpen: true } };
+  handle('den-next', button());
+}
+
+test('5番目は、狐が大勝負に誘う。賭ける能力を選び、当たると札がめくれて変わる', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { state, log, handle } = setup();
+  atLast(handle, state, ['kitsunetsuki', 'free_pass']);
+  assert.match(renderDenScreen(state), /狐の大勝負[\s\S]*dn-dare[\s\S]*ひとつ賭けぬか[\s\S]*den-big[\s\S]*den-plain[\s\S]*den-leave/);
+  assert.equal(log.at(-1), 'seize');
+  handle('den-big', button());
+  assert.match(renderDenScreen(state), /data-action="den-stake" data-id="free_pass"/);
+  assert.doesNotMatch(renderDenScreen(state), /den-stake" data-id="kitsunetsuki/);
+  handle('den-stake', button({ id: 'free_pass' }));
+  assert.match(renderDenScreen(state), /is-stake[\s\S]*大勝負！[\s\S]*甲の能力に化ける/);
+  betWith(t, handle, 'low', [1, 3]);
+  ['den-half', 'den-stay', 'den-open'].forEach((action) => handle(action, button()));
+  assert.match(renderDenScreen(state), /is-raise[\s\S]*化かされたわ/);
+  assert.equal(log.at(-1), 'grand');
+  t.mock.timers.tick(showMs(state.den.game));
+  assert.match(renderDenScreen(state), /「木戸御免」が「[^」]+」に化けた！/);
+});
+
+test('大勝負に外れると、狐が賭けた能力を食べる', (t) => {
+  t.mock.timers.enable({ apis: ['setTimeout'] });
+  const { state, log, handle } = setup();
+  atLast(handle, state, ['free_pass']);
+  handle('den-big', button());
+  handle('den-stake', button({ id: 'free_pass' }));
+  betWith(t, handle, 'high', [1, 1]);
+  ['den-half', 'den-stay', 'den-open'].forEach((action) => handle(action, button()));
+  assert.match(renderDenScreen(state), /イタダキ[\s\S]*よい味の技だ/);
+  assert.equal(log.at(-1), 'snack');
+  t.mock.timers.tick(showMs(state.den.game));
+  assert.match(renderDenScreen(state), /「木戸御免」を、狐に食べられた[\s\S]*井戸を出る/);
+});

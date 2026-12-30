@@ -1,7 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ABILITY_DEFS } from '../js/abilities.js';
-import { bagOf, canEnterDen, canSwitch, dealBoard, DEN_ONLY, finishShow, foldBet, FOX, HERO_OWN, isDenKnown, leaveDen, moodOf, nextGame, openBowl, openDen, peekBag, peekCell, placeBet, stayBet, stopFirst, switchBet } from '../js/den.js';
+import { bagOf, canEnterDen, canSwitch, finishShow, foldBet, isDenKnown, leaveDen, moodOf, nextGame, openBowl, openDen, peekBag, peekCell, placeBet, stayBet, stopFirst, switchBet } from '../js/den.js';
+import { answerBig, stakeBig, stakesOf } from '../js/den_big.js';
+import { dealBoard, DEN_ONLY, FOX, HERO_OWN } from '../js/den_board.js';
 import { createHeroAndTeam, selectFront } from '../js/flow.js';
 import { battingBonus, pitchingBonus } from '../js/match_abilities.js';
 
@@ -56,7 +58,7 @@ test('1回の派遣で5勝負まで。勝負の前なら、出入りしても盤
   const { board } = state.den;
   assert.deepEqual(openDen(leaveDen(state)).den.board, board);
   for (let i = 0; i < 5; i += 1) {
-    placeBet(state, 'low', rolls(die(1 + i), die(2)));
+    placeBet(answerBig(state, false), 'low', rolls(die(1 + i), die(2)));
     assert.equal(leaveDen(state).screen, 'den'); // 振っている間は出られない
     const { game } = state.den;
     assert.equal(placeBet(state, 'high').den.game, game);
@@ -242,4 +244,52 @@ test('総取りの演出のあとに、つまみ食いの演出が続く。満�
   assert.equal(finishShow(state).den.game.isShowing, false);
   nextGame(state);
   assert.equal(finishShow(reveal(placeBet(state, 'low', rolls(die(3), die(4))))).den.game.isShowing, false);
+});
+
+// 4番を終えて、雑嚢に bag を持ち、5番目に進むところ
+const beforeLast = (bag, scene = {}) => {
+  const state = openDen(start({ morale: 50, ...scene }));
+  state.den = { ...state.den, played: 3, bag };
+  return nextGame(finishShow(reveal(placeBet(state, 'high', rolls(die(1), die(2))))));
+};
+const [HEI_ID, OTSU_ID, KOU_ID] = ['hei', 'otsu', 'kou'].map((rank) => Object.values(ABILITY_DEFS).find((def) => def.rank === rank && def.role === 'both').id);
+const bigGame = (bag, stake, scene) => stakeBig(answerBig(beforeLast(bag, scene), true), stake);
+
+test('大勝負は、5番目で、賭けられる能力があるときだけ。弱点と固有は賭けられず、断ればふつうの5番目になる', () => {
+  const state = beforeLast([HEI_ID, FOX, DEN_ONLY[0]]);
+  assert.deepEqual([moodOf(state), stakesOf(state)], ['dare', [HEI_ID]]);
+  assert.equal(placeBet(state, 'low').den.game, null); // 決めるまで張れない
+  assert.equal(moodOf(answerBig(state, false)), 'bet');
+  assert.equal(moodOf(beforeLast([FOX, DEN_ONLY[0]])), 'bet');
+  const third = openDen(start());
+  third.den = { ...third.den, played: 2, bag: [HEI_ID] };
+  assert.equal(moodOf(nextGame(finishShow(reveal(placeBet(third, 'high', rolls(die(1), die(2))))))), 'bet');
+  const picking = answerBig(beforeLast([HEI_ID, FOX]), true);
+  assert.equal(moodOf(stakeBig(picking, FOX)), 'pick');
+  assert.equal(moodOf(stakeBig(picking, HEI_ID)), 'bet');
+});
+
+test('大勝負に当たると、賭けた能力が1段上に変わる。盤の能力はもらえない', () => {
+  [[HEI_ID, 'otsu'], [OTSU_ID, 'kou'], [KOU_ID, 'unique']].forEach(([stake, rank]) => {
+    const state = settle(placeBet(bigGame([FOX, stake], stake), 'low', rolls(die(1), die(3))));
+    const [kept, raised] = bagOf(state);
+    assert.deepEqual([bagOf(state).length, kept, looks(raised), state.den.game.abilityId], [2, FOX, rank, raised]);
+  });
+  const switched = openBowl(switchBet(stopFirst(placeBet(bigGame([HEI_ID], HEI_ID), 'high', rolls(die(1), die(3))))));
+  assert.equal(looks(bagOf(switched)[0]), 'otsu');
+});
+
+test('大勝負に外れるか降りると、賭けた能力だけ失う。7なら全部没収され、こぼれたら戻る', () => {
+  const bag = [FOX, HEI_ID];
+  const lost = reveal(placeBet(bigGame(bag, HEI_ID), 'high', rolls(die(1), die(3))));
+  assert.deepEqual([bagOf(lost), lost.den.game.isLost, lost.den.game.isShowing], [[FOX], true, true]);
+  assert.deepEqual(bagOf(openBowl(foldBet(stopFirst(placeBet(bigGame(bag, HEI_ID), 'low', rolls(die(3), die(4))))))), [FOX]);
+  assert.deepEqual(bagOf(reveal(placeBet(bigGame(bag, HEI_ID), 'low', rolls(die(3), die(4))))), []);
+  const redo = reveal(placeBet(bigGame(bag, HEI_ID), 'low', rolls(die(1), die(3), 0, SPILL)));
+  assert.deepEqual(bagOf(redo), bag);
+  assert.equal(moodOf(nextGame(finishShow(redo))), 'dare');
+});
+
+test('大勝負に賭けたあとでも、張る前なら、全部持って引き揚げられる', () => {
+  assert.deepEqual(leaveDen(bigGame([HEI_ID, KOU_ID], KOU_ID)).den.taken, [HEI_ID, KOU_ID]);
 });

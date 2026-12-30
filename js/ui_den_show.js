@@ -1,4 +1,4 @@
-// 賭場の見せ方の部品: 雑嚢・7の札・ゾロ目とこぼれたときの掛け声・当たりと総取りとつまみ食いの演出・胴元の声・引き揚げの紙。画面の組み立ては ui_den.js、動きは style.css の .dn-*
+// 賭場の見せ方の部品: 雑嚢・7の札・ゾロ目とこぼれたときの掛け声・当たりと総取りとつまみ食いと大勝負の演出・胴元の声・引き揚げの紙。画面の組み立ては ui_den.js、動きは style.css の .dn-*
 import { ABILITY_DEFS } from './abilities.js';
 import { MAX_GAMES, pairOf, SIDES } from './den.js';
 import { renderItemIcon } from './item_icon.js';
@@ -13,6 +13,7 @@ const SEIZE_EACH_MS = 450;
 const CALLS = { pin: { word: 'ピンゾロ', ms: 1900 }, pair: { word: 'ゾロ目', ms: 1500 }, spill: { word: 'ションベン', ms: 1700 } }; // 能力の演出より先に出る、掛け声
 const FACES = ['glare', 'smile', 'surprised']; // 狐の面の目（img/den/fox.png の左からの順）
 const SNACK_MS = 2000; // 狐が、食べ物を1つ食べ終えるまで
+const RAISE_MS = 2600; // 大勝負に当たって、札がめくれる
 const HIT_MS = { hei: 900, otsu: 1100, kou: 1600, unique: 2400, weak: 1200 };
 const SPARK_COUNT = { hei: 0, otsu: 8, kou: 18, unique: 26, weak: 0 };
 
@@ -24,21 +25,22 @@ const slotSpot = (index) => `--slot:${index};--slot-left:${SLOT.left + Math.floo
 // 演出の長さ（ミリ秒）。押せば飛ばせる
 export function showMs(game) {
   if (game.isCalling) return CALLS[callOf(game)].ms;
-  if (game.isSnacking) return SNACK_MS;
+  if (game.isSnacking || game.isLost) return SNACK_MS;
   const { abilityId, seized = [] } = game;
+  if (game.stake && abilityId) return RAISE_MS;
   if (abilityId) return HIT_MS[lookOf(abilityId)] ?? HIT_MS.hei;
   return seized.length > 0 ? SEIZE_MS + seized.length * SEIZE_EACH_MS : HOUSE_MS;
 }
 
-const renderSlot = (id, index) => `<button class="dn-slot" style="${slotSpot(index)}" data-action="den-peek-bag" data-id="${id}" aria-label="雑嚢の中の ${ABILITY_DEFS[id].name}">${renderAbilityIcon({ id })}</button>`;
+const renderSlot = (stake) => (id, index) => `<button class="dn-slot${id === stake ? ' is-stake' : ''}" style="${slotSpot(index)}" data-action="den-peek-bag" data-id="${id}" aria-label="雑嚢の中の ${ABILITY_DEFS[id].name}">${renderAbilityIcon({ id })}</button>`;
 
 // 雑嚢。当たりの演出の間は、まだ飛んでいる能力を入れない。没収の間は、消えていく中身を見せる
-export function renderBag({ bag = [], game }) {
+export function renderBag({ bag = [], game, big }) {
   const isShowing = Boolean(game?.isShowing);
   const seized = isShowing ? game.seized : [];
   const held = isShowing && game.abilityId ? bag.slice(0, -1) : bag;
   const look = seized.length > 0 ? ' is-seized' : '';
-  return `<div class="dn-bag${look}" role="group" aria-label="雑嚢 ${bag.length}／${MAX_GAMES}"><b>雑嚢</b>${(seized.length > 0 ? seized : held).map(renderSlot).join('')}</div>`;
+  return `<div class="dn-bag${look}" role="group" aria-label="雑嚢 ${bag.length}／${MAX_GAMES}"><b>雑嚢</b>${(seized.length > 0 ? seized : held).map(renderSlot(big?.stake)).join('')}</div>`;
 }
 
 // 丼の左の、7の札。雑嚢に中身が多いほど、強く脈打つ
@@ -78,8 +80,20 @@ export const renderHouseLine = ({ face, line }) => `<span class="dn-house"><i st
 
 const renderSeize = (game) => `<div class="dn-fx is-house${game.seized.length > 0 ? '' : ' is-bare'}" style="--show:${showMs(game)}ms" aria-hidden="true"><i class="dn-shade"></i><i class="dn-fox"></i><div class="dn-word">総取リ</div>${game.seized.map((id, index) => `<div class="dn-lost" style="${slotSpot(index)}">${renderAbilityIcon({ id })}</div>`).join('')}</div>`;
 
-// つまみ食い。食べ物が狐の口もとへ上がり、3口でなくなる。隊の食糧は、上の帯と同じ絵にする
-const renderSnack = ({ snack: { kind } }) => `<div class="dn-fx is-call is-snack" style="--show:${SNACK_MS}ms" aria-hidden="true"><i class="dn-shade"></i><i class="dn-fox" style="${faceVar('smile')}"></i><div class="dn-bite">${kind === 'food' ? '<i class="dn-ration"></i>' : renderItemIcon(kind)}</div><div class="dn-word">ツマミ食イ</div></div>`;
+// 狐が食べる。食べ物が狐の口もとへ上がり、3口でなくなる
+const renderEat = (food, word) => `<div class="dn-fx is-call is-snack" style="--show:${SNACK_MS}ms" aria-hidden="true"><i class="dn-shade"></i><i class="dn-fox" style="${faceVar('smile')}"></i><div class="dn-bite">${food}</div><div class="dn-word">${word}</div></div>`;
+
+// つまみ食い。隊の食糧は、上の帯と同じ絵にする
+const renderSnack = ({ snack: { kind } }) => renderEat(kind === 'food' ? '<i class="dn-ration"></i>' : renderItemIcon(kind), 'ツマミ食イ');
+
+// 大勝負に当たった。賭けた能力の札がめくれて、1段上の能力に変わる
+function renderRaise({ stake, abilityId }) {
+  const ability = ABILITY_DEFS[abilityId];
+  return `<div class="dn-fx is-raise is-${lookOf(abilityId)}" style="--show:${RAISE_MS}ms" aria-hidden="true"><i class="dn-shade"></i><i class="dn-rays"></i>${renderSparks(SPARK_COUNT[lookOf(abilityId)])}<div class="dn-turn is-old">${renderAbilityIcon({ id: stake })}</div><div class="dn-turn is-new">${renderAbilityIcon(ability)}</div><div class="dn-word">${ability.name}<br>${renderRankMark(ability)}</div></div>`;
+}
+
+// 大勝負に誘う、目の光る狐の面。丼の代わりに出す
+export const renderDare = () => `<i class="dn-dare" style="${faceVar('glare')}" role="img" aria-label="目の光る狐の面"></i>`;
 
 function renderTaken(taken) {
   const isMany = taken.length >= MANY_TAKEN;
@@ -93,5 +107,7 @@ export function renderShow({ bag = [], game, taken }) {
   if (!game?.isShowing) return '';
   if (game.isCalling) return renderCall(game);
   if (game.isSnacking) return renderSnack(game);
+  if (game.isLost) return renderEat(renderAbilityIcon({ id: game.stake }), 'イタダキ');
+  if (game.stake && game.abilityId) return renderRaise(game);
   return game.abilityId ? renderHit(game, bag.length - 1) : renderSeize(game);
 }
