@@ -13,7 +13,7 @@ import { renderAbilityStrip } from '../js/ui_ability_show.js';
 const TOP = { half: 'top', inning: '5回表' };
 const BOTTOM = { half: 'bottom', inning: '5回裏' };
 // 打席や守りの計算（battingBonus・pitchingBonus）とは別の所で効く条件
-const ELSEWHERE = ['steal', 'fatigue', 'stamina', 'team_stamina', 'fielding', 'high_ball', 'extra_cards', 'disobey', 'narrow_view', 'one_six', 'code_leak', 'false_report'];
+const ELSEWHERE = ['steal', 'fatigue', 'stamina', 'team_stamina', 'fielding', 'high_ball', 'extra_cards', 'disobey', 'narrow_view', 'one_six', 'code_leak', 'false_report', 'fastball', 'breaking_ball', 'pinch_run', 'runner_dash', 'bench', 'home_throw'];
 
 // 弱点のない部隊で試合を始め、能力を消してから、選んだ場面にする
 function matchAt(over = {}, week = 104) {
@@ -38,9 +38,9 @@ const abilitiesIn = (state) => ownAbilities(state, state.royalMatch);
 const isActive = ({ state }) => state === 'now' || state === 'always';
 
 // 試合の計算（royal_match.js）が、打撃と守りで実際に使う数字
-const USED = { top: ['meet', 'power', 'walkDrawn', 'swingMiss'], bottom: ['control', 'enemyMeet', 'enemyPower', 'defense', 'walkGiven', 'strikeout'] };
+const USED = { top: ['meet', 'power', 'walkDrawn', 'swingMiss', 'rollOver', 'drain'], bottom: ['control', 'enemyMeet', 'enemyPower', 'defense', 'walkGiven', 'strikeout', 'doublePlay', 'runGuard', 'pickoff'] };
 
-const SCENES = [1, 2, 3, 6, 7, 9].flatMap((inningNum) => ['なし', '1塁', '3塁', '満塁'].flatMap((runners) => [0, 2].flatMap((outs) => [-1, 0, 3].map(
+const SCENES = [1, 2, 3, 6, 7, 9, 10].flatMap((inningNum) => ['なし', '1塁', '3塁', '満塁'].flatMap((runners) => [0, 2].flatMap((outs) => [-1, 0, 3].map(
   (lead) => ({ inningNum, runners, outs, score: { team: 5, enemy: 5 - lead } }),
 ))));
 
@@ -83,6 +83,20 @@ test('試合で効く能力は、どれも、どこかの場面で一覧に出�
     ...Array.from({ length: 9 }, (_, enemyBatterIndex) => matchAt({ ...BOTTOM, enemyBatterIndex })),
     ...[TOP, BOTTOM].map((half) => { const state = matchAt(half); return { ...state, royalMatch: { ...state.royalMatch, enemyConditions: Object.fromEntries(nineOf(state.royalMatch).map(({ name }) => [name, 1])) } }; }),
   ];
+  // 代打・その試合で安打を打った打者・救援・2塁の走者・外野手・控え
+  const top = matchAt(TOP);
+  const own = getOwnMemberOnField(top, top.royalMatch);
+  states.push(
+    matchAt({ ...TOP, pinch: { [own.id]: '代打' }, track: { turn: '4top', hits: { [`team/${own.name}`]: 1 } } }),
+    matchAt({ ...BOTTOM, starter: '先に投げた人', runners: '1塁' }),
+    matchAt({ ...TOP, runners: '2塁', runnerNames: [null, own.name, null], batterIndex: 1 }),
+  );
+  const elsewhere = (id) => {
+    const away = getMatchTeam(top, top.royalMatch).slice(0, 9).find(({ pos }) => pos === '外');
+    const seen = (over, member) => abilitiesIn(give(matchAt(over), member.name, [id])).some((entry) => entry.state !== 'off');
+    return seen(BOTTOM, away) || seen({ ...TOP, bench: [away.id] }, away) || seen({ ...TOP, runners: '2塁', runnerNames: [null, away.name, null] }, away)
+      || seen({ ...TOP, runners: '1塁', runnerNames: [away.name, null, null], pinch: { [away.id]: '代走' } }, away);
+  };
   const isEverShown = (id) => states.some((state) => ownersIn(state).some(
     (name) => abilitiesIn(give(state, name, [id])).some((entry) => entry.state !== 'off'),
   ));
@@ -92,7 +106,7 @@ test('試合で効く能力は、どれも、どこかの場面で一覧に出�
   };
   const missing = Object.entries(ABILITY_DEFS)
     .filter(([, { bonus }]) => Object.keys(bonus ?? {}).length > 0)
-    .filter(([id]) => !isEverShown(id) && !running(id)).map(([id]) => id);
+    .filter(([id]) => !isEverShown(id) && !running(id) && !elsewhere(id)).map(([id]) => id);
   assert.deepEqual(missing, []);
 });
 
