@@ -8,6 +8,8 @@ import { createTacticPlay } from '../js/home_order.js';
 import { composeHomePlay, HOME_MS } from '../js/home_play.js';
 import { homeRate, isAskedHome, isTriple, rateText, runHome } from '../js/home_rules.js';
 import { cuesOf } from '../js/match_cues.js';
+import { rollError } from '../js/fielding_skill.js';
+import { createRng } from '../js/rng.js';
 import { createPlayTimeline } from '../js/match_scene.js';
 import { createRoyalMatchState } from '../js/royal_match.js';
 
@@ -25,7 +27,18 @@ test('生還できる割合は、走力が高いほど上がり、相手の肩�
 
 test('走塁の能力で、成功率が変わる', () => {
   const withSkill = (id) => rate({ score: bendRunning({ dp: 1, score: 0.5 }, { runner: { abilities: id ? [ABILITY_DEFS[id]] : [] } }).score });
-  assert.ok(withSkill('force_through') > withSkill());
+  assert.ok(withSkill('one_breath') > withSkill('force_through') && withSkill('force_through') > withSkill() && withSkill() > withSkill('hesitant'));
+});
+
+test('送球のうまい外野手がいると刺しやすく、へたなら刺しにくい', () => {
+  const withAim = (id) => rate({ fielders: guards(50, 50).map((member, i) => (i === 0 ? { ...member, abilities: [ABILITY_DEFS[id]] } : member)) });
+  assert.ok(withAim('gun_sight') < rate() && rate() < withAim('off_sight'));
+  const wilds = (id) => {
+    const { next } = createRng(5);
+    const team = [{ name: '甲', pos: '遊', arm: 50, errorAvoid: 10, abilities: id ? [ABILITY_DEFS[id]] : [] }];
+    return Array.from({ length: 6000 }, () => rollError(team, next)?.kind).filter((kind) => kind === 'wild').length;
+  };
+  assert.ok(wilds('gun_sight') < wilds() * 0.6 && wilds('off_sight') > wilds() * 1.3);
 });
 
 test('自分で決めれば、そのとおりに走る。決めなければ、割合が高いときだけ走る', () => {

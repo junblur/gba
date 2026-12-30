@@ -31,11 +31,13 @@ const TEAM_RULES = {
     team_stamina: always,
     catcher: always,
     home_throw: always,
+    aim: always,
+    wet: ({ isWet }) => onlyWhen(isWet),
     catcher_late: ({ inning }) => onlyWhen(inning >= LATE_INNING),
     clutch: ({ isScoring }) => onlyWhen(isScoring),
   },
 };
-const NOT_OWN = ['defense', 'fielding', 'team_buff', 'team_rally', 'team_stamina', 'catcher', 'catcher_late', 'steal', 'pinch_run', 'runner_dash', 'bench', 'home_throw', 'stamina', 'fatigue'];
+const NOT_OWN = ['defense', 'fielding', 'team_buff', 'team_rally', 'team_stamina', 'catcher', 'catcher_late', 'steal', 'pinch_run', 'runner_dash', 'bench', 'home_throw', 'aim', 'stamina', 'fatigue'];
 const NEEDS_CATCHER = ['catcher', 'catcher_late'];
 
 const hasMatchEffect = ({ bonus, trigger }) => Object.keys(bonus ?? {}).length > 0 || trigger in HAND;
@@ -55,6 +57,7 @@ function helpsTeam({ trigger, role }, member, { own, pitcher }, rules) {
   if (NEEDS_CATCHER.includes(trigger)) return member.pos === '捕';
   if (trigger === 'home_throw') return member.pos === '外';
   if (trigger === 'fielding') return member !== pitcher; // 失策は、投手には起きない
+  if (trigger === 'wet') return member !== pitcher; // 投手の分は、本人の能力として出る
   return trigger !== 'team_buff' || role !== 'pitcher' || member === pitcher;
 }
 

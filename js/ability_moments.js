@@ -4,6 +4,7 @@ import { calcAbilityBonus } from './abilities.js';
 import { abilitiesOf } from './match_abilities.js';
 import { basesScene, matchupOf } from './matchup.js';
 import { notePlay } from './player_record.js';
+import { isTailwind, isWet } from './weather.js';
 import { formatRunners, getRunnerList, getRunnerNames } from './runners.js';
 
 export const PINCH_HIT = '代打';
@@ -42,6 +43,8 @@ export function momentsOf(m, own = null, team = []) {
     isLeadoff: m.outs === 0 && bases.runnerCount === 0 && m.track?.turn !== turnKey(m),
     isHot: Boolean(m.track?.hits?.[batterKey(isOwnBatting, matchup?.batter?.name)]),
     isCleanup: order % LINEUP === CLEANUP,
+    isWet: isWet(m.weather),
+    isTailwind: isTailwind(m.weather),
     isOnFirst: Boolean(getRunnerList(m.runners)[0]),
     bench: benchAbilities(m, team),
   };
