@@ -110,6 +110,12 @@ export function batterTriggers(scene) {
     isLateTrailing(scene) && 'late_trailing',
     scene.runnerCount === FULL_BASES && 'bases_loaded',
     scene.hasReached && 'after_reach',
+    scene.isPinchHit && 'pinch_hit',
+    scene.isPinchHit && 'entered_late',
+    scene.isLeadoff && 'leadoff',
+    scene.isHot && 'hot_bat',
+    lead === 0 && 'tied',
+    inning > LAST_INNING && 'extra_inning',
     'lone_wolf',
     ...leadTriggers(lead),
     ...cardTriggers(ATTACK_CARDS, tacticId),
@@ -131,6 +137,15 @@ export function pitcherTriggers(scene) {
     inning >= LATE_INNING && 'late_pitch',
     inning <= EARLY_INNINGS ? 'early_inning' : 'awake',
     scene.isJolted && 'jolted',
+    scene.hasReached && 'after_reach_pitch',
+    scene.isRelief && 'relief',
+    scene.isRelief && 'entered_late',
+    scene.isRelief && hasRunner && 'relief_runners',
+    scene.isStarter && inning >= LATE_INNING && 'starter_late',
+    scene.isOnFirst && 'first_base_pitch',
+    scene.isCleanup && 'vs_cleanup',
+    inning >= LAST_INNING && lead > 0 && 'save',
+    inning > LAST_INNING && 'extra_inning',
     ...leadTriggers(lead),
     ...cardTriggers(DEFENSE_CARDS, tacticId),
     ...batterFormTriggers(scene.matchup),
@@ -142,7 +157,7 @@ export function pitcherTriggers(scene) {
 function activeLabels(member, triggers, scene, otherRole) {
   const names = abilitiesOf(member)
     .filter((def) => facesOf(def).some(({ trigger }) => triggers.includes(trigger)))
-    .filter(({ type, trigger, role }) => trigger !== 'lone_wolf' && role !== otherRole && !(scene.suppressRed && type === 'red'))
+    .filter(({ type, trigger, role, bonus }) => trigger !== 'lone_wolf' && !bonus?.pickoff && role !== otherRole && !(scene.suppressRed && type === 'red'))
     .map(({ name }) => name);
   const condition = CONDITION_LABELS[conditionOf(member, scene)];
   return condition ? [...names, condition] : names;
@@ -178,6 +193,7 @@ export function battingBonus({ team, batter, pitcher, scene }) {
       teamBonus(lineup, pitcher, options),
       wolfBonus(lineup, batter),
       ...rally.map(({ bonus }) => bonus),
+      ...(scene.bench ?? []).map(({ bonus }) => bonus),
       { meet: swing, power: swing },
     ]),
     labels: [...activeLabels(batter, triggers, scene, 'pitcher'), ...rally.map(({ name }) => name)],
@@ -214,5 +230,7 @@ export function pitchingBonus({ team, pitcher, scene }) {
   };
 }
 
-// 走者として走るときの足の速さ。奪塁の能力の分を足す
-export const stealSpeedOf = (member) => (member?.speed ?? DEFAULT_SPEED) + (calcAbilityBonus(member, 'steal').speed ?? 0);
+// 走者として走るときの足の速さ。奪塁の能力の分を足す。pinch は、代打・代走で出た隊員（試合の pinch）
+export const isPinchRunner = (member, pinch) => pinch?.[member?.id] === '代走';
+export const stealSpeedOf = (member, pinch = {}) => (member?.speed ?? DEFAULT_SPEED)
+  + (calcAbilityBonus(member, ['steal', ...(isPinchRunner(member, pinch) ? ['pinch_run'] : [])]).speed ?? 0);

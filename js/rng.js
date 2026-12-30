@@ -24,3 +24,14 @@ export function createRng(seed) {
 
   return { next, getState, setState };
 }
+
+// 乱数を種から作って run を動かす。終わったら、元の乱数に戻す
+export function withSeed(seed, run) {
+  const { random } = Math;
+  Math.random = createRng(seed).next;
+  try {
+    return run();
+  } finally {
+    Math.random = random;
+  }
+}

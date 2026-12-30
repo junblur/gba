@@ -1,4 +1,5 @@
 // 試合の画面の動き。構えて待つ姿、打席の映像、得点ボード、自操作式（manual_view.js）を、1つずつ順に見せる
+import { calcAbilityBonus } from './abilities.js';
 import { castOf, CHEER_CUES, CHEER_WORDS, cheerOf, showCheer } from './cheer.js';
 import { CLIMAX_CUES, CLIMAX_MS, climaxLine, isClimax, showClimax } from './climax.js';
 import { clutchOf, showClutch } from './clutch_routines.js';
@@ -11,16 +12,17 @@ import { diveWide, isClosePlay } from './manual_rules.js';
 import { hideSkillWord, OUTFOXED, showSkillWord, skillWord, startAim, startDive, startSwing, startThrow } from './manual_view.js';
 import { boardCues } from './match_cues.js';
 import { classifyPlay, HOLD_MS, NEWS_GAP_MS, showChange, showMatchEffect, showNews } from './match_effects.js';
-import { showWalkIn, takeWalkIn, WALK_IN_CUES, WALK_IN_MS } from './mound_walk.js';
+import { showWalkIn, takeWalkIn, WALK_IN_CUES, walkInMs } from './mound_walk.js';
 import { rollWait } from './pitch_plan.js';
 import { lookOf } from './player_looks.js';
 import { enemyBatterOf, enemyPitcherOf } from './rivals.js';
-import { createPlayTimeline, startDuel, startIdle } from './match_scene.js';
+import { createPlayTimeline, looksOf, startDuel, startIdle } from './match_scene.js';
 import { showPitchCall, showPitchTag } from './pitch_call.js';
 import { hasBoard } from './recap.js';
 import { rivalFaceOf, rivalFaceOnField } from './rival_faces.js';
 import { battingStatsOf, getFormsOnField, getOwnCatcherOnField, getMatchTeam, getOwnMemberOnField, previewPitch, previewPlay } from './royal_match.js';
 import { describeChange } from './scoreboard.js';
+import { closeThrow, ENTRANCE_CUES, entranceSkill, showThrow, showTrump, TRUMP_MS } from './skill_show.js';
 import { isSmallBall } from './small_ball.js';
 import { OWN_TEAM_COLOR, teamStyle } from './team_colors.js';
 import { closeTurn, openTurn, showTurn, turningPointOf } from './turning_point.js';
@@ -43,7 +45,7 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
   let manual = null; // 球を待っている間・しるしを動かしている間の画面
 
   // いまの打者が打席に入った時刻。画面を描き直しても、所作は最初からやり直さない
-  let entry = { key: '', startMs: 0, isClimax: false, walkIn: null };
+  let entry = { key: '', startMs: 0, isClimax: false, walkIn: null, skill: null };
   let climax = null; // にらみ合いを見せている間だけ入る
   let walkIn = null; // 投手がマウンドへ向かうのを見せている間だけ入る
   function entryStartMs(match) {
@@ -53,7 +55,9 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
       if (isTop) match.climaxKey = key; // 1試合に1回だけ
       const found = takeWalkIn(match, match.half === 'bottom' ? getOwnMemberOnField(getState(), match)?.id : null);
       const walk = isTop ? null : found;
-      entry = { key, startMs: performance.now() + (isTop ? CLIMAX_MS : walk ? WALK_IN_MS : 0), isClimax: isTop, walkIn: walk }; // にらみ合いや登板が終わってから、打席に向かう
+      const skill = isTop ? null : entranceSkill(match, getOwnMemberOnField(getState(), match), walk);
+      const introMs = isTop ? CLIMAX_MS : walk ? walkInMs(skill) : skill ? TRUMP_MS : 0;
+      entry = { key, startMs: performance.now() + introMs, isClimax: isTop, walkIn: walk, skill, introMs }; // にらみ合いや登板が終わってから、打席に向かう
     }
     return entry.startMs;
   }
@@ -78,13 +82,29 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
   // 登板。投手がマウンドへ向かう
   function showMoundWalk(match, isNew) {
     const own = getOwnMemberOnField(getState(), match);
+    if (isNew && entry.skill) playCues(ENTRANCE_CUES[entry.skill]);
     if (isNew) WALK_IN_CUES.forEach(([name, volume, ms]) => sound.play(name, volume, ms));
-    walkIn = showWalkIn(document.querySelector('.rm-field-stage'), { kind: entry.walkIn, name: own.name, look: lookOf(own.id), enemyTeam: match.enemyTeam }, WALK_IN_MS - (entry.startMs - performance.now()), () => {
+    walkIn = showWalkIn(document.querySelector('.rm-field-stage'), { kind: entry.walkIn, name: own.name, look: lookOf(own.id), enemyTeam: match.enemyTeam, skill: entry.skill }, entry.introMs - (entry.startMs - performance.now()), () => {
       walkIn = null;
       entry.startMs = Math.min(entry.startMs, performance.now()); // 途中で押したら、すぐ構える
       showIdle();
     });
   }
+
+  // 切リ札。代打が打席に向かう
+  const playCues = (cues) => cues.forEach(([name, volume, ms]) => sound.play(name, volume, ms));
+  function showTrumpCard(match, isNew) {
+    const own = getOwnMemberOnField(getState(), match);
+    if (isNew) playCues(ENTRANCE_CUES.trump);
+    const ids = looksOf({ ownMemberId: own.id, rivalFace: rivalFaceOnField(match) });
+    walkIn = showTrump(document.querySelector('.rm-field-stage'), { name: own.name, forms: getFormsOnField(getState(), match), ids, enemyTeam: match.enemyTeam }, entry.introMs - (entry.startMs - performance.now()), () => {
+      walkIn = null;
+      entry.startMs = Math.min(entry.startMs, performance.now());
+      showIdle();
+    });
+  }
+
+  const standing = ({ batter: { entrance: _walked, ...batter }, ...forms }) => ({ ...forms, batter }); // もう打席まで歩いてきたので、くり返さない
 
   function showIdle() {
     stopIdle();
@@ -104,14 +124,18 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
       ownMemberId: getOwnMemberOnField(getState(), match)?.id,
       ownCatcherId: getOwnCatcherOnField(getState(), match)?.id,
       rivalFace: rivalFaceOnField(match),
-      forms: getFormsOnField(getState(), match),
+      forms: entry.skill === 'trump' ? standing(getFormsOnField(getState(), match)) : getFormsOnField(getState(), match),
     }, startMs);
     if (entry.walkIn && startMs > performance.now()) {
       showMoundWalk(match, isNew);
       return;
     }
+    if (entry.skill === 'trump' && startMs > performance.now()) {
+      showTrumpCard(match, isNew);
+      return;
+    }
     const clutch = clutchOf(match);
-    if (!clutch) return;
+    if (!clutch || entry.skill === 'trump') return;
     if (entry.isClimax && startMs > performance.now()) {
       showStare(match, isNew);
     } else if (isNew) [0, 750].forEach((ms) => sound.play('heart', 0.7, ms));
@@ -198,7 +222,7 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     const at = createPlayTimeline(caught).plan.dives[0].name;
     const fielder = memberAt(getMatchTeam(getState(), match), at);
     manual = startDive({
-      root: document, ids, play: caught, fromMs: MANUAL_FROM_MS, holdMs: HOLD_MS[classifyPlay(play)], wide: diveWide(fielder?.defense), who: `${AT_NAMES[at] ?? at}の${fielder?.name ?? '隊員'}`,
+      root: document, ids, play: caught, fromMs: MANUAL_FROM_MS, holdMs: HOLD_MS[classifyPlay(play)], wide: diveWide(fielder?.defense, calcAbilityBonus(fielder, 'defense').dive), who: `${AT_NAMES[at] ?? at}の${fielder?.name ?? '隊員'}`,
       onSound: (name, volume) => sound.play(name, volume), onDone: (dive) => finish({ ...seeded, dive, diver: fielder?.name }),
     });
   }
@@ -255,6 +279,7 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
         sound.play('heart', 0.9, 750);
       },
       onSound: (name, volume) => sound.play(name, volume),
+      onThrow: (isOn) => (isOn ? showThrow(document, play.cutter.name) : closeThrow(document)),
       onCall: (pitch, number) => showPitchCall(document, pitch, number, play.pitchesBefore),
       onLastPitch: () => {
         showPitchTag(document, play.lastPitch);

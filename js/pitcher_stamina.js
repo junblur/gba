@@ -15,7 +15,8 @@ const FLOOR_PER_BONUS = 0.02;
 const drainOf = (stat) => Math.max(MIN_DRAIN, BASE_DRAIN - (stat - AVERAGE_STAT) * DRAIN_PER_STAT);
 
 // 打者1人と対戦したあとの、残りの体力（0〜100）
-export const tire = (stamina, stat) => Math.max(0, stamina - drainOf(stat));
+// extra は、相手の打者の能力（持久戦）で余分に減る分
+export const tire = (stamina, stat, extra = 0) => Math.max(0, stamina - drainOf(stat) - extra);
 
 // 登板中の投手の持久力に足す値。味方の励まし（慰問ノ華・兵站）は先頭9人にいるあいだだけ、投手自身の能力（鉄腕・早癒など）は登板中だけ効く
 export function staminaSupport(team, pitcher, options) {

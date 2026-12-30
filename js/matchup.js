@@ -35,6 +35,14 @@ const lastKind = (m) => m.lastKinds?.[sideOf(m.half)];
 export const basesScene = (m) => ({ runnerCount: getRunnerList(m.runners).filter(Boolean).length, hasReached: REACHED.includes(lastKind(m)), isJolted: JOLTS.includes(lastKind(m)) });
 export const withKind = (kinds, isOwnBatting, kind) => ({ ...kinds, [isOwnBatting ? 'team' : 'enemy']: kind });
 
+// 投手の、直球と変化球で効く能力の、確率への足し引き
+export function pitchEdge(pitcher, pitch) {
+  const wanted = pitch?.type ? 'breaking_ball' : 'fastball';
+  const abilities = abilitiesOf(pitcher).filter(({ trigger }) => trigger === wanted);
+  const sum = (key) => abilities.reduce((total, { bonus }) => total + (bonus[key] ?? 0), 0);
+  return { hit: sum('enemyMeet') * RATES.hit, k: sum('strikeout') };
+}
+
 // 高めの球に強い打者と弱い打者の、確率への足し引き。自操作式で場所が決まっていればそれを、なければ球種のくせで決める
 export function highBallEdge(batter, pitch, forms, course = null, suppressRed = false) {
   const abilities = abilitiesOf(batter).filter(({ trigger, type }) => trigger === HIGH_BALL && !(suppressRed && type === 'red'));

@@ -2,8 +2,10 @@
 import { parkOf } from './ballparks.js';
 import { drawPerson, GROUND, REST } from './cheer.js';
 import { composePark, penOf } from './duel_view.js';
+import { dressLayer, RELIEF_EXTRA_MS, RELIEF_SLAM_MS } from './skill_show.js';
 
 export const WALK_IN_MS = 5200;
+export const walkInMs = (skill) => WALK_IN_MS + (skill ? RELIEF_EXTRA_MS : 0);
 const VIEW_W = 210;
 const WORLD_W = 440; // 横へ長い絵を描き、投手を追って映す
 const LINE_X = 292; // 白い線を、足元の高さで横切る所
@@ -83,12 +85,15 @@ export function composeWalkIn({ look, enemyTeam }, ms) {
 }
 
 // 試合の絵の上に重ねて見せる。sinceMs は始まってからの時間（描き直しても、続きから見せる）。終わるか、押したら onEnd
-export function showWalkIn(stage, { kind, name, look, enemyTeam }, sinceMs, onEnd) {
+// skill は、いっしょに見せる能力（skill_show.js）
+export function showWalkIn(stage, { kind, name, look, enemyTeam, skill = null }, sinceMs, onEnd) {
   const layer = stage.ownerDocument.createElement('div');
   layer.className = 'ch-layer mw-layer';
   layer.innerHTML = '<canvas></canvas><b></b>';
   layer.querySelector('b').textContent = `${name}${WORDS[kind]}`; // 名前は、選手が自由に付けられる
   layer.style.setProperty('--mw-wait', `${TIMES.arrive - sinceMs}ms`);
+  if (skill) dressLayer(layer, skill, RELIEF_SLAM_MS, sinceMs);
+  const lengthMs = walkInMs(skill);
   const canvas = layer.querySelector('canvas');
   const context = canvas.getContext('2d');
   const startMs = performance.now() - sinceMs;
@@ -103,7 +108,7 @@ export function showWalkIn(stage, { kind, name, look, enemyTeam }, sinceMs, onEn
   };
   const tick = () => {
     const ms = Math.max(0, performance.now() - startMs);
-    if (ms >= WALK_IN_MS) return void finish();
+    if (ms >= lengthMs) return void finish();
     const image = composeWalkIn({ look, enemyTeam }, ms);
     if (canvas.width !== image.w) Object.assign(canvas, { width: image.w, height: image.h });
     context.putImageData(new ImageData(image.data, image.w, image.h), 0, 0);

@@ -19,7 +19,7 @@ function weightOf({ inningNum, runners, outs, score, half }) {
 }
 
 // 7回から後、1点差以内で、2塁か3塁に走者がいる大事な場面。1試合に1回だけ
-export const isClimax = (match) => !match.climaxKey && match.inningNum >= FROM_INNING
+export const isClimax = (match) => !match.done && !match.climaxKey && match.inningNum >= FROM_INNING
   && Math.abs(match.score.team - match.score.enemy) <= 1 && isScoringPosition(match.runners) && weightOf(match) >= NEEDED;
 
 // 「九回表 二死満塁 一点を追う」のような、場面の説明

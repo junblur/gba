@@ -276,7 +276,27 @@ const UMPIRE_COLORS = { c: [51, 53, 63], s: [34, 36, 44], r: [27, 29, 36], b: [5
 const UMPIRES = [[60, 97], [94, 57], [64, 32], [17, 57]].map((at) => ({ at, dx: 0, isReady: true, colors: UMPIRE_COLORS }));
 
 // ring は、飛びつく所の目印の輪（{ at, size, outer, color }）
-export function composeField({ plan, ms, isOwnBatting, ring }, width, enemyTeam) {
+// 曳光弾の返球。光の線が、球のうしろに残って、少しずつ消える。beam は { from, to, q（球の進み）, fade（消えた割合） }
+const BEAM = [[5, [255, 120, 40], 0.35], [3, [255, 214, 90], 0.7], [1, [255, 255, 236], 1]];
+function drawBeam(img, { from, to, q, fade }) {
+  const [start, end] = [from, to].map((at) => project(img.w, at));
+  const steps = Math.ceil(Math.hypot(end[0] - start[0], end[1] - start[1]) * 1.5);
+  for (const [radius, color, alpha] of BEAM) {
+    const share = alpha * (1 - fade);
+    const touched = new Set();
+    for (let i = 0; i <= steps * q; i++) {
+      const [cx, cy] = [0, 1].map((k) => Math.round(start[k] + ((end[k] - start[k]) * i) / steps - (k ? 5 : 0)));
+      for (let y = cy - radius; y <= cy + radius; y++) for (let x = cx - radius; x <= cx + radius; x++) {
+        const at = (y * img.w + x) * 4;
+        if (x < 0 || y < 0 || x >= img.w || y >= img.h || touched.has(at) || (x - cx) ** 2 + (y - cy) ** 2 > radius ** 2) continue;
+        touched.add(at);
+        for (let k = 0; k < 3; k++) img.data[at + k] += (color[k] - img.data[at + k]) * share;
+      }
+    }
+  }
+}
+
+export function composeField({ plan, ms, isOwnBatting, ring, beam }, width, enemyTeam) {
   const base = background(width, parkOf(enemyTeam));
   const img = { w: base.w, h: base.h, data: base.data.slice() };
   const { cap, capShade, brim, cloth, clothShade, shoe } = teamStyle(enemyTeam).colors;
@@ -291,6 +311,7 @@ export function composeField({ plan, ms, isOwnBatting, ring }, width, enemyTeam)
   [...people.map((one, i) => ({ ...one, colors: fielding, seed: i })), ...runners.map((one, i) => ({ ...one, colors: batting, seed: i + 20 })), ...umpires.map((one, i) => ({ ...one, seed: i + 40 }))]
     .sort((a, b) => a.at[1] - b.at[1])
     .forEach((one) => drawPerson(img, one, one.colors, ms, one.seed));
+  if (beam) drawBeam(img, beam);
   const [x, y] = project(img.w, ball.at).map(Math.round);
   const lift = Math.round(ball.height * SCALE_Y);
   const size = 2 + (ball.height > 18 ? 1 : 0);

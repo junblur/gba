@@ -1,4 +1,6 @@
 // 試合の、どの瞬間に、どの音を、どの大きさで鳴らすか。鳴らす部品は match_sound.js
+import { THROW_CUES } from './skill_show.js';
+
 const CATCH_MS = 72; // 空振りから、捕手が捕るまで
 const SWING_LEAD_MS = 150;
 const DASH_MS = 300; // 飛びつく音は、捕る前から
@@ -23,22 +25,23 @@ function batCue({ kind, bunt, error, label = '' }, atMs) {
 }
 
 // 結果が出たときの、自軍の観客の声
-export function crowdOf({ kind, runs, isOwnBatting }) {
+export function crowdOf({ kind, runs, isOwnBatting, cutter }) {
   const isHit = ['single', 'double', 'homerun'].includes(kind);
   if (isOwnBatting) {
     if (kind === 'homerun' || runs >= 2) return ['bigcheer', 0.8];
     if (runs > 0 || kind === 'double') return ['cheer', 0.75];
     return isHit || kind === 'error' ? ['cheer', 0.55] : null;
   }
+  if (cutter) return ['bigcheer', 0.8];
   if (isHit || kind === 'error' || runs > 0) return ['groan', runs > 0 ? 0.75 : 0.5];
   return kind === 'strikeout' ? ['cheer', 0.4] : null;
 }
 
 // 審判の判定と、好捕の音。勝負どころでは、筆文字の太鼓にゆずる
-function judgeCues({ kind, isOwnBatting, field }, { contactMs, plan, fieldMs, diveMs }) {
+function judgeCues({ kind, isOwnBatting, field }, { contactMs, plan, fieldMs, atOf = (ms) => fieldMs + ms, diveMs }) {
   if (kind === 'strikeout') return [cue(contactMs + STRIKEOUT_DRUM_MS, 'strikeout', isOwnBatting ? 0.5 : 0.8)]; // 味方の三振は、控えめに
   const isGreatCatch = !isOwnBatting && field?.dive?.result === 'catch' && diveMs != null;
-  const outs = (plan?.marks ?? []).filter(({ isOut }) => isOut).map(({ atMs }) => cue(fieldMs + atMs, 'outcall', isOwnBatting ? 0.4 : 0.6));
+  const outs = (plan?.marks ?? []).filter(({ isOut }) => isOut).map(({ atMs }) => cue(atOf(atMs), 'outcall', isOwnBatting ? 0.4 : 0.6));
   return isGreatCatch ? [cue(diveMs - DASH_MS, 'dash', 0.7), cue(diveMs, 'greatcatch', 0.75)] : outs;
 }
 
@@ -52,6 +55,8 @@ export function cuesOf(play, timeline, turn = null, resultMs = timeline.resultMs
   if (play.kind === 'out' && play.field) cues.push(cue(resultMs, 'mitt', 0.3)); // 野手が捕る音は、遠いので小さく
 
   if (play.isOutfoxed && ['out', 'strikeout'].includes(play.kind)) cues.push(cue(contactMs, 'outfox', 0.6));
+  if (timeline.throwAtMs != null) cues.push(...THROW_CUES.map(([name, volume, ms]) => cue(timeline.throwAtMs + ms, name, volume)));
+  if (timeline.plan?.cut) cues.push(cue(timeline.atOf(timeline.plan.cut.endMs), 'mitt', 1), cue(timeline.atOf(timeline.plan.cut.endMs) + 20, 'don', 0.8));
   if (!turn) cues.push(...judgeCues(play, timeline));
 
   const crowd = crowdOf(play);
