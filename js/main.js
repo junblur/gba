@@ -23,7 +23,8 @@ import { createMatchSound } from './match_sound.js';
 import { ambienceFor } from './ambience.js';
 import { alarmOf } from './alarm.js';
 import { talkSoundOf } from './talk_sound.js';
-import { createInserts, preloadFaceoff, preloadFinish, preloadInserts, preloadSurgery, preloadVoyage } from './insert.js';
+import { createInserts } from './insert.js';
+import { preloadFor } from './preloads.js';
 import { takePassage } from './voyage.js';
 import { createStampShow } from './ui_result.js';
 import { loadSoundSwitch, saveSoundSwitch, startOnFirstTap } from './sound_switch.js';
@@ -77,6 +78,9 @@ import { departHint, frontIndex } from './ui_map.js';
 import { leaveClinic } from './clinic.js';
 import { askClinic, performSurgery, renderClinicScreen } from './ui_clinic.js';
 import { createDenHandler, renderDenScreen } from './ui_den.js';
+import { createExchangeDesk } from './ui_exchange.js';
+import { createCommandDesk } from './command_dock.js';
+import { createPyoShow } from './pyo_show.js';
 import { isLineupTab, renderLineupScreen } from './ui_lineup.js';
 import { renderSubstitutionScreen } from './ui_substitution.js';
 import { closeVersus, keepClearedTeam, loadVersus, savedTeams, versusMatch, VERSUS_KEY } from './versus.js';
@@ -93,6 +97,7 @@ const matchSound = createMatchSound();
 const inserts = createInserts({ sound: matchSound, render: () => render() });
 const smokeShow = createSmokeShow({ sound: matchSound });
 const stampShow = createStampShow({ sound: matchSound });
+const pyoShow = createPyoShow();
 const reportShow = createReportShow({ sound: matchSound });
 const stage = createMatchStage({
   sound: matchSound, getState: () => state, render: () => render(), act: (action, target) => handleAction(action, target),
@@ -137,6 +142,9 @@ function render() {
       break;
     case 'command':
       body = renderCommandScreen(state, cursorIndex);
+      break;
+    case 'exchange':
+      body = exchangeDesk.render(state);
       break;
     case 'upgrade':
       body = renderUpgradeScreen(state);
@@ -221,28 +229,13 @@ function render() {
   smokeShow.sync(state);
   stampShow.sync(app, state);
   reportShow.sync(app, state);
+  pyoShow.sync(app, state);
   matchSound.setMurmur(state.screen === 'royal_match');
   playAmbience();
   matchSound.setBgm(bgmFor(state, stage.isBoardWaiting()));
   if (!['royal_match', 'match_report', 'match_feats', 'match_reward', 'versus'].includes(state.screen)) matchSound.stopJingle(); // 賞状や、対戦の結果の画面までは続ける
   matchSound.setBomb({ bomb: {}, bomb_fall: state.bomb }[state.screen] ?? null);
-  if (['base', 'mission_select'].includes(state.screen)) {
-    preloadInserts(document.body, state.front);
-    matchSound.prepareBugle();
-  }
-  if (['base', 'command', 'event', 'clinic'].includes(state.screen)) {
-    preloadVoyage(document.body);
-    matchSound.prepareBugle();
-  }
-  if (state.screen === 'clinic') {
-    preloadSurgery(document.body);
-    matchSound.prepareBugle();
-  }
-  if (state.screen === 'match_intro') {
-    preloadFaceoff(document.body);
-    matchSound.prepareBugle();
-  }
-  if (state.screen === 'royal_match') preloadFinish(document.body);
+  preloadFor(state, matchSound);
   stopPreview();
   stopPreview = state.screen === 'forms' ? startFormPreview(document, state.team[0], lastForm.endsWith('Routine')) : () => {};
 }
@@ -316,6 +309,18 @@ const handleDen = createDenHandler({
   },
 });
 
+// 交換所の画面の操作（ui_exchange.js）
+const exchangeDesk = createExchangeDesk({
+  sound: matchSound, getState: () => state,
+  commit() { saveState(state); render(); },
+  leave() { state.screen = 'command'; commandDesk.close('exchange-enter'); },
+});
+
+// 司令本部の「保」の操作（command_dock.js）
+const commandDesk = createCommandDesk({
+  getState: () => state, setCursor(index) { cursorIndex = index; }, save: () => saveState(state), render: () => render(),
+});
+
 // 対戦の画面の操作（ui_versus.js）
 const handleVersus = createVersusHandler({
   getState: () => state,
@@ -340,6 +345,7 @@ function handleAction(action, target) {
   if (inserts.tap()) return;
   if (stage.tap(action)) return;
 
+  if (exchangeDesk.handle(action, target) || commandDesk.handle(action)) return;
   if (action.startsWith('den-')) {
     handleDen(action, target);
     return;
@@ -485,11 +491,6 @@ function handleAction(action, target) {
       state.screen = state.prevScreen || 'base';
       cursorIndex = 0;
       break;
-    case 'manual-save': {
-      const ok = saveState(state);
-      state.message = ok ? '現在の進行状況をセーブしました！' : 'セーブに失敗しました…';
-      break;
-    }
     case 'open-missions':
       state.screen = 'mission_select';
       cursorIndex = 0;

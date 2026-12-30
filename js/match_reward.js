@@ -8,6 +8,7 @@ import { FULL_LUCK } from './config.js';
 import { teamEffect, teamKeeper } from './war_abilities.js';
 import { giveMatePitches, rollMatePitches } from './mate_pitches.js';
 import { countMatch } from './medals.js';
+import { matchPay, matchPyoOf } from './pyo.js';
 
 // 最後の試合（帝国選抜隊）は、もう使う場面がないので、経験点も道具もない。能力だけをもらう（ability_awards.js）
 export const MATCH_REWARDS = {
@@ -48,6 +49,7 @@ export function rewardOf(match) {
     lines,
     points: lines.reduce((sum, { points }) => sum + points, 0),
     items: isWin ? reward.items : [],
+    pyo: reward.isFinal ? 0 : matchPyoOf(match),
   };
 }
 
@@ -83,6 +85,7 @@ export function giveMatchReward(state, match) {
   if (!reward) return state;
   state.medalCounts = countMatch(state, match);
   state.points = (state.points ?? 0) + reward.points;
+  Object.assign(state, matchPay(state, reward.pyo));
   reward.items.forEach(({ id, count }) => addItem(state, id, count));
   giveAwards(state, match.awards);
   if (match.overcome) removeAbility(state.team.find(({ id }) => id === match.overcome.memberId), match.overcome.abilityId);

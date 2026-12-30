@@ -38,7 +38,7 @@ function renderMedals(state) {
 }
 
 function renderRoster(state) {
-  const { team = [], rating, morale } = state;
+  const { team = [], pyoTotal = 0, morale } = state;
   const result = finalResult(state);
   const rows = team.map((member, index) => {
     const honors = honorsOf(member).map(renderAbilityBadge).join('');
@@ -49,7 +49,7 @@ function renderRoster(state) {
         <h2>${OWN_TEAM_NAME} 帰還者名簿</h2>
         <ul>${rows}</ul>
         <p class="hw-total">総員 ${team.length}名　帰還 ${team.length}名</p>
-        <p class="hw-score">${result ? `御前大試合 ${result}<br>` : ''}最終評価 ${rating}　士気 ${morale}</p>
+        <p class="hw-score">${result ? `御前大試合 ${result}<br>` : ''}集めたピョー ${pyoTotal}　士気 ${morale}</p>
       </div>`;
 }
 

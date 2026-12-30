@@ -42,7 +42,8 @@ import { PASS_DOCK, PASS_PROMPT, renderPassBar, renderPassPanel } from './ui_pas
 import { CONFIRM_DOCK, CONFIRM_PROMPT, HUDDLE_PROMPT, renderConfirmPanel, renderHuddleBar, renderHuddlePanel, renderRushPanel, RUSH_DOCK, RUSH_PROMPT } from './ui_confirm.js';
 import { pitchName } from './pitch_types.js';
 import { renderCardArt } from './ui_card_art.js';
-import { CLINIC, isClinicOpen } from './clinic.js';
+import { isClinicOpen } from './clinic.js';
+import { askTextOf, renderCommandDock } from './command_dock.js';
 import { isDenKnown } from './den.js';
 import { denTile } from './ui_den.js';
 import { previewFront, renderWarMap } from './ui_map.js';
@@ -128,35 +129,15 @@ export function renderHandheldControls() {
 export function renderCommandScreen(state, cursorIndex = 0) {
   const canReturn = state.week >= RETURN_ALLOW_WEEK;
   const hasCurse = isCurseIslandShown(state);
-  const dockItems = [
-    { label: '北', action: 'select-front', front: 'north' },
-    { label: '西', action: 'select-front', front: 'west' },
-    { label: '南', action: 'select-front', front: 'south' },
-  ];
-  if (hasCurse) dockItems.push({ label: '鬼', action: 'select-front', front: 'curse', cls: 'tile-curse' });
   const hasClinic = isClinicOpen(state);
-  if (hasClinic) dockItems.push({ label: '医', action: 'select-front', front: CLINIC, cls: 'tile-clinic' });
-  dockItems.push(
-    { label: '昇', action: 'goto-upgrade' },
-    { label: '見', action: 'goto-roster' },
-    { label: '保', action: 'manual-save' }
-  );
-  if (canReturn) dockItems.push({ label: '帰', action: 'do-early-return', cls: 'tile-return' });
-
-  const dockHtml = dockItems
-    .map((it, idx) => `
-      <button class="tile-btn ${it.cls || ''} ${idx === cursorIndex ? 'is-cursor' : ''}" data-action="${it.action}" ${it.front ? `data-front="${it.front}"` : ''}>
-        <span class="tile-char">${it.label}</span>
-      </button>
-    `)
-    .join('');
+  const askText = askTextOf(state);
 
   return `
     <section class="game-screen">
       ${renderStatusHeader(state)}
-      ${renderWarMap(previewFront(state, cursorIndex, hasCurse, hasClinic), hasCurse, hasClinic)}
-      ${renderMessageBox(state.message || '派遣する戦線（4週間）を選べ！')}
-      <div class="cmd-dock cmd-dock-6">${dockHtml}</div>
+      ${renderWarMap(previewFront(state, askText ? null : cursorIndex, hasCurse, hasClinic), hasCurse, hasClinic)}
+      ${renderMessageBox(askText ?? (state.message || '派遣する戦線（4週間）を選べ！'))}
+      ${renderCommandDock({ saveAsk: state.saveAsk, cursorIndex, hasCurse, hasClinic, canReturn })}
     </section>
   `;
 }
@@ -316,7 +297,7 @@ export function renderMissionResultScreen(state) {
   return `
     <section class="game-screen">
       ${renderStatusHeader(state)}
-      ${renderResultStage(m)}
+      ${renderResultStage(m, state.pyoPending)}
       ${renderMessageBox(
         m?.gainedAbility
           ? `${m.gainedAbility.name}が「${m.gainedAbility.ability.name}」を覚えた！`
@@ -485,7 +466,7 @@ export function renderEndScreen(state, isGameOver) {
         <div class="result-log" style="text-align:center;">
           <div style="font-size:16px; margin-bottom:6px;">生還・クリア</div>
           <div>${state.message}</div>
-          <div style="margin-top:6px;">最終評価：${state.rating} ／ 士気：${state.morale}</div>
+          <div style="margin-top:6px;">集めたピョー：${state.pyoTotal ?? 0} ／ 士気：${state.morale}</div>
         </div>
       </div>
       ${renderMessageBox('よく生き抜いた！')}

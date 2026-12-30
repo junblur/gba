@@ -33,6 +33,7 @@ export function renderRewardScreen(state) {
   const triumph = triumphOf(state, match);
   const rows = [
     ...reward.lines.map(({ label, points }) => ({ label, value: `経験点 +${points}` })),
+    ...(reward.pyo ? [{ icon: '<i class="pyo-large" aria-hidden="true"></i>', label: 'ピョー', note: '司令本部の交換所で使える', value: `+${reward.pyo}`, className: 'is-pyo' }] : []),
     ...reward.items.map(({ id, count }) => ({ icon: renderItemIcon(id), label: ITEM_DEFS[id].name, note: ITEM_DEFS[id].desc, value: `×${count}`, className: 'is-item' })),
     ...(match.awards ?? []).map(({ title, name, abilityId }) => {
       const ability = ABILITY_DEFS[abilityId];

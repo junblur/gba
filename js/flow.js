@@ -21,6 +21,7 @@ import { addItem } from './items.js';
 import { COMFORT_CHANCE, findRation, receive } from './ration_find.js';
 import { isCovered, mapRate, startGearWeek, STITCHED_DAMAGE_RATE, withoutMap } from './gear.js';
 import { growthRate } from './form_growth.js';
+import { missionPay, settlePay } from './pyo.js';
 import { searchTool, toolWarBonus } from './island.js';
 import { countDodge, countMission, dueMedal, medalWarBonus } from './medals.js';
 import { AWARDS, GOLD_MEDAL } from './medal_defs.js';
@@ -346,7 +347,7 @@ export function doMission(state, riskId, rng = Math.random) {
   const cook = isSuccess ? teamKeeper(state, 'successFood') : null;
   const foraged = isSuccess ? forage(state, rng) : null;
   const foodEarned = isSuccess ? randInt(rng, m.foodGain[0], m.foodGain[1]) + (cook?.value ?? 0) + (foraged?.food ?? 0) : 0;
-  const ratingEarned = isSuccess ? randInt(rng, m.ratingGain[0], m.ratingGain[1]) : 0;
+  const pyoEarned = isSuccess ? randInt(rng, m.pyoGain[0], m.pyoGain[1]) : 0;
   const moraleEarned = isSuccess ? randInt(rng, m.moraleGain[0], m.moraleGain[1]) : m.failMorale;
   const moraleChange = moraleEarned + abilityMorale(state, isSuccess) + (foraged?.morale ?? 0);
   const basePts =
@@ -355,7 +356,7 @@ export function doMission(state, riskId, rng = Math.random) {
   const ptsEarned = isSuccess ? fullPts : Math.round(fullPts / 2);
 
   state.food = clamp(state.food + foodEarned, 0, 100);
-  state.rating = clamp(state.rating + ratingEarned, 0, 100);
+  Object.assign(state, missionPay(state, pyoEarned));
   state.morale = clamp(state.morale + moraleChange, 0, 100);
   state.points = (state.points ?? 0) + ptsEarned;
 
@@ -421,9 +422,10 @@ export function doMission(state, riskId, rng = Math.random) {
     logs,
     gainedAbility,
     troubleMember,
+    pyo: pyoEarned,
   };
 
-  return passWeek(state, rng, before, [`経験点 +${ptsEarned}`, ratingEarned > 0 && `評価 +${ratingEarned}`]);
+  return passWeek(state, rng, before, [`経験点 +${ptsEarned}`]);
 }
 
 // 拠点で休み、1週を使って体力を戻し、隊員のケガと病気を治す。爆撃は来ることがある。1回の派遣で1度だけ（canRest）
@@ -574,6 +576,7 @@ export function resolveBomb(state, choiceIndex, rng = Math.random) {
       label: '爆撃',
       logs: [`爆撃が直撃した！${damage}${hasLostLuck ? `／ツキ -${BOMB.luckLoss}` : ''}${keeper ? `／「${keeper}」でツキを守った` : ''}${isStitched && !isEndured && state.stamina > 0 ? '／「千人針」が傷を防いだ' : ''}`, ...(state.lastMission?.logs || [])],
       gainedAbility: state.lastMission?.gainedAbility || null,
+      pyo: state.lastMission?.pyo,
     };
     state.message = isEndured ? '「九死一生」で踏みとどまった！' : '直撃を受けた…大ダメージだ！';
   } else {
@@ -583,6 +586,7 @@ export function resolveBomb(state, choiceIndex, rng = Math.random) {
       label: '爆撃回避',
       logs: ['間一髪で爆撃を回避した！', ...(state.lastMission?.logs || [])],
       gainedAbility: state.lastMission?.gainedAbility || null,
+      pyo: state.lastMission?.pyo,
     };
     state.message = 'なんとか爆撃をかわした！';
   }
@@ -628,6 +632,8 @@ export function closeMissionResult(state, rng = Math.random) {
     }
     const guard = guardLuck(state, rng);
     Object.assign(state, returnHome(state, Boolean(guard)));
+    const pay = state.pyoPending ?? 0;
+    Object.assign(state, settlePay(state), { exchange: null }); // 交換所の品も、帰るたびに入れ替わる
     state.passage = 'home';
     if (Array.isArray(state.team)) {
       state.team.forEach((m) => {
@@ -644,7 +650,7 @@ export function closeMissionResult(state, rng = Math.random) {
     state.screen = 'command';
     state.message = hasClinic ? `司令本部に帰還！ 霧の向こうに「軍医の孤島」が現れた！${island}` : unlockedNow
       ? '司令本部に帰還！ 地図の右に「鬼哭島」が現れた！'
-      : `司令本部に帰還した。体力 +${homeStamina(state)}／${homeMorale ? `士気 +${homeMorale}／` : ''}${guardNote(guard) ?? `ツキ ${RETURN_HOME.luck}。`}${island}次の戦線を選べ！`;
+      : `司令本部に帰還した。体力 +${homeStamina(state)}／${homeMorale ? `士気 +${homeMorale}／` : ''}${pay ? `ピョー +${pay}／` : ''}${guardNote(guard) ?? `ツキ ${RETURN_HOME.luck}。`}${island}次の戦線を選べ！`;
     if (rng() < COMFORT_CHANCE && receive(state, 'comfort_bag')) state.message = `${state.message}「慰問袋」も届いた！`;
     if (dueMedal(state)) return openEvent(state, AWARD, rng); // その回は、お茶の代わりになる
     return isTeaDue(state, rng) ? openEvent(state, TEA, rng) : state;

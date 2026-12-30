@@ -1,8 +1,10 @@
-// 画面の上の帯。週・体力・ツキと、食糧・士気のゲージ。絵は img/hud/（tools/art/hud_icons.py）
+// 画面の上の帯。週・ピョー・体力・ツキと、食糧・士気のゲージ。絵は img/hud/（tools/art/hud_icons.py）と img/pyo/（tools/art/pyo_icons.py）
 const SLOTS = 10;
 const MAX_VALUE = 100;
 const HALF_HEART = MAX_VALUE / SLOTS / 2; // 体力は、ハート半分（5）ずつ見せる
 const LOW_VALUE = 25; // これ以下なら、ゲージを赤くして知らせる
+
+export const PYO_ICON = '<i class="pyo-icon" aria-hidden="true"></i>'; // 軍票「ピョー」の札。数字の横に置く
 
 const clamp = (value, max) => Math.max(0, Math.min(max, value ?? 0));
 
@@ -34,11 +36,12 @@ function renderGauge(label, kind, amount) {
 }
 
 // 士気は隊全体のもの。試合で、隊員全員の調子に効く
-export function renderStatusHeader({ week, stamina, luck, food, morale }) {
+export function renderStatusHeader({ week, pyo = 0, stamina, luck, food, morale }) {
   return `
     <div class="hud-bar">
       <div class="hud-week-box">
-        <span class="hud-week-num">${week}</span><span class="hud-week-unit">週</span>
+        <div class="hud-week"><span class="hud-week-num">${week}</span><span class="hud-week-unit">週</span></div>
+        <div class="hud-pyo" role="img" aria-label="ピョー ${pyo}">${PYO_ICON}<b>${pyo}</b></div>
       </div>
       <div class="hud-meter-box">${renderRow('体力', 'hp', 'heart', heartLooks(stamina), `${Math.round(clamp(stamina, MAX_VALUE))}／${MAX_VALUE}`)}${renderRow('ツキ', 'luck', 'star', starLooks(luck), `${Math.floor(clamp(luck, SLOTS))}／${SLOTS}`)}
       </div>${renderGauge('食糧', 'food', food)}${renderGauge('士気', 'morale', morale)}

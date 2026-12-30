@@ -10,7 +10,9 @@ export const INITIAL_STATE = {
   week: 1,
   front: 'south', // north | west | south
   food: 60,       // 0〜100
-  rating: 50,     // 将軍評価 0〜100
+  pyo: 0,         // 軍票「ピョー」（js/pyo.js）
+  pyoPending: 0,  // 任務で稼ぎ、帰還したときに受け取る分
+  pyoTotal: 0,    // 集めた合計。使っても減らない
   stamina: 100,   // 体力 0〜100（ハート1個 = 20）
   luck: 2,        // ツキ 0〜10（星）
   morale: 50,     // 士気 0〜100
@@ -46,12 +48,11 @@ export const ACTIONS = {
     stamina: -10,
     food: -3,
     morale: 20,
-    rating: 2,
   },
 };
 
 // 任務（出撃）の危険度定義（出撃＝試合ではない）。stamina と moraleGain は成功、failStamina と failMorale は失敗したとき。
-// 失敗すると食糧と評価は入らず、経験点は半分。food は、成否に関係なく使う分
+// 失敗すると食糧とピョーは入らず、経験点は半分。food は、成否に関係なく使う分
 export const MISSIONS = {
   safe: {
     id: 'safe',
@@ -64,7 +65,7 @@ export const MISSIONS = {
     luckDown: 0.4,
     food: -3,
     foodGain: [2, 5],
-    ratingGain: [0, 2],
+    pyoGain: [0, 2],
     moraleGain: [2, 4],
     failMorale: -3,
     statGainChance: 0.45,
@@ -85,7 +86,7 @@ export const MISSIONS = {
     luckDown: 0.5,
     food: -5,
     foodGain: [5, 9],
-    ratingGain: [2, 5],
+    pyoGain: [2, 5],
     moraleGain: [3, 6],
     failMorale: -5,
     statGainChance: 0.70,
@@ -106,7 +107,7 @@ export const MISSIONS = {
     luckDown: 0.6,
     food: -8,
     foodGain: [12, 18],
-    ratingGain: [5, 10],
+    pyoGain: [5, 10],
     moraleGain: [6, 10],
     failMorale: -8,
     statGainChance: 0.90,

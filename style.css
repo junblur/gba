@@ -274,7 +274,6 @@ body {
 .tile-char { font-size: 22px; font-weight: 900; line-height: 1; color: #111; }
 .tile-sub { font-size: 9px; font-weight: 900; color: #333; margin-top: 2px; }
 .tile-danger { background: linear-gradient(180deg, #ffcdd2 0%, #ef9a9a 100%); }
-.tile-return { background: linear-gradient(180deg, #c8e6c9 0%, #81c784 100%); }
 .tile-curse { background: linear-gradient(180deg, #e1bee7 0%, #ab47bc 100%); }
 .tile-curse .tile-char { color: #fff; text-shadow: 1px 1px 0 #000; }
 .tile-wide { width: 100%; height: 44px; }
@@ -2834,3 +2833,84 @@ button.hd-bar.is-pass { padding: 4px 8px; border-color: #b9c4d6; background: #1f
 .lb-layer .fx-change .fx-banner { left: 70%; animation-duration: 1.8s; animation-fill-mode: forwards; } /* 球がそれるまで、紙を見せない */
 .lb-layer > b { animation-delay: var(--mw-wait); }
 .lb-layer.is-bad > b { color: #ffb3a4; }
+
+/* 軍票「ピョー」（js/pyo.js・js/ui_hud.js） */
+.pyo-icon { flex: none; display: inline-block; width: 16px; height: 12px; background: url('img/pyo/small.png?v=a13fee41') 0 0 no-repeat; image-rendering: pixelated; }
+.pyo-large { flex: none; width: 32px; height: 32px; background: url('img/pyo/large.png?v=6fe7aaa2') 0 0 no-repeat; image-rendering: pixelated; }
+.rw-paper .pyo-large + span { flex: 1; }
+.hb-page .pyo-icon { margin-right: 4px; vertical-align: -1px; }
+.hud-week-box { flex-direction: column; align-items: stretch; justify-content: space-between; gap: 2px; padding: 0; border: 0; background: none; box-shadow: none; } /* 上に週、下にピョー */
+.hud-week, .hud-pyo { box-sizing: border-box; display: flex; align-items: center; justify-content: center; border-radius: 3px; line-height: 1; }
+.hud-week { flex: 0 0 28px; border: 1px solid #22380f; background: linear-gradient(180deg, #4f7a2b, #2f4f1b); }
+.hud-week .hud-week-num { font-size: 25px; }
+.hud-week .hud-week-unit { font-size: 12px; }
+.hud-pyo { flex: 0 0 15px; gap: 5px; border: 1px solid #997733; background: #fff9e0; color: #181810; text-shadow: none; }
+.hud-pyo b { font-size: 13px; }
+.hud-pyo.is-moving { background: #ffe35c; border-color: #d96b00; }
+.result-paper .rs-pyo { display: flex; align-items: center; gap: 5px; margin: 3px 0; padding: 0; text-indent: 0; font-size: 12px; }
+.rs-pyo b { color: #1d6b2a; }
+.rs-pyo small { display: block; font-size: 10px; line-height: 1.3; }
+
+/* 司令本部の「交」と、「保」を押したときの選択（js/command_dock.js） */
+.cmd-dock .tile-store { position: relative; background: linear-gradient(180deg, #a4643a 0%, #704026 100%); }
+.tile-store .tile-char { color: #fff6d8; }
+.tile-store::after { content: ''; position: absolute; width: 1px; height: 1px; opacity: 0; background: url('img/store/door.png?v=c9bb2148'), url('img/store/store.png?v=8aa43085'), url('img/store/counter.png?v=70d75a6f'), url('img/store/book.png?v=c4180ad5'), url('img/store/lamp.png?v=3621d32c'); } /* 戸が開く前に、絵を読んでおく */
+.cmd-dock-ask .tile-btn { flex: 1; width: auto; min-width: 0; }
+.cmd-dock-ask .tile-char { font-size: 13px; white-space: nowrap; }
+.cmd-dock-ask .is-end { background: linear-gradient(180deg, #f3b9a0 0%, #c8674a 100%); }
+.cmd-dock-ask .tile-btn + .is-end { margin-left: 8px; }
+
+/* 司令本部の交換所（js/ui_exchange.js）。絵は1ドットを1.5pxで見せる */
+.ex-stage { --lift: 90px; overflow: hidden; height: 250px; padding: 0; background: #3a261f url('img/store/store.png?v=8aa43085') 50% 0 / 402px 246px no-repeat; image-rendering: pixelated; }
+.ex-lamp { position: absolute; left: calc(50% - 77px); top: 7px; width: 30px; height: 51px; background: url('img/store/lamp.png?v=3621d32c') 0 0 / 100% 100%; image-rendering: pixelated; transform-origin: 50% 0; animation: exSway 4s ease-in-out infinite alternate; }
+.ex-lamp::after { content: ''; position: absolute; inset: 4px -40px -50px; background: radial-gradient(circle, rgba(255, 217, 138, 0.42), rgba(255, 217, 138, 0) 68%); }
+.ex-stage .stage-hero { --dot: 1.5px; --turn: -1; left: 2px; bottom: calc(var(--lift) - 18px); }
+.ex-sign { position: absolute; top: 13px; left: calc(50% - 16px); right: 8px; display: flex; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box; height: 21px; border: 2px solid #3a1812; background: linear-gradient(180deg, #ffe08a, #d9a441); color: #3a1812; font-size: 13px; font-weight: 900; line-height: 1; white-space: nowrap; }
+.ex-sign small { font-size: 10px; }
+.ex-shelf { position: absolute; top: 40px; left: calc(50% - 24px); right: 2px; display: flex; }
+.ex-counter { position: absolute; left: 0; right: 0; bottom: 0; display: flex; height: var(--lift); padding: 0 4px; background: url('img/store/counter.png?v=70d75a6f') 50% 0 / 402px 90px no-repeat; image-rendering: pixelated; }
+.ex-ware { position: relative; flex: 1; min-width: 0; padding: 0; display: flex; flex-direction: column; align-items: center; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; -webkit-appearance: none; appearance: none; }
+.ex-ware.is-goods { height: 112px; margin-top: -26px; }
+.ex-ware.is-book { height: 86px; justify-content: space-between; }
+.ex-art { position: relative; z-index: 1; display: block; filter: drop-shadow(0 3px 0 rgba(20, 10, 8, 0.45)); }
+.is-goods .ex-art { margin-top: 12px; transform: scale(1.35); transform-origin: 50% 0; }
+.ex-art .item-icon { display: block; }
+.ex-book { position: relative; display: block; width: 39px; height: 48px; margin-top: 5px; background: url('img/store/book.png?v=c4180ad5') 0 0 / 200% 100%; image-rendering: pixelated; }
+.ex-book b { position: absolute; left: 12px; top: 6px; width: 17px; height: 23px; display: grid; place-items: center; background: #fbf4dc; color: #2b1a10; font-size: 14px; line-height: 1; }
+.is-gone .ex-book { background-position: 100% 0; }
+.ex-tag { position: relative; z-index: 1; box-sizing: border-box; min-width: 46px; height: 22px; padding: 0 5px; display: inline-flex; align-items: center; justify-content: center; gap: 3px; border: 2px solid #3a1812; border-radius: 2px; background: #fff6d8; color: #2b1a10; font-size: 13px; font-weight: 900; white-space: nowrap; }
+.is-goods .ex-tag { position: absolute; bottom: 22px; }
+.ex-tag em { color: #c0281f; font-style: normal; }
+.is-dear .ex-tag { background: #e8dcc0; color: #a33a2c; }
+.is-dear .ex-art, .is-lit .ex-ware:not(.is-picked) .ex-art { filter: brightness(0.6) drop-shadow(0 3px 0 rgba(20, 10, 8, 0.45)); }
+.is-gone.is-goods .ex-art { opacity: 0.28; filter: grayscale(1); }
+.ex-ware.is-picked::before { content: ''; position: absolute; left: 50%; top: -34px; bottom: 12px; width: 92px; margin-left: -46px; background: linear-gradient(180deg, rgba(255, 238, 170, 0.75), rgba(255, 226, 130, 0.25)); clip-path: polygon(36% 0, 64% 0, 100% 100%, 0 100%); pointer-events: none; }
+.ex-ware.is-picked .ex-art { animation: exHop 0.5s ease-out; }
+.ex-ware.is-picked .ex-tag { background: #ffe35c; border-color: #d96b00; box-shadow: 0 0 0 2px #fff6d8; }
+.ex-note { position: absolute; left: 50%; bottom: 0; z-index: 4; pointer-events: none; animation: exPay 0.45s ease-in both; }
+.ex-note .pyo-icon { transform: scale(2.4); }
+.ex-ware.is-new .ex-tag { animation: exStamp 0.35s 0.45s both; }
+.ex-ware.is-new.is-goods .ex-art { animation: exTake 0.9s 0.55s both; }
+.ex-ware.is-new .ex-book { animation: exOpen 0.9s 0.45s steps(1) both; }
+.ex-ware.is-new.is-book::after { content: ''; position: absolute; left: 50%; top: 28px; width: 120px; height: 120px; margin: -60px; background: radial-gradient(circle, rgba(255, 246, 190, 0.95), rgba(255, 214, 90, 0) 66%); pointer-events: none; animation: exShine 1.1s 0.5s both; }
+.ex-stage.is-sold .stage-hero { animation: exNod 0.4s 0.5s; }
+.ex-doors { position: absolute; inset: 0; z-index: 9; cursor: pointer; animation: exNight 1.5s both; }
+.ex-doors i { position: absolute; top: 0; bottom: 0; left: 0; width: 50%; background: url('img/store/door.png?v=c9bb2148') 100% 0 / 201px 250px; image-rendering: pixelated; animation: exDoorL 0.6s 0.45s ease-in-out both; }
+.ex-doors i + i { left: auto; right: 0; transform: scaleX(-1); animation-name: exDoorR; }
+.ex-msg .msg-inner { box-sizing: border-box; min-height: 76px; line-height: 1.5; }
+.ex-msg b { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; color: #ffe07a; }
+.ex-name { display: inline-flex; align-items: center; gap: 3px; }
+.ex-dock .tile-char { display: inline-flex; align-items: center; gap: 4px; }
+@keyframes exSway { from { transform: rotate(-2deg); } to { transform: rotate(2deg); } }
+@keyframes exHop { 40% { translate: 0 -8px; } }
+@keyframes exPay { from { translate: -16px 0; opacity: 1; } 90% { opacity: 1; } to { translate: -16px -90px; opacity: 0; } }
+@keyframes exStamp { from { transform: scale(2.6); opacity: 0; } 60% { transform: scale(0.9); opacity: 1; } to { transform: none; } }
+@keyframes exTake { from { opacity: 1; filter: none; translate: 0 0; } 45% { opacity: 1; filter: brightness(1.3); translate: 0 -26px; } 80% { opacity: 1; translate: 0 30px; } 90% { opacity: 0; } to { opacity: 0.28; filter: grayscale(1); translate: 0 0; } }
+@keyframes exOpen { from { background-position: 0 0; } 40%, to { background-position: 100% 0; } }
+@keyframes exShine { from { scale: 0.2; opacity: 0; } 35% { scale: 1; opacity: 1; } to { scale: 1.3; opacity: 0; } }
+@keyframes exNod { 50% { translate: 0 4px; } }
+@keyframes exNight { from, 45% { background: rgba(10, 6, 14, 0.85); } 70%, 74% { background: rgba(10, 6, 14, 0.7); } 72%, 80% { background: rgba(10, 6, 14, 0.2); } to { background: rgba(10, 6, 14, 0); } }
+@keyframes exDoorL { to { transform: translateX(-100%); } }
+@keyframes exDoorR { from { transform: scaleX(-1); } to { transform: translateX(100%) scaleX(-1); } }
+@media (max-width: 350px) { .ex-stage .stage-hero { left: -10px; } }
+@media (prefers-reduced-motion: reduce) { .ex-stage, .ex-stage *, .ex-ware::after { animation: none !important; } .ex-doors, .ex-note { display: none; } }

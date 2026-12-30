@@ -4,7 +4,7 @@ import { gameoverMessage } from '../js/gameover.js';
 import { renderEndScreen } from '../js/ui.js';
 import { renderGameover } from '../js/ui_gameover.js';
 
-const fallen = (name, extra = {}) => ({ screen: 'gameover', week: 33, team: [{ id: 'hero', name }], rating: 12, morale: 40, message: '第33週。', ...extra });
+const fallen = (name, extra = {}) => ({ screen: 'gameover', week: 33, team: [{ id: 'hero', name }], pyoTotal: 12, morale: 40, message: '第33週。', ...extra });
 const letterOf = (html) => Number(html.match(/--letter:([\d.]+)/)[1]);
 
 test('倒れ方で、文が変わる', () => {
@@ -12,11 +12,11 @@ test('倒れ方で、文が変わる', () => {
   assert.equal(gameoverMessage(fallen('前田'), 'bomb'), '第33週。\n爆撃のあと、軍帽だけが見つかった。');
 });
 
-test('墓標に名前を書き、評価・士気と、やり直すボタンを出す', () => {
+test('墓標に名前を書き、集めたピョー・士気と、やり直すボタンを出す', () => {
   const html = renderEndScreen(fallen('前田'), true);
   assert.match(html, /class="go-name"[^>]*>前田</);
   assert.match(html, /第33週。/);
-  assert.match(html, /最終評価 12　士気 40/);
+  assert.match(html, /集めたピョー 12　士気 40/);
   assert.match(html, /data-action="restart"/);
 });
 

@@ -5,6 +5,7 @@ import { createBgm, createJingle } from './bgm.js';
 import { createBombSound } from './bomb_sound.js';
 import { createBugle } from './bugle.js';
 import { createDiceSound } from './dice_sound.js';
+import { createStoreSound } from './store_sound.js';
 import { createSmokeSound } from './smoke_sound.js';
 import { createTalkSound } from './talk_sound.js';
 
@@ -15,7 +16,7 @@ const FADE_SEC = 0.6;
 const toBytes = (base64) => Uint8Array.from(atob(base64), (char) => char.charCodeAt(0)).buffer;
 const loadData = async () => (await import('./match_sound_data.js')).MATCH_SOUNDS;
 
-export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ?? globalThis.webkitAudioContext, load = loadData, loadAmbience, loadBgm, loadJingle, loadBomb, loadBugle, loadDice, loadSmoke, loadTalk } = {}) {
+export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ?? globalThis.webkitAudioContext, load = loadData, loadAmbience, loadBgm, loadJingle, loadBomb, loadBugle, loadDice, loadStore, loadSmoke, loadTalk } = {}) {
   let isOn = false;
   let context = null;
   let master = null;
@@ -29,10 +30,12 @@ export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ??
   let bombSound = null;
   let bugle = null;
   let dice = null;
+  let store = null;
   let smoke = null;
   let talk = null;
   let wantedTalk = null; // いまの会話のページの音（js/talk_sound.js の talkSoundOf）
   let wantsSmoke = false; // 道具袋を開いた（先に読んでおく）
+  let wantsStore = false; // 交換所にいる（先に読んでおく）
   let wantsDice = false; // 賭場にいる（先に読んでおく）
   let wantsBugle = false; // 出撃が近い（先に読んでおく）
   let wantedBomb = null; // いまの爆撃の場面（js/bomb_sound.js の update）
@@ -81,6 +84,7 @@ export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ??
           jingle?.stop();
           bugle?.stop();
           dice?.stop();
+          store?.stop();
           smoke?.stop();
           talk?.update(null);
           await context?.suspend(); // 鳴っている途中の音も止める
@@ -97,6 +101,7 @@ export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ??
           bombSound = createBombSound({ context, output: master, load: loadBomb });
           bugle = createBugle({ context, output: master, load: loadBugle });
           dice = createDiceSound({ context, output: master, load: loadDice });
+          store = createStoreSound({ context, output: master, load: loadStore });
           smoke = createSmokeSound({ context, output: master, load: loadSmoke });
           talk = createTalkSound({ context, output: master, load: loadTalk });
         }
@@ -108,6 +113,7 @@ export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ??
         talk.update(wantedTalk);
         if (wantsBugle) bugle.prepare();
         if (wantsDice) dice.prepare();
+        if (wantsStore) store.prepare();
         if (wantsSmoke) smoke.prepare();
         loading ??= loadAll();
         await Promise.all([resumed, loading]);
@@ -206,6 +212,16 @@ export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ??
 
     playDice(name) {
       if (isOn) dice?.play(name);
+    },
+
+    // 交換所に入ったら先に読み、戸が開くときと、交換したときに鳴らす
+    prepareStore() {
+      wantsStore = true;
+      if (isOn) store?.prepare();
+    },
+
+    playStore(name) {
+      if (isOn) store?.play(name);
     },
 
     stopDice() {

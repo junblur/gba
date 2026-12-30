@@ -26,3 +26,9 @@ test('食糧と士気は、数に合わせた長さのゲージになり、25以
 test('途中のセーブに数がなくても、崩れない', () => {
   assert.doesNotMatch(renderStatusHeader({ week: 1 }), /NaN|undefined/);
 });
+
+test('ピョーは、週の下に数で見せる。まだ持っていなければ0', () => {
+  assert.match(hud({ pyo: 26 }), /aria-label="ピョー 26"/);
+  assert.match(hud({ pyo: 26 }), /class="hud-pyo"[^>]*>.*<b>26<\/b>/);
+  assert.match(hud(), /aria-label="ピョー 0"/);
+});

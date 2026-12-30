@@ -23,7 +23,7 @@ export function renderGameover(state) {
       <div class="msg-bar"><div class="msg-inner go-text" role="status">
         <h2>ゲームオーバー</h2>
         <p>${escapeText(state.message)}</p>
-        <p class="go-score">最終評価 ${state.rating}　士気 ${state.morale}</p>
+        <p class="go-score">集めたピョー ${state.pyoTotal ?? 0}　士気 ${state.morale}</p>
         <p class="go-cheer">また挑戦してくれ。</p>
       </div></div>
       <div class="cmd-dock">

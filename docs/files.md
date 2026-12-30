@@ -28,6 +28,8 @@
 ├─ img/hud/         # 画面の上の、体力・ツキ・食糧・士気と、拠点の札の絵（自動生成。手で直さない）
 ├─ img/talk/        # 会話の画面の立ち絵と小物（自動生成。手で直さない）
 ├─ img/smoke/       # 一服の画面の箱・ライター・手・炎・煙（自動生成。手で直さない）
+├─ img/pyo/         # 軍票「ピョー」の札（自動生成。手で直さない）
+├─ img/store/       # 交換所の倉庫・台・秘伝書・灯り・戸（自動生成。手で直さない）
 ├─ img/den/         # 賭場の丼・サイコロ・出目の木札・雑嚢・狐の面（自動生成。手で直さない）
 ├─ img/bath/        # 休養するときの、ドラム缶の風呂と2人（自動生成。手で直さない）
 ├─ img/voyage/      # 船の差し込みの、貨物船・海・桟橋と2人（自動生成。手で直さない）
@@ -41,7 +43,7 @@
 ├─ img/commands.png # 試合の「伝令・固有・交代」の絵（自動生成。手で直さない）
 ├─ img/moves.png    # 隊員ごとの固有の技の絵（自動生成。手で直さない）
 ├─ img/messengers.png # 隊員ごとの伝令の絵（自動生成。手で直さない）
-├─ sound/           # 環境音・爆撃の効果音・出撃のラッパ（自動生成。手で直さない。tools/sound/ の ambience.py・bomb_effects.py・bugle.py・alarm.py・stamp.py・dice.py・smoke.py・surgery.py・well.py・bath.py・tank.py・crash.py・gunfire.py・sheep.py・radio.py・voyage.py・faceoff.py で作り直す）。bgm_match・bgm_late・bgm_final・bgm_final_late.m4a は試合の曲、chance_*.m4a は好機の曲（チャンステーマ）、jingle_*.m4a は試合が終わったときの曲、bgm_homeward.m4a は結末の曲、bgm_camp.m4a は拠点の曲、bgm_enlist.m4a は入隊届の曲、bgm_order.m4a は試合前のオーダーの曲、README.md は音の素材の作者名とライセンス（どちらも消さない）
+├─ sound/           # 環境音・爆撃の効果音・出撃のラッパ（自動生成。手で直さない。tools/sound/ の ambience.py・bomb_effects.py・bugle.py・alarm.py・stamp.py・store.py・dice.py・smoke.py・surgery.py・well.py・bath.py・tank.py・crash.py・gunfire.py・sheep.py・radio.py・voyage.py・faceoff.py で作り直す）。bgm_match・bgm_late・bgm_final・bgm_final_late.m4a は試合の曲、chance_*.m4a は好機の曲（チャンステーマ）、jingle_*.m4a は試合が終わったときの曲、bgm_homeward.m4a は結末の曲、bgm_camp.m4a は拠点の曲、bgm_enlist.m4a は入隊届の曲、bgm_order.m4a は試合前のオーダーの曲、README.md は音の素材の作者名とライセンス（どちらも消さない）
 ├─ tools/stamp_images.py # 絵の番号を付ける。img/ の絵を作り直したら、最後に必ず実行する
 └─ js/
    ├─ config.js     # 定数定義（戦線・任務・病気・勲章・定期イベント・最大週数等）
@@ -109,6 +111,10 @@
    ├─ island.js     # 鬼哭島の道具（見つかる確率・効き目・磨いて良い物にする）
    ├─ island_scenes.js # 鬼哭島の話「九つの棚」の会話
    ├─ isle_night_scenes.js # 鬼哭島の話「島の夜」「肝試し」「十個目の棚」の会話
+   ├─ pyo.js        # 軍票「ピョー」のもらい方と、前の版の「評価」からの引き継ぎ
+   ├─ exchange.js   # 交換所に並ぶ品・値段・交換の決まり
+   ├─ ui_exchange.js # 交換所の画面と操作（店番は堰口）
+   ├─ command_dock.js # 司令本部の下のボタンと、「保」の選択
    ├─ den_scenes.js # 鬼哭島の話「井戸の底の賭場」の会話
    ├─ den.js        # 賭場の決まり（賭け・出目・途中の選択・雑嚢の預かりと没収）
    ├─ den_board.js # 賭場の盤の並べ方と、出す能力
@@ -210,7 +216,7 @@
    ├─ match_report.js # 「前線新聞」の見出しと記事
    ├─ ui_report.js  # 「前線新聞」の画面と、写真の再生
    ├─ match_settle.js # 試合が終わったときに、1回だけ決めるもの
-   ├─ match_reward.js # 試合のごほうび（経験点・道具・仲間の成長・士気）
+   ├─ match_reward.js # 試合のごほうび（経験点・ピョー・道具・仲間の成長・士気）
    ├─ ui_reward.js  # ごほうびを受け取る賞状の画面
    ├─ cheer.js      # 喜びと悔しさの場面（地面は cheer_ground.js）
    ├─ cheer_ground.js # 喜びと悔しさの場面の地面
@@ -283,7 +289,8 @@
    ├─ ui_portrait.js # 名簿・隊員の詳しい画面・能力を上げる画面に出す顔
    ├─ ui_roster_tabs.js # 「見」の画面の切り替えボタン（隊員・道具袋・対戦）と絵
    ├─ ui_map.js      # 戦線を選ぶ地図（印・吹き出しの主人公・写真）
-   ├─ ui_hud.js      # 画面の上の帯（週・体力・ツキと、食糧・士気のゲージ）
+   ├─ ui_hud.js      # 画面の上の帯（週・ピョー・体力・ツキと、食糧・士気のゲージ）
+   ├─ pyo_show.js   # 上の帯のピョーの数を、増減したときに動かして光らせる
    ├─ ui_orders.js   # 拠点の上の札（戦線・試合・経験と、病気のときだけ病名）
    ├─ ui_result.js   # 任務から帰還した画面（天幕の中の主人公と、戦果の紙と、成否の判）
    ├─ ui_bomb.js     # 爆撃の画面（防空壕を選ぶ・爆弾が落ちる）
@@ -318,6 +325,7 @@
    ├─ faceoff.js    # 試合の前の差し込み（両軍の部隊章がぶつかり「対陣」が出る）
    ├─ team_badge.js # 部隊名に添える小さい部隊章と、試合の画面に出す3文字の略称
    ├─ faceoff_data.js # 試合の前の音の場所と音量（自動生成。手で直さない）
+   ├─ preloads.js   # このあと出るかもしれない差し込みの絵とラッパを、先に読む
    ├─ insert.js     # 差し込みを出す・飛ばす・続けて出す（出撃・敵襲・試合の前とあと・手術・賭場・休養・船で使う）
    ├─ bugle.js      # 差し込みの音（出撃のラッパ、敵襲のサイレン、帰還の画面の判）
    ├─ ui_command.js # 試合の「伝令・固有・交代」のボタンと絵
@@ -325,6 +333,8 @@
    ├─ ui_smoke.js   # 一服の画面（箱・火・一服・煙の4つの場面）
    ├─ smoke_sound.js # 一服の画面の音
    ├─ smoke_data.js # 一服の音の場所と音量（自動生成。手で直さない）
+   ├─ store_sound.js # 交換所の音（戸・交換・秘伝書）
+   ├─ store_data.js # 交換所の音の場所と音量（自動生成。手で直さない）
    ├─ dice_sound.js # 賭場のサイコロが転がる音と、当たり・総取り・ゾロ目・ションベン・つまみ食いの音
    ├─ dice_data.js  # 賭場の音の場所と音量（自動生成。手で直さない）
    ├─ bugle_data.js # ラッパの場所と音量（自動生成。手で直さない）

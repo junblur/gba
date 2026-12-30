@@ -23,13 +23,13 @@
   - **近畿**: 総合力S〜A級・打撃/パワー特化・スター枠
   - **中国・四国**: 走力・機動力・粘リ腰・しぶとい投手
   - **九州・沖縄**: 豪腕投手・長打力・不撓不屈系
-- **レアリティ連動**: `rating`・`luck`が高いほど、一般兵（能力E〜C）→ 強豪校主力（C〜B、特技1）→ 地方の怪物（B〜A、固有・特技複数/異名1）が出やすくなる。
+- **レアリティ連動**: `luck`が高いほど、一般兵（能力E〜C）→ 強豪校主力（C〜B、特技1）→ 地方の怪物（B〜A、固有・特技複数/異名1）が出やすくなる。
 
 ---
 
 ## 11. 画面遷移とアクション
-- `create_hero`（入隊届）→ `command`（戦線選択・早期帰還）→ `base`（任務選択：`safe` / `normal` / `danger`）
-- 割り込み・サブ画面: `mission_result` / `bomb` / `upgrade` / `roster`（タブ：`team` | `items`）/ `member_detail` / `forms`（フォーム選び） / `smoke_insert` / `event`（会話） / `clinic`（軍医の孤島） / `den`（賭場） / `bomb_fall` / `medal`（勲記） / `versus`（対戦）
+- `create_hero`（入隊届）→ `command`（戦線選択・セーブ・41週からの早期帰還）→ `base`（任務選択：`safe` / `normal` / `danger`）
+- 割り込み・サブ画面: `mission_result` / `bomb` / `upgrade` / `roster`（タブ：`team` | `items`）/ `member_detail` / `forms`（フォーム選び） / `smoke_insert` / `event`（会話） / `clinic`（軍医の孤島） / `den`（賭場） / `exchange`（交換所） / `bomb_fall` / `medal`（勲記） / `versus`（対戦）
 - 区切り・終幕: `match_intro`（試合前のオーダー）→ `royal_match`（試合）→ `match_report`（前線新聞）→ `match_feats`（感状。記録があるとき）→ `match_reward`（ごほうび）。終わりは `ending` / `gameover`
 
 ### 始まらないときの備え

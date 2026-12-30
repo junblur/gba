@@ -6,6 +6,7 @@ import {
   STATUS_DEFAULT,
   TOTAL_WEEKS,
 } from './config.js';
+import { migratePyo } from './pyo.js';
 
 /**
  * 古いセーブデータ（v1 / v2 / 破損データ）を安全に v3 形式へ移行する。
@@ -27,10 +28,14 @@ export function migrateState(raw) {
   // 基本ステータスの補完
   s.front   = s.front   ?? INITIAL_STATE.front;
   s.food    = clampNum(s.food,    0, 100, INITIAL_STATE.food);
-  s.rating  = clampNum(s.rating,  0, 100, INITIAL_STATE.rating);
   s.stamina = clampNum(s.stamina, 0, 100, INITIAL_STATE.stamina);
   s.luck    = clampNum(s.luck,    0, FULL_LUCK, INITIAL_STATE.luck);
   s.morale  = clampNum(s.morale,  0, 100, INITIAL_STATE.morale);
+
+  Object.assign(s, migratePyo(s));
+  delete s.rating; // ピョーに置き換えた
+
+  s.saveAsk = null; // 「保」の選択は、開き直したら閉じておく
 
   // 古い画面状態（training 等）はすべて拠点へ戻す
   if (s.screen === 'training' || s.screen === 'trained' || !s.screen) {

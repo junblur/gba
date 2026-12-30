@@ -2,6 +2,7 @@
 import { renderItemIcon } from './item_icon.js';
 import { ITEM_DEFS } from './items.js';
 import { renderStageHero } from './ui_event.js';
+import { PYO_ICON } from './ui_hud.js';
 import { renderStatusIcon, statusInLog } from './ui_status.js';
 
 const DIRECT_HIT = '爆撃'; // js/flow.js の resolveBomb が、直撃のときに付ける label
@@ -41,13 +42,17 @@ const renderHead = ({ label, result, isSuccess }) =>
   `<h2 class="rs-head">${label}任務</h2><strong class="rs-seal ${isSuccess ? 'is-success' : 'is-failure'}">${result}</strong>`;
 
 // 紙の中身。見出しと判、数字の表、そのほかの出来事の順に並べる
-function renderPaper(mission) {
+// 任務で稼いだピョー。受け取るのは司令本部へ帰ってからなので、これまでの合計も書く
+const renderPay = ({ pyo } = {}, pending) => (pyo > 0 ? `<div class="rs-pyo">${PYO_ICON}<span>ピョー <b>+${pyo}</b><small>帰還時に、合計${pending}を受け取る</small></span></div>` : '');
+
+function renderPaper(mission, pending) {
   const report = reportOf(mission);
   const lines = (mission?.logs ?? DEFAULT_LOGS).filter((line) => !REPORT.test(line));
   const isFigures = (line) => renderFigures(line) !== null;
   const events = lines.filter((line) => !isFigures(line)).map(renderLog);
   const figures = lines.filter(isFigures).map(renderFigures);
-  return (report ? [renderHead(report), ...figures, ...events] : [...events.slice(0, 1), ...figures, ...events.slice(1)]).join('');
+  const pay = renderPay(mission ?? undefined, pending);
+  return (report ? [renderHead(report), ...figures, pay, ...events] : [...events.slice(0, 1), ...figures, ...events.slice(1)]).join('');
 }
 
 // 帰還の画面に替わったときだけ、判を押す動きと音を出す。開き直したときや、同じ画面を描き直したときは、押してある
@@ -65,10 +70,10 @@ export function createStampShow({ sound }) {
   };
 }
 
-export function renderResultStage(mission) {
+export function renderResultStage(mission, pending = 0) {
   return `
       <div class="game-stage stage-tent">
         ${renderStageHero(resultFace(mission))}
-        <div class="result-log result-paper">${renderPaper(mission)}</div>
+        <div class="result-log result-paper">${renderPaper(mission, pending)}</div>
       </div>`;
 }
