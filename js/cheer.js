@@ -1,7 +1,7 @@
 // 喜びと悔しさの場面。hero は決めた打者（進んだ塁の上）、escape は危機を脱した投手（マウンド）、victory は試合に勝った瞬間、
 // regret は打たれた投手や、好機に倒れた打者。試合が続くあいだは1人だけで、仲間が寄ってくるのは、試合が終わったときだけ。試合の計算には影響しない
 import { drawPlace } from './cheer_ground.js';
-import { drawCatcherGear } from './plate_gear.js';
+import { drawCatcherGear, drawCatcherMask } from './plate_gear.js';
 import { lookOf } from './player_looks.js';
 import { batterHead, composePark, partName, penOf } from './duel_view.js';
 
@@ -35,8 +35,9 @@ export function drawPerson(pen, { look, x, ground = GROUND, face = 'base', hop =
   pen.blit(`foot_left_${look}`, x - 9 + footX[0], foot - 1 - near);
   pen.blit(`foot_right_${look}`, x + 9 + footX[1], foot - 1 - far);
   pen.blit(partName('core_front', look), x, neck);
-  if (gear) drawCatcherGear(pen, x, neck, foot, false);
+  if (gear) drawCatcherGear(pen, x, neck, foot, { spread: 11 });
   pen.blit(batterHead(look, face, false), x, neck + headY);
+  if (gear) drawCatcherMask(pen, x, neck + headY, false);
   for (const side of ['left', 'right']) pen.blit(`hand_${side}_${look}`, x + hands[side][0], neck + hands[side][1]);
 }
 
