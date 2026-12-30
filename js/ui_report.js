@@ -4,6 +4,7 @@ import { composeField } from './fielding_view.js';
 import { cuesOf } from './match_cues.js';
 import { kanji, newsOf } from './match_report.js';
 import { createPlayTimeline, looksOf } from './match_scene.js';
+import { renderBattleReport } from './ui_record.js';
 
 const PHOTO_WIDTH = 270;
 const REPLAY_LEAD_MS = 1000; // 打つ瞬間の、これだけ前から動かす
@@ -17,6 +18,7 @@ const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&
 const escapeText = (text) => String(text ?? '').replace(/[&<>"']/g, (letter) => ESCAPES[letter]); // 名前は、選手が自由に付けられる
 
 export function renderReportScreen(state) {
+  if (state.royalMatch.isBoxOpen) return renderBattleReport(state);
   const match = state.royalMatch;
   const news = newsOf(match, state.team);
   const size = Math.min(HEADLINE.largest, Math.floor(HEADLINE.height / [...news.headline].length));
@@ -36,8 +38,9 @@ export function renderReportScreen(state) {
           <p class="np-body">${escapeText(news.article)}</p>
         </article>
       </div>
-      <div class="cmd-dock">
+      <div class="cmd-dock np-dock">
         <button class="tile-btn tile-wide is-cursor" data-action="report-next"><span class="tile-char">次へ</span></button>
+        <button class="tile-btn tile-wide" data-action="report-box"><span class="tile-char">戦闘詳報</span></button>
       </div>
     </section>
   `;

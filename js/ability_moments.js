@@ -3,6 +3,7 @@
 import { calcAbilityBonus } from './abilities.js';
 import { abilitiesOf } from './match_abilities.js';
 import { basesScene, matchupOf } from './matchup.js';
+import { notePlay } from './player_record.js';
 import { formatRunners, getRunnerList, getRunnerNames } from './runners.js';
 
 export const PINCH_HIT = '代打';
@@ -84,6 +85,7 @@ export function tryPickoff(m, pitcher, random = Math.random) {
   m.runners = formatRunners([false, bases[1], bases[2]]);
   m.runnerNames = [null, names[1], names[2]];
   const text = `${pitcher.name}が、1塁の${names[0]}を牽制で刺した！（${m.outs}死）`;
+  notePlay(m, { isOwnBatting: m.half === 'top', keepsBatter: true, outs: 1, pitcher: pitcher.name });
   m.logs.push(`${m.inning}：${text}【見張リ番】`);
   m.notices = [...(m.notices ?? []), { title: '牽制死', gloss: '見張リ番', detail: `${names[0]}を1塁で刺す`, text, isShown: false }];
   return true;

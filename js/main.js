@@ -719,6 +719,10 @@ function handleAction(action, target) {
       break;
     case 'report-replay':
       return reportShow.replay();
+    case 'report-box':
+      if (state.screen === 'match_report') state.royalMatch.isBoxOpen = !state.royalMatch.isBoxOpen;
+      cursorIndex = 0;
+      break;
     case 'report-next':
       if (state.screen !== 'match_report') return;
       cursorIndex = 0;
