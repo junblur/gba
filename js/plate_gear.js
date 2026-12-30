@@ -1,9 +1,8 @@
 // 捕手の防具と、球審。形だけを決め、色を塗る道具（pen）は duel_view.js から受け取る。試合の計算には影響しない
+import { GEAR_COLORS, GEAR_PARTS } from './catcher_gear_data.js';
+
 const INK = [58, 24, 18];
-const GEAR = { // 防具の色。自軍は茶色の革、相手は紺
-  own: { base: [134, 84, 44], light: [172, 116, 66], dark: [96, 56, 28] },
-  rival: { base: [52, 62, 92], light: [84, 98, 136], dark: [34, 40, 62] },
-};
+const MASK_UP = 36; // 首の付け根から、面の上の端まで
 const STEEL = { dark: [70, 74, 86], light: [150, 156, 170] };
 
 // 胸当て。綿を入れた畝が、横に並ぶ。外側ほど丸くすぼめる
@@ -17,22 +16,28 @@ function drawPad(pen, x, top, { width, height, color, ribs = 4 }) {
   }
 }
 
-// すね当て。ひざの丸い板と、縦の板
-function drawShin(pen, x, foot, color) {
-  pen.rect(x - 6, foot - 13, x + 6, foot - 2, INK);
-  pen.rect(x - 5, foot - 12, x + 5, foot - 3, color.base);
-  pen.rect(x - 2, foot - 12, x - 1, foot - 3, color.light);
-  pen.rect(x + 2, foot - 12, x + 3, foot - 3, color.dark);
-  pen.ellipse(x, foot - 13, 6, 4, INK);
-  pen.ellipse(x, foot - 13, 5, 3, color.light);
+// 防具の部品を1つ描く。x は部品の真ん中、top は上の端
+function drawPart(pen, name, x, top, colors, isFlipped = false) {
+  GEAR_PARTS[name].forEach((row, j) => {
+    const left = x - (row.length - 1) / 2;
+    [...row].forEach((dot, i) => {
+      if (dot === '.') return;
+      const at = Math.round(left + (isFlipped ? row.length - 1 - i : i));
+      pen.rect(at, top + j, at + 1, top + j + 1, colors[dot]);
+    });
+  });
 }
 
-export function drawCatcherGear(pen, x, waist, foot, isRival) {
-  const color = isRival ? GEAR.rival : GEAR.own;
-  drawPad(pen, x, waist + 1, { width: 26, height: foot - waist - 5, color });
-  drawShin(pen, x - 17, foot, color);
-  drawShin(pen, x + 17, foot, color);
+// 胸当てとすね当て。頭より先に描く。spread は、足の開き（しゃがんでいるときは広い）
+export function drawCatcherGear(pen, x, waist, foot, { isRival = false, spread = 17 } = {}) {
+  const colors = isRival ? GEAR_COLORS.rival : GEAR_COLORS.own;
+  drawPart(pen, 'chest', x, waist, colors);
+  drawPart(pen, 'shin', x - spread, foot - 13, colors);
+  drawPart(pen, 'shin', x + spread, foot - 13, colors, true);
 }
+
+// 面。頭のあとに描く
+export const drawCatcherMask = (pen, x, neck, isRival) => drawPart(pen, 'mask', x, neck - MASK_UP, isRival ? GEAR_COLORS.rival : GEAR_COLORS.own);
 
 // 球審。黒い帽子と服に、面と、体の外に持つ大きな胸当て（昔の形）。打者と捕手の間に立ち、捕手の頭ごしに球を見る
 const UMPIRE = {
