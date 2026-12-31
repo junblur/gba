@@ -33,6 +33,8 @@ import { closeThrow, ENTRANCE_CUES, entranceSkill, showThrow, showTrump, TRUMP_M
 import { isSmallBall } from './small_ball.js';
 import { isFresh } from './pickoff.js';
 import { pickoffCues, showPickoff } from './pickoff_view.js';
+import { doubleCues, showDouble } from './double_view.js';
+import { closeGrandWord, showGrandWord } from './grand_view.js';
 import { hiddenCues, showHidden } from './hidden_view.js';
 import { showRundown } from './rundown_view.js';
 import { getRunnerList } from './runners.js';
@@ -159,6 +161,7 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
       ? { runnerLook: lookAt(runner), catcherFace: faceAt(({ pos }) => pos === '捕'), coverFace: faceAt(({ pos }) => pos === cover) }
       : { runnerFace: faceAt(({ name }) => name === runner), catcherLook: lookAt(catcher), coverLook: lookOf(memberAt(getMatchTeam(getState(), match), cover)?.id) };
     const isCoverLeft = throwsLeft(memberAt(fieldersOf(match, isOwnBatting), cover));
+    if (steal.partner) Object.assign(cast, isOwnBatting ? { partnerLook: lookAt(steal.partner) } : { partnerFace: faceAt(({ name }) => name === steal.partner) });
     playCues(stealCues(steal));
     walkIn = showSteal(document.querySelector('.rm-field-stage'), { ...steal, ...cast, isCoverLeft, enemyTeam: match.enemyTeam }, () => {
       walkIn = null;
@@ -180,6 +183,21 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     const isCoverLeft = throwsLeft(memberAt(fieldersOf(match, isOwnBatting), cover));
     playCues(pickoffCues(pickoff));
     walkIn = showPickoff(document.querySelector('.rm-field-stage'), { ...pickoff, ...cast, isCoverLeft, enemyTeam: match.enemyTeam }, () => {
+      walkIn = null;
+      showIdle();
+    });
+  }
+
+  // 一・三塁の重盗。指示したときに1回だけ見せる
+  function showDoublePlay(match) {
+    const { double } = match;
+    match.double = null;
+    const art = artOf(match, true);
+    const cover = memberAt(nineOf(match), double.cover);
+    playCues(doubleCues(double));
+    walkIn = showDouble(document.querySelector('.rm-field-stage'), {
+      ...double, firstLook: art({ name: double.first }, true).look, thirdLook: art({ name: double.third }, true).look, catcherFace: art(memberAt(nineOf(match), '捕'), false).rivalFace, coverFace: art(cover, false).rivalFace, isCoverLeft: throwsLeft(cover), enemyTeam: match.enemyTeam,
+    }, () => {
       walkIn = null;
       showIdle();
     });
@@ -237,6 +255,7 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     if (match.steal) return void showStealPlay(match, showIdle);
     if (match.pickoff && !isFresh(match)) match.pickoff = null;
     if (match.pickoff) return void showPickoffPlay(match);
+    if (match.double) return void showDoublePlay(match);
     if (match.hidden) return void showHiddenPlay(match);
     if (match.rundown && !match.done) return void showRundownPlay(match);
     const { loose } = match;
@@ -372,6 +391,7 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
   function showPlay(record) {
     const match = getState().royalMatch;
     const play = withHands(record, fieldersOf(match, record.isOwnBatting), artOf(match, record.isOwnBatting));
+    if (record.isPerfect) play.grand = { pitcherFace: rivalFaceOf(match, enemyPitcherOf(match)), isPitcherLeft: play.forms?.pitcher?.isLeft };
     const turn = turningPointOf(play);
     const showResult = () => {
       render();
@@ -408,7 +428,7 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
       },
       onSound: (name, volume) => sound.play(name, volume),
       onThrow: (isOn) => (isOn ? showThrow(document, play.cutter.name) : closeThrow(document)),
-      onClash: (isOn) => (play.wall || !play.home ? null : isOn ? showHomeWord(document, play.home, play.home.isSafe === play.isOwnBatting) : closeHomeWord(document)),
+      onClash: (isOn) => (play.grand ? (isOn ? showGrandWord(document, play.batterName) : closeGrandWord(document)) : play.wall || !play.home ? null : isOn ? showHomeWord(document, play.home, play.home.isSafe === play.isOwnBatting) : closeHomeWord(document)),
       onCall: (pitch, number) => showPitchCall(document, pitch, number, play.pitchesBefore),
       onLastPitch: () => {
         showPitchTag(document, play.lastPitch);

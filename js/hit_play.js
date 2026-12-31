@@ -5,17 +5,19 @@ import { formatRunners } from './runners.js';
 import { playWall, rollWall } from './wall_catch.js';
 
 const LABELS = { single: '安打', double: '二塁打', triple: '三塁打', homerun: '本塁打' };
+export const PERFECT_SHARE = 0.5; // 作戦式で打った本塁打が、会心の一撃（grand_view.js）になる割合。自操作式で芯に当てた本塁打は、必ずなる
 const LENGTHS = { single: 1, double: 2, triple: 3, homerun: 4 };
 
 // hit は { bases, names, odds, homerRate, dive（自操作式の守備の結果）, fielders, speed（打者）, runSpeed（2塁の走者）, batterName, ids（打者と走者の id） }。
-// 返り値は { kind, label, runs, outs, runners, names, text, cutter, home, dive, isDivable, wall（柵ぎわで跳んだ外野手。wall_catch.js） }
-export function playHit(m, { bases, names, odds, homerRate, dive: diveResult, fielders, speed, runSpeed, batterName, ids, shift, advances }, random = Math.random) {
+// 返り値は { kind, label, runs, outs, runners, names, text, cutter, home, dive, isDivable, wall（柵ぎわで跳んだ外野手。wall_catch.js）, isPerfect }
+export function playHit(m, { bases, names, odds, homerRate, dive: diveResult, fielders, speed, runSpeed, batterName, ids, shift, advances, touch = null }, random = Math.random) {
   const isHomer = random() < homerRate;
   const wall = isHomer ? rollWall(fielders, { shift }, random) : null; // 外野手が、柵ぎわで跳ぶ
   if (wall?.result === 'catch') {
     const { label, runs, bases: next, names: kept } = playWall(bases, names, m.outs, advances);
     return { kind: 'out', label, runs, outs: 1, runners: formatRunners(next.map(Boolean)), names: kept, text: `${batterName}の本塁打性の当たりを、${wall.name}がもぎ取った！${runs ? '3塁走者は返って1点' : ''}（${m.outs + 1}死）`, cutter: null, home: null, dive: null, isDivable: false, wall };
   }
+  const isPerfect = isHomer && m.half === 'top' && (touch === 'core' || (!touch && random() < PERFECT_SHARE)); // 味方だけ。特別な場面を見せるだけで、点は変わらない
   const isLong = !isHomer && random() < odds.double;
   const dive = isHomer || !diveResult ? null : { result: diveResult, from: isLong ? 'double' : 'single' }; // 捕れば凡退、止めれば単打
   if (dive?.result === 'catch') {
@@ -45,6 +47,6 @@ export function playHit(m, { bases, names, odds, homerRate, dive: diveResult, fi
   const cutText = isCut ? ` 2塁の${names[1]}は、${cutter ? `${cutter.name}の返球で` : ''}本塁憤死！（${m.outs + 1}死）${cutter ? '【曳光弾】' : ''}` : '';
   return {
     kind, label: isCut ? '本塁憤死' : '', runs, outs, runners: formatRunners(next), names: isCut ? [names[0], null, names[2]] : names,
-    text: `${batterName} ${LABELS[kind]}！${runs > 0 ? `${runs}点` : ''}${cutText}`, cutter, home: cutter ? null : home, dive, isDivable: !isHomer && !isTripled, wall,
+    text: `${batterName} ${LABELS[kind]}！${runs > 0 ? `${runs}点` : ''}${cutText}`, cutter, home: cutter ? null : home, dive, isDivable: !isHomer && !isTripled, wall: isPerfect ? null : wall, isPerfect,
   };
 }

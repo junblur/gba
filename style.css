@@ -2752,6 +2752,8 @@ body {
 .hm-ask button { padding: 6px 4px; border: 3px solid #111; border-radius: 5px; background: #ffcf3a; color: #111; font-family: inherit; font-size: 19px; font-weight: 900; line-height: 1.25; -webkit-appearance: none; appearance: none; cursor: pointer; }
 .hm-ask button + button { background: #e9e3cc; }
 .hm-ask small { display: block; font-size: 11px; }
+.gr-layer .sk-word { top: 34%; width: 92%; margin-left: -46%; }
+.gr-layer b { animation: tp-fade 0.2s ease-out calc(var(--sk-slam) + 0.3s) both; }
 .hm-layer .sk-word { width: 52%; margin-left: -26%; }
 .hm-layer.is-bad .sk-word { filter: saturate(0.35) brightness(1.05); }
 .hm-layer b { animation: tp-fade 0.2s ease-out calc(var(--sk-slam) + 0.25s) both; }
@@ -2838,6 +2840,8 @@ button.hd-bar { cursor: pointer; animation: hdGlow 1.4s ease-in-out infinite; }
 /* 敬遠（js/ui_pass.js） */
 button.hd-bar.is-hide { padding: 4px 8px; border-color: #b58ad0; background: #3a2247; animation: none; }
 .hd-bar.is-hide b { font-size: 15px; }
+button.hd-bar.is-double { padding: 4px 8px; border-color: #e0a07a; background: #5a2a18; animation: none; }
+.hd-bar.is-double b { font-size: 15px; }
 button.hd-bar.is-pick { padding: 4px 8px; border-color: #c9b98a; background: #3b3f22; animation: none; }
 .hd-bar.is-pick b { font-size: 15px; }
 .pk-panel p { margin: 0 0 5px; color: #3a2a14; font-size: 13px; line-height: 1.5; }

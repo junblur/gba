@@ -5,6 +5,7 @@ import { batterHead, composePark, partName, penOf, VIEW_H } from './duel_view.js
 import { composeHomePlay } from './home_play.js';
 import { drawCatcherGear, drawCatcherMask, drawUmpire } from './plate_gear.js';
 import { BASE_NAMES } from './steal_play.js';
+import { stack } from './split_view.js';
 import { composeStart, START_CUES, START_MS } from './steal_start.js';
 import { teamStyle } from './team_colors.js';
 
@@ -88,7 +89,9 @@ function drawThrower(pen, blit, { look, rivalFace, x: middle }, ms) {
 }
 
 // 投手のうしろから見るので、捕手の右手は画面の左、球は手前へ飛んでくる
-function composeCatcherThrow({ catcherLook, rivalFace, enemyTeam }, ms, W) {
+export const THROW_END_MS = T.end;
+export const THROW_HOLD_MS = T.cock + 60; // 投げる直前で止まる時刻（重盗で、3塁の走者が気になるとき）
+export function composeCatcherThrow({ catcherLook, rivalFace, enemyTeam }, ms, W) {
   const img = composePark(W, enemyTeam);
   const pen = { ...penOf(img) };
   const { grass, dirt, dirtEdge } = parkOf(enemyTeam).duel;
@@ -124,16 +127,18 @@ export function cut(img, left, top) {
 export function composeSteal(scene, sinceMs, W = VIEW_W) {
   const { isSafe, isOwnBatting, enemyTeam } = scene;
   const ms = sinceMs - START_MS;
-  if (ms < 0) return cut(composeStart({ look: scene.runnerLook ?? 'rival', rivalFace: scene.runnerFace, enemyTeam }, sinceMs, W), Math.round((W - ZOOM.w) / 2), VIEW_H - ZOOM.h);
+  const startOf = (look, rivalFace) => composeStart({ look: look ?? 'rival', rivalFace, enemyTeam }, sinceMs, W);
+  if (ms < 0 && scene.partner) return stack(startOf(scene.runnerLook, scene.runnerFace), startOf(scene.partnerLook, scene.partnerFace)); // 一・二塁の重盗。2人が同時に走り出す
+  if (ms < 0) return cut(startOf(scene.runnerLook, scene.runnerFace), Math.round((W - ZOOM.w) / 2), VIEW_H - ZOOM.h);
   if (ms < T.end) return composeCatcherThrow({ catcherLook: scene.catcherLook, rivalFace: scene.catcherFace, enemyTeam }, ms, W);
   return composeHomePlay({
     runnerLook: scene.runnerLook, catcherLook: scene.coverLook, rivalFace: isOwnBatting ? scene.coverFace : scene.runnerFace, isSafe, enemyTeam, isBag: true, isCoverLeft: scene.isCoverLeft,
   }, ms - T.end + SLIDE_SKIP_MS, W);
 }
 
-export const stealWords = ({ isSafe, isOwnBatting, runner, catcher, from }) => ({
-  paper: isSafe ? { title: '奪塁', gloss: '盗塁成功', detail: runner } : { title: '奪塁阻止', gloss: '盗塁失敗', detail: catcher },
-  line: `${runner}${isOwnBatting ? '、' : isSafe ? 'に、' : 'を、'}${BASE_NAMES[from + 1]}${isSafe ? 'を奪' : 'で刺'}${isOwnBatting === isSafe ? (isSafe ? 'った' : 'した') : isSafe ? 'われた' : 'された'}！`,
+export const stealWords = ({ isSafe, isOwnBatting, runner, catcher, from, partner }) => ({
+  paper: isSafe ? { title: partner ? '重盗' : '奪塁', gloss: partner ? '二人同時の盗塁' : '盗塁成功', detail: runner } : { title: partner ? '重盗阻止' : '奪塁阻止', gloss: '盗塁失敗', detail: catcher },
+  line: partner && isSafe ? `${runner}と${partner}${isOwnBatting ? '、' : 'に、'}三塁と二塁を奪${isOwnBatting ? 'った' : 'われた'}！` : `${runner}${isOwnBatting ? '、' : isSafe ? 'に、' : 'を、'}${BASE_NAMES[from + 1]}${isSafe ? 'を奪' : 'で刺'}${isOwnBatting === isSafe ? (isSafe ? 'った' : 'した') : isSafe ? 'われた' : 'された'}！`,
 });
 
 // 試合の絵の上に重ねて見せる。押すか、時間が来たら onEnd

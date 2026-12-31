@@ -2,6 +2,7 @@
 // 姿勢は duel_motion.js、絵の組み立ては duel_view.js。
 import { idlePose, PITCH_TIMING, pitchPose, playPose, resetPose, TIMING } from './duel_motion.js';
 import { composeDuel } from './duel_view.js';
+import { aimOf } from './batted_spots.js';
 import { planField } from './fielding.js';
 import { cuesOf } from './match_cues.js';
 import { composeField } from './fielding_view.js';
@@ -12,6 +13,7 @@ import { composeHomePlay, HOME_MS } from './home_play.js';
 import { composeThrow, THROW_MS } from './skill_show.js';
 import { composeDouble, doubleMs } from './dp_view.js';
 import { BROKEN_LABEL } from './shift.js';
+import { composeGrand, GRAND_MS } from './grand_view.js';
 import { composeWall, wallMs } from './wall_view.js';
 import { LINGER_MS, SLOW, speedAt, waitMsOf } from './turning_point.js';
 
@@ -21,6 +23,7 @@ const MAX_STEP_MS = 100; // タブを隠して戻ったときに、早送りし�
 const IDLE_INTERVAL_MS = 90;
 const BEAM_SLOW = 2.2; // 光が走るあいだの、時間ののび
 const BEAM_FADE_MS = 700;
+const GRAND_REST_MS = 260; // 会心の場面のあと、結果が出るまで
 const FIELD_CUT_MS = 430; // 打ってから、グラウンドの映像に変わるまで
 
 // 1ドットを端末の何画素で描くか（整数倍）と、横に入るドット数を決める
@@ -69,7 +72,8 @@ export function createPlayTimeline(play, holdMs = 0) {
 
   // 打球が飛んだら、グラウンドを上から見た映像に変える（fielding.js）
   const plan = play.field ? planField(play) : null;
-  const fieldMs = contactMs + holdMs + FIELD_CUT_MS;
+  const { grand } = play; // 会心の本塁打。打った瞬間から、特別な場面に替わる
+  const fieldMs = contactMs + (grand ? 0 : holdMs + FIELD_CUT_MS);
 
   // 曳光弾。投げる瞬間に大写しをはさみ、光が走るあいだは、ゆっくり進める。atOf は、守りの映像の時刻が、打席の何ミリ秒目になるか
   const cut = plan?.cut ?? null;
@@ -77,14 +81,17 @@ export function createPlayTimeline(play, holdMs = 0) {
   const throwMs = isSeen ? THROW_MS : 0;
   const flyMs = cut ? (cut.endMs - cut.startMs) * BEAM_SLOW : 0;
   const lateMs = cut ? throwMs + flyMs - (cut.endMs - cut.startMs) : 0;
-  const clashMs = plan?.pivot && !play.cast ? null : plan?.clashMs ?? null; // 本塁の勝負の大写しも、映像を止めてはさむ
+  const clashMs = grand ? 0 : plan?.pivot && !play.cast ? null : plan?.clashMs ?? null; // 本塁の勝負の大写しも、映像を止めてはさむ
   const pivot = play.cast ? plan?.pivot : null; // 併殺の大写し
   const isBroken = play.label === BROKEN_LABEL;
-  const clashLength = play.wall ? wallMs(play.wall) : pivot ? doubleMs(isBroken) : HOME_MS;
-  const skipMs = pivot?.skipMs ?? 0; // 大写しの中で見せた動きは、くり返さない
-  const atOf = (ms) => fieldMs + ms + (cut && ms >= cut.endMs ? lateMs : 0) + (clashMs !== null && ms > clashMs ? clashLength - Math.min(skipMs, ms - clashMs) : 0);
+  const clashLength = grand ? GRAND_MS : play.wall ? wallMs(play.wall) : pivot ? doubleMs(isBroken) : HOME_MS;
+  const skipMs = grand ? plan.resultMs - GRAND_REST_MS : pivot?.skipMs ?? 0; // 大写しの中で見せた動きは、くり返さない
+  const atOf = (ms) => fieldMs + ms + (cut && ms >= cut.endMs ? lateMs : 0) + (clashMs !== null && ms >= clashMs ? clashLength - Math.min(skipMs, ms - clashMs) : 0);
+  const duelAt = (ms) => ({ ...playPose(play, ms), ball: null, ownLook: lookOf(play.ownMemberId), rivalFace: play.rivalFace });
+  const duel = grand && { hit: duelAt(TIMING.contact), after: (ms) => duelAt(TIMING.contact + ms), aim: aimOf(plan) };
   const fieldPose = (ms) => {
     const base = { plan, isOwnBatting: play.isOwnBatting, isHome: play.isHome, lefties: play.lefties };
+    if (grand) return ms < clashLength ? { grand: { ...grand, duel, ms } } : { field: { ...base, ms: ms - clashLength + skipMs } };
     if (pivot && ms >= clashMs) return ms < clashMs + clashLength ? { double: { ...pivot, cast: play.cast, lefties: play.lefties, isBroken, ms: ms - clashMs } } : { field: { ...base, ms: ms - clashLength + skipMs } };
     if (play.wall && ms >= clashMs) return ms < clashMs + clashLength ? { wall: { ...play.wall, ms: ms - clashMs, look: play.isOwnBatting ? null : lookOf(play.wall.id), isLeft: play.lefties?.includes(play.wall.at), isHome: play.isHome } } : { field: { ...base, ms: ms - clashLength } };
     if (clashMs !== null && ms >= clashMs) return ms < clashMs + HOME_MS ? { clash: { ...play.home, ms: ms - clashMs, runnerLook: play.isOwnBatting ? lookOf(play.home.runnerId) : null, catcherLook: play.isOwnBatting ? null : lookOf(play.ownCatcherId) } } : { field: { ...base, ms: ms - HOME_MS } };
@@ -105,7 +112,7 @@ export function createPlayTimeline(play, holdMs = 0) {
     if (before && sinceStart < PITCH_TIMING.reset) return resetPose(before, play.isOwnBatting, sinceStart / PITCH_TIMING.reset, play.bunt, play.forms);
     if (current) return addBend(pitchPose(current.pitch, play.isOwnBatting, warp(ms - current.offsetMs, current.extraMs), play.bunt, play.forms), current.pitch, current.pitch.call === 'foul' ? -1 : ms - current.callMs);
     const passedMs = warp(ms - lastOffsetMs, lastExtraMs);
-    const pose = addBend(playPose(play, ms <= contactMs ? passedMs : Math.max(TIMING.contact, passedMs - holdMs)), play.lastPitch);
+    const pose = addBend(playPose(plan && !play.bunt ? { ...play, aim: aimOf(plan) } : play, ms <= contactMs ? passedMs : Math.max(TIMING.contact, passedMs - holdMs)), play.lastPitch);
     return Number.isInteger(play.manual?.course) ? { ...pose, course: play.manual.course } : pose; // 自操作式で打った球の場所
   };
   return {
@@ -135,9 +142,9 @@ export function paintDuel(root, pose) {
     const { scale, width } = sceneSize(wrapper.clientWidth, dpr);
     // 風は構えと打席をまたいで続くので、画面を開いてからの時刻で動かす
     const { enemyTeam } = wrapper.dataset;
-    const image = upscale(pose.double ? composeDouble({ ...pose.double, enemyTeam }, pose.double.ms, width) : pose.wall ? composeWall({ ...pose.wall, enemyTeam }, pose.wall.ms, width) : pose.clash ? composeHomePlay({ ...pose.clash, enemyTeam }, pose.clash.ms, width) : pose.thrown ? composeThrow(pose.thrown, width, enemyTeam) : pose.field ? composeField(pose.field, width, enemyTeam) : composeDuel(pose, width, enemyTeam, performance.now()), scale);
-    wrapper.classList?.toggle('is-field', Boolean(pose.field || pose.wall || pose.double));
-    wrapper.classList?.toggle('is-wall', Boolean(pose.wall || pose.double)); // 外野席が見えるよう、上の札をかくす
+    const image = upscale(pose.grand ? composeGrand({ ...pose.grand, enemyTeam }, pose.grand.ms, width) : pose.double ? composeDouble({ ...pose.double, enemyTeam }, pose.double.ms, width) : pose.wall ? composeWall({ ...pose.wall, enemyTeam }, pose.wall.ms, width) : pose.clash ? composeHomePlay({ ...pose.clash, enemyTeam }, pose.clash.ms, width) : pose.thrown ? composeThrow(pose.thrown, width, enemyTeam) : pose.field ? composeField(pose.field, width, enemyTeam) : composeDuel(pose, width, enemyTeam, performance.now()), scale);
+    wrapper.classList?.toggle('is-field', Boolean(pose.field || pose.wall || pose.double || pose.grand));
+    wrapper.classList?.toggle('is-wall', Boolean(pose.wall || pose.double || pose.grand)); // 外野席が見えるよう、上の札をかくす
     const canvas = wrapper.querySelector('canvas');
     if (canvas.width !== image.w || canvas.height !== image.h) {
       canvas.width = image.w;

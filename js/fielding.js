@@ -1,5 +1,6 @@
 // 打ったあとの、守備と走者の動き。「打席の結果 → だれが、いつ、どこにいるか」だけを決める（描くのは fielding_view.js）。
 // 結果は試合の計算（royal_match.js）で決まっているので、それに合う動きを作る。位置は field_positions.js と同じ座標、時間はミリ秒。
+import { fenceFar, hitSpot, homerSpot, pick } from './batted_spots.js';
 import { spotsOf } from './field_positions.js';
 import { BROKEN_LABEL, trajectoryOf } from './shift.js';
 
@@ -26,10 +27,7 @@ const AFTER_RESULT_MS = 1150; // 結果の札が消えるまで
 const SIDE_WEIGHTS = { normal: [4, 3, 3], pull: [7, 2, 1], slugger: [5, 3, 2], contact: [3, 4, 3], opposite: [1, 3, 6], ground: [5, 2, 3] };
 const GROUND_SHARE = { normal: 0.5, pull: 0.5, slugger: 0.2, contact: 0.4, opposite: 0.4, ground: 0.85 };
 const MAX_GROUND_SHARE = 0.88; // 弾道が低くても、フライは残す
-// 落ちる所の候補。[x, y, 左0・中1・右2]
-const SINGLES = [[29, 40, 0], [18, 36, 0], [41, 27, 0], [49, 31, 1], [56, 30, 1], [63, 31, 1], [71, 27, 2], [83, 40, 2], [94, 36, 2]];
-const DOUBLES = [[13, 27, 0], [37, 9, 0], [56, 1, 1], [75, 9, 2], [99, 27, 2]];
-const HOMERS = [[27, -7, 0], [56, -14, 1], [85, -7, 2]];
+const HOMERS = [[27, -7], [56, -14], [85, -7]]; // 柵ぎわで捕る当たり（wall_catch.js）の、左・中・右
 const GROUND_SIDES = [['三', '遊'], ['投', '遊', '二'], ['二', '一']];
 const BUNT_SPOTS = { first: [68, 74], third: [44, 74], gap: [47, 68], push: [69, 57], pitcher: [56, 69], pop: [51, 77] };
 const GROUND_LABELS = ['併殺打', BROKEN_LABEL, 'ゴロの間に進塁', '内野ゴロ…'];
@@ -45,12 +43,6 @@ const RELAY = { minFar: 40, share: 0.55, holdMs: 130 }; // これより遠い送
 // 柵の手前まで。外野の柵は、中堅がいちばん奥
 const insideFence = ([x, y]) => [x, Math.max(y, -4 + 43 * ((x - HOME[0]) / 57) ** 2)];
 const distance = ([ax, ay], [bx, by]) => Math.hypot(bx - ax, by - ay);
-
-function pick(weights, r) {
-  let rest = r * weights.reduce((sum, w) => sum + w, 0);
-  const index = weights.findIndex((w) => (rest -= w) < 0);
-  return index < 0 ? 0 : index;
-}
 
 // 走者がどこまで進むか。走る順番は変わらないので、前の走者から、得点・残った塁の順に当てはめる
 function readRunners({ before, after, outAt, outs, isCutHome }, runs) {
@@ -78,16 +70,6 @@ function chooseType(play, r) {
   // 1塁に走者がいて動いていなければ、ゴロではない
   if (field.before[0] && field.outsBefore < 2) return r < 0.7 ? 'fly' : 'popup';
   return r < Math.min(MAX_GROUND_SHARE, GROUND_SHARE[field.tendency] + trajectoryOf(field.trajectory).ground) ? 'grounder' : r < 0.9 ? 'fly' : 'popup';
-}
-
-// 守る人の少ない所に落とす
-function chooseLanding(spots, players, weights, r) {
-  const score = ([x, y, side], i) => {
-    const near = Math.min(...players.map(([, spot]) => distance(spot, [x, y])));
-    return near * Math.sqrt(weights[side]) * (0.6 + ((r * 97 * (i + 1)) % 1) * 0.8);
-  };
-  const scores = spots.map(score);
-  return spots[scores.indexOf(Math.max(...scores))].slice(0, 2);
 }
 
 export function planField(play) {
@@ -214,10 +196,11 @@ export function planField(play) {
 
   if (type === 'homer') {
     const { wall } = field; // 柵ぎわで跳ぶ外野手（wall_catch.js）
-    const to = HOMERS[wall ? OUTFIELD.indexOf(wall.at) : pick(weights, r2)].slice(0, 2);
+    const far = wall ? { at: HOMERS[OUTFIELD.indexOf(wall.at)], ms: 1500, arc: 42 } : homerSpot(pick(weights, r2), r3, fenceFar);
+    const to = far.at;
     const isCaught = wall?.result === 'catch';
     const edge = insideFence(to);
-    hit(isCaught ? edge : to, 1500, 42);
+    hit(isCaught ? edge : to, far.ms, far.arc);
     const chaser = wall?.at ?? nearest(OUTFIELD, to);
     move(chaser, edge, 0, wall ? 1150 : Math.max(1200, runTime(chaser, to)));
     resultMs = isCaught ? 1500 : 1450;
@@ -236,12 +219,13 @@ export function planField(play) {
     const { dive } = field; // 自操作式で飛びついたとき。from は、捕れなければなったはずの当たり
     const isDouble = ['double', 'triple'].includes(dive?.from ?? kind); // 三塁打も、外野の奥まで飛ぶ
     const free = Object.entries(spots).filter(([name]) => name !== '捕');
-    const land = chooseLanding(isDouble ? DOUBLES : SINGLES, free, weights, r2);
-    const reach = isDouble ? 1.05 : 1.22;
+    const shot = hitSpot(isDouble, free, weights, r2);
+    const land = insideFence(shot.at);
+    const reach = isDouble ? 1.05 : shot.roll ?? 1.18;
     const stop = insideFence([HOME[0] + (land[0] - HOME[0]) * reach, HOME[1] + (land[1] - HOME[1]) * reach]);
     const outfielders = field.shift === 'five' ? ['左', '右'] : OUTFIELD;
     const chaser = nearest(outfielders, stop);
-    const landMs = isDouble ? 1000 : 650;
+    const landMs = dive ? (isDouble ? 1000 : 650) : shot.ms; // 飛びつく守備は、いつも同じ間合いにする
     const isStopped = dive?.result === 'stop';
     const rest = isStopped ? rollBy(land, HOME, STOP_ROLL) : stop; // 球が止まる所
     if (dive) {
@@ -249,7 +233,7 @@ export function planField(play) {
       move(chaser, [0, 1].map((i) => land[i] + ((spots[chaser][i] - land[i]) / far) * DIVE_REACH), 0, landMs);
       dives.push({ name: chaser, atMs: landMs, dx: land[0] - spots[chaser][0] });
     }
-    hit(land, landMs, isDouble ? 22 : 9);
+    hit(land, landMs, dive ? (isDouble ? 22 : 9) : shot.arc, shot.isGround && !dive);
     if (type === 'dive') {
       batter.outMs = landMs;
       marks.push({ atMs: landMs, isOut: true, at: land });
@@ -277,7 +261,7 @@ export function planField(play) {
   } else if (type === 'fly' || type === 'popup') {
     const names = type === 'popup' ? ['三', '遊', '二', '一'] : field.shift === 'five' ? ['左', '右'] : OUTFIELD;
     const name = field.errorAt ?? names[Math.min(names.length - 1, Math.floor((type === 'popup' || names.length < 3 ? r2 : pick(weights, r2) / 3 + 0.01) * names.length))];
-    const to = [spots[name][0] + (r3 - 0.5) * 16, spots[name][1] + (((r3 * 7) % 1) - 0.6) * 10];
+    const to = [spots[name][0] + (r3 - 0.5) * (type === 'popup' ? 14 : 24), spots[name][1] + (((r3 * 7) % 1) - 0.6) * (type === 'popup' ? 10 : 18)];
     const caughtMs = type === 'popup' ? 1350 : 1500;
     hit(to, caughtMs, type === 'popup' ? 34 : 40);
     move(name, to, 150, caughtMs - 150);
@@ -322,7 +306,7 @@ export function planField(play) {
     } else {
       const side = GROUND_SIDES[pick(weights, r2)];
       name = field.errorAt ?? side[Math.floor(r3 * side.length)];
-      to = [spots[name][0] + (((r3 * 13) % 1) - 0.5) * 9, spots[name][1] + 1];
+      to = [spots[name][0] + (((r3 * 13) % 1) - 0.5) * 12, spots[name][1] + 1 + (((r3 * 29) % 1) - 0.5) * 5];
     }
     const reachedMs = Math.max(isBunt ? 750 : 640, runTime(name, to));
     hit(to, reachedMs, isPop ? 16 : 0, !isPop);
