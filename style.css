@@ -3134,3 +3134,39 @@ button.hd-bar.is-pass { padding: 4px 8px; border-color: #b9c4d6; background: #1f
 .fd-layer .rd-pick small { font-size: 11px; }
 .fd-layer .rd-pick button:nth-child(3) { background: #c9d3dc; }
 .fd-layer.is-both .rd-line { top: auto; bottom: 14px; }
+
+/* 番付（ui_ranking.js） */
+.rk-pic { margin-right: 4px; vertical-align: -3px; image-rendering: pixelated; }
+.roster-list.is-ranking { max-height: 480px; }
+.rk-groups { display: grid; flex: none; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.rk-groups button { min-height: 36px; border: 2px solid #111; border-radius: 4px; background: #cfc391; color: #2a2115; font-size: 16px; font-weight: 900; }
+.rk-groups button[aria-pressed="true"] { background: #b3271a; color: #fff6d6; }
+.rk-kinds { display: grid; flex: none; grid-template-columns: repeat(4, 1fr); gap: 3px; }
+.rk-kinds.is-pitch { grid-template-columns: repeat(3, 1fr); }
+.rk-kinds button { min-height: 40px; padding: 1px; border: 2px solid #111; border-radius: 4px; background: #e6dab0; color: #2a2115; font-size: 13px; font-weight: 900; }
+.rk-kinds small { display: block; font-size: 10px; line-height: 1.1; opacity: 0.8; }
+.rk-paper em { margin-right: 5px; padding: 0 4px; border: 2px solid #b3271a; border-radius: 3px; color: #b3271a; font-size: 12px; font-style: normal; font-weight: 900; vertical-align: 3px; }
+.rk-name { line-height: 1.15; }
+.rk-name span { display: block; font-size: 12px; line-height: 1.4; }
+.rk-name em { margin: 0; padding: 0 4px; border-width: 1px; font-size: 11px; vertical-align: 0; }
+.rk-paper p em { margin: 0 3px 0 0; padding: 0 2px; border-width: 1px; font-size: 11px; vertical-align: 0; }
+.rk-kinds button[aria-pressed="true"] { background: #2a2418; color: #ffe27a; }
+.rk-paper { flex: none; padding: 7px 10px 12px; border: 3px double #2a2418; background: radial-gradient(#0000000d 1px, transparent 1.4px) 0 0 / 4px 4px #f3ead0; color: #1c1813; font-family: "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; }
+.rk-paper h2 { margin: 0; font-size: 26px; font-weight: 900; letter-spacing: 0.14em; line-height: 1.2; text-align: center; }
+.rk-paper h2 small { margin-right: 8px; font-size: 12px; letter-spacing: 0.1em; vertical-align: 5px; }
+.rk-paper p { margin: 2px 0 5px; text-wrap: pretty; font-size: 12px; font-weight: 700; text-align: center; }
+.rk-paper .rk-empty { padding: 26px 0; font-size: 15px; }
+.rk-paper ol { margin: 0; padding: 0; border-top: 3px solid #2a2418; list-style: none; }
+.rk-paper li { display: grid; grid-template-columns: 44px auto 1fr auto; align-items: center; gap: 8px; min-height: 52px; padding: 3px 6px 3px 0; border-bottom: 1px solid #8f8258; }
+.rk-title { align-self: stretch; display: grid; place-items: center; margin: -3px 0; background: #2a2418; color: #f6eccb; font-size: 15px; }
+.rk-name { overflow: hidden; font-size: 21px; font-weight: 900; text-overflow: ellipsis; white-space: nowrap; }
+.rk-name i { color: #b3271a; font-size: 14px; font-style: normal; }
+.rk-name small { margin-right: 5px; font-size: 12px; }
+.rk-value { font-size: 22px; font-weight: 900; }
+.rk-value small { margin-left: 2px; font-size: 12px; }
+.rk-paper .is-top { min-height: 66px; background: #ffe9a0; }
+.rk-paper .is-top .rk-title { background: #b3271a; color: #ffe9a0; font-size: 19px; }
+.rk-paper .is-top .rk-name { font-size: 22px; } .rk-paper .is-top .rk-value { color: #b3271a; font-size: 28px; }
+.rk-paper .is-low { min-height: 44px; }
+.rk-paper .is-low .rk-title { background: #5d543c; font-size: 12px; } .rk-paper .is-low .rk-name { font-size: 17px; } .rk-paper .is-low .rk-value { font-size: 18px; }
+.rk-paper li:not(.is-top) .portrait { zoom: 0.72; } .rk-paper .is-low .portrait { zoom: 0.6; }
