@@ -2,7 +2,7 @@
 // 一・二塁の重盗は、札の「奪塁」（small_ball.js）が、2人を同時に走らせる
 import { abilitiesOf, stealSpeedOf } from './match_abilities.js';
 import { carryOn } from './pickoff.js';
-import { notePlay } from './player_record.js';
+import { notePlay, noteSteals } from './player_record.js';
 import { enemyPitcherOf } from './rivals.js';
 import { formatRunners, getRunnerNames } from './runners.js';
 import { recordPlay } from './scoreboard.js';
@@ -65,6 +65,7 @@ export function orderDouble(m, { team, isLeftBatter = false }, hands, random = M
   Object.assign(m, { runnerNames: names, runners: formatRunners(names.map(Boolean)) });
   if (runs) recordPlay(m, runs, null);
   notePlay(m, { isOwnBatting: true, keepsBatter: true, outs, runs });
+  noteSteals(m, [isSecondSafe && first, isHomeSafe && third]);
   m.double = { ...end, first, third, cover: coverOf(0, isLeftBatter) };
   m.logs.push(`${m.inning}：重盗！ ${LINES[kind]([first, third], end)}${runs ? '1点！' : ''}${outs ? `（${m.outs}死）` : ''}`);
   carryOn(m, hands);

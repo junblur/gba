@@ -1,4 +1,5 @@
 // 奪塁（盗塁）の記録。場面（steal_view.js）が見せる材料を、試合に1つだけ残す
+import { noteSteals } from './player_record.js';
 import { reportSteal } from './rival_staff.js';
 import { nineOf } from './rivals.js';
 import { startRundown } from './rundown.js';
@@ -15,6 +16,7 @@ export function noteSteal(m, special, { runnerNames, ownCatcher, isLeftBatter = 
   const isOwnBatting = m.half === 'top';
   const catcher = isOwnBatting ? nineOf(m).find(({ pos }) => pos === '捕')?.name : ownCatcher?.name;
   m.steal = { runner: name, from, isSafe: special.isGood, isCaught: Boolean(special.isCaught), isOwnBatting, catcher: catcher ?? '捕手', cover: coverOf(from, isLeftBatter), partner: from === 1 && !special.isCaught ? runnerNames[0] ?? null : null };
+  if (isOwnBatting && special.isGood && !special.isCaught) noteSteals(m, [name, m.steal.partner]);
   if (special.isCaught) startRundown(m, { from, runner: name });
   if (isOwnBatting) return;
   m.enemyPlan = null; // 続けては走らない
