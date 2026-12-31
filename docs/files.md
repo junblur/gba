@@ -256,6 +256,8 @@
    ├─ ui_reward.js  # ごほうびを受け取る賞状の画面
    ├─ cheer.js      # 喜びと悔しさの場面（地面は cheer_ground.js）
    ├─ cheer_ground.js # 喜びと悔しさの場面の地面
+   ├─ comic.js      # 笑いの場面を、いつ・どれを出すかの決まり
+   ├─ comic_view.js # 笑いの場面の絵（折れるバット・ズッコケ・お見合い・死球のあと）
    ├─ mound_walk.js # 投手がマウンドへ向かう場面
    ├─ skill_show.js # 能力の見せ場（切リ札・火消シ・曳光弾）
    ├─ skill_words.js # 能力の見せ場・本塁の勝負・円陣の筆文字の絵
