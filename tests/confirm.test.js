@@ -38,6 +38,7 @@ test('守備の伝令と固有の技で、相手に打たれにくくなる', ()
     let hits = 0;
     for (let i = 0; i < 9000; i += 1) {
       const { state, match } = base();
+      Object.assign(match, { enemyBatterIndex: i % 9, pitchRoll: [Math.random(), Math.random()] }); // 打者と球種のかたよりをなくす
       prepare(state, match);
       applyMatchTactic(state, match, 'auto_def');
       hits += ['single', 'double', 'homerun'].includes(match.instructedPlay.kind);
