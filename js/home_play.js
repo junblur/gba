@@ -24,7 +24,8 @@ const mix = (a, b, q) => a.map((one, i) => one + (b[i] - one) * q);
 
 // home は { runnerLook, catcherLook, rivalFace, isSafe, enemyTeam }。look が null なら敵。
 // isBag なら、二塁か三塁（steal_view.js）。受けるのは内野手で、五角形の本塁の代わりに四角い塁を置き、球は本塁のある手前から来る
-export function composeHomePlay({ runnerLook, catcherLook, rivalFace, isSafe, enemyTeam, isBag = false, isCoverLeft = false }, ms, W = 210) {
+// isFree なら、球は来ない（別の塁へ投げたすきに返る）
+export function composeHomePlay({ runnerLook, catcherLook, rivalFace, isSafe, enemyTeam, isBag = false, isCoverLeft = false, isFree = false }, ms, W = 210) {
   const [runner, catcher] = [runnerLook ?? 'rival', catcherLook ?? 'rival'];
   const mid = Math.round(W / 2);
   const sx = mid - 105; // 210ドットの幅で決めた場所を、真ん中に寄せる
@@ -44,7 +45,7 @@ export function composeHomePlay({ runnerLook, catcherLook, rivalFace, isSafe, en
   const run = between(ms, 0, T.slide);
   const slide = ease(between(ms, T.slide, T.touch));
   const x = Math.round(sx + 136 + (W - sx - 106) * (1 - run) + 42 * (1 - slide) - (isBag && isSafe ? 8 * slide : 0)); // 奪塁が決まるときは、足が先に塁へ届く
-  const reach = ease(between(ms, T.catch, T.touch));
+  const reach = isFree ? 0 : ease(between(ms, T.catch, T.touch));
   const joy = called ? ease(between(ms, T.call + 120, T.call + 320)) : 0;
   const rise = isBag && isSafe ? ease(between(ms, T.call + 200, T.call + 480)) : 0; // 勢いのまま立ち上がり、次の塁もねらう
   pen.dyed(teamStyle(enemyTeam), (blit) => {
@@ -68,7 +69,7 @@ export function composeHomePlay({ runnerLook, catcherLook, rivalFace, isSafe, en
     if (age > 0 && age < 1) pen.ellipse(Math.round(x + 6 + i * 6 + age * 22), Math.round(184 - age * (14 + (i % 3) * 7)), Math.round((4 + (i % 3) * 2) * (1 - age * 0.6)), Math.round((3 + (i % 3)) * (1 - age * 0.6)), DUST);
   }
   // 返球
-  if (ms < T.catch) {
+  if (ms < T.catch && !isFree) {
     const q = between(ms, 260, T.catch);
     const at = mix(isBag ? [sx + 20, 214] : [-12, 62], [sx + 78, 150], q);
     const tail = isBag ? [-7, 8] : [-8, -8];
@@ -81,7 +82,7 @@ export function composeHomePlay({ runnerLook, catcherLook, rivalFace, isSafe, en
     const share = called ? 0.7 : Math.min(0.6, Math.max(0, far / 130 - 0.2));
     for (let k = 0; k < 3; k++) img.data[i + k] += ((called ? 255 : 10) - img.data[i + k]) * share;
   }
-  if (still) for (let i = 0; i < 8; i++) for (let r = 6; r < 15; r++) pen.rect(sx + 98 + Math.cos(i * 0.785) * r, 150 + Math.sin(i * 0.785) * r, sx + 99.5 + Math.cos(i * 0.785) * r, 151.5 + Math.sin(i * 0.785) * r, [255, 236, 150]);
+  if (still && !isFree) for (let i = 0; i < 8; i++) for (let r = 6; r < 15; r++) pen.rect(sx + 98 + Math.cos(i * 0.785) * r, 150 + Math.sin(i * 0.785) * r, sx + 99.5 + Math.cos(i * 0.785) * r, 151.5 + Math.sin(i * 0.785) * r, [255, 236, 150]);
   return img;
 }
 

@@ -34,6 +34,7 @@ import { addRevenge, blamedOf, droppedText, isHitBatter, LOOSE, noteLoose, playL
 import { addAfterPass, canPass, PASS, passNotice, passPitch, passPitches, playPass, rivalPasses } from './pass_play.js';
 import { orderPickoff, rivalPickoff } from './pickoff.js';
 import { orderHidden } from './hidden_ball.js';
+import { orderDouble } from './double_steal.js';
 import { autoRundown, catchRunner, finishRundown } from './rundown.js';
 import { advanceHalf, endIfSettled, firstHalf, orderWord } from './innings.js';
 import { countDeed } from './match_deeds.js';
@@ -528,7 +529,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   } else if (r < kProb + hitProb) {
     const onSecond = isOwnBatting ? team.find(({ name }) => name === runnerNames[1]) : null;
     hit = playHit(m, {
-      bases, names: runnerNames, odds, homerRate: hrProb, dive: skill?.dive, fielders, batterName, ids: [activeBatter?.id, onSecond?.id], shift: isOwnBatting ? m.enemyShift : m.ownShift, advances: move.advances,
+      bases, names: runnerNames, odds, homerRate: hrProb, dive: skill?.dive, touch: skill?.touch, fielders, batterName, ids: [activeBatter?.id, onSecond?.id], shift: isOwnBatting ? m.enemyShift : m.ownShift, advances: move.advances,
       speed: isOwnBatting ? ownStats.speed + (batAbBonus.speed ?? 0) : runSpeedOf(m, batterName), runSpeed: isOwnBatting ? stealSpeedOf(onSecond, m.pinch) : runSpeedOf(m, runnerNames[1]),
     });
     ({ kind, label, dive } = hit);
@@ -649,7 +650,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     ...(cutter ? { cutter: { id: cutter.id, name: cutter.name, runner: runnerNames[1] } } : {}),
     ...(home ? { home } : {}), ...(hit?.wall ? { wall: { ...hit.wall, rivalFace: rivalFaceOf(m, nineOf(m).find(({ name }) => name === hit.wall.name) ?? enemyBatterOf(m)) } } : {}), // 本塁の勝負と、塀際の美技
     ...(dive?.result === 'catch' ? { diver: skill.diver } : {}), // 飛びついて捕った隊員。結果の札に名前を出す
-    forms,
+    ...(hit?.isPerfect ? { isPerfect: true } : {}), forms,
     pitchesBefore,
     field,
     ...(error ? { error } : {}),
@@ -746,9 +747,7 @@ export function advanceUntilInterventionOrEnd(state, m, sinceInning = m.inningNu
   return m;
 }
 
-/**
- * 戦術カードを選択して1打席進め、次の介入場面まで進める
- */
+// 戦術カードを選択して1打席進め、次の介入場面まで進める
 // side は、バントを転がす方向。選ばなければ、いちばん良い方向になる
 // skill は、自操作式の腕前（manual_rules.js）。作戦式では null
 export function applyMatchTactic(state, m, tacticId, side = null, skill = null) {
@@ -788,6 +787,7 @@ export function useConfirmed(state, m, isUsing = true) {
   if (isUsing && confirm === 'unique') useMove(m, getOwnMemberOnField(state, m), { redraw: () => drawTactics(state, m) });
   if (isUsing && confirm === 'huddle') startHuddle(m);
   if (isUsing && ['pickoff', 'hidden'].includes(confirm)) (confirm === 'hidden' ? orderHidden : orderPickoff)(m, getOwnMemberOnField(state, m), handsOf(state, m));
+  if (isUsing && confirm === 'double') orderDouble(m, { team: getMatchTeam(state, m), isLeftBatter: isLeftOnField(state, m) }, handsOf(state, m));
   if (isUsing && confirm === 'rush') {
     Object.assign(m, { isRushing: true, notices: [] });
     advanceUntilInterventionOrEnd(state, m);

@@ -113,8 +113,9 @@ const PLAYS = {
 
   steal({ bases, stats, speedOf, guard = 0 }, random) {
     const isSafe = random() < rate(RATES.steal, { ...stats, speed: speedOf(runnerToGo(bases).name) }, -guard);
+    const word = bases[0] && bases[1] ? '重盗' : '奪塁'; // 一・二塁なら、2人が同時に走る
     return {
-      label: isSafe ? '奪塁成功！' : '奪塁失敗…', isGood: isSafe, keepsBatter: true,
+      label: `${word}${isSafe ? '成功！' : '失敗…'}`, isGood: isSafe, keepsBatter: true,
       actor: runnerToGo(bases).name, outs: isSafe ? 0 : 1, bases: run(bases, isSafe), runs: 0,
     };
   },
