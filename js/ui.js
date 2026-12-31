@@ -99,7 +99,7 @@ export function renderTopBar(soundEnabled) {
   return `
     <div class="handheld-top-bezel">
       <span class="power-led ${soundEnabled ? 'led-on' : ''}">●</span>
-      <span class="bezel-brand">NO NEWS FRONT</span>
+      <span class="bezel-brand">ALL QUIET IN THE OUTFIELD</span>
       <button class="sound-switch ${soundEnabled ? 'is-on' : ''}" data-action="toggle-sound" aria-label="音声切替">
         <span class="switch-label">SOUND</span>
         <span class="switch-track"><span class="switch-knob"></span></span>
