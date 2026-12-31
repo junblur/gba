@@ -14,6 +14,7 @@ const PARKS = {
 PARKS.帝国選抜隊 = PARKS.近衛独立隊; // 同じ、司令本部の前庭
 const USUAL_CHANCE = 0.7; // よく吹く風向き（と、その両どなり）になる割合
 const CLEAR_SHARE = 0.65; // 雨や雪でない日のうち、晴れの割合
+export const PARK_LIST = [...new Set(Object.values(PARKS))]; // 手引書に並べる分
 export const parkOf = (weather) => PARKS[weather?.park] ?? PLAIN;
 const EFFECTS = { rain: { errors: 1.5, walks: 0.012 }, snow: { errors: 1.35, walks: 0.008 } }; // 失策の倍率と、四球の増え方
 const HOMER_PER_METER = 0.04; // 追い風・向かい風1米ごとの、本塁打の増減

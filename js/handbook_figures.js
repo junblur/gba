@@ -2,8 +2,13 @@
 import { idlePose, MITT_SPOTS, pitchPose, playPose, TIMING } from './duel_motion.js';
 import { composeDuel } from './duel_view.js';
 import { composeField } from './fielding_view.js';
+import { composeHuddle, HUDDLE_MS } from './huddle_view.js';
+import { composeLoose } from './loose_view.js';
 import { createPlayTimeline } from './match_scene.js';
 import { fitOfSpot } from './pitch_plan.js';
+import { lookOf } from './player_looks.js';
+import { renderWeatherTag } from './ui_weather.js';
+import { PARK_LIST } from './weather.js';
 import { arrivalOf, manualSwing, poseTime, SWING_LEAD_MS } from './manual_view.js';
 
 const WIDTH = 290;
@@ -73,24 +78,43 @@ const diveFigure = {
   },
 };
 
-export const FIGURES = { swing: pitchFigure(false), ball: pitchFigure(true), pitch: throwFigure, dive: diveFigure };
+// 円陣と、捕手の動き。試合の場面（huddle_view.js・loose_view.js）をそのまま使う。width は、その場面の絵の幅
+const HUDDLE_LOOKS = ['hero', 'kuroda', 'gaspar', 'unique_shortstop', 'hirata'].map(lookOf);
+const huddleFigure = {
+  durationMs: HUDDLE_MS - 1200, width: 210, crop: { x: 0, y: 62, w: 210, h: 118 },
+  compose: (ms) => composeHuddle({ looks: HUDDLE_LOOKS, enemyTeam: TEAM }, ms),
+};
+const catcherFigure = (style, durationMs) => ({
+  durationMs, width: 230, crop: { x: 10, y: 62, w: 210, h: 118 },
+  compose: (ms) => composeLoose({ style, course: 'inner', isOwnBatting: false, forms: FORMS, ids: { ownLook: 'unique_pitcher', catcherLook: 'kuroda' }, enemyTeam: TEAM }, ms + 500),
+});
+
+export const FIGURES = {
+  huddle: huddleFigure, block: catcherFigure('block', 2100), wild: catcherFigure('low', 2900),
+  swing: pitchFigure(false), ball: pitchFigure(true), pitch: throwFigure, dive: diveFigure,
+};
 
 // 動かない図。投げる画面と同じ九マスと、しるしを止める棒
 const MARKS = { good: '◎', bad: '△', plain: '' };
 const spotsOf = (ball) => Array.from({ length: 9 }, (_, cell) => `<span>${MARKS[fitOfSpot(ball, cell)]}</span>`).join('');
+// 風の札の見本。外野が北の球場で、南・北・西の風
+const WINDS = [{ sky: 'clear', from: 8, speed: 7 }, { sky: 'cloud', from: 0, speed: 5 }, { sky: 'rain', from: 12, speed: 3 }];
 export const PICTURES = {
+  winds: `<div class="hb-winds">${[['追い風', '本塁打が増える'], ['向かい風', '本塁打が減る'], ['横風', 'ほぼ変わらない']].map(([name, note], i) => `<div>${renderWeatherTag({ ...WINDS[i], facing: 0 })}<b>${name}</b><small>${note}</small></div>`).join('')}</div>`,
+  parks: `<ul class="hb-parks">${PARK_LIST.map(({ name, gloss, note }) => `<li><b>${name}</b><small>${gloss}</small><span>${note}</span></li>`).join('')}</ul>`,
   spots: `<div class="hb-spots">${[['直球', null], ['落ちる球', 'フォーク'], ['横に曲がる球', 'スライダー']].map(([name, ball]) => `<div><b>${name}</b><div>${spotsOf(ball)}</div></div>`).join('')}</div><p class="hb-sides">右打ちの打者のとき　←外角　内角→</p>`,
 };
 
 // canvas に、figure の動きをくり返し描く。戻り値は止める関数
 export function startFigure(canvas, figure) {
   const { x, y, w, h } = figure.crop;
+  const { width = WIDTH } = figure;
   Object.assign(canvas, { width: w, height: h });
   const context = canvas.getContext('2d');
   let frameId = null;
   const paint = (now) => {
     const { data } = figure.compose(now % figure.durationMs);
-    context.putImageData(new ImageData(data, WIDTH, data.length / 4 / WIDTH), -x, -y);
+    context.putImageData(new ImageData(data, width, data.length / 4 / width), -x, -y);
     frameId = requestAnimationFrame(paint);
   };
   frameId = requestAnimationFrame(paint);
