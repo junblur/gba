@@ -2,7 +2,7 @@
 // 時刻は tools/sound/faceoff.py と style.css の .fo-* にそろえる。ゲームの計算には触らない
 import { orderWord } from './innings.js';
 import { badgeIndex } from './team_badge.js';
-import { OWN_TEAM_COLOR, OWN_TEAM_NAME, teamStyle } from './team_colors.js';
+import { OWN_TEAM_COLOR, OWN_TEAM_NAME, ownTeamName, teamStyle } from './team_colors.js';
 
 export const FACEOFFS = {
   match: { totalMs: 2600, hitMs: 500, wordMs: 950, word: '対陣' },
@@ -32,10 +32,10 @@ export function renderFaceoff({ enemyTeam, title, isGuest = false, isHome = fals
   const kind = faceoffKind({ enemyTeam, isGuest });
   const { totalMs, hitMs, wordMs, word } = FACEOFFS[kind];
   return `
-    <button type="button" class="so-insert fo-insert is-${kind}" data-action="skip-insert" aria-label="${OWN_TEAM_NAME}と${escapeText(enemyTeam)}、${word}。押すと先へ進む"
+    <button type="button" class="so-insert fo-insert is-${kind}" data-action="skip-insert" aria-label="${ownTeamName()}と${escapeText(enemyTeam)}、${word}。押すと先へ進む"
       style="--total:${totalMs}ms;--hit:${hitMs}ms;--word:${wordMs}ms">
       <span class="fo-stage">
-        ${renderSide('own', OWN_TEAM_NAME, OWN_TEAM_COLOR, badgeIndex(OWN_TEAM_NAME))}
+        ${renderSide('own', ownTeamName(), OWN_TEAM_COLOR, badgeIndex(OWN_TEAM_NAME))}
         ${renderSide('foe', enemyTeam, teamStyle(enemyTeam).main, badgeIndex(enemyTeam, isGuest))}
         ${kind === 'final' ? '<i class="fo-glow"></i>' : ''}
         <i class="fo-seam"></i>

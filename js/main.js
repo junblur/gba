@@ -87,8 +87,12 @@ import { createCommandDesk } from './command_dock.js';
 import { createPyoShow } from './pyo_show.js';
 import { isLineupTab, renderLineupScreen } from './ui_lineup.js';
 import { renderSubstitutionScreen } from './ui_substitution.js';
+import { showOwnTeamAs } from './team_colors.js';
 import { closeVersus, keepClearedTeam, loadVersus, savedTeams, versusMatch, VERSUS_KEY } from './versus.js';
+import { readyFoe } from './gauntlet_foe.js';
+import { inherit, loadMerit } from './merit.js';
 import { createEnlistment, renderEnlistScreen } from './ui_enlist.js';
+import { createGauntletDesk, renderGauntletScreen } from './ui_gauntlet.js';
 import { createSmokeShow, renderSmokeScreen, SMOKE_CLOSED } from './ui_smoke.js';
 import { keepBroken, rescueState, startSafely } from './rescue.js';
 import { createVersusHandler, renderVersusScreen } from './ui_versus.js';
@@ -130,6 +134,7 @@ const shellOf = (body) => `<div class="handheld-shell">${renderTopBar(soundEnabl
 function render() {
   const app = document.getElementById('app');
   if (!app) return;
+  showOwnTeamAs(state.versus?.match?.isGauntlet ? '選抜隊' : null);
   if (titleDesk.isOpen()) { // 表紙
     app.innerHTML = shellOf(titleDesk.render());
     matchSound.setBgm(null);
@@ -148,7 +153,7 @@ function render() {
   let body = '';
   switch (state.screen) {
     case 'create_hero':
-      body = renderEnlistScreen(enlistment.draft(), hasMedal(state));
+      body = renderEnlistScreen(enlistment.draft(), hasMedal(state), loadMerit().points);
       break;
     case 'versus':
       body = renderVersusScreen(state);
@@ -191,6 +196,9 @@ function render() {
       break;
     case 'member_detail':
       body = renderMemberDetailScreen(state);
+      break;
+    case 'gauntlet':
+      body = renderGauntletScreen(state);
       break;
     case 'match_intro':
       body = renderLineupScreen(state);
@@ -282,10 +290,11 @@ function finishRoyalMatch() {
 
 // 音の入／切。打席や得点ボードの途中でも、画面を描き直さずに切り替える
 // 入隊届が受理されたら、部隊をそろえて話を始める
-function enlistHero({ name, pos, hands, strength, ball }) {
+function enlistHero({ name, pos, hands, strength, ball, plan }) {
   const keepsMedal = hasMedal(state);
   const recruits = createHeroAndTeam(name, pos, hands, applyStrength(rollTalent(pos), strength, ball));
   state = { ...createBlankState(keepsMedal), team: keepsMedal ? withMedal(recruits) : recruits };
+  state = inherit(state, plan); // 勝ち抜き戦でためた武勲（merit.js）
   startStory(state);
   cursorIndex = 0;
   saveState(state);
@@ -335,8 +344,10 @@ const handleVersus = createVersusHandler({
   saveState, loadState, openTitle: () => titleDesk.open(),
 });
 
+const gauntletDesk = createGauntletDesk({ getState: () => state, setState(next) { state = next; cursorIndex = 0; saveState(state); render(); } });
+
 // 表紙（ui_title.js）。物語か対戦を選んだら、そこから始める
-const titleDesk = createTitleDesk({ setState(next) { state = next; cursorIndex = 0; saveState(state); begin(); }, loadState, render: () => render() });
+const titleDesk = createTitleDesk({ setState(next) { state = next; cursorIndex = 0; readyFoe(state); saveState(state); begin(); }, loadState, render: () => render() });
 
 function handleAction(action, target) {
   if (action === 'toggle-sound') {
@@ -361,6 +372,8 @@ function handleAction(action, target) {
     handleDen(action, target);
     return;
   }
+  if (gauntletDesk.handle(action, target)) return;
+  if (action === 'versus-back' && state.versus?.match?.isGauntlet) return void gauntletDesk.back();
   if (action.startsWith('versus-')) {
     handleVersus(action, target);
     return;
@@ -429,6 +442,9 @@ function handleAction(action, target) {
       }
       break;
     }
+    case 'pick-legacy':
+      enlistment.pickLegacy(target.dataset);
+      break;
     case 'pick-hand': case 'pick-pos': case 'pick-strength':
       enlistment.pick(target.dataset);
       break;
@@ -739,6 +755,7 @@ function handleAction(action, target) {
     }
     case 'finish-royal-match':
       if (!state.royalMatch?.done) return;
+      if (state.versus?.match?.isGauntlet) return void gauntletDesk.finish();
       if (state.versus) return void handleVersus('versus-finish');
       cursorIndex = 0;
       settleMatch(state);

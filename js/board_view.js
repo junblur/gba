@@ -3,7 +3,7 @@ import { drawCrowd } from './crowd.js';
 import { sidesOf } from './innings.js';
 import { cellOf, recordPlay, turnTitle, visibleInnings } from './scoreboard.js';
 import { renderTeamBadge, shortTeamName } from './team_badge.js';
-import { OWN_TEAM_NAME } from './team_colors.js';
+import { ownTeamName } from './team_colors.js';
 
 const STEP_MS = { play: 500, run: 1200, turn: 600, start: 500 };
 const LONGEST_MS = 8000; // 打席が多いときは、全体がこの長さに収まるように速める
@@ -78,7 +78,7 @@ export function renderBoardFace(scene, before = null) {
   return `
     <table>
       <tr><th></th>${innings.map((inning) => `<th scope="col">${inning}</th>`).join('')}<th scope="col">計</th><th scope="col">安</th></tr>
-      ${sidesOf(scene).map((side) => (side === 'team' ? row('team', OWN_TEAM_NAME) : row('enemy', scene.enemyTeam ?? '相手', scene.isGuest))).join('')}
+      ${sidesOf(scene).map((side) => (side === 'team' ? row('team', ownTeamName()) : row('enemy', scene.enemyTeam ?? '相手', scene.isGuest))).join('')}
     </table>
     <div class="bd-status">
       <strong>${scene.done ? '試合終了' : turnTitle(scene)}</strong>
