@@ -4,7 +4,8 @@ import { aimOf } from '../js/batted_spots.js';
 import { playHit } from '../js/hit_play.js';
 import { fieldPose, planField } from '../js/fielding.js';
 import { composeField } from '../js/fielding_view.js';
-import { fenceY, highAt, PARK_TEAMS, parkOdds, rollGround, rollOffWall, traitsOf, wallAt } from '../js/park_traits.js';
+import { metersOf } from '../js/homer_far.js';
+import { fenceY, highAt, MAST_AT, PARK_TEAMS, parkOdds, rollGround, rollOffWall, traitsOf, wallAt } from '../js/park_traits.js';
 import { createRng } from '../js/rng.js';
 import { SHIFTS } from '../js/shift.js';
 import { ICES } from '../js/snow_ground.js';
@@ -121,4 +122,29 @@ test('滑リ球のゴロは、どの布陣でも、内野の氷の上を通る',
     const near = Math.min(...ICES.slice(0, 3).map(([x, y]) => Math.abs((to[0] - 56) * (y - 87) - (to[1] - 87) * (x - 56)) / Math.hypot(to[0] - 56, to[1] - 87)));
     assert.ok(near < 4, `${shift} ${near}`);
   }
+});
+
+test('甲板の球場は、本塁打が海へ落ち、飛距離は伸びすぎない。帆柱に当たった球は、手前へ跳ね返る', () => {
+  const deck = '海王団';
+  for (let i = 0; i < 40; i++) {
+    const plan = planOf('homerun', deck);
+    assert.deepEqual(plan.splash.at, plan.ball[0].to);
+    assert.ok(plan.splash.at[1] < fenceY(deck, plan.splash.at[0]) - 15 && plan.splash.at[0] > -3 && plan.splash.at[0] < 115, String(plan.splash.at));
+    const [x, y] = plan.splash.at.map(Math.round);
+    const far = metersOf({ kind: 'homerun', runs: 1, field: { park: deck, shift: 'normal', tendency: 'normal', trajectory: 2, before: [false, false, false], after: [false, false, false], outsBefore: 0, outs: 0, outAt: null, roll: [next(), next(), next()] } });
+    assert.ok(far >= 98 && far < 150, `${far} ${x} ${y}`);
+  }
+  assert.equal(planOf('homerun', '第二遊撃隊').splash, null);
+  const mast = planOf('double', deck, { offWall: 1 });
+  assert.deepEqual(mast.ball[0].to, MAST_AT);
+  assert.ok(MAST_AT[1] > fenceY(deck, MAST_AT[0]) && mast.ball[1].to[1] > MAST_AT[1] + 6);
+});
+
+test('甲板の球場は、船の揺れで、ゴロが途中から曲がって安打になる', () => {
+  assert.equal(rollGround('海王団', 0, () => 0).look, 'sway');
+  assert.equal(rollGround('海王団', 0, () => traitsOf('海王団').sway), null);
+  const [first, second] = planOf('single', '海王団', { ground: 'sway' }).ball;
+  assert.ok(first.isGround && second.isGround && first.t1 === second.t0);
+  const angle = ({ from, to }) => Math.atan2(to[0] - from[0], from[1] - to[1]);
+  assert.ok(Math.abs(angle(first) - angle(second)) > 0.2);
 });
