@@ -1,5 +1,6 @@
 // 試合の、どの瞬間に、どの音を、どの大きさで鳴らすか。鳴らす部品は match_sound.js
 import { homeCues } from './home_play.js';
+import { blunderCues, BREAK_CUES } from './comic_view.js';
 import { grandCues } from './grand_view.js';
 import { doubleCues } from './dp_view.js';
 import { FOUL, INFIELD_FLY, TRIPLE } from './out_play.js';
@@ -68,7 +69,8 @@ export function cuesOf(play, timeline, turn = null, resultMs = timeline.resultMs
   if (play.isOutfoxed && ['out', 'strikeout'].includes(play.kind)) cues.push(cue(contactMs, 'outfox', 0.6));
   if (timeline.throwAtMs != null) cues.push(...THROW_CUES.map(([name, volume, ms]) => cue(timeline.throwAtMs + ms, name, volume)));
   if (timeline.plan?.cut) cues.push(cue(timeline.atOf(timeline.plan.cut.endMs), 'mitt', 1), cue(timeline.atOf(timeline.plan.cut.endMs) + 20, 'don', 0.8));
-  if (timeline.clashAtMs != null) cues.push(...(play.grand ? grandCues : play.wall ? wallCues(play.wall, play.isOwnBatting) : timeline.plan.pivot ? doubleCues(play.label === BROKEN_LABEL, play.isOwnBatting, timeline.plan.pivot.isHome) : homeCues(play.home.isSafe === play.isOwnBatting, play.home.isSafe)).map(([name, volume, ms]) => cue(timeline.clashAtMs + ms, name, volume)));
+  if (play.isBatBroken) cues.push(...BREAK_CUES.map(([name, volume, ms]) => cue(contactMs + ms, name, volume)));
+  if (timeline.clashAtMs != null) cues.push(...(play.grand ? grandCues : play.blunder ? blunderCues(play.blunder.kind, play.isOwnBatting) : play.wall ? wallCues(play.wall, play.isOwnBatting) : timeline.plan.pivot ? doubleCues(play.label === BROKEN_LABEL, play.isOwnBatting, timeline.plan.pivot.isHome) : homeCues(play.home.isSafe === play.isOwnBatting, play.home.isSafe)).map(([name, volume, ms]) => cue(timeline.clashAtMs + ms, name, volume)));
   if (!turn) cues.push(...judgeCues(play, timeline));
 
   const crowd = crowdOf(play);
