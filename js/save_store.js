@@ -3,9 +3,9 @@ import { INITIAL_STATE } from './config.js';
 import { createInitialItems } from './items.js';
 import { migrateState } from './migrate.js';
 import { syncRoster } from './roster.js';
-import { VERSUS_KEY } from './versus.js';
+import { STORY_KEY, VERSUS_KEY } from './versus.js';
 
-export const STORAGE_KEY = 'quietfront.save.v1';
+export const STORAGE_KEY = STORY_KEY;
 
 // hasMedal は、前のプレイの主人公から「生還勲章」を引き継ぐとき true
 export function createBlankState(hasMedal = false) {

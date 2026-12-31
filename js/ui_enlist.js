@@ -35,7 +35,7 @@ export function renderEnlistScreen({ name, pos, hands, strength = strengthsOf(po
     <section class="game-screen">
       <div class="rw-stage en-stage">
         <div class="en-paper">
-          <p class="en-brand">前線異状なし</p>
+          <p class="en-brand">外野戦線異状なし</p>
           <h2>入隊届</h2>
           <p class="en-to">第一補給隊長　殿</p>
           <div class="en-rows">

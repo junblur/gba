@@ -43,13 +43,18 @@ export function windParts({ from, speed, facing }) {
 
 export const isCalm = ({ speed }) => speed <= CALM;
 export const isWet = (weather) => Object.hasOwn(EFFECTS, weather?.sky ?? '');
+// 砂塵。土のかわいた球場で、雨でない日に、強い風が吹くと舞う。球を見失い（park_traits.js の dust）、失策も増える
+const DUST = { parks: ['第二遊撃隊', '黒鉄大隊'], speed: 6, errors: 1.2 };
+export const isDusty = (weather) => Boolean(weather) && DUST.parks.includes(weather.park) && !isWet(weather) && weather.speed >= DUST.speed;
 export const isTailwind = (weather) => Boolean(weather) && windParts(weather).out >= TAILWIND;
 // 風読ミの打者（canRead）は、向かい風でも減らない
 export const homerWind = (weather, canRead = false) => {
   const rate = weather && !isCalm(weather) ? 1 + windParts(weather).out * HOMER_PER_METER : 1;
   return canRead ? Math.max(1, rate) : rate;
 };
-export const skyEffect = (weather) => EFFECTS[weather?.sky] ?? { errors: 1, walks: 0 };
+export const skyEffect = (weather) => EFFECTS[weather?.sky] ?? { errors: isDusty(weather) ? DUST.errors : 1, walks: 0 };
+// 日の傾き。0 は昼、1 は夕方、2 は夕焼け、3 は薄暮（延長）。見た目だけで、試合の長さは変わらない
+export const duskOf = ({ inningNum = 1 }) => (inningNum > 9 ? 3 : inningNum > 8 ? 2 : inningNum > 6 ? 1 : 0);
 
 export const skyName = ({ sky }) => ({ clear: '晴', cloud: '曇', rain: '雨', snow: '雪' })[sky];
 // 「右翼へ追い風」のように、打つ側から見た言い方
@@ -73,6 +78,11 @@ export function shiftWind(m, random = Math.random) {
   const { turn, speed: [low, high] } = parkOf(m.weather);
   m.weather = { ...m.weather, from: (from + step(turn) + POINTS.length) % POINTS.length, speed: Math.max(low, Math.min(high, speed + step(SHIFT.speed))) };
   const after = windWord(m.weather);
+  const wasDusty = isDusty({ ...m.weather, speed });
+  if (isDusty(m.weather) !== wasDusty) {
+    m.notices = [...(m.notices ?? []), wasDusty ? { title: '砂塵、収マル', gloss: windText(m.weather), detail: '見通しがよくなった', text: '砂ぼこりが収まった。', isShown: false } : { title: '砂塵、舞フ', gloss: windText(m.weather), detail: '球を見失いやすい', text: '強い風で、砂ぼこりが舞い始めた。球を見失いやすい。', isShown: false }];
+    return;
+  }
   if (after === before && Math.abs(m.weather.speed - speed) < 2) return;
   m.notices = [...(m.notices ?? []), { title: '風、変ハル', gloss: windText(m.weather), detail: after, text: `風が変わった。${after === '無風' ? '風がやんだ' : `${after}、${NUMBERS[m.weather.speed]}米`}。`, isShown: false }];
 }

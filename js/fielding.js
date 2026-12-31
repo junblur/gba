@@ -13,7 +13,7 @@ const FENCE_GAP = 4; // 深く守るときの、柵とのすき間
 const REBOUND = 11; // 柵に当たって、跳ね返る長さ
 const HOLES = [[38, 50], [74, 49]]; // 内野の、埋めた爆弾の穴（fielding_view.js の FILLED）
 const LOST_LEAD_MS = 350;
-const GROUND_STYLES = { ice: 'slick', lost: 'lost' }; // 地面や雪のせいで安打になった球の飛び方（batted_spots.js）
+const GROUND_STYLES = { ice: 'slick', lost: 'lost', dust: 'lost' }; // 地面や雪のせいで安打になった球の飛び方（batted_spots.js）
 const HOP = { ms: 480, arc: 20 }; // 穴ではねてから、外野に落ちるまで
 const OUTFIELD = ['左', '中', '右'];
 
@@ -246,7 +246,7 @@ export function planField(play) {
       hit(hole, holeMs, 0, true);
       ball.push({ t0: holeMs, t1: landMs, from: hole, to: land, arc: HOP.arc });
     } else hit(land, landMs, dive ? (isDouble ? 22 : 9) : shot.arc, shot.isGround && !dive);
-    if (field.ground === 'lost') markMiss(landMs - LOST_LEAD_MS, spots[chaser]); // 見上げたまま、球を見失う
+    if (['lost', 'dust'].includes(field.ground)) markMiss(landMs - LOST_LEAD_MS, spots[chaser]); // 見上げたまま、球を見失う
     if (type === 'dive') {
       batter.outMs = landMs;
       marks.push({ atMs: landMs, isOut: true, at: land });

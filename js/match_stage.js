@@ -323,7 +323,7 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     }
     const match = getState().royalMatch;
     const own = getOwnMemberOnField(getState(), match);
-    const ids = { ownMemberId: own?.id ?? null, ownCatcherId: getOwnCatcherOnField(getState(), match)?.id ?? null, rivalFace: rivalFaceOnField(match), forms: getFormsOnField(getState(), match, tacticId) };
+    const ids = { ownMemberId: own?.id ?? null, ownCatcherId: getOwnCatcherOnField(getState(), match)?.id ?? null, rivalFace: rivalFaceOnField(match), forms: standing(getFormsOnField(getState(), match, tacticId)) }; // 好機でも、もう打席に着いている
     const finish = (skill) => {
       manual = null;
       act('match-manual', { dataset: { tacticId }, skill });

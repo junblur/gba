@@ -112,9 +112,9 @@ function batterFace(kind, ms) {
   return ms < TIMING.contact + TIMING.react ? 'kiai' : BATTER_FACES[kind];
 }
 
-// play.manual は、自操作式で打ったとき（manual_view.js）。gapMs は押した時のずれで、null は振らなかった
+// play.manual は、自操作式のとき（manual_view.js）。gapMs は打つ側が押した時のずれで、null は振らなかった。投げる側では gapMs がなく、打者は作戦式と同じに振る
 function swingOf({ kind, manual, forms }, ms) {
-  if (manual) return manual.gapMs === null ? takeForm(ms, forms?.batter) : swingForm(ms - manual.gapMs, forms?.batter);
+  if (manual && 'gapMs' in manual) return manual.gapMs === null ? takeForm(ms, forms?.batter) : swingForm(ms - manual.gapMs, forms?.batter);
   return swingForm(kind === 'strikeout' ? ms - LATE_SWING_MS : ms, forms?.batter);
 }
 

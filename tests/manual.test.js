@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { INITIAL_STATE } from '../js/config.js';
 import { ensureBench } from '../js/bench.js';
-import { TIMING } from '../js/duel_motion.js';
+import { playPose, TIMING } from '../js/duel_motion.js';
 import { createHeroAndTeam, ensureNineMembers } from '../js/flow.js';
 import { ballChance, gaugeZones, isRead, qualityOf, skillOdds, swingWide, touchOf } from '../js/manual_rules.js';
 import { arrivalOf, ballsOf, poseTime, skillWord } from '../js/manual_view.js';
@@ -91,4 +91,10 @@ test('バントや盗塁は、自操作式でも作戦式のまま。ひとこ�
   assert.match(skillWord({ touch: 'good', gapMs: -40 }), /早い/);
   assert.match(skillWord({ touch: 'take', isBall: true, gapMs: null }), /よく見た/);
   assert.match(skillWord({ quality: 'good', isRepeated: true }), /読まれた/);
+});
+
+test('配球で投げたあとも、打者は作戦式と同じに構えて、球に合わせて振る', () => {
+  const formAt = (manual, ms) => playPose({ kind: 'out', isOwnBatting: false, runs: 0, forms: { batter: { stance: 'square' }, pitcher: {} }, manual }, ms).batter.form;
+  for (const ms of [420, 1000, 1300, TIMING.contact, TIMING.contact + 300]) assert.deepEqual(formAt({ course: 4 }, ms), formAt(null, ms), `${ms}`);
+  assert.notEqual(Math.round(formAt({ course: 4 }, 420).turn), Math.round(formAt({ course: 4 }, TIMING.contact + 300).turn), '投げる前は、振り終わっていない');
 });
