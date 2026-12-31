@@ -52,6 +52,7 @@ function collectErrors(games) {
       match.ownShift = shifts[(i + guard) % shifts.length];
       const isDefending = match.half === 'bottom';
       const logCount = match.logs.length;
+      match.instructedPlay = null; // 敵の重盗（foe_double.js）を先に決めたときは、打席は進まない
       applyMatchTactic(state, match, match.tactics[guard % match.tactics.length].id);
       if (match.instructedPlay?.kind === 'error') errors.push({ play: match.instructedPlay, isDefending, log: match.logs.slice(logCount).join('／') });
     }

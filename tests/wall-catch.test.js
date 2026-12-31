@@ -45,7 +45,7 @@ test('本当の打席でも起き、映像と音が最後までつながる', ()
     const before = m.score.team;
     applyMatchTactic(state, m, 'swing');
     const play = m.instructedPlay;
-    if (!play?.wall) continue;
+    if (!play?.wall || play.wall.isFoul) continue; // 塀ぎわの邪飛は、out-play.test.js
     seen.add(play.wall.result);
     if (play.wall.result === 'catch') assert.deepEqual([play.kind, play.label, play.runs, m.score.team >= before + 1], ['out', WALL_SAC, 1, true]);
     const line = createPlayTimeline(play);
