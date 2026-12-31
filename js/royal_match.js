@@ -21,7 +21,7 @@ import { createRivalStaff, manageRival, pickRunPlan, runSpeedOf, stealGuard } fr
 import { rivalDefense } from './rival_defense.js';
 import { createMatchPrep, lineupTeam, misfitHitRate, rollTeamConditions } from './lineup.js';
 import { UNTRAINED } from './member_stats.js';
-import { battedBallOdds, ADVANCE_LABEL, BUNTS, DEFAULT_TRAJECTORY, pickEnemyPlan, pickEnemyShift, resolveOut, tendencyOf } from './shift.js';
+import { battedBallOdds, ADVANCE_LABEL, BROKEN_LABEL, BUNTS, DEFAULT_TRAJECTORY, pickEnemyPlan, pickEnemyShift, resolveOut, tendencyOf } from './shift.js';
 import { fatigueOf, staminaSupport, tire } from './pitcher_stamina.js';
 import { enemyBatterOf, enemyBatting, enemyPitcherOf, enemyPitching, enemyPitchingStats, guestTeamOf, nineOf, rivalTeam } from './rivals.js';
 import { guestDefense } from './guest_defense.js';
@@ -32,6 +32,7 @@ import { announceFeats } from './feats.js';
 import { startHuddle } from './huddle.js';
 import { addRevenge, blamedOf, droppedText, isHitBatter, LOOSE, noteLoose, playLoose, rollDropped, rollLoose, rollWildPass, WORDS } from './loose_ball.js';
 import { addAfterPass, canPass, PASS, passNotice, passPitch, passPitches, playPass, rivalPasses } from './pass_play.js';
+import { orderPickoff, rivalPickoff } from './pickoff.js';
 import { advanceHalf, endIfSettled, firstHalf, orderWord } from './innings.js';
 import { countDeed } from './match_deeds.js';
 import { playHit } from './hit_play.js';
@@ -525,7 +526,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   } else if (r < kProb + hitProb) {
     const onSecond = isOwnBatting ? team.find(({ name }) => name === runnerNames[1]) : null;
     hit = playHit(m, {
-      bases, names: runnerNames, odds, homerRate: hrProb, dive: skill?.dive, fielders, batterName, ids: [activeBatter?.id, onSecond?.id],
+      bases, names: runnerNames, odds, homerRate: hrProb, dive: skill?.dive, fielders, batterName, ids: [activeBatter?.id, onSecond?.id], shift: isOwnBatting ? m.enemyShift : m.ownShift, advances: move.advances,
       speed: isOwnBatting ? ownStats.speed + (batAbBonus.speed ?? 0) : runSpeedOf(m, batterName), runSpeed: isOwnBatting ? stealSpeedOf(onSecond, m.pinch) : runSpeedOf(m, runnerNames[1]),
     });
     ({ kind, label, dive } = hit);
@@ -571,7 +572,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
 
   m.runnerNames = special
     ? special.bases
-    : placeRunners(hit?.names ?? runnerNames, batterName, getRunnerList(m.runners), runsScored);
+    : placeRunners(hit?.names ?? (label === BROKEN_LABEL ? [null, null, null] : runnerNames), batterName, getRunnerList(m.runners), runsScored);
 
   if (runsScored > 0) {
     if (m.half === 'top') m.score.team += runsScored;
@@ -611,12 +612,12 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     trajectory: isOwnBatting ? ownStats.trajectory : enemyBatter.trajectory,
     before: bases, after: getRunnerList(m.runners), outsBefore, outs: outsAfterPlay - outsBefore,
     isLeft: forms.batter.isLeft,
-    outAt: special?.outAt ?? (label === '併殺打' ? 0 : isCutHome ? 1 : null),
+    outAt: special?.outAt ?? (['併殺打', BROKEN_LABEL].includes(label) ? 0 : isCutHome ? 1 : null),
     roll: [Math.random(), Math.random(), Math.random()],
     ...(error ? { errorAt: error.at, errorKind: error.kind } : {}),
     ...(isCutHome ? { isCutHome } : hit?.isDivable ? { isDivable: true } : {}),
     ...(home ? { home } : {}),
-    ...(dive ? { dive } : {}),
+    ...(dive ? { dive } : {}), ...(hit?.wall ? { wall: hit.wall } : {}), ...(['併殺打', BROKEN_LABEL].includes(label) ? { forced: runnerNames[0] } : {}),
   };
   if (!endIfSettled(m) && m.outs >= 3) advanceHalf(m);
   else if (m.done && isOwnBatting && m.isHome && !special?.isLoose) m.sayonaraBy = batterName; // 記録（feats.js）で使う
@@ -644,7 +645,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     pitches,
     lastPitch,
     ...(cutter ? { cutter: { id: cutter.id, name: cutter.name, runner: runnerNames[1] } } : {}),
-    ...(home ? { home } : {}), // 本塁の勝負
+    ...(home ? { home } : {}), ...(hit?.wall ? { wall: { ...hit.wall, rivalFace: rivalFaceOf(m, nineOf(m).find(({ name }) => name === hit.wall.name) ?? enemyBatterOf(m)) } } : {}), // 本塁の勝負と、塀際の美技
     ...(dive?.result === 'catch' ? { diver: skill.diver } : {}), // 飛びついて捕った隊員。結果の札に名前を出す
     forms,
     pitchesBefore,
@@ -712,8 +713,8 @@ export function advanceUntilInterventionOrEnd(state, m, sinceInning = m.inningNu
   let guard = 0;
   startRecap(m, sinceInning);
   while (!m.done && !needsDefense(m) && guard < MAX_PASSED) {
-    if (tryPickoff(m, matchupOf(m, getOwnMemberOnField(state, m)).pitcher)) {
-      if (m.outs >= 3) advanceHalf(m);
+    if (tryPickoff(m, matchupOf(m, getOwnMemberOnField(state, m)).pitcher) || rivalPickoff(m, enemyPitcherOf(m))) {
+      if (!endIfSettled(m) && m.outs >= 3) advanceHalf(m);
       continue;
     }
     if (tryLoose(state, m)) continue;
@@ -742,8 +743,7 @@ export function advanceUntilInterventionOrEnd(state, m, sinceInning = m.inningNu
     readyOpponent(state, m);
     m.tactics = drawTactics(state, m);
   } else {
-    m.needsIntervention = false;
-    m.tactics = [];
+    Object.assign(m, { needsIntervention: false, tactics: [] });
   }
   return m;
 }
@@ -786,6 +786,7 @@ export function useConfirmed(state, m, isUsing = true) {
   m.confirm = null;
   if (isUsing && confirm === 'unique') useMove(m, getOwnMemberOnField(state, m), { redraw: () => drawTactics(state, m) });
   if (isUsing && confirm === 'huddle') startHuddle(m);
+  if (isUsing && confirm === 'pickoff') orderPickoff(m, getOwnMemberOnField(state, m), { redraw: () => drawTactics(state, m), advance: () => advanceUntilInterventionOrEnd(state, m) });
   if (isUsing && confirm === 'rush') {
     m.isRushing = true;
     m.notices = [];

@@ -1,7 +1,7 @@
 // 打ったあとの、守備と走者の動き。「打席の結果 → だれが、いつ、どこにいるか」だけを決める（描くのは fielding_view.js）。
 // 結果は試合の計算（royal_match.js）で決まっているので、それに合う動きを作る。位置は field_positions.js と同じ座標、時間はミリ秒。
 import { spotsOf } from './field_positions.js';
-import { trajectoryOf } from './shift.js';
+import { BROKEN_LABEL, trajectoryOf } from './shift.js';
 
 const HOME = [56, 87];
 // 0 は本塁。4 は、1周して本塁
@@ -32,7 +32,7 @@ const DOUBLES = [[13, 27, 0], [37, 9, 0], [56, 1, 1], [75, 9, 2], [99, 27, 2]];
 const HOMERS = [[27, -7, 0], [56, -14, 1], [85, -7, 2]];
 const GROUND_SIDES = [['三', '遊'], ['投', '遊', '二'], ['二', '一']];
 const BUNT_SPOTS = { first: [68, 74], third: [44, 74], gap: [47, 68], push: [69, 57], pitcher: [56, 69], pop: [51, 77] };
-const GROUND_LABELS = ['併殺打', 'ゴロの間に進塁', '内野ゴロ…'];
+const GROUND_LABELS = ['併殺打', BROKEN_LABEL, 'ゴロの間に進塁', '内野ゴロ…'];
 // 塁に入る選手。前から順に、手の空いている人
 const COVERS = { 1: ['一', '二', '投'], 2: ['遊', '二', '中'], 3: ['三', '遊', '投'], 4: ['捕'] };
 
@@ -68,7 +68,7 @@ const isOutfieldError = ({ errorAt, shift }) => OUTFIELD.includes(errorAt) && !(
 function chooseType(play, r) {
   const { kind, label, bunt, field } = play;
   if (field.dive?.result === 'catch') return 'dive';
-  if (kind === 'homerun') return 'homer';
+  if (kind === 'homerun' || field.wall) return 'homer';
   if (bunt) return 'bunt';
   if (kind === 'error') return isOutfieldError(field) ? 'fly' : 'grounder';
   if (kind !== 'out') return 'hit';
@@ -210,13 +210,28 @@ export function planField(play) {
     marks.push({ atMs, isOut: true, at: BASES[base] });
   };
   let resultMs = 0;
+  let pivot = null; // 併殺の大写し（dp_view.js）。{ from（捕った人）, at（2塁に入る人）, first（1塁で受ける人）, startMs, skipMs（大写しで見せた分、とばす時間） }
 
   if (type === 'homer') {
-    const to = HOMERS[pick(weights, r2)].slice(0, 2);
-    hit(to, 1500, 42);
-    const chaser = nearest(OUTFIELD, to);
-    move(chaser, insideFence(to), 0, Math.max(1200, runTime(chaser, to)));
-    resultMs = 1450;
+    const { wall } = field; // 柵ぎわで跳ぶ外野手（wall_catch.js）
+    const to = HOMERS[wall ? OUTFIELD.indexOf(wall.at) : pick(weights, r2)].slice(0, 2);
+    const isCaught = wall?.result === 'catch';
+    const edge = insideFence(to);
+    hit(isCaught ? edge : to, 1500, 42);
+    const chaser = wall?.at ?? nearest(OUTFIELD, to);
+    move(chaser, edge, 0, wall ? 1150 : Math.max(1200, runTime(chaser, to)));
+    resultMs = isCaught ? 1500 : 1450;
+    if (isCaught) {
+      batter.outMs = 1500;
+      marks.push({ atMs: 1500, isOut: true, at: edge });
+      const scorer = runs > 0 && runners.find(({ from }) => from === 3);
+      if (scorer) { // 捕ってから走り出す
+        setRun(scorer, 1500, 1500 + BASE_MS);
+        resultMs = 1500 + BASE_MS;
+        throwTo(chaser, 4, 1500, resultMs + MARGIN_MS);
+        marks.push({ atMs: resultMs, isOut: false, at: HOME });
+      }
+    }
   } else if (type === 'hit' || type === 'dive') {
     const { dive } = field; // 自操作式で飛びついたとき。from は、捕れなければなったはずの当たり
     const isDouble = ['double', 'triple'].includes(dive?.from ?? kind); // 三塁打も、外野の奥まで飛ぶ
@@ -326,6 +341,11 @@ export function planField(play) {
       if (outRunner) {
         last = throwTo(name, outRunner.from + 1, grabbedMs);
         outOn(outRunner, last, outRunner.from + 1);
+        if (field.forced) pivot = { from: name, at: last.name, startMs: Math.max(grabbedMs + 60, last.atMs - PIVOT_LEAD_MS) };
+      }
+      if (outRunner && label === BROKEN_LABEL) { // 1塁へも投げるが、打者の足が先に着く
+        last = throwTo(last.name, 1, last.atMs, arrivals.get(batter) + MARGIN_MS);
+        marks.push({ atMs: arrivals.get(batter), isOut: false, at: BASES[1] });
       }
       if (batter.isOut) {
         last = throwTo(last.name, 1, last.atMs);
@@ -335,6 +355,7 @@ export function planField(play) {
         marks.push({ atMs: arrivals.get(batter), isOut: false, at: BASES[1] });
       }
       resultMs = Math.max(last.atMs, lastScore());
+      if (pivot) pivot = { ...pivot, first: last.name, skipMs: Math.max(0, last.atMs - pivot.startMs - 40) };
     }
   }
 
@@ -354,7 +375,8 @@ export function planField(play) {
     fielders, ball, marks, catches, dives, resultMs,
     diveMs: dives[0]?.atMs ?? null,
     homeAskMs: BASE_MS * 0.96, // 2塁の走者が、三塁を回るころ
-    clashMs: field.home?.isShown ? (field.home.isSafe ? arrivals.get(runners.find(({ from }) => from === 2)) : outRunner.outMs) - CLASH_LEAD_MS : null, // 本塁の勝負（home_play.js）の大写しが始まる時刻
+    pivot,
+    clashMs: pivot ? pivot.startMs : field.wall ? WALL_CLASH_MS : field.home?.isShown ? (field.home.isSafe ? arrivals.get(runners.find(({ from }) => from === 2)) : outRunner.outMs) - CLASH_LEAD_MS : null, // 本塁の勝負（home_play.js）の大写しが始まる時刻
     cut: cut && { startMs: cut.t0, endMs: cut.t1, from: cut.from, to: cut.to },
     runners: runners.map((runner) => ({ ...runner, startMs: leaveMs.get(runner), endMs: arrivals.get(runner) })),
     endMs: Math.max(resultMs + AFTER_RESULT_MS, lastBallMs + 250),
@@ -362,6 +384,8 @@ export function planField(play) {
 }
 
 const CLASH_LEAD_MS = 330;
+const PIVOT_LEAD_MS = 220; // 2塁へ球が届く、少し前から大写しにする
+const WALL_CLASH_MS = 1180; // 外野手が柵に着いて、跳ぶ大写し（wall_view.js）に変わる時刻
 const CUT_LEAD_MS = 260; // 本塁で刺すとき、走者が着くはずの時刻より、これだけ早く球が届く
 const DIVE_REACH = 3; // 飛びつく人は、球の落ちる所の、これだけ手前まで来る
 const DIVE_STAY_MS = 520; // 飛びついてから、起き上がるまで

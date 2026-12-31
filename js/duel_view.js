@@ -506,7 +506,7 @@ function drawCatcher(img, team, x, mitt, rivalFace) {
 }
 
 // 動く捕手（standing_catcher.js）に渡す、絵筆と部品の名前。sprite は部品の絵、dot は1ドットだけ塗る
-const movingPen = (img) => ({ ...penOf(img), blit: (name, x, y) => blit(img, name, x, y), sprite: (name) => part(name, img.rival), dot: (x, y, color) => put(img, x, y, color) });
+export const movingPen = (img) => ({ ...penOf(img), blit: (name, x, y) => blit(img, name, x, y), sprite: (name) => part(name, img.rival), dot: (x, y, color) => put(img, x, y, color) });
 const catcherParts = (team, face = 'base', rivalFace) => ({
   core: partName('core_front', team), head: batterHead(team, face, false, rivalFace), hand: (side) => handName(side, team, rivalFace),
   backCore: partName('near_core_back_square', team), backHead: partName('near_head_back', team), foot: partName('near_foot_right', team), glove: partName('near_glove', team),
@@ -580,7 +580,7 @@ function drawFingers(img, palm, wrist, skin, hasBall) {
 }
 
 // 相手の投手の頭と手は、専用の絵があれば（氷室）それを使う
-function pitcherPart(name, team, rivalLook) {
+export function pitcherPart(name, team, rivalLook) {
   const special = `near_${name}_${rivalLook}_${team}`;
   return team === RIVAL_LOOK && hasPart(special) ? special : partName(`near_${name}`, team);
 }
