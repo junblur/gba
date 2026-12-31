@@ -1,7 +1,8 @@
 // 選手の成績を出す所。打席に入ったときの帯・隊員の詳しい画面の「戦績」・試合のあとの「戦闘詳報」
 import { FEATS } from './feats.js';
+import { metersText } from './homer_far.js';
 import { kanji } from './match_report.js';
-import { averageText, eraText, totalOf } from './player_record.js';
+import { averageText, decisionsOf, eraText, totalOf } from './player_record.js';
 
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const escapeText = (text) => String(text ?? '').replace(/[&<>"']/g, (letter) => ESCAPES[letter]); // 名前は、選手が自由に付けられる
@@ -37,7 +38,7 @@ function featText({ feats = {} }) {
 
 // 隊員の詳しい画面。投げたことがあれば、投手の欄も出す
 export function renderRecordBox(member) {
-  const { games, batting, pitching } = totalOf(member);
+  const { games, batting, pitching, far } = totalOf(member);
   const rows = [
     ...(member.pos !== '投' || batting.atBats + batting.walks > 0 ? [[['打率', averageText(batting)], ['本塁打', batting.homers], ['打点', batting.runs], ['安打', batting.hits]]] : []),
     ...(member.pos === '投' || pitching.outs > 0 ? [[['防御率', eraText(pitching)], ['投球回', inningsText(pitching.outs)], ['三振', pitching.strikeouts], ['失点', pitching.lost]]] : []),
@@ -47,7 +48,7 @@ export function renderRecordBox(member) {
     <div class="rc-box">
       <h4><span>戦績（これまでの試合の合計）</span><span>${kanji(games)}試合</span></h4>
       ${games > 0 ? rows.map((row) => `<div class="rc-row">${row.map(cell).join('')}</div>`).join('') : '<p>まだ試合に出ていない。</p>'}
-      ${featText(member)}
+      ${far ? `<p class="rc-feats"><b>最長</b>本塁打の飛距離　${metersText(far)}米</p>` : ''}${featText(member)}
     </div>`;
 }
 
@@ -68,7 +69,9 @@ export function renderBattleReport({ royalMatch: match, team, week }) {
     const number = order.indexOf(name) + 1;
     return renderRow(`${number > 0 ? number : '退'} ${name}`, [line.atBats, line.hits, line.homers, line.runs, averageText(totals(name).batting)], honorOf(name));
   });
-  const pitchers = Object.entries(box.pitching).map(([name, line]) => renderRow(name, [inningsText(line.outs), line.strikeouts, line.walks, line.lost, eraText(totals(name).pitching)], box.batting[name] ? '' : honorOf(name)));
+  const { win, lose, save } = match.done ? decisionsOf(match) : {};
+  const markOf = (name) => (name === win ? '○ ' : name === lose ? '● ' : name === save ? '救 ' : '');
+  const pitchers = Object.entries(box.pitching).map(([name, line]) => renderRow(`${markOf(name)}${name}`, [inningsText(line.outs), line.strikeouts, line.walks, line.lost, eraText(totals(name).pitching)], box.batting[name] ? '' : honorOf(name)));
   return `
     <section class="game-screen">
       <div class="np-desk">
@@ -77,7 +80,7 @@ export function renderBattleReport({ royalMatch: match, team, week }) {
           <p>第${kanji(week)}週　対 ${escapeText(match.enemyTeam)}　${own} － ${enemy}　<b>${RESULTS[result]}</b></p>
           ${renderTable(['打者', '打数', '安打', '本塁打', '打点', '打率'], batters)}
           ${renderTable(['投手', '回', '三振', '四球', '失点', '防御率'], pitchers)}
-          <small>打率と防御率は、これまでの試合の合計</small>
+          <small>打率と防御率は、これまでの試合の合計。○は勝ち投手、●は負け投手、救はセーブ</small>
         </article>
       </div>
       <div class="cmd-dock">

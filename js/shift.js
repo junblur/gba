@@ -70,9 +70,12 @@ export function battedBallOdds(shiftId, tendencyId, level = DEFAULT_TRAJECTORY) 
     dp: DP_CHANCE * shift.dp * tendency.dp * trajectory.dp,
     sac: SAC_CHANCE * shift.sac * tendency.sac * trajectory.sac,
     score: SCORE_CHANCE * shift.score,
+    broken: BROKEN_CHANCE,
   };
 }
 
+export const BROKEN_LABEL = '併殺崩レ'; // 1塁の走者は2塁で封殺、打者は1塁に残る。塁の埋まり方は凡退と同じなので、勝ちやすさは変わらない
+const BROKEN_CHANCE = 0.2; // 走者が1塁だけの凡退（2死でない）のうちの割合
 export const ADVANCE_LABEL = 'ゴロの間に進塁';
 
 // 三振以外のアウトの結果。odds.advance は、ゴロの間に走者が1つ進む割合。occupied は塁に走者がいるか。{ bases, outs, runs, label } を返す
@@ -85,6 +88,7 @@ export function resolveOut(occupied, outs, odds, random = Math.random) {
   }
   if (outs < 2 && third && random() < odds.sac) return { bases: [first, second, false], outs: 1, runs: 1, label: '犠牲飛球' };
   if (outs < 2 && occupied.some(Boolean) && random() < (odds.advance ?? 0)) return { bases: [false, first, second], outs: 1, runs: third ? 1 : 0, label: ADVANCE_LABEL };
+  if (outs < 2 && first && !second && !third && random() < (odds.broken ?? 0)) return { bases: occupied, outs: 1, runs: 0, label: BROKEN_LABEL };
   return { bases: occupied, outs: 1, runs: 0, label: '' };
 }
 

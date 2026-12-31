@@ -47,6 +47,10 @@ const TEAMS = {
 const DEFAULT_TEAM = '第二遊撃隊';
 
 export const OWN_TEAM_NAME = '第一補給隊';
+// 画面に出す自軍の名前。勝ち抜き戦（gauntlet.js）のあいだだけ「選抜隊」になる
+let shownName = OWN_TEAM_NAME;
+export const ownTeamName = () => shownName;
+export const showOwnTeamAs = (name) => { shownName = name ?? OWN_TEAM_NAME; };
 export const OWN_TEAM_COLOR = '#94803f';
 export const TEAM_NAMES = Object.keys(TEAMS);
 

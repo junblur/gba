@@ -1,9 +1,24 @@
 // 手引書の動く絵。試合と同じ絵を使い、決まった動きをくり返す
 import { idlePose, MITT_SPOTS, pitchPose, playPose, TIMING } from './duel_motion.js';
+import { composeDive } from './dive_view.js';
+import { composeDouble as composeSteals, doubleMs } from './double_view.js';
+import { composeDouble as composeForce, HOME_PIVOT_MS } from './dp_view.js';
 import { composeDuel } from './duel_view.js';
+import { planField } from './fielding.js';
+import { composeFoe } from './foe_double_view.js';
+import { composeHidden, hiddenMs } from './hidden_view.js';
 import { composeField } from './fielding_view.js';
-import { createPlayTimeline } from './match_scene.js';
+import { composeHuddle, HUDDLE_MS } from './huddle_view.js';
+import { composeLoose } from './loose_view.js';
+import { composePickoff, PICKOFF_MS } from './pickoff_view.js';
 import { fitOfSpot } from './pitch_plan.js';
+import { lookOf } from './player_looks.js';
+import { composeRundown } from './rundown_view.js';
+import { renderParkCard } from './ui_park.js';
+import { PARK_TEAMS } from './park_traits.js';
+import { renderWeatherTag } from './ui_weather.js';
+import { composeWall, wallMs } from './wall_view.js';
+import { PARK_LIST } from './weather.js';
 import { arrivalOf, manualSwing, poseTime, SWING_LEAD_MS } from './manual_view.js';
 
 const WIDTH = 290;
@@ -53,44 +68,99 @@ const throwFigure = {
   compose: (ms) => composeDuel(ms < AIM_MS ? { ...idlePose(false, 9000 + ms, FORMS), zone: { aim: LOW_OUTSIDE } } : playPose(THROW, Math.min(TIMING.end, ms - AIM_MS)), WIDTH, TEAM),
 };
 
-// 外野の前に落ちそうな打球へ、飛びつく
-const DIVE = { slowMs: 1000, restMs: 1300 };
-const EMPTY = [false, false, false];
-const CAUGHT = {
-  kind: 'out', label: '好捕', isOwnBatting: false, runs: 0, pitches: [], forms: FORMS,
-  field: { shift: 'normal', tendency: 'normal', trajectory: 2, before: EMPTY, after: EMPTY, outsBefore: 0, outs: 1, outAt: null, roll: [0.8, 0.5, 0.5], dive: { result: 'catch', from: 'single' } },
-};
-let divePlan = null; // 初めて開いたときに作る
+// きわどい打球へ飛びつく（dive_view.js）
+const DIVE = { slowMs: 1500, restMs: 900 };
 const diveFigure = {
-  durationMs: DIVE.slowMs + DIVE.restMs,
-  crop: { x: 25, y: 20, w: 240, h: 160 },
+  durationMs: DIVE.slowMs + DIVE.restMs, crop: { x: 0, y: 0, w: 290, h: 200 },
   compose(ms) {
-    divePlan ??= createPlayTimeline(CAUGHT).plan;
-    const left = 1 - ms / DIVE.slowMs;
-    const isBefore = left > 0;
-    const ring = { at: divePlan.ball[0].to, size: RING.size, outer: RING.size + Math.max(0, left) * RING.spread, color: left * DIVE.slowMs < RING.nowMs * 2 ? 'now' : 'wait' };
-    return composeField({ plan: divePlan, isOwnBatting: false, ms: isBefore ? divePlan.diveMs * Math.min(0.995, 1 - left) : divePlan.diveMs + ms - DIVE.slowMs, ...(isBefore && { ring }) }, WIDTH, TEAM);
+    const q = Math.min(1, ms / DIVE.slowMs);
+    const ring = q < 1 ? { size: 22, outer: 22 + (1 - q) * 80, color: q > 0.96 ? 'now' : 'wait' } : null;
+    return composeDive({ look: 'own', enemyTeam: TEAM, q, ms, ring, ...(q < 1 ? {} : { result: 'catch', sinceMs: ms - DIVE.slowMs }) }, WIDTH);
   },
 };
 
-export const FIGURES = { swing: pitchFigure(false), ball: pitchFigure(true), pitch: throwFigure, dive: diveFigure };
+// 試合の大写しを、そのまま見せる。場面ごとに絵の大きさが違うので、下の真ん中を同じ形に切り取って、大きさをそろえる
+const CLOSE = { w: 230, h: 154 };
+function fitted({ w, h, data }, size) {
+  const wide = Math.min(w, Math.floor((h * size.w) / size.h));
+  const rate = wide / size.w;
+  const [left, top] = [(w - wide) >> 1, h - Math.floor(size.h * rate)];
+  const [from, to] = [new Uint32Array(data.buffer, data.byteOffset, w * h), new Uint32Array(size.w * size.h)];
+  for (let y = 0; y < size.h; y++) for (let x = 0; x < size.w; x++) to[y * size.w + x] = from[(top + Math.floor(y * rate)) * w + left + Math.floor(x * rate)];
+  return { ...size, data: new Uint8ClampedArray(to.buffer) };
+}
+const TALL = { w: 230, h: 200 }; // 上下に分けて見せる場面
+const closeFigure = (durationMs, compose, size = CLOSE) => ({ durationMs, width: size.w, height: size.h, crop: { x: 0, y: 0, ...size }, compose: (ms) => fitted(compose(ms), size) });
+
+const [PITCHER, FIRST_MAN, CATCHER_LOOK] = ['unique_pitcher', 'gaspar', 'kuroda'];
+const OWN_CAST = Object.fromEntries([...'投捕一二三遊左中右'].map((at) => [at, { look: at === '捕' ? CATCHER_LOOK : at === '一' ? FIRST_MAN : 'own' }]));
+const RUNDOWN_CAST = { chaser: { look: 'own' }, receiver: { look: FIRST_MAN }, runner: { rivalFace: 1 } };
+const RUNDOWN_TURNS = [{ phase: 'ask', side: -1, turn: 0, seen: 'cut', play: null }, { phase: 'turn', side: -1, turn: 0, seen: 'cut', play: { defense: 'chase', runner: 'cut', result: 'out' } }];
+const rundownFigure = closeFigure(3000, (ms) => composeRundown({ from: 0, isOwnBatting: false, cast: RUNDOWN_CAST, enemyTeam: TEAM }, RUNDOWN_TURNS[Number(ms >= 1300)], ms >= 1300 ? ms - 1300 : ms));
+
+const STEAL = { kind: 'race', isSecondSafe: true, isHomeSafe: true, firstLook: 'own', thirdLook: FIRST_MAN, catcherFace: 0, coverFace: 2, enemyTeam: TEAM };
+const FOE_SCENE = { firstFace: 1, thirdFace: 2, catcherLook: CATCHER_LOOK, coverLook: 'own', enemyTeam: TEAM };
+const FOE_PHASES = [['start', 1200], ['catch', 1000], ['ask', 1700]]; // 走り出し・捕手が構える・三塁の走者を見る
+const foeFigure = closeFigure(FOE_PHASES.reduce((sum, [, ms]) => sum + ms, 0), (ms) => {
+  let since = ms;
+  const [phase] = FOE_PHASES.find(([, length]) => (since -= length) < 0);
+  return composeFoe(FOE_SCENE, { phase, seen: 'go' }, since + FOE_PHASES.find(([name]) => name === phase)[1]);
+});
+
+// 上から見た、内野飛球
+const FLY = {
+  kind: 'out', label: '内野飛球', isOwnBatting: false, runs: 0,
+  field: { park: TEAM, shift: 'normal', tendency: 'normal', trajectory: 2, before: [true, true, false], after: [true, true, false], outsBefore: 0, outs: 1, outAt: null, roll: [0.5, 0.4, 0.5], infieldFly: { isDropped: true } },
+};
+let flyPlan = null; // 初めて開いたときに作る
+const flyFigure = {
+  durationMs: 2900, crop: { x: 25, y: 40, w: 240, h: 160 },
+  compose: (ms) => composeField({ plan: (flyPlan ??= planField(FLY)), isOwnBatting: false, ms }, WIDTH, TEAM),
+};
+
+// 円陣と、捕手の動き。試合の場面（huddle_view.js・loose_view.js）をそのまま使う。width は、その場面の絵の幅
+const HUDDLE_LOOKS = ['hero', 'kuroda', 'gaspar', 'unique_shortstop', 'hirata'].map(lookOf);
+const huddleFigure = {
+  durationMs: HUDDLE_MS - 1200, width: 210, crop: { x: 0, y: 62, w: 210, h: 118 },
+  compose: (ms) => composeHuddle({ looks: HUDDLE_LOOKS, enemyTeam: TEAM }, ms),
+};
+const catcherFigure = (style, durationMs) => ({
+  durationMs, width: 230, crop: { x: 10, y: 62, w: 210, h: 118 },
+  compose: (ms) => composeLoose({ style, course: 'inner', isOwnBatting: false, forms: FORMS, ids: { ownLook: 'unique_pitcher', catcherLook: 'kuroda' }, enemyTeam: TEAM }, ms + 500),
+});
+
+export const FIGURES = {
+  huddle: huddleFigure, block: catcherFigure('block', 2100), wild: catcherFigure('low', 2900),
+  pickoff: closeFigure(PICKOFF_MS - 600, (ms) => composePickoff({ kind: 'out', base: 0, isLeft: false, isOwnBatting: false, pitcherLook: PITCHER, coverLook: FIRST_MAN, runnerFace: 1, enemyTeam: TEAM }, ms)),
+  hidden: closeFigure(hiddenMs({ kind: 'out' }) - 700, (ms) => composeHidden({ kind: 'out', base: 0, coverLook: FIRST_MAN, pitcherLook: PITCHER, runnerFace: 1, enemyTeam: TEAM }, ms)),
+  rundown: rundownFigure, double: closeFigure(doubleMs(STEAL) - 900, (ms) => composeSteals(STEAL, ms), TALL), foe: foeFigure, fly: flyFigure,
+  foul: closeFigure(wallMs({ result: 'catch' }), (ms) => composeWall({ at: '一', look: FIRST_MAN, result: 'catch', isFoul: true, enemyTeam: TEAM }, ms)),
+  homedp: closeFigure(HOME_PIVOT_MS + 300, (ms) => composeForce({ isHome: true, from: '投', at: '捕', first: '一', cast: { ...OWN_CAST, runner: { rivalFace: 1 }, batter: { rivalFace: 2 } }, enemyTeam: TEAM }, Math.min(ms, HOME_PIVOT_MS - 1))),
+  swing: pitchFigure(false), ball: pitchFigure(true), pitch: throwFigure, dive: diveFigure,
+};
 
 // 動かない図。投げる画面と同じ九マスと、しるしを止める棒
 const MARKS = { good: '◎', bad: '△', plain: '' };
 const spotsOf = (ball) => Array.from({ length: 9 }, (_, cell) => `<span>${MARKS[fitOfSpot(ball, cell)]}</span>`).join('');
+// 風の札の見本。外野が北の球場で、南・北・西の風
+const WINDS = [{ sky: 'clear', from: 8, speed: 7 }, { sky: 'cloud', from: 0, speed: 5 }, { sky: 'rain', from: 12, speed: 3 }];
 export const PICTURES = {
+  winds: `<div class="hb-winds">${[['追い風', '本塁打が増える'], ['向かい風', '本塁打が減る'], ['横風', 'ほぼ変わらない']].map(([name, note], i) => `<div>${renderWeatherTag({ ...WINDS[i], facing: 0 })}<b>${name}</b><small>${note}</small></div>`).join('')}</div>`,
+  parks: `<ul class="hb-parks">${PARK_LIST.map(({ name, gloss, note }) => `<li><b>${name}</b><small>${gloss}</small><span>${note}</span></li>`).join('')}</ul>`,
+  grounds: `<div class="hb-grounds">${PARK_TEAMS.map((team) => `<div><small>${team}</small>${renderParkCard(team)}</div>`).join('')}</div>`,
   spots: `<div class="hb-spots">${[['直球', null], ['落ちる球', 'フォーク'], ['横に曲がる球', 'スライダー']].map(([name, ball]) => `<div><b>${name}</b><div>${spotsOf(ball)}</div></div>`).join('')}</div><p class="hb-sides">右打ちの打者のとき　←外角　内角→</p>`,
 };
 
 // canvas に、figure の動きをくり返し描く。戻り値は止める関数
 export function startFigure(canvas, figure) {
   const { x, y, w, h } = figure.crop;
+  const { width = WIDTH } = figure;
   Object.assign(canvas, { width: w, height: h });
   const context = canvas.getContext('2d');
   let frameId = null;
   const paint = (now) => {
     const { data } = figure.compose(now % figure.durationMs);
-    context.putImageData(new ImageData(data, WIDTH, data.length / 4 / WIDTH), -x, -y);
+    context.putImageData(new ImageData(data, width, data.length / 4 / width), -x, -y);
     frameId = requestAnimationFrame(paint);
   };
   frameId = requestAnimationFrame(paint);

@@ -45,7 +45,7 @@ const RIVAL_TEAMS = {
     smallBall: 1.2,
     adjust: { batting: 0, pitching: -11 },
     legs: 0.05,
-    balance: { attack: -0.002, defend: -0.078 },
+    balance: { attack: -0.002, defend: -0.072 },
     reliever: { name: '冬木', rank: '上等兵', pos: '投', type: 'normal', staminaStat: 38 },
     players: [
       { name: '笹森', rank: '上等兵', pos: '外', type: 'speed' },
@@ -68,7 +68,7 @@ const RIVAL_TEAMS = {
     smallBall: 0.3,
     adjust: { batting: -3, pitching: 0 },
     legs: 0.02,
-    balance: { attack: -0.003, defend: -0.064 },
+    balance: { attack: -0.003, defend: -0.069 },
     reliever: { name: '車谷', rank: '伍長', pos: '投', type: 'normal', staminaStat: 36 },
     players: [
       { name: '鍛冶', rank: '兵長', pos: '二', type: 'contact' },
@@ -114,7 +114,7 @@ const RIVAL_TEAMS = {
     smallBall: 1.3,
     adjust: { batting: -1, pitching: -20 },
     legs: 0.07,
-    balance: { attack: -0.002, defend: -0.082 },
+    balance: { attack: -0.002, defend: -0.088 },
     players: [
       { name: '影山', rank: '軍曹', pos: '遊', type: 'speed', abilities: ['teppeki'] },
       { name: '松下', rank: '上等兵', pos: '二', type: 'contact', abilities: ['haisui'] },
@@ -136,7 +136,7 @@ const RIVAL_TEAMS = {
     smallBall: 1,
     adjust: { batting: -9, pitching: -24 },
     legs: 0.1,
-    balance: { attack: 0.003, defend: -0.046 },
+    balance: { attack: 0.003, defend: -0.055 },
     players: [
       { name: '一文字', rank: '曹長', pos: '遊', type: 'speed', abilities: ['kyokugei'] },
       { name: '如月', rank: '軍曹', pos: '二', type: 'contact', abilities: ['shiki_up'] },

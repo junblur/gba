@@ -7,6 +7,7 @@ import { startBoard } from './board_view.js';
 import { jingleFor } from './bgm.js';
 import { getControl } from './control_switch.js';
 import { rollCourse } from './course.js';
+import { throwsLeft, withHands } from './fielder_hands.js';
 import { memberAt } from './fielding_skill.js';
 import { diveWide, isClosePlay } from './manual_rules.js';
 import { hideSkillWord, OUTFOXED, showSkillWord, skillWord, startAim, startDive, startSwing, startThrow } from './manual_view.js';
@@ -15,9 +16,9 @@ import { classifyPlay, HOLD_MS, NEWS_GAP_MS, showChange, showMatchEffect, showNe
 import { showWalkIn, takeWalkIn, WALK_IN_CUES, walkInMs } from './mound_walk.js';
 import { rollWait } from './pitch_plan.js';
 import { lookOf } from './player_looks.js';
-import { enemyBatterOf, enemyPitcherOf } from './rivals.js';
+import { enemyBatterOf, enemyPitcherOf, nineOf } from './rivals.js';
 import { createPlayTimeline, looksOf, startDuel, startIdle } from './match_scene.js';
-import { showPitchCall, showPitchTag } from './pitch_call.js';
+import { showFlyCall, showPitchCall, showPitchTag } from './pitch_call.js';
 import { hasBoard } from './recap.js';
 import { rivalFaceOf, rivalFaceOnField } from './rival_faces.js';
 import { battingStatsOf, getFormsOnField, getOwnCatcherOnField, getMatchTeam, getOwnMemberOnField, previewPitch, previewPlay } from './royal_match.js';
@@ -30,6 +31,17 @@ import { LOOSE_CUES, showLoose } from './loose_view.js';
 import { askHome, closeHomeWord, showHomeWord } from './home_play.js';
 import { closeThrow, ENTRANCE_CUES, entranceSkill, showThrow, showTrump, TRUMP_MS } from './skill_show.js';
 import { isSmallBall } from './small_ball.js';
+import { isFresh } from './pickoff.js';
+import { pickoffCues, showPickoff } from './pickoff_view.js';
+import { doubleCues, showDouble } from './double_view.js';
+import { clearFar, showFar } from './homer_far.js';
+import { closeGrandWord, showGrandWord } from './grand_view.js';
+import { hiddenCues, showHidden } from './hidden_view.js';
+import { foeRates } from './foe_double.js';
+import { showFoeDouble } from './foe_double_view.js';
+import { showRundown } from './rundown_view.js';
+import { getRunnerList } from './runners.js';
+import { showSteal, stealCues } from './steal_view.js';
 import { OWN_TEAM_COLOR, teamStyle } from './team_colors.js';
 import { closeTurn, openTurn, showTurn, turningPointOf } from './turning_point.js';
 
@@ -53,6 +65,7 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
   // いまの打者が打席に入った時刻。画面を描き直しても、所作は最初からやり直さない
   let entry = { key: '', startMs: 0, isClimax: false, walkIn: null, skill: null };
   let climax = null; // にらみ合いを見せている間だけ入る
+  let chasing = null; // 挟殺を見せている間だけ入る
   let walkIn = null; // 投手がマウンドへ向かうのを見せている間だけ入る
   function entryStartMs(match) {
     const key = [getState().week, match.inningNum, match.half, match.batterIndex, match.enemyBatterIndex, getOwnMemberOnField(getState(), match)?.id].join('/');
@@ -133,6 +146,117 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     });
   }
 
+  const fieldersOf = (match, isOwnBatting) => (isOwnBatting ? nineOf(match) : getMatchTeam(getState(), match)); // 守っている9人
+
+  // 大写しに出る人の絵。味方は look、敵は顔（rivalFace）
+  const artOf = (match, isOwnBatting) => (member, isBatting) => (isBatting === isOwnBatting
+    ? { look: lookOf(getMatchTeam(getState(), match).find(({ name }) => name === member?.name)?.id) }
+    : { look: null, rivalFace: rivalFaceOf(match, nineOf(match).find(({ name }) => name === member?.name) ?? enemyBatterOf(match)) });
+
+  // 奪塁。打席の映像がないので、次の画面に進む前に1回だけ見せる
+  function showStealPlay(match, onEnd) {
+    const { steal } = match;
+    match.steal = null;
+    const lookAt = (name) => lookOf(getMatchTeam(getState(), match).find((member) => member.name === name)?.id);
+    const faceAt = (isIt) => rivalFaceOf(match, nineOf(match).find(isIt) ?? enemyBatterOf(match));
+    const { isOwnBatting, runner, catcher, cover } = steal;
+    const cast = isOwnBatting
+      ? { runnerLook: lookAt(runner), catcherFace: faceAt(({ pos }) => pos === '捕'), coverFace: faceAt(({ pos }) => pos === cover) }
+      : { runnerFace: faceAt(({ name }) => name === runner), catcherLook: lookAt(catcher), coverLook: lookOf(memberAt(getMatchTeam(getState(), match), cover)?.id) };
+    const isCoverLeft = throwsLeft(memberAt(fieldersOf(match, isOwnBatting), cover));
+    if (steal.partner) Object.assign(cast, isOwnBatting ? { partnerLook: lookAt(steal.partner) } : { partnerFace: faceAt(({ name }) => name === steal.partner) });
+    playCues(stealCues(steal));
+    walkIn = showSteal(document.querySelector('.rm-field-stage'), { ...steal, ...cast, isCoverLeft, enemyTeam: match.enemyTeam }, () => {
+      walkIn = null;
+      onEnd();
+    });
+  }
+
+  // 牽制。指示したものは必ず、ほかは、いまの打席の前に起きたときだけ見せる
+  function showPickoffPlay(match) {
+    const { pickoff } = match;
+    match.pickoff = null;
+    const lookAt = (name) => lookOf(getMatchTeam(getState(), match).find((member) => member.name === name)?.id);
+    const foeAt = (isIt) => nineOf(match).find(isIt) ?? enemyBatterOf(match);
+    const { isOwnBatting, runner, pitcher, cover } = pickoff;
+    const foe = enemyPitcherOf(match);
+    const cast = isOwnBatting
+      ? { runnerLook: lookAt(runner), pitcherFace: rivalFaceOf(match, foe), pitcherArt: foe.look, coverFace: rivalFaceOf(match, foeAt(({ pos }) => pos === cover)) }
+      : { runnerFace: rivalFaceOf(match, foeAt(({ name }) => name === runner)), pitcherLook: lookAt(pitcher), coverLook: lookOf(memberAt(getMatchTeam(getState(), match), cover)?.id) };
+    const isCoverLeft = throwsLeft(memberAt(fieldersOf(match, isOwnBatting), cover));
+    playCues(pickoffCues(pickoff));
+    walkIn = showPickoff(document.querySelector('.rm-field-stage'), { ...pickoff, ...cast, isCoverLeft, enemyTeam: match.enemyTeam }, () => {
+      walkIn = null;
+      showIdle();
+    });
+  }
+
+  // 一・三塁の重盗。指示したときに1回だけ見せる
+  function showDoublePlay(match) {
+    const { double } = match;
+    match.double = null;
+    const art = artOf(match, true);
+    const cover = memberAt(nineOf(match), double.cover);
+    playCues(doubleCues(double));
+    walkIn = showDouble(document.querySelector('.rm-field-stage'), {
+      ...double, firstLook: art({ name: double.first }, true).look, thirdLook: art({ name: double.third }, true).look, catcherFace: art(memberAt(nineOf(match), '捕'), false).rivalFace, coverFace: art(cover, false).rivalFace, isCoverLeft: throwsLeft(cover), enemyTeam: match.enemyTeam,
+    }, () => {
+      walkIn = null;
+      showIdle();
+    });
+  }
+
+  // 隠し球。指示したときに1回だけ見せる
+  function showHiddenPlay(match) {
+    const { hidden } = match;
+    match.hidden = null;
+    const art = artOf(match, false);
+    const nine = fieldersOf(match, false);
+    const [cover, pitcher] = [memberAt(nine, hidden.cover), nine.find(({ name }) => name === hidden.pitcher)];
+    playCues(hiddenCues(hidden));
+    walkIn = showHidden(document.querySelector('.rm-field-stage'), {
+      ...hidden, runnerFace: art({ name: hidden.runner }, true).rivalFace, coverLook: art(cover, false).look, pitcherLook: art(pitcher, false).look, isCoverLeft: throwsLeft(cover), isLeft: throwsLeft(pitcher), enemyTeam: match.enemyTeam,
+    }, () => {
+      walkIn = null;
+      showIdle();
+    });
+  }
+
+  // 挟殺。手を選ぶあいだは、ほかの操作を受けない。決着したら act で試合に入れる
+  function showRundownPlay(match) {
+    const { rundown } = match;
+    const art = artOf(match, rundown.isOwnBatting);
+    const nine = fieldersOf(match, rundown.isOwnBatting);
+    const fielder = (at) => ({ ...art(memberAt(nine, at), false), isLeft: throwsLeft(memberAt(nine, at)) });
+    const cast = { chaser: fielder(rundown.chaser), receiver: fielder(rundown.receiver), runner: art({ name: rundown.runner }, true) };
+    for (const one of Object.values(cast)) one.look ??= undefined; // 敵は、相手の絵で描く
+    chasing = showRundown(document.querySelector('.rm-field-stage'), { ...rundown, rundown, cast, enemyTeam: match.enemyTeam }, { outs: match.outs, hasThird: Boolean(getRunnerList(match.runners)[2]) }, {
+      onSound: (name, volume) => sound.play(name, volume),
+      onEnd: (end) => {
+        chasing = null;
+        act('rundown-end', { end });
+      },
+    });
+  }
+
+  // 敵の重盗。選ぶあいだは、ほかの操作を受けない。決着したら act で試合に入れる
+  function showFoePlay(match) {
+    const { foeDouble: foe } = match;
+    const art = artOf(match, false);
+    const nine = fieldersOf(match, false);
+    const cover = memberAt(nine, foe.cover);
+    const scene = {
+      firstFace: art({ name: foe.first }, true).rivalFace, thirdFace: art({ name: foe.third }, true).rivalFace, catcherLook: art(memberAt(nine, '捕'), false).look, coverLook: art(cover, false).look, isCoverLeft: throwsLeft(cover), enemyTeam: match.enemyTeam,
+    };
+    chasing = showFoeDouble(document.querySelector('.rm-field-stage'), scene, { foe, rates: foeRates(match, nine), outs: match.outs }, {
+      onSound: (name, volume) => sound.play(name, volume),
+      onEnd: (end) => {
+        chasing = null;
+        act('foe-double-end', { end });
+      },
+    });
+  }
+
   const standing = ({ batter: { entrance: _walked, ...batter }, ...forms }) => ({ ...forms, batter }); // もう打席まで歩いてきたので、くり返さない
 
   function showIdle() {
@@ -142,11 +266,21 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     climax = null;
     walkIn?.close();
     walkIn = null;
+    chasing?.close();
+    chasing = null;
     if (activeDuel || cheer || manual || !document.querySelector('.rm-scene')) return;
     const match = getState().royalMatch;
     if (!match) return;
     hideSkillWord(document);
+    clearFar(document);
     if (match.isHuddleNew) return void showTeamHuddle(match);
+    if (match.steal) return void showStealPlay(match, showIdle);
+    if (match.pickoff && !isFresh(match)) match.pickoff = null;
+    if (match.pickoff) return void showPickoffPlay(match);
+    if (match.double) return void showDoublePlay(match);
+    if (match.hidden) return void showHiddenPlay(match);
+    if (match.rundown && !match.done) return void showRundownPlay(match);
+    if (match.foeDouble && !match.done) return void showFoePlay(match);
     const { loose } = match;
     match.loose = null;
     if (loose && !match.done && loose.key === plateKey(match)) return void showLooseBall(match, loose);
@@ -180,6 +314,7 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     isBoardWaiting = true; // ボードのうしろの試合画面は、進める前のまま
     render();
     stopIdle();
+    if (getState().royalMatch.steal) return void showStealPlay(getState().royalMatch, showBoard);
     activeBoard = startBoard({
       screen: document.querySelector('.game-screen'),
       match: getState().royalMatch,
@@ -211,7 +346,7 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     }
     const match = getState().royalMatch;
     const own = getOwnMemberOnField(getState(), match);
-    const ids = { ownMemberId: own?.id ?? null, ownCatcherId: getOwnCatcherOnField(getState(), match)?.id ?? null, rivalFace: rivalFaceOnField(match), forms: getFormsOnField(getState(), match, tacticId) };
+    const ids = { ownMemberId: own?.id ?? null, ownCatcherId: getOwnCatcherOnField(getState(), match)?.id ?? null, rivalFace: rivalFaceOnField(match), forms: standing(getFormsOnField(getState(), match, tacticId)) }; // 好機でも、もう打席に着いている
     const finish = (skill) => {
       manual = null;
       act('match-manual', { dataset: { tacticId }, skill });
@@ -251,11 +386,11 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
       finish(seeded);
       return;
     }
-    const caught = { ...play, pitches: [], kind: 'out', label: '好捕', runs: 0, field: { ...play.field, after: play.field.before, outs: 1, dive: { result: 'catch', from: play.kind } }, manual: 'course' in skill ? { course: skill.course } : null };
+    const caught = { ...withHands(play, getMatchTeam(getState(), match)), pitches: [], kind: 'out', label: '好捕', runs: 0, field: { ...play.field, after: play.field.before, outs: 1, dive: { result: 'catch', from: play.kind } }, manual: 'course' in skill ? { course: skill.course } : null };
     const at = createPlayTimeline(caught).plan.dives[0].name;
     const fielder = memberAt(getMatchTeam(getState(), match), at);
     manual = startDive({
-      root: document, ids, play: caught, fromMs: MANUAL_FROM_MS, holdMs: HOLD_MS[classifyPlay(play)], wide: diveWide(fielder?.defense, calcAbilityBonus(fielder, 'defense').dive), who: `${AT_NAMES[at] ?? at}の${fielder?.name ?? '隊員'}`,
+      root: document, ids, play: caught, fromMs: MANUAL_FROM_MS, holdMs: HOLD_MS[classifyPlay(play)], wide: diveWide(fielder?.defense, calcAbilityBonus(fielder, 'defense').dive), who: `${AT_NAMES[at] ?? at}の${fielder?.name ?? '隊員'}`, defense: fielder?.defense ?? 40, cast: { look: lookOf(fielder?.id), isLeft: throwsLeft(fielder) },
       onSound: (name, volume) => sound.play(name, volume), onDone: (dive) => finish({ ...seeded, dive, diver: fielder?.name }),
     });
   }
@@ -269,6 +404,7 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     const team = getMatchTeam(getState(), getState().royalMatch);
     const name = team.find(({ id }) => id === play.ownMemberId)?.name ?? '';
     closeTurn(document);
+    clearFar(document);
     CHEER_CUES[kind].forEach(([cueName, volume, ms]) => sound.play(cueName, volume, ms));
     cheer = showCheer(document.querySelector('.rm-field-stage'), { kind, place, isOver, title: `${name}${isOver && kind === 'hero' ? 'の一打で、サヨナラ勝ち！' : CHEER_WORDS[kind]}`, enemyTeam: getState().royalMatch.enemyTeam, ...castOf(play, team) }, () => {
       cheer = null;
@@ -276,13 +412,17 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     });
   }
 
-  function showPlay(play) {
+  function showPlay(record) {
+    const match = getState().royalMatch;
+    const play = withHands(record, fieldersOf(match, record.isOwnBatting), artOf(match, record.isOwnBatting));
+    if (record.isPerfect) play.grand = { pitcherFace: rivalFaceOf(match, enemyPitcherOf(match)), isPitcherLeft: play.forms?.pitcher?.isLeft };
     const turn = turningPointOf(play);
     const showResult = () => {
       render();
       const stage = document.querySelector('.rm-field-stage');
       if (turn) showTurn(stage, play, turn);
       else showMatchEffect(stage, play);
+      showFar(stage, play);
     };
     const goOn = () => {
       if (isBoardWaiting) {
@@ -313,7 +453,8 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
       },
       onSound: (name, volume) => sound.play(name, volume),
       onThrow: (isOn) => (isOn ? showThrow(document, play.cutter.name) : closeThrow(document)),
-      onClash: (isOn) => (isOn ? showHomeWord(document, play.home, play.home.isSafe === play.isOwnBatting) : closeHomeWord(document)),
+      onClash: (isOn) => (play.grand ? (isOn ? showGrandWord(document, play.batterName) : closeGrandWord(document)) : play.wall || !play.home ? null : isOn ? showHomeWord(document, play.home, play.home.isSafe === play.isOwnBatting) : closeHomeWord(document)),
+      onFlyCall: () => showFlyCall(document),
       onCall: (pitch, number) => showPitchCall(document, pitch, number, play.pitchesBefore),
       onLastPitch: () => {
         showPitchTag(document, play.lastPitch);
@@ -336,7 +477,7 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     manual = { isWaiting: true };
     document.querySelector('.rm-field-stage')?.classList.add('is-playing');
     startDuel({
-      root: document, play: { ...play, home: null, field: { ...play.field, home: null } }, fromMs: play.word ? MANUAL_FROM_MS : 0, holdMs: HOLD_MS[classifyPlay(play)],
+      root: document, play: { ...withHands(play, fieldersOf(getState().royalMatch, play.isOwnBatting)), home: null, field: { ...play.field, home: null } }, fromMs: play.word ? MANUAL_FROM_MS : 0, holdMs: HOLD_MS[classifyPlay(play)],
       onSound: (name, volume) => sound.play(name, volume),
       onCall: (pitch, number) => showPitchCall(document, pitch, number, play.pitchesBefore),
       onLastPitch: () => showPitchTag(document, play.lastPitch),
@@ -358,6 +499,11 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
   function tap(action = null) {
     if (manual?.answer) { // 本塁へ走るかは、下のA・Bボタンでも答えられる
       if (action === 'pad-a' || action === 'pad-b') manual.answer(action === 'pad-a');
+      return true;
+    }
+    if (chasing) { // 挟殺の手は、下のA・Bボタンでも選べる
+      if (action === 'pad-a' || action === 'pad-b') chasing.pick(action === 'pad-a' ? 0 : 1);
+      chasing?.finish();
       return true;
     }
     if (climax) { // にらみ合いの間は、どこを押しても、先へ進めるだけにする

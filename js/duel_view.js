@@ -2,11 +2,12 @@
 // 人物は自作キャラの部品（soldier_art.js、専用の絵がある人は gaspar_art.js・unique_shortstop_art.js・unique_pitcher_art.js・hirata_art.js・kuroda_art.js・saeki_art.js・washio_art.js・teim_art.js・touji_art.js・akai_art.js、補充兵は recruit_art.js、対戦相手は rival_art.js、早瀬は相手でも自軍でも hayase_art.js、相手の雪村は yukimura_art.js、相手の轟と鬼頭は tanker_art.js、相手の御影は mikage_art.js、相手の氷室は himuro_art.js、相手の獅子堂は shishidou_art.js、相手の天城は amagi_art.js）、木は art.js の球場を使い、ほかは下の関数で描く。
 import { CIRCLE_SHIFT } from './clutch_routines.js';
 import { drawMovingCatcher } from './standing_catcher.js';
-import { drawCatcherGear, drawCatcherMask, drawUmpire } from './plate_gear.js';
+import { drawCatcherGear, drawCatcherMask, drawUmpire, UMPIRE_FOOT, umpireSide } from './plate_gear.js';
 import { ART } from './art.js';
-import { barePatch, filledHole, parkOf, puddle } from './ballparks.js';
+import { filledHole, parkOf, puddle } from './ballparks.js';
 import { batLine } from './batting_form.js';
 import { drawDust } from './dust.js';
+import { drawDuelFires } from './night_light.js';
 import { CELL, courseOffset } from './course.js';
 import { bendAt } from './pitch_types.js';
 import { ballOnFingers, releasePoint } from './pitching_form.js';
@@ -27,6 +28,7 @@ import { KITOU_ART, TODOROKI_ART } from './tanker_art.js';
 import { TEIM_ART } from './teim_art.js';
 import { TOUJI_ART } from './touji_art.js';
 import { UNIQUE_PITCHER_ART } from './unique_pitcher_art.js';
+import { mixedParts } from './mixed_looks.js';
 import { OWN_LOOK } from './player_looks.js';
 import { UNIQUE_SHORTSTOP_ART } from './unique_shortstop_art.js';
 import { WASHIO_ART } from './washio_art.js';
@@ -36,6 +38,7 @@ import { WEST_PARK_ART } from './west_park_art.js';
 import { YUKIMURA_ART } from './yukimura_art.js';
 import { enemyPitcherOf } from './rivals.js';
 import { hazeColor, swayTrees } from './scene_air.js';
+import { drawDirtSnow, drawFieldSnow, drawNearIce } from './snow_ground.js';
 import { SNOW_PARK_ART } from './snow_park_art.js';
 import { NEAR_SCALE, SOLDIER_ART } from './soldier_art.js';
 import { dyeAsset, teamStyle } from './team_colors.js';
@@ -78,6 +81,7 @@ const hasNoMark = (name) => Object.hasOwn(UNCAPPED_ART, name);
 const capMarkOf = (name) => (hasNoMark(name) ? null : name.startsWith('head_side_') ? SIDE_CAP_MARK : name.startsWith('head_') ? CAP_MARK : null);
 
 const PARTS = { ...SOLDIER_ART, ...GASPAR_ART, ...UNIQUE_SHORTSTOP_ART, ...UNIQUE_PITCHER_ART, ...HIRATA_ART, ...KURODA_ART, ...SAEKI_ART, ...WASHIO_ART, ...TEIM_ART, ...TOUJI_ART, ...AKAI_ART, ...RECRUIT_ART, ...RIVAL_ART, ...HAYASE_OWN_ART, ...UNCAPPED_ART };
+Object.assign(PARTS, mixedParts(PARTS, hasNoMark));
 
 const RIVAL_LOOK = 'rival';
 
@@ -88,8 +92,9 @@ function part(name, rival) {
   if (!partCache.has(key)) {
     if (!PARTS[name]) throw new Error(`人物の部品がありません: ${name}`);
     const sprite = decodeAsset(isRival ? dyeAsset(PARTS[name], rival) : PARTS[name]);
-    const center = isRival && capMarkOf(name);
-    partCache.set(key, center ? withMark(sprite, rival, center) : sprite);
+    const style = isRival ? rival : PARTS[name].mark;
+    const center = style && capMarkOf(name);
+    partCache.set(key, center ? withMark(sprite, style, center) : sprite);
   }
   return partCache.get(key);
 }
@@ -241,16 +246,6 @@ function drawFenceSnow(img, { light, base, shade }) {
   for (let x = 6; x < img.w; x += 26) rect(img, x - 1, POST_TOP - 2, x + 5, POST_TOP + 1, light);
 }
 
-// 雪から枯れ草がのぞく所（横の割合・縦・大きさ）
-const BARE_SPOTS = [[0.05, 104, 13, 1], [0.33, 97, 9, 1], [0.93, 108, 14, 1]];
-const BANK = { edge: 7, lit: 5 }; // 土のふちに寄せた雪の、横の広さ
-
-function drawFieldSnow(img, at, dirtY, bare, { light, shade }) {
-  for (const [x, y, rx, ry] of BARE_SPOTS) barePatch((px, py) => put(img, px, py, bare), img.w * x, y, rx, ry);
-  ellipse(img, at.plate, dirtY, 262 + BANK.edge + 3, 97 + 5, shade);
-  ellipse(img, at.plate, dirtY, 262 + BANK.lit + 3, 97 + 4, light);
-}
-
 // 埋めた爆弾の穴（横の割合・縦・大きさ）
 const FILLED = [[0.07, 103, 17, 3], [0.36, 94, 11, 2], [0.93, 101, 16, 3]];
 
@@ -284,7 +279,7 @@ function drawGround(img, at, { duel: colors, snow, puddle: water, filled, isMown
   if (isMown) drawMownGrass(img, at.plate, colors.grass);
   // 本塁のまわりから手前の投手まで続く土
   const dirtY = 214;
-  if (snow) drawFieldSnow(img, at, dirtY, colors.bare, snow);
+  if (snow) drawFieldSnow({ put: (x, y, color) => put(img, x, y, color), oval: (...shape) => ellipse(img, ...shape) }, img.w, at, dirtY, colors.bare, snow);
   if (water) for (const [x, y, rx, ry] of PUDDLES) puddle((px, py, color) => put(img, px, py, color), Math.round(img.w * x), y, rx, ry, water);
   if (filled) for (const [x, y, rx, ry] of FILLED) filledHole((px, py, color) => put(img, px, py, color), Math.round(img.w * x), y, rx, ry, filled);
   ellipse(img, at.plate, dirtY, 262, 97, colors.dirtEdge);
@@ -295,6 +290,8 @@ function drawGround(img, at, { duel: colors, snow, puddle: water, filled, isMown
     const y = 126 + ((i * 37) % 70);
     if (((x - at.plate) / 240) ** 2 + ((y - dirtY) / 86) ** 2 < 1) rect(img, x, y, x + 2 + (y > 160), y + 1, colors.dirtMark);
   }
+  if (snow) drawDirtSnow((x, y, color) => put(img, x, y, color), img, at, { grassY: GRASS_Y, dirtY }, colors.grass);
+  if (snow) drawNearIce((x, y, color) => put(img, x, y, color), img.viewW ?? img.w);
   drawBatterBoxes(img, at.plate);
   line(img, at.plate - 16, 160, -40, 199, COLORS.chalk);
   const slope = 24 / ((img.viewW ?? img.w) + 40 - at.plate - 16); // 横に広げた背景でも、同じ傾きの線にする
@@ -485,7 +482,7 @@ export const penOf = (img) => ({
   rect: (...args) => rect(img, ...args.map((one) => (Array.isArray(one) ? one : Math.round(one)))),
   ellipse: (...args) => ellipse(img, ...args),
   shadow: (...args) => shadow(img, ...args),
-  dyed: (style, draw) => draw((name, x, y) => blit({ ...img, rival: style }, name, x, y)),
+  dyed: (style, draw) => draw((name, ...at) => blit({ ...img, rival: style }, name, ...at)),
 });
 
 const BARE_HAND = { x: -17, y: -11 }; // ミットと逆の手。胴の横に浮かせる（足元の中心から）
@@ -506,7 +503,7 @@ function drawCatcher(img, team, x, mitt, rivalFace) {
 }
 
 // 動く捕手（standing_catcher.js）に渡す、絵筆と部品の名前。sprite は部品の絵、dot は1ドットだけ塗る
-const movingPen = (img) => ({ ...penOf(img), blit: (name, x, y) => blit(img, name, x, y), sprite: (name) => part(name, img.rival), dot: (x, y, color) => put(img, x, y, color) });
+export const movingPen = (img) => ({ ...penOf(img), blit: (name, x, y) => blit(img, name, x, y), sprite: (name) => part(name, img.rival), dot: (x, y, color) => put(img, x, y, color) });
 const catcherParts = (team, face = 'base', rivalFace) => ({
   core: partName('core_front', team), head: batterHead(team, face, false, rivalFace), hand: (side) => handName(side, team, rivalFace),
   backCore: partName('near_core_back_square', team), backHead: partName('near_head_back', team), foot: partName('near_foot_right', team), glove: partName('near_glove', team),
@@ -580,7 +577,7 @@ function drawFingers(img, palm, wrist, skin, hasBall) {
 }
 
 // 相手の投手の頭と手は、専用の絵があれば（氷室）それを使う
-function pitcherPart(name, team, rivalLook) {
+export function pitcherPart(name, team, rivalLook) {
   const special = `near_${name}_${rivalLook}_${team}`;
   return team === RIVAL_LOOK && hasPart(special) ? special : partName(`near_${name}`, team);
 }
@@ -749,6 +746,7 @@ export function composeDuel(pose, width, enemyTeam, windMs = 0) {
   const img = { w: base.w, h: base.h, data: base.data.slice(), rival: teamStyle(enemyTeam) };
   const { sway, lift = 0 } = PARK_ART[park.name] ?? {};
   swayTrees(img, base.trees, POST_TOP - lift, windMs, sway);
+  if (pose.isNight) drawDuelFires(img, width, windMs);
   const spots = layoutFor(width);
   // pose.mitt は、捕手がミットを動かした量
   const mitt = { x: spots.catcher + MITT.x + (pose.mitt?.x ?? 0), y: CATCHER_FOOT + MITT.y + (pose.mitt?.y ?? 0) };
@@ -770,9 +768,11 @@ export function composeDuel(pose, width, enemyTeam, windMs = 0) {
   const isHit = pose.ball?.from === 'plate';
   if (isPan) drawCircle(img, spots.batter + CIRCLE_SHIFT, park.duel.dirt);
   const drawWalker = () => drawBatter(img, batter, Math.round(walkX), pose.batter, rivalFace);
-  const isBehind = walk && BATTER_FOOT - walk.up < CATCHER_FOOT; // 左打者は、捕手のうしろを回る
-  drawUmpire(penOf(img), at.catcher, isLeftBatter, pose.umpire);
-  if (isBehind) drawWalker();
+  const walkerFoot = walk ? BATTER_FOOT - walk.up : VIEW_H; // 左打者は、捕手と審判のうしろを回る
+  const isBehind = walkerFoot < CATCHER_FOOT;
+  if (walkerFoot < UMPIRE_FOOT) drawWalker();
+  drawUmpire(penOf(img), at.catcher, umpireSide(isLeftBatter, walk?.share), pose.umpire);
+  if (isBehind && walkerFoot >= UMPIRE_FOOT) drawWalker();
   if (pose.catcher) drawMovingCatcher(movingPen(img), catcher, CATCHER_FOOT - (pose.catcher.up ?? 0), at.catcher + pose.catcher.shift, at.mitt, catcherParts(catcher, pose.catcher.face, rivalFace), { ...pose.catcher, ...(pose.catcher.mask ? { mask: { ...pose.catcher.mask, x: at.catcher + pose.catcher.mask.shift, y: CATCHER_FOOT - 29 } } : {}) });
   else drawCatcher(img, catcher, at.catcher, at.mitt, rivalFace);
   if (pose.zone) drawZone(img, ballPoint('plate', { ...at, course: { x: 0, y: 0 } }, img.w), pose.zone.aim);

@@ -75,9 +75,9 @@ function hitsAt(t, { abilities, tacticId, half = 'top', roll }) {
 }
 
 test('試合の結果が実際に変わり、働いた能力が文章に出る', (t) => {
-  // 大砲：同じ乱数で、二塁打や単打が本塁打に変わる
-  const plain = hitsAt(t, { abilities: [], tacticId: 'swing', roll: [0.25, 0.08] });
-  const cannon = hitsAt(t, { abilities: [ABILITY_DEFS.taihou], tacticId: 'swing', roll: [0.25, 0.08] });
+  // 大砲：同じ乱数で、二塁打や単打が本塁打に変わる（0.12 は、ヤシの球場の本塁打の出やすさに合わせた境目）
+  const plain = hitsAt(t, { abilities: [], tacticId: 'swing', roll: [0.25, 0.12] });
+  const cannon = hitsAt(t, { abilities: [ABILITY_DEFS.taihou], tacticId: 'swing', roll: [0.25, 0.12] });
   assert.equal(plain.instructedPlay.kind, 'single');
   assert.equal(cannon.instructedPlay.kind, 'homerun');
   assert.ok(cannon.logs.at(-1).includes('【大砲】'));

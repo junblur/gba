@@ -1,14 +1,17 @@
 // 打ったあとの、上から見たグラウンドの絵。動きは fielding.js が決める
 import { barePatch, filledHole, parkOf, puddle } from './ballparks.js';
 import { drawRing } from './duel_view.js';
+import { fenceColor } from './fence_art.js';
+import { drawDrifts, drawInfieldIce, drawInfieldSnow } from './snow_ground.js';
+import { drawStands } from './field_stands.js';
 import { fieldPose } from './fielding.js';
+import { fenceY, highAt, nearAt, wallAt } from './park_traits.js';
 import { teamStyle } from './team_colors.js';
 
 export const FIELD_H = 200; // 打席の絵（duel_view.js の VIEW_H）と同じ高さ
 const CENTER = 56;
 const SCALE_Y = 1.36;
 const TOP_Y = 67;
-const FENCE_H = 8;
 const FOUL_LENGTH = 52; // 本塁から両翼まで
 const DIRT_FOUL_LENGTH = 36; // そのうち、内野の土の上
 const INK = [58, 24, 18];
@@ -17,7 +20,7 @@ const COLORS = {
   skin: [255, 204, 156], glove: [150, 84, 40], paper: [239, 227, 194], out: [51, 65, 92], safe: [179, 38, 30],
 };
 const hex = (color) => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
-const OWN_COLORS = { c: [190, 169, 114], s: [148, 128, 66], r: [117, 99, 43], b: [168, 143, 65], d: [117, 99, 43], h: [61, 50, 22] };
+export const OWN_COLORS = { c: [190, 169, 114], s: [148, 128, 66], r: [117, 99, 43], b: [168, 143, 65], d: [117, 99, 43], h: [61, 50, 22] };
 
 // k 線, c 帽子, s 帽子の影, r つば, f 肌, b 服, d 服の影, h 靴, g グラブ（走者では肌）
 const HEAD = ['....kkkkk...', '..kkccccckk.', '.kccccccccsk', '.kcccccccssk', '.krrrrrrrrrk', '.kfffffffffk', '.kfkffffkffk', '.kfkffffkffk', '..kfffffffk.'];
@@ -143,39 +146,51 @@ function drawWoods(img, { shapes, stepX, stepY, isNeat }, tree, { base, shade })
 const BARE_SPOTS = [[0.3, 82, 9, 1], [0.72, 80, 10, 1], [0.1, 128, 8, 1], [0.93, 134, 8, 1]];
 
 // 外野の草に残った水たまり（横の割合・縦・大きさ）
-const PUDDLES = [[0.28, 84, 8, 1], [0.76, 88, 9, 1], [0.09, 140, 8, 1]];
+const PUDDLES = [[0.28, 84, 8, 1], [0.66, 97, 9, 1], [0.09, 140, 8, 1]];
 
 // 埋めた爆弾の穴（横の割合・縦・大きさ）
-const FILLED = [[0.27, 83, 9, 2], [0.7, 79, 8, 2], [0.08, 138, 8, 2]];
-const PATCH_EVERY = 5; // 柵の板の、何枚に1枚が継ぎ板か
+const INFIELD_HOLE = { edge: [128, 96, 62], base: [150, 114, 74] };
+const FILLED = [[0.27, 95, 9, 2], [0.7, 79, 8, 2], [0.08, 138, 8, 2], [0.347, 142, 6, 1.6], [0.653, 140, 6, 1.6]];
 
 const MOWN_WIDTH = 16; // 縦の縞に刈った芝の、縞の幅
 
+export const enemyColors = (enemyTeam) => {
+  const { cap, capShade, brim, cloth, clothShade, shoe } = teamStyle(enemyTeam).colors;
+  return { c: hex(cap), s: hex(capShade), r: hex(brim), b: hex(cloth), d: hex(clothShade), h: hex(shoe) };
+};
+export const fanColors = ({ c, s: capShade, b, d }) => ({ cap: c, capShade, cloth: b, clothShade: d });
+const BEAT_MS = 260; // 観客の動きが入れかわる間隔
 const backgrounds = new Map();
-function background(width, park) {
-  const key = `${park.name}/${width}`;
-  if (!backgrounds.has(key)) backgrounds.set(key, paintBackground(width, park));
+// 観客の色は対戦相手ごとに違うので、チームごとに分けて覚えておく
+function background(width, enemyTeam, isHome, ms) {
+  const beat = Math.floor(ms / BEAT_MS) % 3;
+  const key = `${enemyTeam}/${width}/${isHome}/${beat}`;
+  const [left, right] = isHome ? [enemyColors(enemyTeam), OWN_COLORS] : [OWN_COLORS, enemyColors(enemyTeam)]; // 応援席は、先攻が左、後攻が右
+  if (!backgrounds.has(key)) backgrounds.set(key, paintBackground(width, enemyTeam, parkOf(enemyTeam), { left, right }, beat));
   return backgrounds.get(key);
 }
 
-function paintBackground(width, { name, field: colors, snow, puddle: water, filled, isMown }) {
+function paintBackground(width, team, { name, field: colors, snow, puddle: water, filled, isMown }, fans, beat) {
   const img = { w: width, h: FIELD_H, data: new Uint8ClampedArray(width * FIELD_H * 4) };
   const home = project(width, [56, 87]);
   if (WOODS[name]) drawWoods(img, WOODS[name], colors.tree, snow ?? colors.ground);
   else for (let y = 0; y < FIELD_H; y++) for (let x = 0; x < width; x++) {
     put(img, x, y, colors.woods[((x * 7 + y * 13) % 11 < 4) ^ ((x >> 2) + (y >> 2)) % 3 === 0 ? 1 : 0]);
   }
-  // 外野の柵。両翼から中堅へ、弓なりに広がる
+  // 外野の柵。両翼から中堅へ、弓なりに広がる。球場ごとに、近さと高さが違う（park_traits.js）
+  const spotX = (x) => CENTER + (x - width / 2) / (width / 118);
+  const highs = Array.from({ length: width }, (_, x) => highAt(team, spotX(x)));
   const edges = Array.from({ length: width }, (_, x) => {
     const t = (x / width) * 1.04 - 0.02;
-    return Math.round(TOP_Y - 7 + (2 * t - 1) ** 2 * 58);
+    return Math.round(TOP_Y - 7 + (2 * t - 1) ** 2 * 58 + nearAt(team, spotX(x)) * SCALE_Y);
   });
+  drawStands((x, y, color) => put(img, x, y, color), width, edges.map((edge, x) => edge - highs[x]), { wood: colors.fence, isSnowy: Boolean(snow) }, { left: fanColors(fans.left), right: fanColors(fans.right) }, beat);
   edges.forEach((edge, x) => {
     for (let y = edge; y < FIELD_H; y++) {
       const radius = Math.hypot((x - home[0]) * 0.8, (y - home[1]) * 1.25);
       put(img, x, y, colors.grass[Math.floor(isMown ? Math.abs(x - home[0] + MOWN_WIDTH / 2) / MOWN_WIDTH : radius / 15) % 2]);
     }
-    for (let y = edge - FENCE_H; y <= edge; y++) put(img, x, y, y === edge - FENCE_H || y === edge ? INK : y === edge - FENCE_H + 1 ? colors.fenceTop : x % 18 < 2 ? INK : colors.fencePatch && Math.floor(x / 18) % PATCH_EVERY === 1 ? colors.fencePatch : colors.fence);
+    for (let down = 0; down <= highs[x]; down++) put(img, x, edge - highs[x] + down, fenceColor(wallAt(team, spotX(x)), x, down, highs[x], colors));
   });
   if (snow) {
     // 柵の内側へ寄せた雪
@@ -183,10 +198,11 @@ function paintBackground(width, { name, field: colors, snow, puddle: water, fill
       const bank = 4 + Math.round(1.5 * Math.sin(x / 9) + Math.sin(x / 4));
       for (let y = edge + 1; y <= edge + bank; y++) put(img, x, y, y > edge + bank - 1 ? snow.shade : snow.light);
     });
+    drawDrifts((x, y, color) => put(img, x, y, color), width, snow);
     for (const [x, y, rx, ry] of BARE_SPOTS) barePatch((px, py) => put(img, px, py, colors.bare), width * x, y, rx, ry);
   }
   if (water) for (const [x, y, rx, ry] of PUDDLES) puddle((px, py, color) => put(img, px, py, color), Math.round(width * x), y, rx, ry, water);
-  if (filled) for (const [x, y, rx, ry] of FILLED) filledHole((px, py, color) => put(img, px, py, color), Math.round(width * x), y, rx, ry, filled);
+  if (filled) for (const [x, y, rx, ry] of FILLED.slice(0, 3)) filledHole((px, py, color) => put(img, px, py, color), Math.round(width * x), y, rx, ry, filled);
   const [cx, cy] = project(width, [56, 60]);
   const wide = width / 118;
   if (snow) { // 内野から寄せた雪
@@ -197,11 +213,18 @@ function paintBackground(width, { name, field: colors, snow, puddle: water, fill
   ellipse(img, cx, cy, 38 * wide, 33 * SCALE_Y, colors.dirt);
   drawDiamond(img, [56, 62], 20, colors.infield ?? colors.grass[0]);
   ellipse(img, home[0], home[1], 13 * wide, 9, colors.dirt);
+  if (filled) for (const [x, y, rx, ry] of FILLED.slice(3)) filledHole((px, py, color) => put(img, px, py, color), Math.round(width * x), y, rx, ry, INFIELD_HOLE); // 内野の土の穴
   const mound = project(width, [56, 63]);
   ellipse(img, mound[0], mound[1], 6 * wide, 5, colors.dirtEdge);
   ellipse(img, mound[0], mound[1], 5 * wide, 4, colors.mound);
+  if (snow) drawInfieldSnow((x, y, color) => put(img, x, y, color), { center: project(width, [56, 60]), size: [39.4 * wide, 34.4 * SCALE_Y], height: img.h, spotOf: (x, y) => [(x - width / 2) / wide + CENTER, (y - TOP_Y) / SCALE_Y - 5] }, colors.grass);
+  if (snow) drawInfieldIce((x, y, color) => put(img, x, y, color), (at) => project(width, at));
   // ファウルゾーンの線
-  const drawFoulLines = (length, color) => [-1, 1].forEach((side) => line(img, home, project(width, [56 + side * length, 87 - length]), color));
+  const drawFoulLines = (length, color) => [-1, 1].forEach((side) => {
+    let far = length;
+    while (87 - far < fenceY(team, 56 + side * far) - 1) far -= 1; // 柵の手前まで
+    line(img, home, project(width, [56 + side * far, 87 - far]), color);
+  });
   drawFoulLines(FOUL_LENGTH, colors.groove ?? COLORS.chalk);
   if (colors.groove) drawFoulLines(DIRT_FOUL_LENGTH, COLORS.chalk); // 雪の上は溝の線、土の上だけ白線にする
   for (const base of [[82, 61], [56, 37], [30, 61], [56, 87]]) drawBase(img, base);
@@ -227,6 +250,8 @@ function poseName({ sign, isThrowing, isSliding, catching, isMoving, isReady }, 
   return isReady ? 'ready' : 'stand';
 }
 
+// 絵の中で、グラブをはめている手（本人から見た左右）
+const GLOVE_HAND = { stand: 'left', ready: 'left', high: 'right', low: 'right' };
 function drawPerson(img, person, colors, ms, seed) {
   const { at, dx, dy = 0, isMoving, isFielder, isSliding, slideMs } = person;
   const [x, y] = project(img.w, at).map(Math.round);
@@ -236,7 +261,8 @@ function drawPerson(img, person, colors, ms, seed) {
   const name = poseName(person, step);
   const isAway = isMoving && name.startsWith('run') && dy < -Math.abs(dx) * 0.35;
   const sprite = isAway ? backOf(SPRITES[name]) : SPRITES[name];
-  const isFlipped = (isMoving || person.isThrowing || isSliding) && dx < 0;
+  const hand = isFielder && GLOVE_HAND[name]; // 正面を向く形は、グラブの手で左右を決める
+  const isFlipped = hand ? (hand === 'left') === Boolean(person.isLeft) : (isMoving || person.isThrowing || isSliding) && dx < 0;
   const palette = { ...colors, k: INK, f: COLORS.skin, g: isFielder ? COLORS.glove : COLORS.skin, n: HAIR };
   const left = x - (isSliding ? 9 : 6);
   sprite.forEach((row, j) => [...row].forEach((code, i) => {
@@ -296,19 +322,19 @@ function drawBeam(img, { from, to, q, fade }) {
   }
 }
 
-export function composeField({ plan, ms, isOwnBatting, ring, beam }, width, enemyTeam) {
-  const base = background(width, parkOf(enemyTeam));
+export function composeField({ plan, ms, isOwnBatting, isHome = false, lefties = [], ring, beam }, width, enemyTeam) {
+  const base = background(width, enemyTeam, isHome, ms);
   const img = { w: base.w, h: base.h, data: base.data.slice() };
-  const { cap, capShade, brim, cloth, clothShade, shoe } = teamStyle(enemyTeam).colors;
-  const enemy = { c: hex(cap), s: hex(capShade), r: hex(brim), b: hex(cloth), d: hex(clothShade), h: hex(shoe) };
+  const enemy = enemyColors(enemyTeam);
   const [batting, fielding] = isOwnBatting ? [OWN_COLORS, enemy] : [enemy, OWN_COLORS];
   const { people, runners, ball, marks } = fieldPose(plan, ms);
   const umpires = UMPIRES.map((one) => ({ ...one }));
-  marks.filter(({ isMiss }) => !isMiss).forEach(({ at, isOut }) => { // いちばん近い審判が、判定する
+  marks.filter(({ isMiss }) => !isMiss).forEach(({ at, isOut, isCall }) => { // いちばん近い審判が、判定する
+    if (isCall) return void umpires.forEach((one) => { one.sign = 'signOut'; }); // 内野飛球。審判が全員、手を上げて知らせる
     const near = umpires.reduce((best, one) => (Math.hypot(one.at[0] - at[0], one.at[1] - at[1]) < Math.hypot(best.at[0] - at[0], best.at[1] - at[1]) ? one : best));
     near.sign = isOut ? 'signOut' : 'signSafe';
   });
-  [...people.map((one, i) => ({ ...one, colors: fielding, seed: i })), ...runners.map((one, i) => ({ ...one, colors: batting, seed: i + 20 })), ...umpires.map((one, i) => ({ ...one, seed: i + 40 }))]
+  [...people.map((one, i) => ({ ...one, colors: fielding, seed: i, isLeft: lefties.includes(one.name) })), ...runners.map((one, i) => ({ ...one, colors: batting, seed: i + 20 })), ...umpires.map((one, i) => ({ ...one, seed: i + 40 }))]
     .sort((a, b) => a.at[1] - b.at[1])
     .forEach((one) => drawPerson(img, one, one.colors, ms, one.seed));
   if (beam) drawBeam(img, beam);

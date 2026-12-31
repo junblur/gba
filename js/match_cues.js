@@ -1,5 +1,10 @@
 // 試合の、どの瞬間に、どの音を、どの大きさで鳴らすか。鳴らす部品は match_sound.js
 import { homeCues } from './home_play.js';
+import { grandCues } from './grand_view.js';
+import { doubleCues } from './dp_view.js';
+import { FOUL, INFIELD_FLY, TRIPLE } from './out_play.js';
+import { BROKEN_LABEL } from './shift.js';
+import { wallCues } from './wall_view.js';
 import { THROW_CUES } from './skill_show.js';
 
 const CATCH_MS = 72; // 空振りから、捕手が捕るまで
@@ -21,12 +26,13 @@ function batCue({ kind, bunt, error, label = '' }, atMs) {
   if (bunt) return cue(atMs, 'bunt', 0.45);
   if (kind === 'homerun') return cue(atMs, 'homer', 1);
   if (error?.kind === 'drop') return cue(atMs, 'hit', 0.8); // 外野への大きなフライ
-  if (['out', 'error'].includes(kind) && !label.includes('飛')) return cue(atMs, 'weak', 0.75);
+  if (['out', 'error'].includes(kind) && (!label.includes('飛') || [FOUL, INFIELD_FLY].includes(label))) return cue(atMs, 'weak', 0.75);
   return cue(atMs, 'hit', 0.95); // 犠飛のような、しっかり飛んだ打球も
 }
 
 // 結果が出たときの、自軍の観客の声
-export function crowdOf({ kind, runs, isOwnBatting, cutter, home, dropped }) {
+export function crowdOf({ kind, runs, isOwnBatting, cutter, home, dropped, label }) {
+  if (label === TRIPLE) return isOwnBatting ? ['groan', 0.8] : ['bigcheer', 0.9];
   if (dropped) return isOwnBatting ? ['cheer', 0.6] : ['groan', 0.55];
   if (home?.isShown) return null; // 歓声は、本塁の勝負の中で上がる
   const isHit = ['single', 'double', 'triple', 'homerun'].includes(kind);
@@ -41,11 +47,11 @@ export function crowdOf({ kind, runs, isOwnBatting, cutter, home, dropped }) {
 }
 
 // 審判の判定と、好捕の音。勝負どころでは、筆文字の太鼓にゆずる
-function judgeCues({ kind, isOwnBatting, field, dropped }, { contactMs, plan, fieldMs, atOf = (ms) => fieldMs + ms, diveMs }) {
+function judgeCues({ kind, isOwnBatting, field, dropped, cast }, { contactMs, plan, fieldMs, atOf = (ms) => fieldMs + ms, diveMs }) {
   if (dropped) return [cue(contactMs + 220, 'dash', 0.7)];
   if (kind === 'strikeout') return [cue(contactMs + STRIKEOUT_DRUM_MS, 'strikeout', isOwnBatting ? 0.5 : 0.8)]; // 味方の三振は、控えめに
   const isGreatCatch = !isOwnBatting && field?.dive?.result === 'catch' && diveMs != null;
-  const outs = (plan?.marks ?? []).filter(({ isOut }) => isOut).map(({ atMs }) => cue(atOf(atMs), 'outcall', isOwnBatting ? 0.4 : 0.6));
+  const outs = (plan?.pivot && cast ? [] : plan?.marks ?? []).filter(({ isOut }) => isOut).map(({ atMs }) => cue(atOf(atMs), 'outcall', isOwnBatting ? 0.4 : 0.6));
   return isGreatCatch ? [cue(diveMs - DASH_MS, 'dash', 0.7), cue(diveMs, 'greatcatch', 0.75)] : outs;
 }
 
@@ -62,7 +68,7 @@ export function cuesOf(play, timeline, turn = null, resultMs = timeline.resultMs
   if (play.isOutfoxed && ['out', 'strikeout'].includes(play.kind)) cues.push(cue(contactMs, 'outfox', 0.6));
   if (timeline.throwAtMs != null) cues.push(...THROW_CUES.map(([name, volume, ms]) => cue(timeline.throwAtMs + ms, name, volume)));
   if (timeline.plan?.cut) cues.push(cue(timeline.atOf(timeline.plan.cut.endMs), 'mitt', 1), cue(timeline.atOf(timeline.plan.cut.endMs) + 20, 'don', 0.8));
-  if (timeline.clashAtMs != null) cues.push(...homeCues(play.home.isSafe === play.isOwnBatting, play.home.isSafe).map(([name, volume, ms]) => cue(timeline.clashAtMs + ms, name, volume)));
+  if (timeline.clashAtMs != null) cues.push(...(play.grand ? grandCues : play.wall ? wallCues(play.wall, play.isOwnBatting) : timeline.plan.pivot ? doubleCues(play.label === BROKEN_LABEL, play.isOwnBatting, timeline.plan.pivot.isHome) : homeCues(play.home.isSafe === play.isOwnBatting, play.home.isSafe)).map(([name, volume, ms]) => cue(timeline.clashAtMs + ms, name, volume)));
   if (!turn) cues.push(...judgeCues(play, timeline));
 
   const crowd = crowdOf(play);

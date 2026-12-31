@@ -37,6 +37,9 @@ export function openTurn(stage) {
   stage?.classList.add(DARK_CLASS);
 }
 
+// 会心の本塁打（grand_view.js）では、画面いっぱいに見せるため、先に元へ戻す
+export const clearDark = (stage) => stage?.classList.remove(DARK_CLASS);
+
 // 次の打席が見えるように、筆文字を片づける。得点ボードを出さないときは、画面が描き直されない
 export function closeTurn(root) {
   root.querySelector('.tp-layer')?.remove();

@@ -4,6 +4,7 @@ import { parkOf } from './ballparks.js';
 import { drawPerson, REST } from './cheer.js';
 import { idlePose } from './duel_motion.js';
 import { composeDuel, composePark, penOf } from './duel_view.js';
+import { mirror } from './mirror.js';
 import { ABILITY_DEFS } from './abilities.js';
 import { PINCH_HIT } from './ability_moments.js';
 import { abilitiesOf } from './match_abilities.js';
@@ -120,8 +121,13 @@ function drawLines(img, ms) {
   }
 }
 
-// 外野手が振りかぶり、手の中の球が光って、画面の左下へ飛び出す
-export function composeThrow({ look, ms }, width, enemyTeam) {
+// 外野手が振りかぶり、手の中の球が光って、画面の下へ飛び出す
+// 絵は左投げの形で描き、右投げなら左右を裏返す
+export function composeThrow({ look, ms, isLeft = false }, width, enemyTeam) {
+  const img = drawLeftThrow({ look, ms }, width, enemyTeam);
+  return isLeft ? img : mirror(img);
+}
+function drawLeftThrow({ look, ms }, width, enemyTeam) {
   const img = composePark(width, enemyTeam);
   const pen = { ...penOf(img) };
   const { grass } = parkOf(enemyTeam).duel;

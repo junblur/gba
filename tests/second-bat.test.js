@@ -69,7 +69,7 @@ test('サヨナラ勝ちは、金色の筆文字と、仲間が集まる場面�
 
 test('本当の試合を回して、回の数・得点板・記事・得点ボードが正しい', () => {
   const results = new Set();
-  for (let i = 0; i < 90; i++) {
+  for (let i = 0; i < 90 || (i < 500 && !(results.has('敗戦…') && results.has('勝利！'))); i++) {
     const state = campaign([40, 104, 200][i % 3]);
     const m = createRoyalMatchState(state);
     state.royalMatch = m;
@@ -84,7 +84,7 @@ test('本当の試合を回して、回の数・得点板・記事・得点ボ�
     assert.equal(enemy.runs.length, m.inningNum);
     const isSkipped = team.runs.length === m.inningNum - 1; // 裏の攻撃をしなかった
     assert.equal(isSkipped, m.resultText.startsWith('勝利！') && cellOf(m, 'team', m.inningNum) === '×');
-    if (m.resultText.startsWith('サヨナラ')) assert.ok(m.outs < 3 && m.score.team > m.score.enemy);
+    if (m.resultText.startsWith('サヨナラ')) assert.ok(m.score.team > m.score.enemy); // 決勝点のあと、別の走者が本塁で憤死して3死になることもある
     const html = renderScoreboard(m);
     assert.ok(html.indexOf('補給隊') > html.indexOf('</th>'));
     const news = newsOf(m, state.team);

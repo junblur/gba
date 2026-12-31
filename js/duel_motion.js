@@ -31,6 +31,7 @@ const BUNT_PATHS = {
   pitcher: { x: 0.4, y: 182, arc: -4, size: 5, ms: 650 }, // 投手の正面（失敗）
   pop: { x: 0.46, y: 128, arc: 22, size: 3, ms: 700 },
 };
+const AIM_WIDTH = 0.6; // いちばん端へ飛んだときの、画面の真ん中からの幅
 const BUNT_FOUL_PATH = { x: 0.93, y: 160, arc: -4, size: 3 }; // 3塁線の外
 
 // 途中の1球の時間。call は判定を出す時刻、end は次の球へ移る時刻、reset は構えに戻る時間、skip は2球目以降に省く静止
@@ -67,7 +68,8 @@ export function idlePose(isOwnBatting, ms = 0, forms = {}) {
 
 const pitcherPose = (forms, ms) => ({ ...forms?.pitcher, form: throwForm(ms, forms?.pitcher?.arm) });
 
-function ballAt(kind, ms) {
+// aim は、打球の向き（batted_spots.js の aimOf）。なければ、いつもの向き
+function ballAt(kind, ms, aim = null) {
   if (ms < TIMING.release) return null;
   if (ms < TIMING.contact) {
     return { from: 'pitcher', to: 'plate', q: (ms - TIMING.release) / (TIMING.contact - TIMING.release), size: 2 };
@@ -75,7 +77,7 @@ function ballAt(kind, ms) {
   const q = (ms - TIMING.contact) / TIMING.flight;
   if (kind === 'strikeout') return q < STRIKEOUT_CATCH_SHARE ? { from: 'plate', to: 'mitt', q: q / STRIKEOUT_CATCH_SHARE, size: 2 } : null;
   if (q >= 1) return null;
-  const path = HIT_PATHS[kind];
+  const path = { ...HIT_PATHS[kind], ...(aim === null ? {} : { x: 0.5 + aim * AIM_WIDTH }) };
   return { from: 'plate', to: path, q, arc: path.arc, size: mix(2, path.size, q) };
 }
 
@@ -110,9 +112,9 @@ function batterFace(kind, ms) {
   return ms < TIMING.contact + TIMING.react ? 'kiai' : BATTER_FACES[kind];
 }
 
-// play.manual は、自操作式で打ったとき（manual_view.js）。gapMs は押した時のずれで、null は振らなかった
+// play.manual は、自操作式のとき（manual_view.js）。gapMs は打つ側が押した時のずれで、null は振らなかった。投げる側では gapMs がなく、打者は作戦式と同じに振る
 function swingOf({ kind, manual, forms }, ms) {
-  if (manual) return manual.gapMs === null ? takeForm(ms, forms?.batter) : swingForm(ms - manual.gapMs, forms?.batter);
+  if (manual && 'gapMs' in manual) return manual.gapMs === null ? takeForm(ms, forms?.batter) : swingForm(ms - manual.gapMs, forms?.batter);
   return swingForm(kind === 'strikeout' ? ms - LATE_SWING_MS : ms, forms?.batter);
 }
 
@@ -132,7 +134,7 @@ export function playPose(play, ms) {
       form: swingOf(play, ms),
     },
     pitcher: pitcherPose(play.forms, ms),
-    ball: ballAt(play.kind, ms),
+    ball: ballAt(play.kind, ms, play.aim),
     dust: dustAt(ms, play.kind === 'strikeout' ? TIMING.contact + TIMING.flight * STRIKEOUT_CATCH_SHARE : null),
     umpire: play.kind === 'strikeout' && !play.dropped ? umpireAt('out', ms) : null,
     // 振り逃げ。空振りした球を捕手が捕れず、打者はあわてて走り出す

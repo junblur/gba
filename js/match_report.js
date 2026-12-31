@@ -1,5 +1,6 @@
 // 戦況報告「前線新聞」の文章。勝負を分けた一打（key_play.js）から、見出しと記事を作る
 import { keyPlayOf } from './key_play.js';
+import { DOUBLES, TRIPLE } from './out_play.js';
 
 const LATE_INNING = 9;
 const DIGITS = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
@@ -49,12 +50,13 @@ function attackWords(play, score) {
 function defenseWords({ kind, label, diver, batterName }, pitcherName) {
   if (diver) return { name: diver, feat: '好捕で救う', brief: `${batterName}の当たりを好捕`, story: `${batterName}の鋭い当たりに、${diver}が飛びついた。白球は、しっかりと手の中にあった。` };
   if (kind === 'strikeout') return { name: pitcherName, feat: '三振で断つ', brief: `${batterName}を三振に取る`, story: `${pitcherName}は一歩も引かず、${batterName}を三振に斬って取った。` };
-  if (label === '併殺打') return { name: pitcherName, feat: '併殺で断つ', brief: `${batterName}を併殺に取る`, story: `${pitcherName}は${batterName}に内野へ打たせ、一気に二つの死を奪った。` };
+  if (label === TRIPLE) return { name: pitcherName, feat: '奇跡の三重殺', brief: `${batterName}を三重殺に取る`, story: `${batterName}の打球が内野へ転がった。三塁、二塁、一塁。一球で、三つの死を奪う三重殺であった。` };
+  if (DOUBLES.includes(label)) return { name: pitcherName, feat: '併殺で断つ', brief: `${batterName}を併殺に取る`, story: `${pitcherName}は${batterName}に内野へ打たせ、一気に二つの死を奪った。` };
   return { name: pitcherName, feat: '危機を断つ', brief: `${batterName}を打ち取る`, story: `${pitcherName}は落ち着いて、${batterName}を打ち取った。` };
 }
 
 const failWords = ({ kind, label, batterName: name }) => {
-  const word = kind === 'strikeout' ? '三振' : label === '併殺打' ? '併殺' : '凡退';
+  const word = kind === 'strikeout' ? '三振' : label === TRIPLE ? TRIPLE : DOUBLES.includes(label) ? '併殺' : '凡退';
   return { feat: `好機に${word}`, brief: `${name}、${word}に倒れる`, story: `${name}は力いっぱい戦ったが、${word}に倒れた。` };
 };
 

@@ -27,10 +27,15 @@ test('どの章も開けて、絵がそろっている', () => {
   });
 });
 
+test('章の番号は、最後まで漢数字で出る', () => {
+  assert.equal(PAGES.length, 17); // 章を足したら、handbook.js の DIGITS も足す
+  assert.match(renderPage(PAGES.length, {}), /第十七章/);
+});
+
 test('動く絵は、はじめから終わりまで描ける', () => {
-  Object.entries(FIGURES).forEach(([id, { durationMs, compose, crop }]) => {
-    for (let ms = 0; ms < durationMs; ms += 90) assert.equal(compose(ms).data.length, 290 * 200 * 4, `${id} ${ms}`);
-    assert.ok(crop.x + crop.w <= 290 && crop.y + crop.h <= 200, id);
+  Object.entries(FIGURES).forEach(([id, { durationMs, compose, crop, width = 290, height = 200 }]) => {
+    for (let ms = 0; ms < durationMs; ms += 90) assert.equal(compose(ms).data.length, width * height * 4, `${id} ${ms}`);
+    assert.ok(crop.x + crop.w <= width && crop.y + crop.h <= height, id);
   });
 });
 
@@ -49,4 +54,9 @@ test('出来事でだけ手に入る物は、持つまで名前を隠す', () =>
   assert.ok(show('balls', { team: [{ breakingBalls: [{ name: 'ナックル', lv: 2 }] }] }).includes('揺球'));
   assert.ok(!show('items', {}).includes('陽光の白球'));
   assert.ok(show('items', { items: [{ id: 'kikoku_ball_good', qty: 1 }] }).includes('陽光の白球'));
+});
+
+test('手引書に、試合のボタンと判定の遊び方が、もれなく載っている', () => {
+  const text = PAGES.map(({ title, items = [] }) => title + items.join('')).join('');
+  for (const word of ['牽制', '隠し球', '挟殺', '重盗', '円陣', '敬遠', '内野飛球', '邪飛', '本塁併殺', '三重殺', '会心ノ一撃', '塀際の美技', '規定二塁打', '好捕', '対戦', '合言葉', '番付']) assert.ok(text.includes(word), word);
 });

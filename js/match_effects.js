@@ -3,6 +3,7 @@
 import { takeNotices } from './rival_staff.js';
 import { createCallPaper } from './call_paper.js';
 import { ERROR_KINDS } from './fielding_skill.js';
+import { TRIPLE } from './out_play.js';
 
 const LATE_INNING = 7;
 // 打った瞬間に止める時間
@@ -25,8 +26,8 @@ export function isDecisivePlay({ runs, inningNum, leadBefore }) {
 }
 
 export function classifyPlay(play) {
-  if (play.kind === 'homerun' || isDecisivePlay(play)) return 'large';
-  if (play.cutter || play.home?.isShown || ['double', 'triple'].includes(play.kind) || play.runs > 0) return 'medium';
+  if (play.kind === 'homerun' || play.label === TRIPLE || isDecisivePlay(play)) return 'large';
+  if (play.cutter || play.home?.isShown || play.wall || ['double', 'triple'].includes(play.kind) || play.runs > 0) return 'medium';
   return 'small';
 }
 
@@ -38,8 +39,8 @@ export function describeEffect(play) {
     // isGood は打つ側から見た成否。相手の成功は、こちらには悪い知らせ
     tone: (play.isGood ?? !isOut) === play.isOwnBatting ? 'good' : 'bad',
     title: isDecisivePlay(play) ? '勝ち越し！' : play.label ?? PLAY_LABELS[play.kind],
-    gloss: play.dropped ? '三振でも一塁へ' : play.error ? ERROR_KINDS[play.error.kind].gloss : play.cutter || (play.home?.isShown && !play.home.isSafe) ? '本塁でアウト' : '',
-    detail: `${play.error?.name ?? play.diver ?? play.cutter?.name ?? (play.home?.isShown ? play.home.name : null) ?? play.batterName}${play.runs > 0 ? `　${play.runs}点` : ''}`,
+    gloss: play.parkNote ?? (play.wall?.result === 'catch' ? '本塁打をもぎ取る' : play.dropped ? '三振でも一塁へ' : play.error ? ERROR_KINDS[play.error.kind].gloss : play.cutter || (play.home?.isShown && !play.home.isSafe) ? '本塁でアウト' : ''),
+    detail: `${play.error?.name ?? play.diver ?? (play.wall?.result === 'catch' ? play.wall.name : null) ?? play.cutter?.name ?? (play.home?.isShown ? play.home.name : null) ?? play.batterName}${play.runs > 0 ? `　${play.runs}点` : ''}`,
     particleCount: PARTICLE_COUNT[tier],
   };
 }

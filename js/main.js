@@ -7,6 +7,7 @@ import {
   createRoyalMatchState,
   getRunnerNames,
   advanceUntilInterventionOrEnd,
+  endFoeDouble, endRundown,
   useConfirmed,
   useMessenger,
   getOwnMemberOnField,
@@ -86,11 +87,16 @@ import { createCommandDesk } from './command_dock.js';
 import { createPyoShow } from './pyo_show.js';
 import { isLineupTab, renderLineupScreen } from './ui_lineup.js';
 import { renderSubstitutionScreen } from './ui_substitution.js';
+import { showOwnTeamAs } from './team_colors.js';
 import { closeVersus, keepClearedTeam, loadVersus, savedTeams, versusMatch, VERSUS_KEY } from './versus.js';
+import { readyFoe } from './gauntlet_foe.js';
+import { inherit, loadMerit } from './merit.js';
 import { createEnlistment, renderEnlistScreen } from './ui_enlist.js';
+import { createGauntletDesk, renderGauntletScreen } from './ui_gauntlet.js';
 import { createSmokeShow, renderSmokeScreen, SMOKE_CLOSED } from './ui_smoke.js';
 import { keepBroken, rescueState, startSafely } from './rescue.js';
 import { createVersusHandler, renderVersusScreen } from './ui_versus.js';
+import { createTitleDesk } from './ui_title.js';
 import { createMatchStage, manualPlay } from './match_stage.js';
 import { createBlankState, loadState, saveState, STORAGE_KEY } from './save_store.js';
 
@@ -123,9 +129,18 @@ function playAmbience() {
   matchSound.setAmbience(ambienceName);
 }
 
+const shellOf = (body) => `<div class="handheld-shell">${renderTopBar(soundEnabled)}<div class="handheld-screen-bezel">${body}</div>${renderHandheldControls()}</div>`;
+
 function render() {
   const app = document.getElementById('app');
   if (!app) return;
+  showOwnTeamAs(state.versus?.match?.isGauntlet ? '選抜隊' : null);
+  if (titleDesk.isOpen()) { // 表紙
+    app.innerHTML = shellOf(titleDesk.render());
+    matchSound.setBgm(null);
+    matchSound.setAmbience(null);
+    return;
+  }
   matchSound.setTalk(talkSoundOf(state));
 
   // 会話の途中は、画面を作り直さず、人物を動かす。続けて別の話が始まったときは、景色と人物が替わるので作り直す
@@ -138,7 +153,7 @@ function render() {
   let body = '';
   switch (state.screen) {
     case 'create_hero':
-      body = renderEnlistScreen(enlistment.draft(), hasMedal(state));
+      body = renderEnlistScreen(enlistment.draft(), hasMedal(state), loadMerit().points);
       break;
     case 'versus':
       body = renderVersusScreen(state);
@@ -182,6 +197,9 @@ function render() {
     case 'member_detail':
       body = renderMemberDetailScreen(state);
       break;
+    case 'gauntlet':
+      body = renderGauntletScreen(state);
+      break;
     case 'match_intro':
       body = renderLineupScreen(state);
       break;
@@ -213,15 +231,7 @@ function render() {
   }
 
   const listTop = app.querySelector('.upgrade-panel, .mg-list')?.scrollTop ?? 0; // 能力を上げたり伝令を選んだりしても、一覧は見ていた所のままにする
-  app.innerHTML = `
-    <div class="handheld-shell">
-      ${renderTopBar(soundEnabled)}
-      <div class="handheld-screen-bezel">
-        ${body}
-      </div>
-      ${renderHandheldControls()}
-    </div>
-  `;
+  app.innerHTML = shellOf(body);
   app.querySelector('.upgrade-panel, .mg-list')?.scrollTo(0, listTop);
   if (state.screen === 'event') showTalk(document, state, cursorIndex);
   else fitTalk(document); // 結末の景色も、会話と同じ大きさ合わせをする
@@ -280,10 +290,11 @@ function finishRoyalMatch() {
 
 // 音の入／切。打席や得点ボードの途中でも、画面を描き直さずに切り替える
 // 入隊届が受理されたら、部隊をそろえて話を始める
-function enlistHero({ name, pos, hands, strength, ball }) {
+function enlistHero({ name, pos, hands, strength, ball, plan }) {
   const keepsMedal = hasMedal(state);
   const recruits = createHeroAndTeam(name, pos, hands, applyStrength(rollTalent(pos), strength, ball));
   state = { ...createBlankState(keepsMedal), team: keepsMedal ? withMedal(recruits) : recruits };
+  state = inherit(state, plan); // 勝ち抜き戦でためた武勲（merit.js）
   startStory(state);
   cursorIndex = 0;
   saveState(state);
@@ -323,15 +334,20 @@ const shelfDesk = createShelfDesk({ getState: () => state, commit() { saveState(
 const lizardDesk = createLizardDesk({ sound: matchSound, getState: () => state, commit() { cursorIndex = 0; saveState(state); render(); } });
 // 司令本部の「保」の操作（command_dock.js）
 const commandDesk = createCommandDesk({
-  getState: () => state, setCursor(index) { cursorIndex = index; }, save: () => saveState(state), render: () => render(),
+  getState: () => state, setCursor(index) { cursorIndex = index; }, save: () => saveState(state), render: () => render(), openTitle: () => titleDesk.open(),
 });
 
 // 対戦の画面の操作（ui_versus.js）
 const handleVersus = createVersusHandler({
   getState: () => state,
   setState(next) { state = next; cursorIndex = 0; saveState(state); render(); },
-  saveState, loadState,
+  saveState, loadState, openTitle: () => titleDesk.open(),
 });
+
+const gauntletDesk = createGauntletDesk({ getState: () => state, setState(next) { state = next; cursorIndex = 0; saveState(state); render(); } });
+
+// 表紙（ui_title.js）。物語か対戦を選んだら、そこから始める
+const titleDesk = createTitleDesk({ setState(next) { state = next; cursorIndex = 0; readyFoe(state); saveState(state); begin(); }, loadState, render: () => render() });
 
 function handleAction(action, target) {
   if (action === 'toggle-sound') {
@@ -343,6 +359,7 @@ function handleAction(action, target) {
     if (!document.querySelector('.hb-layer, .is-manual, .is-playing, .lr-track, .handheld-screen-bezel [data-action="skip-insert"]')) openHandbook(document, '.handheld-screen-bezel', state, target.dataset.chapter);
     return;
   }
+  if (titleDesk.handle(action)) return;
   if (enlistment.isStamping()) {
     enlistment.skip();
     return;
@@ -355,8 +372,10 @@ function handleAction(action, target) {
     handleDen(action, target);
     return;
   }
+  if (gauntletDesk.handle(action, target)) return;
+  if (action === 'versus-back' && state.versus?.match?.isGauntlet) return void gauntletDesk.back();
   if (action.startsWith('versus-')) {
-    handleVersus(action);
+    handleVersus(action, target);
     return;
   }
 
@@ -423,6 +442,9 @@ function handleAction(action, target) {
       }
       break;
     }
+    case 'pick-legacy':
+      enlistment.pickLegacy(target.dataset);
+      break;
     case 'pick-hand': case 'pick-pos': case 'pick-strength':
       enlistment.pick(target.dataset);
       break;
@@ -552,8 +574,11 @@ function handleAction(action, target) {
       cursorIndex = 0;
       break;
     case 'switch-view-tab':
-      Object.assign(state, { viewTab: target.dataset.tab === 'items' ? 'items' : 'team', itemNote: null, bagAsk: null });
+      Object.assign(state, { viewTab: target.dataset.tab, itemNote: null, bagAsk: null });
       cursorIndex = 0;
+      break;
+    case 'rank-kind':
+      state.rankKind = target.dataset.kind;
       break;
     case 'bag-kind':
       Object.assign(state, { bagKind: target.dataset.kind, itemNote: null, bagAsk: null });
@@ -685,13 +710,23 @@ function handleAction(action, target) {
     case 'ab-open': case 'ab-close':
       state.royalMatch.isShowingAbilities = action === 'ab-open';
       break;
-    case 'match-unique': case 'match-huddle': case 'match-pass':
+    case 'match-unique': case 'match-huddle': case 'match-pass': case 'match-pickoff': case 'match-hidden': case 'match-double':
       // すぐには使わず、「使う／やめる」を確かめる
       Object.assign(state.royalMatch, { confirm: action.slice(6), aim: null, isChoosingShift: false });
       break;
     case 'match-confirm-cancel': case 'match-confirm-use':
       hasSkipped = action === 'match-confirm-use' && state.royalMatch.confirm === 'rush';
       useConfirmed(state, state.royalMatch, action === 'match-confirm-use');
+      cursorIndex = 0;
+      break;
+    case 'rundown-end': // 挟殺の決着
+      if (!state.royalMatch?.rundown) return;
+      endRundown(state, state.royalMatch, target.end);
+      cursorIndex = 0;
+      break;
+    case 'foe-double-end': // 敵の重盗の決着
+      if (!state.royalMatch?.foeDouble) return;
+      endFoeDouble(state, state.royalMatch, target.end);
       cursorIndex = 0;
       break;
     case 'match-sub':
@@ -720,6 +755,7 @@ function handleAction(action, target) {
     }
     case 'finish-royal-match':
       if (!state.royalMatch?.done) return;
+      if (state.versus?.match?.isGauntlet) return void gauntletDesk.finish();
       if (state.versus) return void handleVersus('versus-finish');
       cursorIndex = 0;
       settleMatch(state);
@@ -791,7 +827,7 @@ window.addEventListener('resize', () => {
   stage.showIdle();
 });
 
-startSafely({
+const begin = () => startSafely({
   start() {
     prepareMatch();
     if (isMatchOver()) leaveMatch(); // 試合が終わったところで閉じていたら、ごほうびから始める
@@ -807,3 +843,4 @@ startSafely({
   },
   isFresh: import.meta.url.includes('?b='),
 });
+render();

@@ -16,7 +16,7 @@ const STEP_MS = 420; // 1歩の時間
 const STRIDE = 11; // 足を前後に出す幅（ドット）
 const FOOT_LIFT = 5;
 const SETTLE_MS = 420; // 着いてから、構えるまで
-const BEHIND = 15; // 左打者が、捕手のうしろを通るときの奥行き（ドット）
+const BEHIND = 27; // 左打者が、捕手と審判のうしろを通るときの奥行き（ドット）
 const HOLD = { turn: 60, lift: -20, handX: -16, handY: -14, handZ: 1 }; // バットを下げて持つ
 const CARRY = { hipY: 0, headY: 0, turn: -72, lift: 38, handX: -8, handY: -17, handZ: 1 }; // バットを肩にかつぐ
 

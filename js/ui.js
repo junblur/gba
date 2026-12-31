@@ -1,4 +1,5 @@
 import { inningText, sidesOf } from './innings.js';
+import { duskOf } from './weather.js';
 import { renderWeatherTag, weatherClass, weatherStyle } from './ui_weather.js';
 import { renderRecordBox, renderRecordStrip } from './ui_record.js';
 import { renderAimMark, renderControlSwitch } from './control_switch.js';
@@ -11,6 +12,7 @@ import { renderStatusBadge } from './ui_status.js';
 import { BAG_GUIDE, renderBag } from './ui_bag.js';
 import { renderAbilityBadge, renderAbilityIcon, renderRankMark } from './ui_ability.js';
 import { renderPortrait } from './ui_portrait.js';
+import { rankingNote, renderRanking } from './ui_ranking.js';
 import { renderRosterTabs } from './ui_roster_tabs.js';
 import { renderTeamPower } from './ui_team_power.js';
 import { canPitch } from './lineup.js';
@@ -25,7 +27,7 @@ import {
   toRank,
 } from './flow.js';
 import { renderTeamBadge, shortTeamName } from './team_badge.js';
-import { OWN_TEAM_NAME } from './team_colors.js';
+import { ownTeamName } from './team_colors.js';
 import { TACTIC_GLOSS } from './words.js';
 import { noticeText } from './rival_staff.js';
 import { enemyBatterOf, enemyBattingStats, enemyPitcherOf, enemyPitchingStats } from './rivals.js';
@@ -39,6 +41,9 @@ import { renderAbilityScreen, renderAbilityStrip, renderCardMark } from './ui_ab
 import { canHuddle } from './huddle.js';
 import { canPass } from './pass_play.js';
 import { PASS_DOCK, PASS_PROMPT, renderPassBar, renderPassPanel } from './ui_pass.js';
+import { DOUBLE_DOCK, DOUBLE_PROMPT, isDoubleAsked, renderDoubleBar, renderDoublePanel } from './ui_double.js';
+import { HIDDEN_DOCK, HIDDEN_PROMPT, isHiddenAsked, renderHiddenBar, renderHiddenPanel } from './ui_hidden.js';
+import { isPickoffAsked, PICKOFF_DOCK, PICKOFF_PROMPT, renderPickoffBar, renderPickoffPanel } from './ui_pickoff.js';
 import { CONFIRM_DOCK, CONFIRM_PROMPT, HUDDLE_PROMPT, renderConfirmPanel, renderHuddleBar, renderHuddlePanel, renderRushPanel, RUSH_DOCK, RUSH_PROMPT } from './ui_confirm.js';
 import { pitchName } from './pitch_types.js';
 import { renderCardArt } from './ui_card_art.js';
@@ -327,9 +332,20 @@ export function renderEventScreen(state) {
 
 // canVersus は、残した部隊があって、対戦の画面を開けるとき true
 export function renderRosterScreen(state, canVersus = false) {
-  const viewTab = state.viewTab === 'items' ? 'items' : 'team';
+  const viewTab = ['items', 'ranking'].includes(state.viewTab) ? state.viewTab : 'team';
   const tabBar = renderRosterTabs(viewTab, canVersus);
 
+  if (viewTab === 'ranking') {
+    return `
+      <section class="game-screen">
+        ${renderStatusHeader(state)}
+        <div class="roster-list is-ranking">${tabBar}${renderRanking(state.team, state.rankKind)}</div>
+        ${renderMessageBox(rankingNote(state.team, state.rankKind))}
+        <div class="cmd-dock">
+          <button class="tile-btn tile-wide is-cursor" data-action="goto-prev"><span class="tile-char">戻る</span></button>
+        </div>
+      </section>`;
+  }
   if (viewTab === 'items') {
     return `
       <section class="game-screen">
@@ -548,7 +564,7 @@ export function renderRoyalMatchScreen(state) {
               <div class="rm-inning-sub">${breakTitle(sched.title)}</div>
             </div>
             <div class="rm-linescore">
-              ${renderTeamLine(OWN_TEAM_NAME, 0)}
+              ${renderTeamLine(ownTeamName(), 0)}
               ${renderTeamLine(sched.enemyTeam, 0, sched.isGuest)}
             </div>
           </div>
@@ -589,13 +605,13 @@ export function renderRoyalMatchScreen(state) {
   const isRushAsked = m.confirm === 'rush' && !m.done && !isWaitingDefense;
   const isHuddleAsked = m.confirm === 'huddle' && canHuddle(m) && !isWaitingDefense;
   const isPassAsked = m.confirm === 'pass' && canPass(m) && cards.length > 0;
-  const isConfirming = (m.confirm === 'unique' || isHuddleAsked || isPassAsked) && !m.done && !isWaitingDefense;
+  const isConfirming = (m.confirm === 'unique' || isHuddleAsked || isPassAsked || isPickoffAsked(m) || isHiddenAsked(m) || isDoubleAsked(m)) && !m.done && !isWaitingDefense;
   const isShowingAll = Boolean(m.isShowingAll) && cards.length > 0 && !isAiming && !isChoosingShift && !isConfirming && !isRushAsked;
   const extras = isShowingAll ? extraTactics(m, extraLevelOf(m, ownMember)) : []; // 「全作戦」を開いたときだけ、引いた4枚のあとに並べる
   const cardsHtml = isRushAsked
     ? renderRushPanel()
     : isConfirming
-    ? (isPassAsked ? renderPassPanel(m) : isHuddleAsked ? renderHuddlePanel() : renderConfirmPanel(m, { member: ownMember }))
+    ? (isPassAsked ? renderPassPanel(m) : isPickoffAsked(m) ? renderPickoffPanel(m) : isHiddenAsked(m) ? renderHiddenPanel(m) : isDoubleAsked(m) ? renderDoublePanel(m, getMatchTeam(state, m)) : isHuddleAsked ? renderHuddlePanel() : renderConfirmPanel(m, { member: ownMember }))
     : isAiming
     ? renderAimCards(m, getRunnerNames(m))
     : isChoosingShift
@@ -629,7 +645,7 @@ export function renderRoyalMatchScreen(state) {
   return `
     <section class="game-screen">
       ${renderScoreboard(m)}
-      <div class="rm-field-stage${stageClassOf(m.enemyTeam)}${weatherClass(m.weather)}" style="${weatherStyle(m.weather)}">
+      <div class="rm-field-stage${stageClassOf(m.enemyTeam)}${weatherClass(m.weather, m)}" style="${weatherStyle(m.weather)}">
         <div class="rm-hud-top">
           <div class="rm-score-board">
             <div class="rm-inning-box">
@@ -637,14 +653,14 @@ export function renderRoyalMatchScreen(state) {
               <div class="rm-inning-sub">${breakTitle(m.title)}</div>
             </div>
             <div class="rm-linescore">
-              ${sidesOf(m).map((side) => (side === 'team' ? renderTeamLine(OWN_TEAM_NAME, m.score?.team ?? 0) : renderTeamLine(m.enemyTeam, m.score?.enemy ?? 0, m.isGuest))).join('')}
+              ${sidesOf(m).map((side) => (side === 'team' ? renderTeamLine(ownTeamName(), m.score?.team ?? 0) : renderTeamLine(m.enemyTeam, m.score?.enemy ?? 0, m.isGuest))).join('')}
             </div>
           </div>
           ${renderCountLights(m.balls ?? 0, m.strikes ?? 0, m.outs ?? 0)}
           ${renderDiamondMini(m.runners)}
         </div>
 
-        <div class="rm-scene" data-enemy-team="${m.enemyTeam}">
+        <div class="rm-scene" data-enemy-team="${m.enemyTeam}" data-dusk="${duskOf(m)}">
           <canvas role="img" aria-label="投手と打者の対戦"></canvas>${cards.length ? renderRecordStrip(m, ownMember) : ''}${renderWeatherTag(m.weather)}
         </div>
 
@@ -655,11 +671,11 @@ export function renderRoyalMatchScreen(state) {
 
         ${cards.length ? renderShiftPanel(m, ownMember) : ''}
         <div class="rm-deck-panel">
-          ${cards.length ? renderHuddleBar(m) + renderPassBar(m) : ''}${renderCommandButtons({ isDone: Boolean(m.done), denreiLeft: messagesLeft(m), canSend: canSendMessenger(state.team, m), move: moveOnField(m, ownMember), canChange: canSubstitute(m) })}
+          ${cards.length ? renderHuddleBar(m) + renderPassBar(m) + renderPickoffBar(m) + renderHiddenBar(m) + renderDoubleBar(m) : ''}${renderCommandButtons({ isDone: Boolean(m.done), denreiLeft: messagesLeft(m), canSend: canSendMessenger(state.team, m), move: moveOnField(m, ownMember), canChange: canSubstitute(m) })}
           ${cardsHtml}
         </div>
       </div>
-      ${renderMessageBox(isRushAsked ? RUSH_PROMPT : isPassAsked ? PASS_PROMPT : isHuddleAsked ? HUDDLE_PROMPT : isConfirming ? CONFIRM_PROMPT : isAiming ? aimPrompt(m) : isShowingAll ? '今使える、すべての作戦。明るい札は、今日冴えている作戦だ。' : isChoosingShift ? SHIFT_PROMPT : m.done ? m.resultText : ([lastLog, noticeText(m)].filter(Boolean).join('　') || state.message || '戦術カードを選べ！'))}
+      ${renderMessageBox(isRushAsked ? RUSH_PROMPT : isPassAsked ? PASS_PROMPT : isPickoffAsked(m) ? PICKOFF_PROMPT : isHiddenAsked(m) ? HIDDEN_PROMPT : isDoubleAsked(m) ? DOUBLE_PROMPT : isHuddleAsked ? HUDDLE_PROMPT : isConfirming ? CONFIRM_PROMPT : isAiming ? aimPrompt(m) : isShowingAll ? '今使える、すべての作戦。明るい札は、今日冴えている作戦だ。' : isChoosingShift ? SHIFT_PROMPT : m.done ? m.resultText : ([lastLog, noticeText(m)].filter(Boolean).join('　') || state.message || '戦術カードを選べ！'))}
       <div class="cmd-dock">
         ${
           m.done
@@ -667,7 +683,7 @@ export function renderRoyalMatchScreen(state) {
             : isRushAsked
             ? RUSH_DOCK
             : isConfirming
-            ? isPassAsked ? PASS_DOCK : CONFIRM_DOCK
+            ? isPassAsked ? PASS_DOCK : isPickoffAsked(m) ? PICKOFF_DOCK : isHiddenAsked(m) ? HIDDEN_DOCK : isDoubleAsked(m) ? DOUBLE_DOCK : CONFIRM_DOCK
             : isWaitingDefense
             ? `<button class="tile-btn tile-wide is-cursor" data-action="match-sub"><span class="tile-char">守備位置を決める</span></button>`
             : isAiming

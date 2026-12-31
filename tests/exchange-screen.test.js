@@ -83,9 +83,10 @@ test('交換所の音のファイルがそろっている', () => {
   for (const { src } of Object.values(STORE_SOUNDS)) assert.ok(existsSync(new URL(`../${src.split('?')[0]}`, import.meta.url)), src);
 });
 
-test('「保」は、帰還できる週だけ選択を開き、帰還はもう一度確かめる', () => {
+test('「保」の選択に、帰還できる週だけ帰還が出て、もう一度確かめる', () => {
   const dock = (extra) => renderCommandDock({ cursorIndex: 0, hasCurse: true, hasClinic: true, canReturn: true, ...extra });
-  assert.match(dock({ canReturn: false }), /data-action="manual-save"/);
+  assert.match(dock({ canReturn: false }), /data-action="save-base"/);
+  assert.doesNotMatch(dock({ canReturn: false, saveAsk: 'base' }), /save-end/);
   assert.match(dock(), /data-action="save-menu"/);
   assert.equal(dock().split('<button').length - 1, 9);
   assert.match(dock({ saveAsk: 'menu' }), /data-action="save-end"/);

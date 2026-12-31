@@ -126,7 +126,7 @@ test('実際の試合: 「使う」で技が出て紙で知らせ、打席が終
   assert.equal(m.notices.at(-1).title, '一歩譲ル');
   applyMatchTactic(state, m, 'auto_atk');
   assert.ok(m.logs.some((log) => log.includes('【一歩譲ル】')));
-  assert.deepEqual(m.moves, []);
+  assert.deepEqual(m.moves.filter(({ isShared }) => !isShared), []); // 次の打者が敬遠されると、共有の「意地」が付くことがある
   assert.equal(m.uniqueTacticUsed['佐伯'], true);
 });
 
