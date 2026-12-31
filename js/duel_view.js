@@ -392,7 +392,7 @@ function drawRod(img, from, to, { startRadius, endRadius, shade }) {
   }
 }
 
-function drawBat(img, grip, form) {
+export function drawBat(img, grip, form) {
   const line = batLine(form);
   const at = (q) => ({ x: grip.x + line.x * q, y: grip.y + line.y * q });
   const shade = (side, radius) => (side < -radius * 0.4 ? COLORS.woodLight : COLORS.wood);
@@ -584,7 +584,7 @@ export function pitcherPart(name, team, rivalLook) {
   return team === RIVAL_LOOK && hasPart(special) ? special : partName(`near_${name}`, team);
 }
 
-function drawPitcher(img, team, x, { form }, dust, rivalLook) {
+export function drawPitcher(img, team, x, { form }, dust, rivalLook) {
   const place = (name, dx, dy) => {
     const at = nearPoint(x, dx, dy);
     blit(img, pitcherPart(name, team, rivalLook), at.x, at.y);
@@ -683,7 +683,7 @@ function flipImage(img) {
 }
 
 // 左打ち・左投げは、画面を左右に返して右の人と同じように描き、元に戻す
-function drawSide(img, x, isLeft, draw) {
+export function drawSide(img, x, isLeft, draw) {
   if (!isLeft) { draw(x); return; }
   flipImage(img);
   draw(img.w - 1 - x);
