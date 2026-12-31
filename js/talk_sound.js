@@ -6,6 +6,7 @@ import { CRASH_SOUNDS, EMBERS_LOOP } from './crash_data.js';
 import { createEffectPlayer } from './effect_player.js';
 import { AMBUSH, AWARD, RADIO, ROLLCALL, SHEEP, eventPage, hasNoise, hasWreck } from './events.js';
 import { GUNFIRE_SOUNDS } from './gunfire_data.js';
+import { OMEN_RADIO } from './kaii.js';
 import { RADIO_SOUNDS } from './radio_data.js';
 import { SHEEP_SOUNDS } from './sheep_data.js';
 import { IDLE_LOOP, TANK_SOUNDS } from './tank_data.js';
@@ -22,7 +23,7 @@ const SETS = {
   crash: { sounds: CRASH_SOUNDS, loop: 'embers', range: EMBERS_LOOP, inSec: 2, outSec: 0.8 },
 };
 
-const TALK_SETS = { [AWARD]: 'siren', [ROLLCALL]: 'siren', [AMBUSH]: 'gun', [SHEEP]: 'sheep', [RADIO]: 'radio' };
+const TALK_SETS = { [AWARD]: 'siren', [ROLLCALL]: 'siren', [AMBUSH]: 'gun', [SHEEP]: 'sheep', [RADIO]: 'radio', [OMEN_RADIO]: 'radio' };
 const setOf = (state) => TALK_SETS[state.event.id] ?? (hasWreck(state) ? 'crash' : 'tank');
 
 // いまのページの音。音のない話では null。key は、同じページを描き直しても鳴らし直さないための印。

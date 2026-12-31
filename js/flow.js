@@ -24,7 +24,7 @@ import { isCovered, mapRate, startGearWeek, STITCHED_DAMAGE_RATE, withoutMap } f
 import { growthRate } from './form_growth.js';
 import { missionPay, settlePay } from './pyo.js';
 import { isAtShelf, landTools, searchTool, toolWarBonus } from './island.js';
-import { isTwinDue, noteDeparture, TAG_SEAT, TAG_TWIN } from './kaii.js';
+import { isOmenTeaDue, isTwinDue, noteDeparture, OMEN_TEA, TAG_SEAT, TAG_TWIN } from './kaii.js';
 import { countDodge, countMission, dueMedal, medalWarBonus } from './medals.js';
 import { AWARDS, GOLD_MEDAL } from './medal_defs.js';
 import { pitchName, SPECIAL_BALLS } from './pitch_types.js';
@@ -669,6 +669,7 @@ export function closeMissionResult(state, rng = Math.random) {
     if (rng() < COMFORT_CHANCE && receive(state, 'comfort_bag')) state.message = `${state.message}「慰問袋」も届いた！`;
     if (dueMedal(state)) return openEvent(state, AWARD, rng); // その回は、お茶の代わりになる
     if (isPyoGuideDue(state)) return openEvent(state, PYO_GUIDE, rng); // 勲章授与と重なったら、次の帰還に回る
+    if (isOmenTeaDue(state)) return openEvent(state, OMEN_TEA, rng); // 「お茶を一杯」の代わりに、必ず起きる
     return isTeaDue(state, rng) ? openEvent(state, TEA, rng) : state;
   }
 
@@ -729,7 +730,7 @@ export function nextEventPage(state, rng = Math.random) {
     state.message = `${state.message}『交』で、ピョーを品物に換えられる。`; // 帰還の知らせは残す
     return backToHome(state);
   }
-  if (id === TEA) return backToHome(state); // もう帰還は済んでいるので、同じ
+  if (id === TEA || id === OMEN_TEA) return backToHome(state); // もう帰還は済んでいるので、同じ
   if (id === TAG_SEAT) return backToShelf(state); // 週は進んでいないので、任務のあとの続きへは戻らない
   if (id === TAG_TWIN) return showNinthShelf(closeMissionResult(state, rng));
   return id === INTRO ? chooseFirstFront(state) : closeMissionResult(state, rng);

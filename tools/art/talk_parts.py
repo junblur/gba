@@ -35,6 +35,7 @@ import soldier_parts as base
 import summer_cap
 import tanker_parts
 import teim_parts
+import tin_man_parts
 import touji_parts
 import unique_pitcher_parts
 import unique_shortstop_parts
@@ -123,6 +124,8 @@ def main():
     write_sheet('kujo_gozo', {name: turned_wide(im, kujo_gozo_parts.SIDE) for name, im in kujo_gozo_parts.figures().items()})   # 西方参謀長。指揮棒の分、幅が広い
     for look, images in (('kabayama', kabayama_parts.figures()), ('kabayama_calm', kabayama_parts.calm_figures())):   # 北方守備隊長。両手の分、幅が広い
         write_sheet(look, {name: turned_wide(im, kabayama_parts.SIDE) for name, im in images.items()})
+    write_sheet('tin_man', tin_man_parts.figures())               # 怪異ルートの飯盒の男。飯盒の分、幅が広い。横へ向けず、作者の絵のまま
+    write_sheet('tin_man_calm', tin_man_parts.calm_figures())     # 呆れた飯盒の男
     write_sheet('matsushita', {name: turned_wide(im, matsushita_parts.SIDE) for name, im in matsushita_parts.figures().items()})   # 黒鉄大隊の上等兵
     write_sheet('kiritani', {name: im if name == 'shock' else turned(im, False) for name, im in kiritani_parts.figures().items()})   # 黒鉄大隊の少尉。驚きは、横へ向けると眉が欠ける
     write_sheet('gaspar', gaspar_parts.figures())     # 帽子のつばが広いので、向きは変えず、幅も広い

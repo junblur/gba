@@ -15,9 +15,9 @@ SIDE = 10                              # 左右に足す幅（ドット）
 WIDTH = base.CELL_W + SIDE * 2 * base.DOT
 
 
-def cells():
-    """見本の6つの表情。"""
-    sheet = Image.open(SOURCE).convert('RGB')
+def cells(source=SOURCE):
+    """見本の6つの表情。飯盒の男（tin_man_parts.py）も、同じ切り出し方を使う。"""
+    sheet = Image.open(source).convert('RGB')
     scale = sheet.width / summer_cap.BASE_WIDTH
 
     def cell(name):

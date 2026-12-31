@@ -3264,3 +3264,18 @@ button.hd-bar.is-pass { padding: 4px 8px; border-color: #b9c4d6; background: #1f
 .tk-actor:is([data-who^="cloth"], [data-who="toe"]) .tk-figure { background-size: 100% 100%; } .tk-actor:is([data-who^="cloth"], [data-who="toe"]) .tk-breath { display: none; }
 .tk-gift.is-second { right: 48px; } .tk-text:has(~ .tk-gift.is-second:not([hidden])) { padding-right: 78px; }
 @media (prefers-reduced-motion: reduce) { .shelf-cell.has-sense .item-icon { animation: none; } }
+
+/* 怪異ルートの「兆しの話」（kaii_omen_scenes.js）。夜と暗闇は、景色に青い幕をかけて見せる */
+.tk-stage::before { position: absolute; z-index: 0; inset: 0; background: #0b1230; opacity: 0; transition: opacity 0.6s; content: ""; pointer-events: none; }
+.tk-stage.is-night::before { opacity: 0.58; } .tk-stage.is-dark::before { opacity: 0.94; }
+.tk-stage.is-night .tk-figure { filter: brightness(0.82) saturate(0.85); }
+.tk-stage.is-dark .tk-actor { opacity: 0; transition: none; }
+.tk-stage.is-choosing { cursor: default; } .tk-stage.is-choosing .tk-more { display: none; }
+.tk-text .k-crimson { color: #a80018; font-size: 1.5em; font-weight: 700; letter-spacing: 0.12em; } /* 審判の言葉だけに使う */
+.tk-bubble.is-voice::after { display: none; }
+.tk-actor[data-who="tin_man"] { width: 84px; margin-left: -42px; } /* 驚くと、飯盒が横に出る */
+.tk-actor[data-who="tin_rice"] { z-index: 58 !important; width: 26px; height: 24px; margin-left: -13px; transition: none; } .tk-actor[data-who="tin_rice"] .tk-figure { background-size: 100% 100%; } .tk-actor[data-who="tin_rice"] .tk-breath { display: none; }
+.tk-stage.is-night .tk-actor[data-who="tin_rice"] { visibility: hidden; } /* 朝まで、湯気も見せない */
+.tk-actor[data-who="tin_rice"]::before { position: absolute; left: 8px; bottom: 22px; width: 6px; height: 6px; border-radius: 3px; background: #fffaf0; box-shadow: 4px -4px 0 #fffaf0; opacity: 0; animation: tkSteam 2.4s steps(12) infinite; content: ""; }
+.tk-choice .tile-btn { flex: 1; width: auto; min-width: 0; } .tk-choice .tile-char { font-size: 15px; white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .tk-stage::before { transition: none; } .tk-actor[data-who="tin_rice"]::before { opacity: 0.6; animation: none; } }

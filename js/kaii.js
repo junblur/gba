@@ -1,5 +1,5 @@
-// 怪異ルートの決まり（いまは1段目）。南方で拾う「三〇七札」を、鬼哭島の九つ目の棚に置くと、おかしなことが起き始める
-// 会話は kaii_scenes.js、棚の見せ方は ui_kaii.js
+// 怪異ルートの決まり（いまは2段目まで）。南方で拾う「三〇七札」を、鬼哭島の九つ目の棚に置くと、おかしなことが起き始める
+// 会話は kaii_scenes.js（1段目）と kaii_omen_scenes.js（2段目「兆しの話」）、棚の見せ方は ui_kaii.js
 // state.kaii は { isPlaced: 札が九つ目の棚にあるか, sense: 「気配」（0〜100。0の間は見えない）, leftWeek: 札を置いて島を出た週 }。前の版のセーブにはない
 import { hasItem } from './items.js';
 import { isAtShelf, isShelfKnown } from './island.js';
@@ -17,8 +17,29 @@ export const TAG_BODY_GAP = 2; // 札を置いて島を出てから、あける�
 export const FIRST_SENSE = 20; // 二枚目を見たときの「気配」
 const FULL_SENSE = 100;
 
+// 2段目「兆しの話」。二枚目を見たあとに、4週以上ずつあけて（events.js の GAP_BEFORE）、1回ずつ起きる
+export const OMEN = 'omen'; // 次の話まで週をあけるための名前
+export const OMEN_RADIO = 'omen_radio'; // 逆さの通信。南方。ラジオが直ったあと
+export const OMEN_TIN = 'omen_tin'; // 飯盒の昔話。西方か北方
+export const OMEN_TEA = 'omen_tea'; // 冷めないお茶。司令本部へ帰ると、必ず起きる
+export const OMEN_ROAD = 'omen_road'; // 迷わない男。ここから3つは、この順に起きる
+export const OMEN_REPLY = 'omen_reply'; // 早い返事
+export const OMEN_NAME = 'omen_name'; // 名前を呼べ。三兄弟から、赤井男を選ぶ
+export const OMENS = [OMEN_RADIO, OMEN_TIN, OMEN_TEA, OMEN_ROAD, OMEN_REPLY, OMEN_NAME];
+export const OMEN_CHANCE = 0.15; // 任務や休養が1回終わるごとの確率。札を棚に置いているとき
+export const OMEN_AWAY_CHANCE = 0.05; // 札を取っているとき
+export const OMEN_LAST_WEEK = 195; // 最後の命令（196週）の前まで
+const AKAI_REUNION = 4; // 赤井三兄弟の話で、3人がそろう回
+
 const FIND_CAST = ['hirata', 'kuroda'];
 const BODY_CAST = ['hirata', 'kuroda', 'saeki'];
+const ELDEST_CAST = ['hirata', 'akai_1'];
+// 会話のズレが、気配といっしょに強まるように、fromSense から起きる
+const ELDEST_TALES = [
+  { id: OMEN_ROAD, fromSense: 20, cast: ELDEST_CAST },
+  { id: OMEN_REPLY, fromSense: 30, cast: ELDEST_CAST },
+  { id: OMEN_NAME, fromSense: 40, cast: ['hirata', 'kuroda', 'akai_1', 'akai_2', 'akai_3'] },
+];
 
 const NO_KAII = { isPlaced: false, sense: 0, leftWeek: null };
 const kaiiOf = (state) => ({ ...NO_KAII, ...state.kaii });
@@ -66,8 +87,31 @@ function isBodyDue(state) {
 export const isTwinDue = (state) => isAtShelf(state) && isTagPlaced(state) && countOf(state, TAG_BODY) > 0 && countOf(state, TAG_TWIN) === 0
   && areHere(state, ['hirata']);
 
+// 二枚目を見たあとで、前の怪異の話から、週があいているか
+const isOmenTime = (state) => countOf(state, TAG_TWIN) > 0 && state.week <= OMEN_LAST_WEEK && state.week >= (state.eventFlags?.[`${OMEN}NextWeek`] ?? 0);
+
+// 赤井男の話で、次に起きるもの。前の話を見るまで、次は起きない
+function nextEldestTale(state) {
+  const tale = ELDEST_TALES.find(({ id }) => countOf(state, id) === 0);
+  return tale && countOf(state, 'akai') >= AKAI_REUNION && senseOf(state) >= tale.fromSense && areHere(state, tale.cast) ? tale.id : null;
+}
+
+// いま起きてよい「兆しの話」。なければ null（確率は含めない）。戦線が決まっている話を先にする
+export function nextOmen(state) {
+  const { front } = state;
+  if (front === 'curse' || !isOmenTime(state)) return null;
+  if (front === 'south' && countOf(state, OMEN_RADIO) === 0 && countOf(state, 'radio') > 0 && areHere(state, ['hirata', 'saeki'])) return OMEN_RADIO;
+  if (['west', 'north'].includes(front) && countOf(state, OMEN_TIN) === 0 && areHere(state, ['hirata', 'kuroda'])) return OMEN_TIN;
+  return nextEldestTale(state);
+}
+
+// 司令本部へ帰ったときに、「お茶を一杯」の代わりに必ず起きる
+export const isOmenTeaDue = (state) => isOmenTime(state) && countOf(state, OMEN_TEA) === 0 && areHere(state, ['hirata']);
+
 // 任務や休養のあとに、たまに起きるもの。なければ null。起きる条件がそろうまでは、乱数を使わない
 export function dueKaii(state, rng) {
   if (isFindDue(state) && rng() < TAG_FIND_CHANCE) return TAG_FIND;
-  return isBodyDue(state) && rng() < TAG_BODY_CHANCE ? TAG_BODY : null;
+  if (isBodyDue(state) && rng() < TAG_BODY_CHANCE) return TAG_BODY;
+  const omen = nextOmen(state);
+  return omen && rng() < (isTagPlaced(state) ? OMEN_CHANCE : OMEN_AWAY_CHANCE) ? omen : null;
 }

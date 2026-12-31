@@ -7,8 +7,9 @@ const STAGE_FRONTS = ['north', 'west', 'south', 'curse'];
 export const FACES = ['base', 'smirk', 'kiai', 'shock', 'cry']; // img/talk/ の絵の、左からの並び（tools/art/talk_parts.py の FACES と同じ）
 const DOTS_ACROSS = 130; // 画面の幅に入れる大きさの目安
 const TYPE_MS = 32;
+const CHOICE_WAIT_MS = 600; // 「次へ」を続けて押したとき、うっかり選ばないように、選ぶボタンが押せるようになるまで待つ
 
-// lean: 吹き出しのしっぽの傾き。主人公の名前は、選手が付けた名前を使う
+// lean: 吹き出しのしっぽの傾き。at: 声の出る所が、ほかの人の絵の中にあるとき、その人。主人公の名前は、選手が付けた名前を使う
 const PEOPLE = {
   hirata: { name: '平田', ruby: 'ひらた', lean: 0 },
   kuroda: { name: '黒田', ruby: 'くろだ', lean: 14, isRight: true },
@@ -64,6 +65,10 @@ const PEOPLE = {
   cloth: { name: '白い落下傘', lean: 0, image: 'parachute' },
   cloth_flat: { name: '白い落下傘', lean: 0, image: 'parachute_flat' },
   toe: { name: '軍靴', lean: 0, image: 'boot_up' },
+  tin_man: { name: '飯盒の男', lean: 14, isRight: true },
+  tin_voice: { name: '飯盒', lean: 14, isRight: true, at: 'tin_man' }, // 飯盒の男が抱えている飯盒の声
+  tin_rice: { name: '飯盒', lean: 0 },
+  voice: { name: '？？？', lean: 0 }, // 闇からの声。絵はない
   unique_pitcher: { name: '泉水', lean: 0 },
   unique_shortstop: { name: '堰口', lean: 14, isRight: true },
   karakuri: { name: 'カラクリ', lean: 14, isRight: true },
@@ -77,17 +82,19 @@ const PEOPLE = {
   hero: { name: '主人公', lean: -14 },
 };
 
+const TRIO = { trio_left: [56, 14], trio_middle: [73, 14], trio_right: [90, 14] };
+
 // 立つ場所。[左からの位置%, 足元の高さpx, 向き（-1 で左右を返す。書かなければ、絵のまま）]。大きさは変えず、奥にいるほど上に立たせる
 // 4人のときは、左から hero の back・泉水の side・ほかの隊員の mid・堰口の edge に並べる
 // duck は、伏せた所。体は描き足さず、画面の下へ沈める
 export const SPOTS = {
   hero: { off: [-14, 16], duck: [13, -16], back: [13, 24], leaving: [11, 26, -1], fallen: [13, -10], stand: [21, 16], near: [31, 10] },
-  hirata: { off: [-14, 20], duck: [37, -16], back: [46, 34], side: [37, 30], leaving: [34, 32, -1], fallen: [30, -6, -1], near: [45, 16], away: [114, 18], meet: [58, 16], close: [52, 12], mid: [62, 14], edge: [87, 24], crouch: [30, 12], low: [40, -8] }, // low は、座りこんだ所
-  kuroda: { off: [114, 18], duck: [37, -16, -1], cover: [85, -16], edge: [87, 24], side: [37, 30, -1], far: [86, 38], stand: [79, 18], near: [70, 12], mid: [62, 14], facing: [61, 14, -1] }, // facing は、右の相手と向き合う
+  hirata: { off: [-14, 20], duck: [37, -16], back: [46, 34], side: [37, 30], leaving: [34, 32, -1], fallen: [30, -6, -1], near: [45, 16], away: [114, 18], meet: [58, 16], close: [52, 12], mid: [62, 14], edge: [87, 24], crouch: [30, 12], low: [40, -8], first: [12, 24] }, // low は、座りこんだ所。first は、主人公がいないときの左の端
+  kuroda: { off: [114, 18], duck: [37, -16, -1], cover: [85, -16], edge: [87, 24], side: [37, 30, -1], far: [86, 38], stand: [79, 18], near: [70, 12], mid: [62, 14], facing: [61, 14, -1], beside: [34, 30, -1] }, // facing は、右の相手と向き合う。beside は、赤井三兄弟が並ぶときの隣
   saeki: { off: [114, 18], duck: [60, -16], side: [37, 30], stand: [79, 18], near: [72, 12], mid: [62, 14], edge: [87, 24] },
   gaspar: { off: [116, 18], duck: [79, -16], side: [38, 26], far: [84, 36], stand: [79, 18], near: [70, 12], mid: [62, 14], edge: [85, 24] },
   recruit: { off: [114, 18], stand: [79, 18], edge: [88, 24] },
-  signaler: { off: [114, 18], stand: [80, 18], edge: [88, 24] },
+  signaler: { off: [114, 18], stand: [80, 18], edge: [88, 24], corner: [90, 24] }, // corner は、佐伯の near と並ぶとき
   radio: { off: [55, -70], ground: [55, 4], aside: [35, 4] },
   // 敵機は右から来て、左へ飛び去る。吹き出しと頭のすき間に見せる
   plane_1: { off: [118, 98], over: [60, 98], gone: [-30, 98] },
@@ -118,10 +125,10 @@ export const SPOTS = {
   ball: { off: [116, 60], over: [-12, 100], target: [46, 32], fallen: [57, 6], passed: [114, 76], glove: [77, 41], pitched: [58, 44], air: [50, 74], mitt: [73, 40] },
   target: { off: [46, -40], hirata: [46, 24] },
   letter: { off: [116, 40], ground: [66, 10] },
-  // 赤井三兄弟。away と lost は、話し相手に背を向けて右を見る
-  akai_1: { off: [116, 18], far: [87, 38], stand: [79, 18], near: [67, 12], away: [84, 28, -1], left: [54, 20], front: [54, 12], lost: [54, 20, -1] },
-  akai_2: { off: [116, 18], far: [87, 38], stand: [79, 18], near: [67, 12], middle: [71, 12] },
-  akai_3: { off: [116, 18], far: [87, 38], stand: [79, 18], near: [67, 12], away: [84, 28, -1], right: [88, 22] },
+  // 赤井三兄弟。away と lost は、話し相手に背を向けて右を見る。trio_ は、だれがどこに立ってもよい、同じ高さの並び
+  akai_1: { off: [116, 18], far: [87, 38], stand: [79, 18], near: [67, 12], away: [84, 28, -1], left: [54, 20], front: [54, 12], lost: [54, 20, -1], ...TRIO },
+  akai_2: { off: [116, 18], far: [87, 38], stand: [79, 18], near: [67, 12], middle: [71, 12], ...TRIO },
+  akai_3: { off: [116, 18], far: [87, 38], stand: [79, 18], near: [67, 12], away: [84, 28, -1], right: [88, 22], ...TRIO },
   karakuri: { off: [114, 18], stand: [80, 18], near: [66, 12], edge: [87, 20] },
   doll: { off: [114, 26], stand: [62, 24], serve: [57, 8], left: [52, 36] },
   doll_2: { off: [114, 26], middle: [62, 30] },
@@ -150,6 +157,8 @@ export const SPOTS = {
   cloth: { off: [150, 6], ground: [68, 6] },
   cloth_flat: { off: [150, 6], ground: [68, 6] },
   toe: { off: [150, 9], ground: [68, 9] },
+  tin_man: { off: [130, 18], stand: [77, 16] },
+  tin_rice: { off: [68, -40], ground: [68, 14] },
   unique_pitcher: { off: [114, 30], duck: [60, -16, -1], facing: [61, 14, -1], drink: [79, 18, -1], stand: [53, 32], side: [37, 30] },
   unique_shortstop: { off: [114, 18], duck: [60, -16], stand: [82, 18], edge: [87, 24], between: [62, 14], leaving: [60, 30, -1] },
 };
@@ -201,6 +210,7 @@ const isColdStage = (stageClass) => ['stage-north', 'stage-north_night'].include
 export function renderEventStage(state) {
   const place = placeOf(state);
   const stageClass = place ? `stage-${place}` : frontClass(state);
+  const night = eventPage(state).isNight ? ' is-night' : ''; // 開いた瞬間に、昼の景色を見せない
   const isCold = isColdStage(stageClass);
   const actors = castOf(state).map((id) => `
       <div class="tk-actor" data-who="${id}" style="${actorStyle(id)}" role="img" aria-label="${PEOPLE[id].name}">${renderFigure(id)}<i class="tk-cig${id === 'hero' ? ' is-right' : ''}"></i>${isCold ? '<i class="tk-breath"></i>' : ''}</div>`).join('');
@@ -216,7 +226,7 @@ export function renderEventStage(state) {
   const rain = stageClass === 'stage-west_rain' ? '<i class="go-rain"></i><i class="go-rain go-rain--near"></i>' : '';
   const snow = isCold ? '<i class="tk-snow"></i><i class="tk-snow tk-snow--near"></i>' : '';
   return `
-    <div class="tk-stage ${stageClass}" data-action="event-next">${snow}${rain}${puffs}${wreck}${tank}${actors}${photo}${spares}
+    <div class="tk-stage ${stageClass}${night}" data-action="event-next">${snow}${rain}${puffs}${wreck}${tank}${actors}${photo}${spares}
       <div class="tk-sign" hidden></div>
       <div class="tk-bubble is-plain"><div class="tk-name"></div><div class="tk-text" role="status"></div><i class="item-icon tk-gift" aria-hidden="true" hidden></i><i class="item-icon tk-gift is-second" aria-hidden="true" hidden></i><i class="tk-more" hidden></i></div>
     </div>`;
@@ -224,17 +234,25 @@ export function renderEventStage(state) {
 
 export const eventButton = (state) => (eventPage(state).isLast ? '先へ進む' : '次へ');
 
-// 会話を進めるボタン。飛ばせる間は、右に「飛ばす」を並べる
-export const renderEventDock = (state) => `
+const renderChoices = (choices) => `
+      <div class="cmd-dock tk-choice">${choices.map((label, index) => `
+        <button class="tile-btn tile-wide" data-action="event-choose" data-choice="${index}" disabled><span class="tile-char">${label}</span></button>`).join('')}
+      </div>`;
+
+// 会話を進めるボタン。飛ばせる間は、右に「飛ばす」を並べる。選ぶページでは、選ぶボタンに替える
+export const renderEventDock = (state) => (eventPage(state).choices ? renderChoices(eventPage(state).choices) : `
       <div class="cmd-dock">
         <button class="tile-btn tile-wide is-cursor" data-action="event-next"><span class="tile-char">${eventButton(state)}</span></button>${canSkipEvent(state) ? `
         <button class="tile-btn tk-skip" data-action="event-skip"><span class="tile-char">飛ばす</span></button>` : ''}
-      </div>`;
+      </div>`);
 
 // 会話の途中は画面を作り直さないので、ボタンだけを合わせる
 function updateDock(root, state, cursorIndex) {
+  const { choices } = eventPage(state);
+  const dock = root.querySelector('.cmd-dock');
+  if (dock.classList.contains('tk-choice') !== Boolean(choices)) dock.outerHTML = renderEventDock(state);
   if (!canSkipEvent(state)) root.querySelector('.tk-skip')?.remove();
-  root.querySelector('.cmd-dock .tile-char').textContent = eventButton(state);
+  if (!choices) root.querySelector('.cmd-dock .tile-char').textContent = eventButton(state);
   root.querySelectorAll('.cmd-dock .tile-btn').forEach((button, index) => button.classList.toggle('is-cursor', index === cursorIndex));
 }
 
@@ -246,7 +264,13 @@ export function fitTalk(root) {
   stage.style.setProperty('--s', Math.max(1, Math.round((stage.clientWidth / DOTS_ACROSS) * ratio)) / ratio);
 }
 
-function moveActors(stage, { who, move, cheers, put, face, lit, looks }) {
+// 選ぶボタンは、少し待ってから押せるようにする
+function openChoices(root, { choices }) {
+  if (!choices) return;
+  setTimeout(() => root.querySelectorAll('.tk-choice .tile-btn').forEach((button) => { button.disabled = false; }), CHOICE_WAIT_MS);
+}
+
+function moveActors(stage, { who, move, cheers, shivers, put, face, lit, looks }) {
   stage.querySelectorAll('.tk-actor').forEach((actor) => {
     const id = actor.dataset.who;
     actor.classList.remove('is-hop', 'is-jump', 'is-shiver');
@@ -258,6 +282,7 @@ function moveActors(stage, { who, move, cheers, put, face, lit, looks }) {
     actor.classList.toggle('is-talking', id === who);
     if (id === who || (isInHand && who === HOLDER)) actor.classList.add(`is-${move}`); // 持つ人が跳ねたら、手の物も一緒に跳ねる
     else if (cheers.includes(id)) actor.classList.add('is-jump');
+    else if (shivers.includes(id)) actor.classList.add('is-shiver');
   });
 }
 
@@ -308,18 +333,20 @@ function showGift(stage, { gift }) {
   });
 }
 
-function showName(stage, { who, put }, heroName) {
+function showName(stage, { who, named, put }, heroName) {
   const bubble = stage.querySelector('.tk-bubble');
   bubble.classList.toggle('is-plain', !who);
   if (!who) return;
-  const { name, ruby, lean, isRight = false } = PEOPLE[who];
+  const { name, ruby, lean, isRight = false, at = who } = PEOPLE[who];
+  const spot = SPOTS[at]?.[put[at]];
+  bubble.classList.toggle('is-voice', !spot); // 姿のない声には、しっぽを付けない
   const plate = stage.querySelector('.tk-name');
   const label = document.createElement('ruby');
-  label.textContent = who === 'hero' ? heroName : name; // 選手が付けた名前なので、文字として入れる
+  label.textContent = who === 'hero' ? heroName : named ?? name; // 選手が付けた名前なので、文字として入れる
   if (ruby) label.append(Object.assign(document.createElement('rt'), { textContent: ruby }));
   plate.replaceChildren(label);
   plate.classList.toggle('is-right', isRight);
-  bubble.style.cssText = `--tail:${SPOTS[who][put[who]][0]}%;--lean:${lean}deg`;
+  bubble.style.cssText = `--tail:${spot?.[0] ?? 50}%;--lean:${lean}deg`;
 }
 
 // 1文字ずつ span に分ける。先に全部の場所を取っておくので、途中で折り返しが動かない
@@ -386,6 +413,10 @@ export function showTalk(root, state, cursorIndex = 0) {
   showFall(stage, page);
   stage.classList.toggle('is-shaking', page.shakes);
   stage.classList.toggle('is-puffing', page.puffs);
+  stage.classList.toggle('is-night', page.isNight);
+  stage.classList.toggle('is-dark', page.isDark);
+  stage.classList.toggle('is-choosing', Boolean(page.choices));
+  openChoices(root, page);
   showPhoto(stage, page);
   showGift(stage, page);
   showName(stage, page, state.team?.[0]?.name ?? PEOPLE.hero.name);

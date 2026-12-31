@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""西方の3回続きの話の羊・飯盒・靴（img/talk/ の sheep・sheep_pack・tin・tin_full・boot）を描く。1ドットを1pxで見せる。
+"""西方の3回続きの話の羊・飯盒・靴（img/talk/ の sheep・sheep_pack・tin・tin_full・boot）と、怪異ルートの飯の入った飯盒（tin_rice）を描く。1ドットを1pxで見せる。
 
 使い方: python3 tools/art/talk_sheep.py   （描き直したら、python3 tools/stamp_images.py も実行する）
 羊は左向き。sheep は平田が「晩飯」と名付けた羊で、首に縄を巻く。sheep_pack は荷を背負った、ほかの羊。
@@ -19,6 +19,8 @@ ROPE, ROPE_DARK = (206, 164, 94), (140, 100, 54)
 SACK, SACK_LIGHT, SACK_DARK = (190, 156, 104), (222, 194, 142), (138, 106, 66)
 TIN, TIN_LIGHT, TIN_DARK = (132, 142, 110), (194, 202, 168), (84, 92, 74)
 WATER, WATER_LIGHT = (134, 178, 198), (220, 240, 246)
+OLD_TIN, OLD_TIN_LIGHT, OLD_TIN_DARK = (106, 106, 66), (152, 152, 112), (70, 72, 44)
+RICE, RICE_LIGHT, RICE_SHADE = (246, 240, 224), (255, 255, 250), (212, 200, 176)
 LEATHER, LEATHER_LIGHT, LEATHER_DARK = (158, 108, 68), (208, 158, 106), (112, 74, 50)
 CURLS = ((17, 13, 6), (24, 9, 7), (32, 8, 7), (39, 12, 6), (42, 19, 6), (38, 25, 6), (30, 27, 6), (22, 26, 6), (16, 20, 6))
 
@@ -83,15 +85,20 @@ def sheep(is_loaded):
     return im
 
 
+def stand_tin(d, face, light, dark):
+    """立てて置いた飯盒の、取っ手と胴。"""
+    d.arc([4, 0, 21, 18], 180, 360, fill=INK, width=2)                                   # 取っ手
+    d.rounded_rectangle([4, 9, 21, 23], 3, fill=face, outline=INK)
+    d.line([(6, 13), (6, 20)], fill=light)
+    d.line([(19, 13), (19, 21)], fill=dark)
+
+
 def tin(is_full):
     """飯盒。拾う前は倒れていて、水をくんだあとは、立てて置いてある。"""
     im = Image.new('RGBA', (26, 24))
     d = ImageDraw.Draw(im)
     if is_full:
-        d.arc([4, 0, 21, 18], 180, 360, fill=INK, width=2)                               # 取っ手
-        d.rounded_rectangle([4, 9, 21, 23], 3, fill=TIN, outline=INK)
-        d.line([(6, 13), (6, 20)], fill=TIN_LIGHT)
-        d.line([(19, 13), (19, 21)], fill=TIN_DARK)
+        stand_tin(d, TIN, TIN_LIGHT, TIN_DARK)
         d.ellipse([4, 6, 21, 13], fill=WATER, outline=INK)
         d.line([(8, 9), (13, 9)], fill=WATER_LIGHT)
         return im
@@ -101,6 +108,19 @@ def tin(is_full):
     d.line([(6, 20), (17, 20)], fill=TIN_DARK)
     d.ellipse([1, 8, 8, 22], fill=TIN_DARK, outline=INK)                                 # ふたのない口
     d.line([(4, 11), (4, 18)], fill=INK)
+    return im
+
+
+def tin_rice():
+    """炊きたての飯が入った飯盒（怪異ルートの「飯盒の昔話」）。色は、飯盒の男の飯盒に合わせる。"""
+    im = Image.new('RGBA', (26, 24))
+    d = ImageDraw.Draw(im)
+    stand_tin(d, OLD_TIN, OLD_TIN_LIGHT, OLD_TIN_DARK)
+    d.ellipse([4, 6, 21, 13], fill=RICE, outline=INK)                                    # ふちいっぱいの飯
+    d.rectangle([5, 15, 20, 15], fill=OLD_TIN_DARK)                                      # ふたの合わせ目
+    d.line([(9, 7), (15, 7)], fill=RICE_LIGHT)
+    d.line([(7, 8), (12, 8)], fill=RICE_LIGHT)
+    d.point([(9, 10), (13, 9), (16, 10), (18, 9), (12, 11), (7, 10)], fill=RICE_SHADE)
     return im
 
 
@@ -120,7 +140,7 @@ def boot():
 
 
 def main():
-    pictures = {'sheep': sheep(False), 'sheep_pack': sheep(True), 'tin': tin(False), 'tin_full': tin(True), 'boot': boot()}
+    pictures = {'sheep': sheep(False), 'sheep_pack': sheep(True), 'tin': tin(False), 'tin_full': tin(True), 'tin_rice': tin_rice(), 'boot': boot()}
     for name, im in pictures.items():
         im.save(os.path.join(OUT, f'{name}.png'), optimize=True)
         print(name, im.size)

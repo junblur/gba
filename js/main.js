@@ -15,7 +15,7 @@ import {
 import { ensureBench } from './bench.js';
 import { autoLineup, pickMember } from './lineup.js';
 import { listenLongPress } from './long_press.js';
-import { rememberMatch } from './events.js';
+import { chooseInTalk, eventPage, rememberMatch } from './events.js';
 import { replacePlaceholders } from './roster.js';
 import { showNews } from './match_effects.js';
 import { bgmFor } from './bgm.js';
@@ -562,8 +562,12 @@ function handleAction(action, target) {
       skipTalk(state);
       cursorIndex = 0;
       break;
+    case 'event-choose':
+      chooseInTalk(state, Number(target.dataset.choice));
+      cursorIndex = 0;
+      break;
     case 'event-next':
-      if (finishTalk()) return; // 文字が出ている途中なら、最後まで出すだけにする
+      if (finishTalk() || eventPage(state).choices) return; // 文字が出ている途中なら、最後まで出すだけにする。選ぶページでは、選ぶまで進めない
       nextEventPage(state);
       if (state.screen === 'shelf') shelfDesk.showNinth();
       cursorIndex = 0;
