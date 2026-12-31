@@ -103,8 +103,8 @@ test('「名前を呼べ」は、並ぶ順番が変わっても、選んだ場�
   assert.equal(state.event.answer, 'akai_1');
   assert.match(talk(OMEN_NAME, {}, 'akai_2').pages[10].text, /^……<em>俺じゃ/);
   assert.match(talk(OMEN_NAME, {}, 'akai_3').pages[10].text, /はい。/);
-  assert.match(talk(OMEN_NAME, {}, 'akai_1').pages.at(-2).text, /k-crimson">フーセ/);
-  assert.match(talk(OMEN_NAME, {}, 'akai_3').pages.at(-2).text, /k-crimson">トウア/);
+  assert.match(talk(OMEN_NAME, {}, 'akai_1').pages.at(-2).text, /k-crimson">シヨ/);
+  assert.match(talk(OMEN_NAME, {}, 'akai_3').pages.at(-2).text, /k-crimson">メダ/);
 });
 
 test('選ぶまで先へ進めない。飛ばしても、選ぶページで止まり、選んだあとは、もう一度飛ばせる', () => {

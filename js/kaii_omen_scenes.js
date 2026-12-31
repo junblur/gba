@@ -149,7 +149,7 @@ const RIGHT_END = {
     { who: HIRATA, put: { hirata: 'side' }, text: '戻ったッス……！ 陣地は、<em>どっち</em>ッスか！？' },
     { who: ELDEST, face: { akai_1: 'kiai' }, text: 'あっちだ。' },
     { who: HIRATA, face: { hirata: 'smirk' }, move: 'jump', text: '<em>逆</em>ッス！ 本物ッス！！' },
-    ...voice('フーセ'),
+    ...voice('シヨ'),
   ],
   reward: { sense: -20, morale: 5, face: { akai_1: 'base', hirata: 'base' }, text: '「気配」が、遠のいた。……<em>今は</em>。<br>士気 +5' },
 };
@@ -163,7 +163,7 @@ const wrongEnd = (called) => ({
     { who: ELDEST, face: { akai_1: 'shock' }, text: '……俺は、<em>誰だ</em>。' },
     { who: KURODA, face: { kuroda: 'base' }, text: '赤井男だ。……<em>忘れるな</em>。' },
     { who: HIRATA, put: { hero: 'off', hirata: 'first' }, text: '前は、<em>笑えた</em>のに……ッス。' },
-    ...voice('トウア', { hirata: 'off', kuroda: 'off', hero: 'back' }),
+    ...voice('メダ', { hirata: 'off', kuroda: 'off', hero: 'back' }),
   ],
   reward: { sense: 10, morale: -5, shivers: [ELDEST], text: '赤井男は、<em>朝まで</em>震えていた。<br>士気 -5' },
 });
