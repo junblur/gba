@@ -1,10 +1,12 @@
 // 会話の画面。戦線の景色の前で、立ち絵が近づいたり離れたりしながら話す。中身は events.js
 import { iconIndex } from './item_icon.js';
-import { canSkipEvent, castOf, eventPage, hasPhoto, hasPuffs, hasTank, hasWreck, looksIn, placeOf } from './events.js';
+import { canSkipEvent, castOf, eventPage, hasCurtain, hasPhoto, hasPuffs, hasTank, hasWreck, looksIn, placeOf } from './events.js';
 import { TALK_VERSIONS } from './talk_versions.js';
 
 const STAGE_FRONTS = ['north', 'west', 'south', 'curse'];
 export const FACES = ['base', 'smirk', 'kiai', 'shock', 'cry']; // img/talk/ の絵の、左からの並び（tools/art/talk_parts.py の FACES と同じ）
+const POSES = { umpire: ['base', 'out', 'safe'] }; // 表情の代わりに、身ぶりが並ぶ絵（tools/art/umpire_talk.mjs の CALLS と同じ）
+const FADERS = ['umpire']; // 歩かずに、その場で現れて消える人。名前が off で終わる場所では、見えない
 const DOTS_ACROSS = 130; // 画面の幅に入れる大きさの目安
 const TYPE_MS = 32;
 const CHOICE_WAIT_MS = 600; // 「次へ」を続けて押したとき、うっかり選ばないように、選ぶボタンが押せるようになるまで待つ
@@ -65,6 +67,8 @@ const PEOPLE = {
   cloth: { name: '白い落下傘', lean: 0, image: 'parachute' },
   cloth_flat: { name: '白い落下傘', lean: 0, image: 'parachute_flat' },
   toe: { name: '軍靴', lean: 0, image: 'boot_up' },
+  cloth_alive: { name: '白い落下傘', lean: 0, image: 'parachute' }, // 息をするように動く
+  umpire: { name: '審判', lean: 0 },
   tin_man: { name: '飯盒の男', lean: 14, isRight: true },
   tin_voice: { name: '飯盒', lean: 14, isRight: true, at: 'tin_man' }, // 飯盒の男が抱えている飯盒の声
   tin_rice: { name: '飯盒', lean: 0 },
@@ -88,8 +92,8 @@ const TRIO = { trio_left: [56, 14], trio_middle: [73, 14], trio_right: [90, 14] 
 // 4人のときは、左から hero の back・泉水の side・ほかの隊員の mid・堰口の edge に並べる
 // duck は、伏せた所。体は描き足さず、画面の下へ沈める
 export const SPOTS = {
-  hero: { off: [-14, 16], duck: [13, -16], back: [13, 24], leaving: [11, 26, -1], fallen: [13, -10], stand: [21, 16], near: [31, 10] },
-  hirata: { off: [-14, 20], duck: [37, -16], back: [46, 34], side: [37, 30], leaving: [34, 32, -1], fallen: [30, -6, -1], near: [45, 16], away: [114, 18], meet: [58, 16], close: [52, 12], mid: [62, 14], edge: [87, 24], crouch: [30, 12], low: [40, -8], first: [12, 24] }, // low は、座りこんだ所。first は、主人公がいないときの左の端
+  hero: { off: [-14, 16], duck: [13, -16], back: [13, 24], leaving: [11, 26, -1], fallen: [13, -10], stand: [21, 16], near: [31, 10], reach: [35, 18] }, // reach は、赤井男の腕をつかむ所
+  hirata: { off: [-14, 20], duck: [37, -16], back: [46, 34], side: [37, 30], leaving: [34, 32, -1], fallen: [30, -6, -1], near: [45, 16], away: [114, 18], meet: [58, 16], close: [52, 12], mid: [62, 14], edge: [87, 24], crouch: [30, 12], low: [40, -8], first: [12, 24], behind: [13, 26] }, // low は、座りこんだ所。first は、主人公がいないときの左の端
   kuroda: { off: [114, 18], duck: [37, -16, -1], cover: [85, -16], edge: [87, 24], side: [37, 30, -1], far: [86, 38], stand: [79, 18], near: [70, 12], mid: [62, 14], facing: [61, 14, -1], beside: [34, 30, -1] }, // facing は、右の相手と向き合う。beside は、赤井三兄弟が並ぶときの隣
   saeki: { off: [114, 18], duck: [60, -16], side: [37, 30], stand: [79, 18], near: [72, 12], mid: [62, 14], edge: [87, 24] },
   gaspar: { off: [116, 18], duck: [79, -16], side: [38, 26], far: [84, 36], stand: [79, 18], near: [70, 12], mid: [62, 14], edge: [85, 24] },
@@ -126,7 +130,7 @@ export const SPOTS = {
   target: { off: [46, -40], hirata: [46, 24] },
   letter: { off: [116, 40], ground: [66, 10] },
   // 赤井三兄弟。away と lost は、話し相手に背を向けて右を見る。trio_ は、だれがどこに立ってもよい、同じ高さの並び
-  akai_1: { off: [116, 18], far: [87, 38], stand: [79, 18], near: [67, 12], away: [84, 28, -1], left: [54, 20], front: [54, 12], lost: [54, 20, -1], ...TRIO },
+  akai_1: { off: [116, 18], far: [87, 38], stand: [79, 18], near: [67, 12], away: [84, 28, -1], left: [54, 20], front: [54, 12], lost: [54, 20, -1], side: [58, 30], lured: [60, 26], held: [56, 20], ...TRIO },
   akai_2: { off: [116, 18], far: [87, 38], stand: [79, 18], near: [67, 12], middle: [71, 12], ...TRIO },
   akai_3: { off: [116, 18], far: [87, 38], stand: [79, 18], near: [67, 12], away: [84, 28, -1], right: [88, 22], ...TRIO },
   karakuri: { off: [114, 18], stand: [80, 18], near: [66, 12], edge: [87, 20] },
@@ -157,7 +161,9 @@ export const SPOTS = {
   cloth: { off: [150, 6], ground: [68, 6] },
   cloth_flat: { off: [150, 6], ground: [68, 6] },
   toe: { off: [150, 9], ground: [68, 9] },
-  tin_man: { off: [130, 18], stand: [77, 16] },
+  cloth_alive: { off: [150, 8], ground: [81, 8] },
+  umpire: { off: [68, 30], stand: [68, 30], wall: [82, 30], wall_off: [82, 30] },
+  tin_man: { off: [130, 18], stand: [77, 16], right: [83, 16] },
   tin_rice: { off: [68, -40], ground: [68, 14] },
   unique_pitcher: { off: [114, 30], duck: [60, -16, -1], facing: [61, 14, -1], drink: [79, 18, -1], stand: [53, 32], side: [37, 30] },
   unique_shortstop: { off: [114, 18], duck: [60, -16], stand: [82, 18], edge: [87, 24], between: [62, 14], leaving: [60, 30, -1] },
@@ -189,7 +195,8 @@ function heldStyle(id, put, face) {
 
 function actorStyle(id, spot = 'off', face = 'base') {
   const [x, y, turn = 1] = SPOTS[id][spot];
-  return `--x:${x}%;--y:${y}px;--turn:${turn};--face:${FACES.indexOf(face)};z-index:${FRONT_LAYER - y}`;
+  const isFaded = FADERS.includes(id) && spot.endsWith('off');
+  return `--x:${x}%;--y:${y}px;--turn:${turn};--face:${(POSES[id] ?? FACES).indexOf(face)};z-index:${FRONT_LAYER - y}${isFaded ? ';opacity:0' : ''}`;
 }
 
 // 戦線の景色を出すクラス名
@@ -207,11 +214,24 @@ export const renderStageHero = (face = 'base', id = 'hero') => `<div class="stag
 // 北方では、奥と手前に雪を降らせ、全員に白い息をはかせる（style.css の .tk-snow と .tk-breath）
 const isColdStage = (stageClass) => ['stage-north', 'stage-north_night'].includes(stageClass);
 
-export function renderEventStage(state) {
+// 賭場の紅い幕。人の手前にかけるので、開くまでは、中の人が見えない
+const curtainClass = ({ curtain }) => `tk-curtain${curtain ? ` is-${curtain}` : ''}`;
+function showCurtain(stage, page) {
+  const curtain = stage.querySelector('.tk-curtain');
+  if (curtain) curtain.className = curtainClass(page);
+}
+
+// いまのページの景色
+function sceneryClass(state) {
   const place = placeOf(state);
-  const stageClass = place ? `stage-${place}` : frontClass(state);
+  return place ? `stage-${place}` : frontClass(state);
+}
+
+export function renderEventStage(state) {
+  const stageClass = sceneryClass(state);
   const night = eventPage(state).isNight ? ' is-night' : ''; // 開いた瞬間に、昼の景色を見せない
   const isCold = isColdStage(stageClass);
+  const curtain = hasCurtain(state) ? `<i class="${curtainClass(eventPage(state))}"><i></i><i></i></i>` : '';
   const actors = castOf(state).map((id) => `
       <div class="tk-actor" data-who="${id}" style="${actorStyle(id)}" role="img" aria-label="${PEOPLE[id].name}">${renderFigure(id)}<i class="tk-cig${id === 'hero' ? ' is-right' : ''}"></i>${isCold ? '<i class="tk-breath"></i>' : ''}</div>`).join('');
   const wreck = hasWreck(state) ? `
@@ -226,7 +246,7 @@ export function renderEventStage(state) {
   const rain = stageClass === 'stage-west_rain' ? '<i class="go-rain"></i><i class="go-rain go-rain--near"></i>' : '';
   const snow = isCold ? '<i class="tk-snow"></i><i class="tk-snow tk-snow--near"></i>' : '';
   return `
-    <div class="tk-stage ${stageClass}${night}" data-action="event-next">${snow}${rain}${puffs}${wreck}${tank}${actors}${photo}${spares}
+    <div class="tk-stage ${stageClass}${night}" data-action="event-next">${snow}${rain}${puffs}${wreck}${tank}${actors}${curtain}${photo}${spares}
       <div class="tk-sign" hidden></div>
       <div class="tk-bubble is-plain"><div class="tk-name"></div><div class="tk-text" role="status"></div><i class="item-icon tk-gift" aria-hidden="true" hidden></i><i class="item-icon tk-gift is-second" aria-hidden="true" hidden></i><i class="tk-more" hidden></i></div>
     </div>`;
@@ -288,8 +308,8 @@ function moveActors(stage, { who, move, cheers, shivers, put, face, lit, looks }
 
 // 話の途中で景色が替わるとき、背景を替える
 function showPlace(stage, state) {
-  const place = placeOf(state);
-  if (place && !stage.classList.contains(`stage-${place}`)) stage.className = `tk-stage stage-${place}`;
+  const wanted = sceneryClass(state);
+  if (!stage.classList.contains(wanted)) stage.className = `tk-stage ${wanted}`;
 }
 
 // 部隊の看板。出たあとは、会話が終わるまで立てておく
@@ -415,6 +435,7 @@ export function showTalk(root, state, cursorIndex = 0) {
   stage.classList.toggle('is-puffing', page.puffs);
   stage.classList.toggle('is-night', page.isNight);
   stage.classList.toggle('is-dark', page.isDark);
+  showCurtain(stage, page);
   stage.classList.toggle('is-choosing', Boolean(page.choices));
   openChoices(root, page);
   showPhoto(stage, page);

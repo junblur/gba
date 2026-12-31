@@ -3279,3 +3279,20 @@ button.hd-bar.is-pass { padding: 4px 8px; border-color: #b9c4d6; background: #1f
 .tk-actor[data-who="tin_rice"]::before { position: absolute; left: 8px; bottom: 22px; width: 6px; height: 6px; border-radius: 3px; background: #fffaf0; box-shadow: 4px -4px 0 #fffaf0; opacity: 0; animation: tkSteam 2.4s steps(12) infinite; content: ""; }
 .tk-choice .tile-btn { flex: 1; width: auto; min-width: 0; } .tk-choice .tile-char { font-size: 15px; white-space: nowrap; }
 @media (prefers-reduced-motion: reduce) { .tk-stage::before { transition: none; } .tk-actor[data-who="tin_rice"]::before { opacity: 0.6; animation: none; } }
+
+/* 怪異ルートの3段目（kaii_deep_scenes.js）。審判は、歩かずに、にじむように現れて消える */
+.tk-actor[data-who="umpire"] { width: 112px; height: 102px; margin-left: -56px; transition: opacity 0.6s; } /* 広げた両手の分、幅が広い */
+.tk-actor[data-who="umpire"] .tk-figure { background-size: 300% 100%; background-position-x: calc(var(--face) * 50%); animation: none; }
+.tk-stage:not(.is-night) .tk-actor[data-who="tin_man"] { transition: none; } /* 朝には、もういない */
+.tk-actor[data-who="cloth_alive"] .tk-figure { transform-origin: 50% 100%; animation: tkClothBreath 3.2s ease-in-out infinite; }
+@keyframes tkClothBreath { 50% { transform: scaleY(1.09); } }
+/* 賭場の紅い幕。井戸を下りる差し込みと同じ絵（9コマ）を、人の手前で開け閉めする */
+.tk-curtain { position: absolute; z-index: 58; inset: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
+.tk-curtain i { position: absolute; bottom: 0; left: 50%; width: calc(var(--s) * 100px); height: calc(var(--s) * 118px); background-image: url('img/well/curtain.png?v=7ad743a9'); background-position-x: 100%; background-size: 900% 100%; image-rendering: pixelated; }
+.tk-curtain i:first-child { right: 50%; left: auto; transform: scaleX(-1); }
+.tk-curtain:is(.is-closed, .is-closing) { visibility: visible; } .tk-curtain:is(.is-closed, .is-closing) i { background-position-x: 0; }
+.tk-curtain.is-opening { animation: tkCurtainKeep 1.4s step-end; } .tk-curtain.is-opening i { animation: tkCurtainDraw 1.4s steps(8) both; }
+.tk-curtain.is-closing i { animation: tkCurtainDraw 1s steps(8) reverse both; }
+@keyframes tkCurtainKeep { from { visibility: visible; } to { visibility: hidden; } }
+@keyframes tkCurtainDraw { from { background-position-x: 0; } to { background-position-x: 100%; } }
+@media (prefers-reduced-motion: reduce) { .tk-actor[data-who="umpire"] { transition: none; } .tk-actor[data-who="cloth_alive"] .tk-figure, .tk-curtain, .tk-curtain i { animation: none !important; } }

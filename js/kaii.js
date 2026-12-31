@@ -1,5 +1,5 @@
-// 怪異ルートの決まり（いまは2段目まで）。南方で拾う「三〇七札」を、鬼哭島の九つ目の棚に置くと、おかしなことが起き始める
-// 会話は kaii_scenes.js（1段目）と kaii_omen_scenes.js（2段目「兆しの話」）、棚の見せ方は ui_kaii.js
+// 怪異ルートの決まり（いまは3段目まで）。南方で拾う「三〇七札」を、鬼哭島の九つ目の棚に置くと、おかしなことが起き始める
+// 会話は kaii_scenes.js（1段目）と kaii_omen_scenes.js（2段目「兆しの話」）と kaii_deep_scenes.js（3段目）、棚の見せ方は ui_kaii.js
 // state.kaii は { isPlaced: 札が九つ目の棚にあるか, sense: 「気配」（0〜100。0の間は見えない）, leftWeek: 札を置いて島を出た週 }。前の版のセーブにはない
 import { hasItem } from './items.js';
 import { isAtShelf, isShelfKnown } from './island.js';
@@ -29,6 +29,16 @@ export const OMENS = [OMEN_RADIO, OMEN_TIN, OMEN_TEA, OMEN_ROAD, OMEN_REPLY, OME
 export const OMEN_CHANCE = 0.15; // 任務や休養が1回終わるごとの確率。札を棚に置いているとき
 export const OMEN_AWAY_CHANCE = 0.05; // 札を取っているとき
 export const OMEN_LAST_WEEK = 195; // 最後の命令（196週）の前まで
+
+// 3段目「紅い幕の夢・密林の2つの顔」。招かれない客のほかは、兆しの話と同じく、週をあけて起きる
+export const DEEP_WALK = 'deep_walk'; // 密林の散歩。南方。冷めないお茶のあと
+export const DEEP_DREAM = 'deep_dream'; // 紅い幕の夢。休養のあとに、必ず起きる
+export const DEEP_CALL = 'deep_call'; // 呼ぶ密林。南方。散歩と夢のあと
+export const DEEP_GUEST = 'deep_guest'; // 招かれない客。夢のあと、鬼哭島で賭場に入ると、必ず起きる
+export const DEEPS = [DEEP_WALK, DEEP_DREAM, DEEP_CALL];
+export const DEEP_CHANCE = 0.3; // 任務や休養が1回終わるごとの確率。呼ぶ密林は、札を棚に置いているとき
+export const DEEP_AWAY_CHANCE = 0.1; // 呼ぶ密林で、札を取っているとき
+const SURE = 1;
 const AKAI_REUNION = 4; // 赤井三兄弟の話で、3人がそろう回
 
 const FIND_CAST = ['hirata', 'kuroda'];
@@ -108,10 +118,29 @@ export function nextOmen(state) {
 // 司令本部へ帰ったときに、「お茶を一杯」の代わりに必ず起きる
 export const isOmenTeaDue = (state) => isOmenTime(state) && countOf(state, OMEN_TEA) === 0 && areHere(state, ['hirata']);
 
+const isDone = (state, ...ids) => ids.every((id) => countOf(state, id) > 0);
+const isWaiting = (state, id, cast) => countOf(state, id) === 0 && areHere(state, cast);
+
+// いま起きてよい3段目の話と、その確率。なければ null
+export function nextDeep(state) {
+  const { front, lastMission } = state;
+  if (front === 'curse' || !isOmenTime(state)) return null;
+  if (lastMission?.riskId === 'rest' && isDone(state, OMEN_NAME, 'well') && isWaiting(state, DEEP_DREAM, ['hirata'])) return { id: DEEP_DREAM, chance: SURE };
+  if (front !== 'south') return null;
+  if (isDone(state, OMEN_TEA) && isWaiting(state, DEEP_WALK, ['hirata', 'kuroda'])) return { id: DEEP_WALK, chance: DEEP_CHANCE };
+  if (isDone(state, DEEP_WALK, DEEP_DREAM) && isWaiting(state, DEEP_CALL, ELDEST_CAST)) return { id: DEEP_CALL, chance: isTagPlaced(state) ? DEEP_CHANCE : DEEP_AWAY_CHANCE };
+  return null;
+}
+
+// 賭場に入る前に、必ず起きる。前の怪異の話から、週はあけなくてよい
+export const isGuestDue = (state) => state.front === 'curse' && state.week <= OMEN_LAST_WEEK && isDone(state, DEEP_DREAM) && isWaiting(state, DEEP_GUEST, ['hirata']);
+
 // 任務や休養のあとに、たまに起きるもの。なければ null。起きる条件がそろうまでは、乱数を使わない
 export function dueKaii(state, rng) {
   if (isFindDue(state) && rng() < TAG_FIND_CHANCE) return TAG_FIND;
   if (isBodyDue(state) && rng() < TAG_BODY_CHANCE) return TAG_BODY;
+  const deep = nextDeep(state);
+  if (deep && (deep.chance === SURE || rng() < deep.chance)) return deep.id;
   const omen = nextOmen(state);
   return omen && rng() < (isTagPlaced(state) ? OMEN_CHANCE : OMEN_AWAY_CHANCE) ? omen : null;
 }

@@ -1,12 +1,13 @@
 // 鬼哭島の賭場の画面。左に平田と雑嚢、右に能力を並べた盤と丼を出す。決まりは den.js、せりふは den_lines.js、演出の部品は ui_den_show.js
 import { ABILITY_DEFS } from './abilities.js';
 import { isFirstVisit } from './descent.js';
-import { bagOf, betCost, canBet, canEnterDen, canSwitch, entryLuck, finishShow, foldBet, gamesLeft, isBusy, isChoosing, leaveDen, moodOf, nextGame, offerTofu, openBowl, openDen, otherSide, pairOf, PAIR_GIFTS, peekBag, peekCell, placeBet, SIDES, SPILL_MORALE, stayBet, stopFirst, SWITCH_LUCK, switchBet, yieldTool } from './den.js';
+import { bagOf, betCost, canBet, canEnterDen, canSwitch, entryLuck, finishShow, foldBet, gamesLeft, isBusy, isChoosing, leaveDen, moodOf, nextGame, offerTofu, openBowl, otherSide, pairOf, PAIR_GIFTS, peekBag, peekCell, placeBet, SIDES, SPILL_MORALE, stayBet, stopFirst, SWITCH_LUCK, switchBet, yieldTool } from './den.js';
 import { badTools, canCleanse, closeTray, isSure, LAST_GAME, openTray, pickTool, setTool, triesLeft, turnTool } from './den_cleanse.js';
 import { shelfOf, toolDef, toolId } from './island.js';
 import { mendNews, missNews, renderStake, renderTray } from './ui_den_cleanse.js';
 import { answerBig, RAISED_TO, stakeBig, stakesOf } from './den_big.js';
 import { isEaten } from './den_snack.js';
+import { enterDen } from './flow.js';
 import { hirataOf, houseOf } from './den_lines.js';
 import { ITEM_DEFS } from './items.js';
 import { renderAbilityIcon } from './ui_ability.js';
@@ -234,7 +235,7 @@ const learnCleanse = (state) => {
 };
 
 const ACTIONS = {
-  'den-enter': (state) => openDen(state),
+  'den-enter': (state) => enterDen(state),
   'den-offer': (state) => offerTofu(state, true),
   'den-keep': (state) => offerTofu(state, false),
   'den-bet': (state, { side }) => placeBet(state.den.cleanse ? learnCleanse(state) : state, side),

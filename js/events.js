@@ -19,7 +19,8 @@ import { GASPAR_POWER_SCENES } from './gaspar_scenes.js';
 import { addItem, ITEM_DEFS } from './items.js';
 import { countGoodTools, countTools, TOOL_KINDS } from './island.js';
 import { ISLAND_SCENES, LAST_TOOL_SCENES } from './island_scenes.js';
-import { addSense, dueKaii, isTagPlaced, isTwinDue, noteDeparture, OMEN, OMENS, TAG_TWIN } from './kaii.js';
+import { addSense, DEEPS, dueKaii, isTagPlaced, isTwinDue, noteDeparture, OMEN, OMENS, TAG_TWIN } from './kaii.js';
+import { DEEP_SCENES } from './kaii_deep_scenes.js';
 import { OMEN_SCENES } from './kaii_omen_scenes.js';
 import { KAII_SCENES } from './kaii_scenes.js';
 import { WELL_SCENES } from './den_scenes.js';
@@ -265,7 +266,7 @@ const REPEATABLES = {
 };
 const REPEAT_FROM_WEEK = 7;
 // 終わったあと、次の話まで4週以上あける出来事。値は、あける相手
-const GAP_BEFORE = { [WASHIO]: WASHIO, [TANK]: TANK, [SNOWMAN]: SNOWMAN, [BONFIRE]: BONFIRE, [SMOKE]: SMOKE, [TRADE]: DASH, [DASH]: DASH, [MANZAI]: MANZAI, [PAIR]: PAIR, [BUDDY]: BUDDY, [POWER]: POWER, [WINGS]: WINGS, [FAMILY]: FAMILY, [CAPTAIN]: CAPTAIN, [SCORPION]: SCORPION, [TEIM]: TEIM, [TOUJI]: TOUJI, [AKAI]: AKAI, [FOOD]: FOOD, [FIND]: FIND, [LEECH]: LEECH, [NICOTINE]: NICOTINE, [WATCH]: WATCH, [AMBUSH]: AMBUSH, [RADIO]: RADIO, [MARCO]: MARCO, [KIAI]: KIAI, [SHIMAZAKI]: SHIMAZAKI, [TEA]: TEA, [TAICHO_MEET]: TAICHO, [TAICHO]: TAICHO, [DUEL]: WHISTLE, [WHISTLE]: ACE, [ACE]: ACE, [ISLE_NIGHT]: ISLE_NIGHT, [DARE]: DARE, [WELL]: WELL, [SHELF]: SHELF, [LAST_TOOL]: LAST_TOOL, [REMATCH]: FAVOR, [FAVOR]: FAVOR, [RAIDER]: RAIDER, ...Object.fromEntries([TAG_TWIN, ...OMENS].map((id) => [id, OMEN])), [WRECK_COUNT]: FLYING, [FLYING]: NO_RIDE };
+const GAP_BEFORE = { [WASHIO]: WASHIO, [TANK]: TANK, [SNOWMAN]: SNOWMAN, [BONFIRE]: BONFIRE, [SMOKE]: SMOKE, [TRADE]: DASH, [DASH]: DASH, [MANZAI]: MANZAI, [PAIR]: PAIR, [BUDDY]: BUDDY, [POWER]: POWER, [WINGS]: WINGS, [FAMILY]: FAMILY, [CAPTAIN]: CAPTAIN, [SCORPION]: SCORPION, [TEIM]: TEIM, [TOUJI]: TOUJI, [AKAI]: AKAI, [FOOD]: FOOD, [FIND]: FIND, [LEECH]: LEECH, [NICOTINE]: NICOTINE, [WATCH]: WATCH, [AMBUSH]: AMBUSH, [RADIO]: RADIO, [MARCO]: MARCO, [KIAI]: KIAI, [SHIMAZAKI]: SHIMAZAKI, [TEA]: TEA, [TAICHO_MEET]: TAICHO, [TAICHO]: TAICHO, [DUEL]: WHISTLE, [WHISTLE]: ACE, [ACE]: ACE, [ISLE_NIGHT]: ISLE_NIGHT, [DARE]: DARE, [WELL]: WELL, [SHELF]: SHELF, [LAST_TOOL]: LAST_TOOL, [REMATCH]: FAVOR, [FAVOR]: FAVOR, [RAIDER]: RAIDER, ...Object.fromEntries([TAG_TWIN, ...OMENS, ...DEEPS].map((id) => [id, OMEN])), [WRECK_COUNT]: FLYING, [FLYING]: NO_RIDE };
 const MAX_STAMINA = 100;
 const MAX_STAT = 100; // 隊員の能力値の上限
 const MAX_SPEED_KMH = 165; // 球速だけは、別の上限
@@ -275,15 +276,16 @@ const MIN_STAMINA = 1; // 会話で体力が減っても、力尽きることは
 // who: 話す人（なければ地の文）／put: 立つ場所／face: 表情／move: 'jump' は大きく跳ねる
 // lit: 煙草をくわえている人（変わるページにだけ、全員分を書く）
 // looks: 途中で姿が変わる人と、その絵（img/talk/ の名前）
-// sign: 出したままにする部隊の看板の文字／place: 戦線とは別の景色の名前（場面ごと。途中で替わる話は、替わるページに書く）
+// sign: 出したままにする部隊の看板の文字／place: 戦線とは別の景色の名前（場面ごと。途中で替わる話は、替わるページに書く。null と書けば、いまの戦線へ戻る）
 // tank: 奥に見える轟の戦車（変わるページにだけ書く。whole は無事、mud は泥に沈んだ姿、wreck は壊れた姿、boat は浜の舟、海王団の船は、offing が沖、dock が桟橋に着く所、ship が泊まった姿、leave が離れる所、gone が沖へ帰る姿、wing は翼を付けた姿、fly は浮いた姿、pond は池に落ちた姿）
 // noise: そのページで1回だけ鳴らす音（js/tank_data.js・js/crash_data.js・js/gunfire_data.js の名前。勲章授与と、最終戦のあとの点呼は siren）／loop: くり返す音（エンジン・残り火）の入／切。書かなければ、戦車が whole の間だけ鳴る（どちらも js/talk_sound.js）
-// hush: そのページから、環境音を止める。静かな場面では、話す人に move: 'still' と書くと、跳ねない
+// hush: そのページから、環境音を止める。false と書いたページで、また流す。静かな場面では、話す人に move: 'still' と書くと、跳ねない
 // night: 夜にする。朝になるページに false と書くまで続く／dark: そのページだけ、真っ暗にして人も消す（どちらも青い幕をかけるだけで、景色の絵は替えない）
 // shivers: そのページで、話していなくても震える人や物／named: 名札に、いつもと違う名前を出す
 // unmet: まだ見ていない出来事（id）があるときだけ、text の代わりに見せる文（{ id, text }）
 // choices: 選ぶページ。ボタンに出す言葉を並べる。選ぶまで先へ進めず、飛ばしても、ここで止まる
-// lineup・build: 並ぶ順番を始めに決め（event.order）、選んだ人（event.answer）と合わせて、場面を組み立てる話（kaii_omen_scenes.js の「名前を呼べ」）
+// lineup・build: 並ぶ順番を始めに決め（event.order）、選んだ人（event.answer）と合わせて、場面を組み立てる話（kaii_omen_scenes.js の「名前を呼べ」）。人を選ばない話は、lineup の代わりに、ボタンの順の答えを answers に書く
+// curtain: そのページの、賭場の紅い幕。closed は閉じたまま、opening は開く、closing は閉じる。閉じている間は、人も見えない
 // tagged: 三〇七札を九つ目の棚に置いているときだけ、text の代わりに見せる文
 // cheers: そのページで、話していなくても跳ねて喜ぶ人
 // shakes: そのページで画面が揺れる
@@ -297,13 +299,13 @@ const MIN_STAMINA = 1; // 会話で体力が減っても、力尽きることは
 // hasPyo・hasLearner: ピョーの額や、能力を覚える人を、始めに決める話（taicho.js）
 // reward は、2ページに分けるなら配列
 // put と face は、変わる人だけを書く。場所と表情の名前は ui_event.js の SPOTS と FACES
-const SCENES = { ...LESSON_SCENES, ...KAII_SCENES, ...OMEN_SCENES, ...PIRATE_TALKS, [TAICHO_MEET]: TAICHO_MEET_SCENES, [TAICHO]: TAICHO_SCENES, [TAICHO_HOME]: TAICHO_HOME_SCENES, [SHEEP]: SHEEP_SCENES, [AMBUSH]: AMBUSH_SCENES, [RADIO]: RADIO_SCENES, [AWARD]: AWARD_SCENES, [PYO_GUIDE]: PYO_GUIDE_SCENES, [TOUJI]: TOUJI_SCENES, [BLOOD]: BLOOD_SCENES, [SNOWMAN]: SNOWMAN_SCENES, [AKAI]: AKAI_SCENES, [RELEASE]: RELEASE_SCENES, [MUSTER]: MUSTER_SCENES, [ROLLCALL]: ROLLCALL_SCENES, [SUMMONS]: SUMMONS_SCENES, [BRIDGE]: BRIDGE_SCENES, [MINUTES]: MINUTES_SCENES, [ALARM]: ALARM_SCENES, [SIREN]: SIREN_SCENES, [CLOCK]: CLOCK_SCENES, [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [CARGO]: CARGO_SCENES, [HAYASE]: HAYASE_SCENES, [FEAST]: FEAST_SCENES, [MARCH]: MARCH_SCENES, [SNOW]: SNOW_SCENES, [INVITE]: INVITE_SCENES, [GLOVE]: GLOVE_SCENES, [BARE]: BARE_SCENES, [THAW]: THAW_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [TANK]: TANK_SCENES, [MUD]: MUD_SCENES, [SHIELD]: SHIELD_SCENES, [RIDE]: RIDE_SCENES, [ROAST]: ROAST_SCENES, [TRUTH]: TRUTH_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [PAIR]: PAIR_SCENES, [BUDDY]: BUDDY_SCENES, [POWER]: GASPAR_POWER_SCENES, [WINGS]: WINGS_SCENES, [FAMILY]: FAMILY_SCENES, [CAPTAIN]: CAPTAIN_SCENES, [SCORPION]: SCORPION_SCENES, [TEIM]: TEIM_SCENES, [ISLAND]: ISLAND_SCENES, [DOLLS]: CLINIC_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES, [NICOTINE]: NICOTINE_SCENES, [WATCH]: WATCH_SCENES, [MARCO]: MARCO_SCENES, [KIAI]: KIAI_SCENES, [SHIMAZAKI]: SHIMAZAKI_SCENES, [TEA]: TEA_SCENES, [BONFIRE]: BONFIRE_SCENES, [CAT]: CAT_SCENES, [DUEL]: DUEL_SCENES, [WHISTLE]: WHISTLE_SCENES, [ACE]: ACE_SCENES, [ISLE_NIGHT]: ISLE_NIGHT_SCENES, [DARE]: DARE_SCENES, [WELL]: WELL_SCENES, [SHELF]: SHELF_SCENES, [LAST_TOOL]: LAST_TOOL_SCENES, [REMATCH]: REMATCH_SCENES, [FAVOR]: FAVOR_SCENES, [RAIDER]: RAIDER_SCENES, [WRECK_COUNT]: COUNT_SCENES, [FLYING]: FLYING_SCENES, [NO_RIDE]: NIGHT_SCENES };
+const SCENES = { ...LESSON_SCENES, ...KAII_SCENES, ...OMEN_SCENES, ...DEEP_SCENES, ...PIRATE_TALKS, [TAICHO_MEET]: TAICHO_MEET_SCENES, [TAICHO]: TAICHO_SCENES, [TAICHO_HOME]: TAICHO_HOME_SCENES, [SHEEP]: SHEEP_SCENES, [AMBUSH]: AMBUSH_SCENES, [RADIO]: RADIO_SCENES, [AWARD]: AWARD_SCENES, [PYO_GUIDE]: PYO_GUIDE_SCENES, [TOUJI]: TOUJI_SCENES, [BLOOD]: BLOOD_SCENES, [SNOWMAN]: SNOWMAN_SCENES, [AKAI]: AKAI_SCENES, [RELEASE]: RELEASE_SCENES, [MUSTER]: MUSTER_SCENES, [ROLLCALL]: ROLLCALL_SCENES, [SUMMONS]: SUMMONS_SCENES, [BRIDGE]: BRIDGE_SCENES, [MINUTES]: MINUTES_SCENES, [ALARM]: ALARM_SCENES, [SIREN]: SIREN_SCENES, [CLOCK]: CLOCK_SCENES, [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [CARGO]: CARGO_SCENES, [HAYASE]: HAYASE_SCENES, [FEAST]: FEAST_SCENES, [MARCH]: MARCH_SCENES, [SNOW]: SNOW_SCENES, [INVITE]: INVITE_SCENES, [GLOVE]: GLOVE_SCENES, [BARE]: BARE_SCENES, [THAW]: THAW_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [TANK]: TANK_SCENES, [MUD]: MUD_SCENES, [SHIELD]: SHIELD_SCENES, [RIDE]: RIDE_SCENES, [ROAST]: ROAST_SCENES, [TRUTH]: TRUTH_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [PAIR]: PAIR_SCENES, [BUDDY]: BUDDY_SCENES, [POWER]: GASPAR_POWER_SCENES, [WINGS]: WINGS_SCENES, [FAMILY]: FAMILY_SCENES, [CAPTAIN]: CAPTAIN_SCENES, [SCORPION]: SCORPION_SCENES, [TEIM]: TEIM_SCENES, [ISLAND]: ISLAND_SCENES, [DOLLS]: CLINIC_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES, [NICOTINE]: NICOTINE_SCENES, [WATCH]: WATCH_SCENES, [MARCO]: MARCO_SCENES, [KIAI]: KIAI_SCENES, [SHIMAZAKI]: SHIMAZAKI_SCENES, [TEA]: TEA_SCENES, [BONFIRE]: BONFIRE_SCENES, [CAT]: CAT_SCENES, [DUEL]: DUEL_SCENES, [WHISTLE]: WHISTLE_SCENES, [ACE]: ACE_SCENES, [ISLE_NIGHT]: ISLE_NIGHT_SCENES, [DARE]: DARE_SCENES, [WELL]: WELL_SCENES, [SHELF]: SHELF_SCENES, [LAST_TOOL]: LAST_TOOL_SCENES, [REMATCH]: REMATCH_SCENES, [FAVOR]: FAVOR_SCENES, [RAIDER]: RAIDER_SCENES, [WRECK_COUNT]: COUNT_SCENES, [FLYING]: FLYING_SCENES, [NO_RIDE]: NIGHT_SCENES };
 
 // いまの出来事の場面。結果が分かれる話は、決まったほうの続きをつなげる
 function sceneOf(event) {
   const { id, step, outcome = 'hit' } = event;
   const scene = (SCENES[id] ?? WASHIO_SCENES)[step];
-  if (scene.build) return scene.build(event);
+  if (scene.build) return { ...scene, ...scene.build(event) };
   const ending = scene.outcomes?.[outcome];
   return ending ? { ...scene, ...ending, pages: [...scene.pages, ...ending.pages] } : scene;
 }
@@ -314,8 +316,12 @@ export const hasWreck = ({ event }) => (event?.id ?? WASHIO) === WASHIO;
 // 戦線とは別の景色で話すときの、その名前。ページに place があれば、そこから景色が替わる
 export function placeOf({ event }) {
   const { pages, place } = sceneOf(event);
-  return pages.slice(0, (event.page ?? 0) + 1).findLast((page) => page.place)?.place ?? place;
+  const changed = pages.slice(0, (event.page ?? 0) + 1).findLast((page) => page.place !== undefined);
+  return changed ? changed.place : place;
 }
+
+// 紅い幕が出てくる話か
+export const hasCurtain = ({ event }) => sceneOf(event).pages.some(({ curtain }) => curtain);
 
 // 写真が出てくる話か
 export const hasPhoto = ({ event }) => sceneOf(event).pages.some(({ photo }) => photo);
@@ -747,7 +753,7 @@ export function eventPage(state) {
   const { event } = state;
   const all = [...sceneOf(event).pages, ...rewardsOf(event)];
   const shown = all.slice(0, event.page + 1);
-  const { who = null, move = 'hop', text, tagged, unmet, noise = null, falls = false, shakes = false, puffs = false, cheers = [], shivers = [], named = null, dark = false, choices = null } = shown[shown.length - 1];
+  const { who = null, move = 'hop', text, tagged, unmet, noise = null, falls = false, shakes = false, puffs = false, cheers = [], shivers = [], named = null, dark = false, choices = null, curtain = null } = shown[shown.length - 1];
   const gather = (key) => Object.assign({}, ...shown.map((page) => page[key]));
   const lit = shown.filter((page) => page.lit).pop()?.lit ?? [];
   const sign = shown.find((page) => page.sign)?.sign ?? null;
@@ -757,10 +763,10 @@ export function eventPage(state) {
   const photo = shown.filter((page) => 'photo' in page).pop()?.photo ?? null;
   const giver = shown.filter((page) => 'gift' in page || page.item).pop();
   const gift = giver?.item?.id ?? giver?.gift ?? null;
-  const isHushed = shown.some((page) => page.hush);
+  const isHushed = shown.findLast((page) => 'hush' in page)?.hush ?? false;
   const isNight = shown.findLast((page) => 'night' in page)?.night ?? false;
   const line = (tagged && isTagPlaced(state) && tagged) || (unmet && countOf(state, unmet.id) === 0 && unmet.text) || text;
-  return { who, named, move, cheers, shivers, isHushed, isNight, isDark: dark, choices, text: line, lit, sign, tank, noise, hasLoop, falls, shakes, puffs, photo, gift, put: gather('put'), face: gather('face'), looks: gather('looks'), isLast: !choices && event.page >= all.length - 1 };
+  return { who, named, move, cheers, shivers, isHushed, isNight, isDark: dark, choices, curtain, text: line, lit, sign, tank, noise, hasLoop, falls, shakes, puffs, photo, gift, put: gather('put'), face: gather('face'), looks: gather('looks'), isLast: !choices && event.page >= all.length - 1 };
 }
 
 // 同じ能力は、二重に覚えない
@@ -821,10 +827,11 @@ function skipTarget(event) {
 // もらえるもののページに着いたら、もう飛ばすものがない
 export const canSkipEvent = ({ event }) => Boolean(event) && event.page < skipTarget(event);
 
-// 選ぶページで、左から index 番目の人を選んで、続きへ進む
+// 選ぶページで、左から index 番目（人か、答え）を選んで、続きへ進む
 export function chooseInTalk(state, index) {
   const { event } = state;
-  const answer = event?.order?.[index];
+  if (!event) return state;
+  const answer = (event.order ?? sceneOf(event).answers)?.[index];
   if (answer && eventPage(state).choices) state.event = { ...event, answer, page: event.page + 1 };
   return state;
 }

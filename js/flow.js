@@ -24,10 +24,11 @@ import { isCovered, mapRate, startGearWeek, STITCHED_DAMAGE_RATE, withoutMap } f
 import { growthRate } from './form_growth.js';
 import { missionPay, settlePay } from './pyo.js';
 import { isAtShelf, landTools, searchTool, toolWarBonus } from './island.js';
-import { isOmenTeaDue, isTwinDue, noteDeparture, OMEN_TEA, TAG_SEAT, TAG_TWIN } from './kaii.js';
+import { DEEP_GUEST, isGuestDue, isOmenTeaDue, isTwinDue, noteDeparture, OMEN_TEA, TAG_SEAT, TAG_TWIN } from './kaii.js';
 import { countDodge, countMission, dueMedal, medalWarBonus } from './medals.js';
 import { AWARDS, GOLD_MEDAL } from './medal_defs.js';
 import { pitchName, SPECIAL_BALLS } from './pitch_types.js';
+import { canEnterDen, openDen } from './den.js';
 import { arriveClinic, CLINIC, hideClinic, openClinic, rollClinic } from './clinic.js';
 import { createUniqueMembers } from './characters.js';
 import { AWARD, ROLLCALL, advanceEvent, canSkipEvent, dueEvent, finishRaid, INTRO, DOLLS, ISLAND, PYO_GUIDE, TEA, isDollsDue, isIslandDue, isPyoGuideDue, isRaidDue, isTeaDue, openEvent, skipToReward } from './events.js';
@@ -719,6 +720,9 @@ function backToShelf(state) {
 // 二枚目の札の話のあと。そのまま島の拠点に戻るときだけ、先に棚を見せる
 const showNinthShelf = (state) => (state.screen === 'base' && state.passage !== 'stranded' && isAtShelf(state) ? backToShelf(state) : state);
 
+// 賭場に入る。招かれない客がいるときだけ、先に会話を見せる
+export const enterDen = (state) => (canEnterDen(state) && isGuestDue(state) ? openEvent(state, DEEP_GUEST) : openDen(state));
+
 // 出来事を1ページ進める。終わったら、任務の結果を閉じたあとの続きへ戻る
 export function nextEventPage(state, rng = Math.random) {
   const { id, step } = state.event;
@@ -731,6 +735,7 @@ export function nextEventPage(state, rng = Math.random) {
     return backToHome(state);
   }
   if (id === TEA || id === OMEN_TEA) return backToHome(state); // もう帰還は済んでいるので、同じ
+  if (id === DEEP_GUEST) return openDen(state); // 話のあと、いつもの賭場へ進む
   if (id === TAG_SEAT) return backToShelf(state); // 週は進んでいないので、任務のあとの続きへは戻らない
   if (id === TAG_TWIN) return showNinthShelf(closeMissionResult(state, rng));
   return id === INTRO ? chooseFirstFront(state) : closeMissionResult(state, rng);
