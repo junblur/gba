@@ -1,4 +1,5 @@
 // 天気と風の見た目。試合の絵の上に降る雨や雪と、風の向きを示す札
+import { renderParkCard } from './ui_park.js';
 import { isCalm, parkOf, skyName, windParts, windText, windWord } from './weather.js';
 
 // 風の札。扇形の球場を上から見た絵に、風の向きの矢を重ねる
@@ -19,7 +20,7 @@ function renderPark(weather) {
 }
 
 // 試合の前の画面に出す2行
-export const renderForecast = (weather) => (weather ? `<div class="wx-line">${renderVane(weather)}<b>${skyName(weather)}</b><span>${windText(weather)}</span><em>${windWord(weather)}</em></div>${renderPark(weather)}` : '');
+export const renderForecast = (weather) => (weather ? `<div class="wx-line">${renderVane(weather)}<b>${skyName(weather)}</b><span>${windText(weather)}</span><em>${windWord(weather)}</em></div>${renderPark(weather)}${renderParkCard(weather.park)}` : '');
 
 // 雨と雪の動く向き。風が強いほど、ななめに降る
 export const weatherClass = (weather) => (weather ? ` wx-${weather.sky}` : '');

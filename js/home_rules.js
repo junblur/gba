@@ -18,7 +18,8 @@ const averageOf = (members, key) => {
   return known.length ? known.reduce((sum, member) => sum + member[key], 0) / known.length : AVERAGE;
 };
 
-export const isTriple = (speed, random = Math.random) => random() < clamp(TRIPLE.base + (speed - AVERAGE) * TRIPLE.speed, TRIPLE.min, TRIPLE.max);
+// park は、球場による倍率（park_traits.js）
+export const isTriple = (speed, random = Math.random, park = 1) => random() < clamp(TRIPLE.base + (speed - AVERAGE) * TRIPLE.speed, TRIPLE.min, TRIPLE.max) * park;
 
 // 生還できる割合。score は守り方や固有の技の分（shift.js の score）、depth は打球の深さ（0〜1）。外野の3人と捕手で守る
 export function homeRate({ speed, fielders, outs, score, depth }) {

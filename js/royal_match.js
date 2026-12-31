@@ -27,6 +27,7 @@ import { enemyBatterOf, enemyBatting, enemyPitcherOf, enemyPitching, enemyPitchi
 import { guestDefense } from './guest_defense.js';
 import { rivalFaceOf, rivalFaceOnField, rollRivalFaces } from './rival_faces.js';
 import { addRecap, startRecap } from './recap.js';
+import { parkOdds, rollGround, traitsOf } from './park_traits.js';
 import { homerWind, rollWeather, shiftWind, skyEffect } from './weather.js';
 import { announceFeats } from './feats.js';
 import { startHuddle } from './huddle.js';
@@ -455,7 +456,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   kProb = clamp(kProb + edge.k + ball.k + high.k + abilityK + pitchSkill.k, 0.03, 0.5);
   hitProb = clamp(hitProb + edge.hit + ball.hit + high.hit + pitchSkill.hit, 0.07, 0.62);
   walkProb = Math.max(0.02, walkProb + edge.walk);
-  odds.dp *= edge.dp * ball.dp;
+  odds = parkOdds({ ...odds, dp: odds.dp * edge.dp * ball.dp }, m.enemyTeam, { tendency: isOwnAttack ? tendencyOf(chosenTactic?.id) : enemyBatter.tendency, isLeft: forms.batter.isLeft }); // 球場の形
 
   const wet = skyEffect(m.weather);
   walkProb += wet.walks;
@@ -507,7 +508,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   let label = '';
   let dropped = null; // 振り逃げ（loose_ball.js）
   let error = null; // 守る側の失策。{ name, at, kind }
-  let hit = null; // 安打の結果（hit_play.js）
+  let [hit, ground] = [null, null]; // 安打の結果（hit_play.js）と、地面のせいで安打になった打球（park_traits.js）
   let dive = null; // 自操作式で、飛びついた守備。{ result, from }
   const outsBefore = m.outs;
 
@@ -545,19 +546,18 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     runsScored = walked.runs;
     m.runners = formatRunners(walked.bases);
     outcomeText = `${m.inning}：${batterName} ${label || '四球'}！${runsScored > 0 ? '押し出しで1点' : ''}`;
-  } else if ((error = rollError(fielders, Math.random, { slip: wet.errors, suppressRed: !isOwnBatting && suppressRed, isGrounder: chosenTactic?.id === 'grounder', shift: isOwnBatting ? m.enemyShift : m.ownShift }))) {
+  } else if ((error = rollError(fielders, Math.random, { slip: wet.errors * traitsOf(m.enemyTeam).error, suppressRed: !isOwnBatting && suppressRed, isGrounder: chosenTactic?.id === 'grounder', shift: isOwnBatting ? m.enemyShift : m.ownShift }))) {
     kind = 'error';
     label = ERROR_KINDS[error.kind].word;
     const moved = advanceOnError(bases, error.kind);
     runsScored = moved.runs;
     m.runners = formatRunners(moved.bases);
     outcomeText = `${m.inning}：${batterName} の打球で、${errorText(error)}${runsScored > 0 ? `${runsScored}点` : ''}`;
-  } else if (move.legHit && Math.random() < move.legHit) {
-    kind = 'single';
-    label = '内野安打';
+  } else if ((ground = rollGround(m.enemyTeam, move.legHit))) {
+    [kind, label] = ['single', ground.label];
     runsScored = bases[2] ? 1 : 0;
     m.runners = formatRunners([true, bases[0], bases[1]]);
-    outcomeText = `${m.inning}：${batterName} 内野安打！${runsScored > 0 ? '1点' : ''}`;
+    outcomeText = `${m.inning}：${batterName}${ground.text}${runsScored > 0 ? '1点' : ''}`;
   } else {
     const result = resolveOut(bases, m.outs, { ...odds, advance: move.advances ? 1 : chosenTactic?.advanceMod ?? 0 });
     m.outs += result.outs;
@@ -614,7 +614,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     tendency: isOwnBatting ? tendencyOf(chosenTactic?.id) : enemyBatter.tendency,
     trajectory: isOwnBatting ? ownStats.trajectory : enemyBatter.trajectory,
     before: bases, after: getRunnerList(m.runners), outsBefore, outs: outsAfterPlay - outsBefore,
-    isLeft: forms.batter.isLeft,
+    isLeft: forms.batter.isLeft, park: m.enemyTeam, ...(hit?.offWall != null ? { offWall: hit.offWall } : {}), ...(ground?.look ? { ground: ground.look } : {}),
     outAt: special?.outAt ?? (['併殺打', BROKEN_LABEL].includes(label) ? 0 : isCutHome ? 1 : null),
     roll: [Math.random(), Math.random(), Math.random()],
     ...(error ? { errorAt: error.at, errorKind: error.kind } : {}),
@@ -650,11 +650,11 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     ...(cutter ? { cutter: { id: cutter.id, name: cutter.name, runner: runnerNames[1] } } : {}),
     ...(home ? { home } : {}), ...(hit?.wall ? { wall: { ...hit.wall, rivalFace: rivalFaceOf(m, nineOf(m).find(({ name }) => name === hit.wall.name) ?? enemyBatterOf(m)) } } : {}), // 本塁の勝負と、塀際の美技
     ...(dive?.result === 'catch' ? { diver: skill.diver } : {}), // 飛びついて捕った隊員。結果の札に名前を出す
-    ...(hit?.isPerfect ? { isPerfect: true } : {}), forms,
+    ...(hit?.isPerfect ? { isPerfect: true } : {}), ...(ground?.gloss || hit?.offWall != null ? { parkNote: ground?.gloss ?? traitsOf(m.enemyTeam).offWall.word } : {}), forms,
     pitchesBefore,
     field,
     ...(error ? { error } : {}),
-    ...(special ? { label: special.label, isGood: special.isGood, bunt: special.bunt, isPass: special.isPass } : label ? { label, isGood: !isCutHome && (runsScored > 0 || label === ADVANCE_LABEL || ['error', 'single', 'walk', 'strikeout'].includes(kind)) } : {}),
+    ...(special ? { label: special.label, isGood: special.isGood, bunt: special.bunt, isPass: special.isPass } : label ? { label, isGood: !isCutHome && (runsScored > 0 || label === ADVANCE_LABEL || ['error', 'single', 'double', 'walk', 'strikeout'].includes(kind)) } : {}),
     ...(dropped ? { dropped } : {}),
     ...(label === '死球' ? { isHitByPitch: true } : {}),
   }, { bases: bases.map(Boolean), outs: outsBefore }, outsAfterPlay);

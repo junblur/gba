@@ -12,14 +12,14 @@ const SIDES = { normal: ['左', '中', '右'], five: ['左', '右'] };
 
 export const catchRate = (fielder) => Math.min(WALL.max, Math.max(WALL.min, WALL.catch + ((fielder?.defense ?? WALL.average) - WALL.average) * WALL.defense));
 
-// 柵を越える打球のたびに1回試す。{ at, name, id, result: 'catch' か 'miss' } を返す。ふつうの本塁打なら null
-export function rollWall(fielders, { shift = 'normal' } = {}, random = Math.random) {
-  const sides = SIDES[shift] ?? SIDES.normal;
+// 柵を越える打球のたびに1回試す。tall・leap は球場のちがい（park_traits.js）。{ at, name, id, result: 'catch' か 'miss' } を返す。ふつうの本塁打なら null
+export function rollWall(fielders, { shift = 'normal', tall = [], leap = 1 } = {}, random = Math.random) {
+  const sides = (SIDES[shift] ?? SIDES.normal).filter((side) => !tall.includes(side)); // 高い壁には、跳びつけない
   const at = sides[Math.floor(random() * sides.length)];
   const fielder = memberAt(fielders, at);
   if (!fielder) return null;
-  const [roll, rate] = [random(), catchRate(fielder)];
-  const result = roll < rate ? 'catch' : roll < rate + WALL.miss ? 'miss' : null;
+  const [roll, rate] = [random(), catchRate(fielder) * leap];
+  const result = roll < rate ? 'catch' : roll < rate + WALL.miss * leap ? 'miss' : null;
   return result && { at, name: fielder.name, id: fielder.id ?? null, result };
 }
 

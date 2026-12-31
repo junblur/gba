@@ -1,9 +1,11 @@
 // 塀際の美技の大写し。外野手が柵まで背走し、グラブと逆の手を柵にかけて跳び、柵の向こうの球へ腕を伸ばす。決まりは wall_catch.js
 import { parkOf } from './ballparks.js';
 import { batterHead, movingPen, partName, penOf, pitcherPart } from './duel_view.js';
+import { fenceColor } from './fence_art.js';
 import { drawBigStands } from './field_stands.js';
 import { enemyColors, fanColors, OWN_COLORS } from './fielding_view.js';
 import { mirror } from './mirror.js';
+import { traitsOf } from './park_traits.js';
 import { NEAR, shrunk } from './standing_catcher.js';
 import { teamStyle } from './team_colors.js';
 
@@ -26,7 +28,12 @@ export const wallCues = ({ result }, isOwnBatting) => [
   ...(result === 'catch' ? [['mitt', 1, T.freeze - 40], ['dash', 0.4, T.land], [isOwnBatting ? 'groan' : 'bigcheer', 0.8, T.show - 60]] : [['dash', 0.4, T.land]]),
 ];
 
-function drawFence(pen, W, { fence, fenceTop, fencePatch }) {
+function drawFence(pen, W, { fence, fenceTop, fencePatch }, wall) {
+  if (wall !== 'plank') { // 土嚢や雪の壁
+    const high = FENCE.bottom - FENCE.top;
+    for (let x = 0; x < W; x++) for (let down = 0; down <= high; down++) pen.rect(x, FENCE.top + down, x + 1, FENCE.top + down + 1, fenceColor(wall, x, down, high, null, 4));
+    return;
+  }
   const dark = fence.map((one) => Math.round(one * 0.78));
   pen.rect(0, FENCE.top, W, FENCE.bottom, fence);
   for (let x = -6, i = 0; x < W; x += 26, i++) {
@@ -97,7 +104,7 @@ export function composeWall(scene, ms, W = 230) {
   const colorsAt = (px) => (at === '左' ? left : at === '右' ? right : (px < W / 2) !== isLeft ? left : right);
   const isHot = ms > T.leap;
   drawBigStands(put, W, FENCE.top, field.fence, colorsAt, { beat: Math.floor(ms / (isHot ? 150 : 300)) % 3, cheer: isHot ? 0.6 : 0.2 });
-  drawFence(pen, W, field);
+  drawFence(pen, W, field, traitsOf(enemyTeam).wall);
   pen.rect(0, FENCE.bottom, W, FENCE.bottom + 9, field.dirt); // 柵の手前の土。外野手は、足の裏で柵の近さを知る
   for (let y = FENCE.bottom + 9; y < H; y++) pen.rect(0, y, W, y + 1, field.grass[Math.floor((y - FENCE.bottom) / 9) % 2]);
   const x = Math.round(W / 2);

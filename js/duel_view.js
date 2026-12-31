@@ -4,7 +4,7 @@ import { CIRCLE_SHIFT } from './clutch_routines.js';
 import { drawMovingCatcher } from './standing_catcher.js';
 import { drawCatcherGear, drawCatcherMask, drawUmpire, UMPIRE_FOOT, umpireSide } from './plate_gear.js';
 import { ART } from './art.js';
-import { barePatch, filledHole, parkOf, puddle } from './ballparks.js';
+import { filledHole, parkOf, puddle } from './ballparks.js';
 import { batLine } from './batting_form.js';
 import { drawDust } from './dust.js';
 import { CELL, courseOffset } from './course.js';
@@ -36,6 +36,7 @@ import { WEST_PARK_ART } from './west_park_art.js';
 import { YUKIMURA_ART } from './yukimura_art.js';
 import { enemyPitcherOf } from './rivals.js';
 import { hazeColor, swayTrees } from './scene_air.js';
+import { drawDirtSnow, drawFieldSnow, drawNearIce } from './snow_ground.js';
 import { SNOW_PARK_ART } from './snow_park_art.js';
 import { NEAR_SCALE, SOLDIER_ART } from './soldier_art.js';
 import { dyeAsset, teamStyle } from './team_colors.js';
@@ -241,16 +242,6 @@ function drawFenceSnow(img, { light, base, shade }) {
   for (let x = 6; x < img.w; x += 26) rect(img, x - 1, POST_TOP - 2, x + 5, POST_TOP + 1, light);
 }
 
-// 雪から枯れ草がのぞく所（横の割合・縦・大きさ）
-const BARE_SPOTS = [[0.05, 104, 13, 1], [0.33, 97, 9, 1], [0.93, 108, 14, 1]];
-const BANK = { edge: 7, lit: 5 }; // 土のふちに寄せた雪の、横の広さ
-
-function drawFieldSnow(img, at, dirtY, bare, { light, shade }) {
-  for (const [x, y, rx, ry] of BARE_SPOTS) barePatch((px, py) => put(img, px, py, bare), img.w * x, y, rx, ry);
-  ellipse(img, at.plate, dirtY, 262 + BANK.edge + 3, 97 + 5, shade);
-  ellipse(img, at.plate, dirtY, 262 + BANK.lit + 3, 97 + 4, light);
-}
-
 // 埋めた爆弾の穴（横の割合・縦・大きさ）
 const FILLED = [[0.07, 103, 17, 3], [0.36, 94, 11, 2], [0.93, 101, 16, 3]];
 
@@ -284,7 +275,7 @@ function drawGround(img, at, { duel: colors, snow, puddle: water, filled, isMown
   if (isMown) drawMownGrass(img, at.plate, colors.grass);
   // 本塁のまわりから手前の投手まで続く土
   const dirtY = 214;
-  if (snow) drawFieldSnow(img, at, dirtY, colors.bare, snow);
+  if (snow) drawFieldSnow({ put: (x, y, color) => put(img, x, y, color), oval: (...shape) => ellipse(img, ...shape) }, img.w, at, dirtY, colors.bare, snow);
   if (water) for (const [x, y, rx, ry] of PUDDLES) puddle((px, py, color) => put(img, px, py, color), Math.round(img.w * x), y, rx, ry, water);
   if (filled) for (const [x, y, rx, ry] of FILLED) filledHole((px, py, color) => put(img, px, py, color), Math.round(img.w * x), y, rx, ry, filled);
   ellipse(img, at.plate, dirtY, 262, 97, colors.dirtEdge);
@@ -295,6 +286,8 @@ function drawGround(img, at, { duel: colors, snow, puddle: water, filled, isMown
     const y = 126 + ((i * 37) % 70);
     if (((x - at.plate) / 240) ** 2 + ((y - dirtY) / 86) ** 2 < 1) rect(img, x, y, x + 2 + (y > 160), y + 1, colors.dirtMark);
   }
+  if (snow) drawDirtSnow((x, y, color) => put(img, x, y, color), img, at, { grassY: GRASS_Y, dirtY }, colors.grass);
+  if (snow) drawNearIce((x, y, color) => put(img, x, y, color), img.viewW ?? img.w);
   drawBatterBoxes(img, at.plate);
   line(img, at.plate - 16, 160, -40, 199, COLORS.chalk);
   const slope = 24 / ((img.viewW ?? img.w) + 40 - at.plate - 16); // 横に広げた背景でも、同じ傾きの線にする
