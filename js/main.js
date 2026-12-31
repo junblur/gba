@@ -558,8 +558,11 @@ function handleAction(action, target) {
       cursorIndex = 0;
       break;
     case 'switch-view-tab':
-      Object.assign(state, { viewTab: target.dataset.tab === 'items' ? 'items' : 'team', itemNote: null, bagAsk: null });
+      Object.assign(state, { viewTab: target.dataset.tab, itemNote: null, bagAsk: null });
       cursorIndex = 0;
+      break;
+    case 'rank-kind':
+      state.rankKind = target.dataset.kind;
       break;
     case 'bag-kind':
       Object.assign(state, { bagKind: target.dataset.kind, itemNote: null, bagAsk: null });

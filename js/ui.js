@@ -12,6 +12,7 @@ import { renderStatusBadge } from './ui_status.js';
 import { BAG_GUIDE, renderBag } from './ui_bag.js';
 import { renderAbilityBadge, renderAbilityIcon, renderRankMark } from './ui_ability.js';
 import { renderPortrait } from './ui_portrait.js';
+import { rankingNote, renderRanking } from './ui_ranking.js';
 import { renderRosterTabs } from './ui_roster_tabs.js';
 import { renderTeamPower } from './ui_team_power.js';
 import { canPitch } from './lineup.js';
@@ -331,9 +332,20 @@ export function renderEventScreen(state) {
 
 // canVersus は、残した部隊があって、対戦の画面を開けるとき true
 export function renderRosterScreen(state, canVersus = false) {
-  const viewTab = state.viewTab === 'items' ? 'items' : 'team';
+  const viewTab = ['items', 'ranking'].includes(state.viewTab) ? state.viewTab : 'team';
   const tabBar = renderRosterTabs(viewTab, canVersus);
 
+  if (viewTab === 'ranking') {
+    return `
+      <section class="game-screen">
+        ${renderStatusHeader(state)}
+        <div class="roster-list is-ranking">${tabBar}${renderRanking(state.team, state.rankKind)}</div>
+        ${renderMessageBox(rankingNote(state.team, state.rankKind))}
+        <div class="cmd-dock">
+          <button class="tile-btn tile-wide is-cursor" data-action="goto-prev"><span class="tile-char">戻る</span></button>
+        </div>
+      </section>`;
+  }
   if (viewTab === 'items') {
     return `
       <section class="game-screen">

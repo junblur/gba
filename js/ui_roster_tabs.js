@@ -1,4 +1,6 @@
-// 「見」の画面の切り替えボタン（隊員・道具袋・対戦）。絵は img/hud/tabs.png（tools/art/tab_icons.py）
+// 「見」の画面の切り替えボタン（隊員・道具袋・番付・対戦）。絵は img/hud/tabs.png（tools/art/tab_icons.py）
+import { RANKING_ICON } from './ui_ranking.js';
+
 export const TAB_ICONS = ['team', 'items', 'versus']; // 絵の並び
 
 const renderTab = ({ icon, label, attrs, isActive = false }) => `
@@ -11,7 +13,11 @@ export function renderRosterTabs(viewTab, canVersus) {
     { icon: 'items', label: '道具袋', attrs: 'data-action="switch-view-tab" data-tab="items"', isActive: viewTab === 'items' },
     ...(canVersus ? [{ icon: 'versus', label: '対戦', attrs: 'data-action="versus-open"' }] : []),
   ];
+  const ranking = `
+      <button type="button" class="roster-tab-btn${viewTab === 'ranking' ? ' is-active' : ''}" data-action="switch-view-tab" data-tab="ranking">${RANKING_ICON}番付</button>`;
+  const shown = tabs.map(renderTab);
+  shown.splice(2, 0, ranking);
   return `
-    <div class="roster-tabs">${tabs.map(renderTab).join('')}
+    <div class="roster-tabs">${shown.join('')}
     </div>`;
 }

@@ -2,7 +2,7 @@
 import { FEATS } from './feats.js';
 import { metersText } from './homer_far.js';
 import { kanji } from './match_report.js';
-import { averageText, eraText, totalOf } from './player_record.js';
+import { averageText, decisionsOf, eraText, totalOf } from './player_record.js';
 
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const escapeText = (text) => String(text ?? '').replace(/[&<>"']/g, (letter) => ESCAPES[letter]); // 名前は、選手が自由に付けられる
@@ -69,7 +69,9 @@ export function renderBattleReport({ royalMatch: match, team, week }) {
     const number = order.indexOf(name) + 1;
     return renderRow(`${number > 0 ? number : '退'} ${name}`, [line.atBats, line.hits, line.homers, line.runs, averageText(totals(name).batting)], honorOf(name));
   });
-  const pitchers = Object.entries(box.pitching).map(([name, line]) => renderRow(name, [inningsText(line.outs), line.strikeouts, line.walks, line.lost, eraText(totals(name).pitching)], box.batting[name] ? '' : honorOf(name)));
+  const { win, lose, save } = match.done ? decisionsOf(match) : {};
+  const markOf = (name) => (name === win ? '○ ' : name === lose ? '● ' : name === save ? '救 ' : '');
+  const pitchers = Object.entries(box.pitching).map(([name, line]) => renderRow(`${markOf(name)}${name}`, [inningsText(line.outs), line.strikeouts, line.walks, line.lost, eraText(totals(name).pitching)], box.batting[name] ? '' : honorOf(name)));
   return `
     <section class="game-screen">
       <div class="np-desk">
@@ -78,7 +80,7 @@ export function renderBattleReport({ royalMatch: match, team, week }) {
           <p>第${kanji(week)}週　対 ${escapeText(match.enemyTeam)}　${own} － ${enemy}　<b>${RESULTS[result]}</b></p>
           ${renderTable(['打者', '打数', '安打', '本塁打', '打点', '打率'], batters)}
           ${renderTable(['投手', '回', '三振', '四球', '失点', '防御率'], pitchers)}
-          <small>打率と防御率は、これまでの試合の合計</small>
+          <small>打率と防御率は、これまでの試合の合計。○は勝ち投手、●は負け投手、救はセーブ</small>
         </article>
       </div>
       <div class="cmd-dock">
