@@ -10,7 +10,7 @@ export const PIRATE_SCENES = [
     place: 'pier', // 南方の桟橋。夕方
     pages: [
       { put: { hero: 'back', hirata: 'side', kuroda: 'facing' }, tank: 'offing', text: '南方の沖に、<em>黒い旗の船</em>が見えた。' },
-      { who: 'hirata', face: { hirata: 'shock' }, move: 'jump', tank: 'dock', text: '<em>海賊船</em>ッス！！' },
+      { who: 'hirata', face: { hirata: 'shock' }, move: 'jump', tank: 'dock', text: '<em>海賊船</em>ッス！！　<em>でかい</em>ッス！！' },
       { who: SHARK, put: { shark: 'edge' }, text: '……船ではない。<em>宇宙船</em>だ。' },
       { who: 'hero', text: '帆が、ありますけど。' },
       { who: SHARK, face: { shark: 'smirk' }, text: '……<em>星の風</em>を受ける。' },
@@ -18,7 +18,7 @@ export const PIRATE_SCENES = [
       { who: SHARK, face: { shark: 'base' }, text: '……<em>隕石</em>だ。' },
       { who: 'kuroda', text: '……どこから来た。' },
       { who: SHARK, face: { shark: 'smirk' }, text: '海王星。海王団の、<em>シャーク</em>だ。' },
-      { shakes: true, text: '<em>ざぶん</em>。小さな波で、船が揺れた。' },
+      { shakes: true, text: '<em>ざぶん</em>。小さな波で、桟橋が揺れた。' },
       { who: SHARK, face: { shark: 'shock' }, move: 'shiver', text: '…………<em>うっ</em>。' },
       { who: 'hero', face: { hero: 'smirk' }, text: '酔ってますよね？' },
       { who: SHARK, face: { shark: 'base' }, text: '……<em>重力</em>が、あるだけだ。' },
@@ -52,7 +52,10 @@ const crew = (put) => [
   { who: 'hirata', face: { hirata: 'base' }, text: 'その鉤で、<em>どうやって打つ</em>んスか？' },
   { who: SCORPION, face: { scorpion: 'base' }, text: 'ああ、これか。……<em>外れる</em>ぜ。' },
   { who: 'hirata', face: { hirata: 'shock' }, move: 'jump', text: '<em>飾り</em>だったんスか！？' },
-  { who: SHARK, face: { shark: 'kiai', hero: 'kiai' }, text: '話は終わりだ。背びれが見えたら、<em>もう遅い</em>。' },
+  // 試合は、船の甲板でする。甲板の球場ができるまでは、南方の球場が出る
+  { who: SHARK, face: { shark: 'base' }, text: '話は終わりだ。……<em>甲板</em>へ上がれ。' },
+  { who: 'hirata', move: 'jump', text: '<em>船の上</em>で、やるんスか！？' },
+  { who: SHARK, face: { shark: 'kiai', hero: 'kiai' }, text: '……<em>宇宙船</em>の上だ。背びれが見えたら、<em>もう遅い</em>。' },
 ];
 
 export const PIRATE_EVE_SCENES = [
@@ -63,7 +66,7 @@ export const PIRATE_EVE_SCENES = [
     pages: [
       { who: SHARK, put: { hero: 'back', hirata: 'side', shark: 'edge' }, tank: 'ship', text: '……来たか。<em>待つのは、得意だ</em>。' },
       { who: 'hirata', face: { hirata: 'smirk' }, text: '今日は、<em>顔色</em>がいいッスね。' },
-      { who: SHARK, face: { hirata: 'base' }, text: '……<em>陸</em>だからな。一人、客分がいる。' },
+      { who: SHARK, face: { hirata: 'base' }, text: '……<em>凪</em>だからな。一人、客分がいる。' },
     ],
     outcomes: { promise: { pages: [...PROMISE, ...crew({ teim: 'off', hirata: 'side' })] }, stranger: { pages: [...STRANGER, ...crew({})] } },
     reward: { morale: 5, face: { hero: 'kiai', hirata: 'kiai' }, text: '<em>宇宙海賊</em>に、野球を挑む！ 士気 +5' },
@@ -99,7 +102,7 @@ export const PIRATE_AFTER_SCENES = [
     place: 'pier',
     outcomeFlag: 'pirateMatch', // eventFlags に残した番外試合の結果で、会話を選ぶ
     pages: [
-      { put: { hero: 'back', hirata: 'side', scorpion: 'mid', shark: 'edge' }, face: { shark: 'shock' }, tank: 'ship', text: '試合が終わった。シャークは、<em>船べり</em>につかまっていた。' },
+      { put: { hero: 'back', hirata: 'side', scorpion: 'mid', shark: 'edge' }, face: { shark: 'shock' }, tank: 'ship', text: '試合が終わった。シャークは、<em>桟橋の杭</em>につかまっていた。' },
     ],
     outcomes: Object.fromEntries(Object.entries(OPENINGS).map(([result, opening]) => [result, { pages: [...opening, ...FAREWELL] }])),
     reward: { luck: 1, face: { hero: 'smirk', hirata: 'smirk' }, text: '<em>海の風</em>が、背中を押した！ ツキ +1' },
