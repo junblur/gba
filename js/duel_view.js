@@ -28,6 +28,7 @@ import { KITOU_ART, TODOROKI_ART } from './tanker_art.js';
 import { TEIM_ART } from './teim_art.js';
 import { TOUJI_ART } from './touji_art.js';
 import { UNIQUE_PITCHER_ART } from './unique_pitcher_art.js';
+import { mixedParts } from './mixed_looks.js';
 import { OWN_LOOK } from './player_looks.js';
 import { UNIQUE_SHORTSTOP_ART } from './unique_shortstop_art.js';
 import { WASHIO_ART } from './washio_art.js';
@@ -80,6 +81,7 @@ const hasNoMark = (name) => Object.hasOwn(UNCAPPED_ART, name);
 const capMarkOf = (name) => (hasNoMark(name) ? null : name.startsWith('head_side_') ? SIDE_CAP_MARK : name.startsWith('head_') ? CAP_MARK : null);
 
 const PARTS = { ...SOLDIER_ART, ...GASPAR_ART, ...UNIQUE_SHORTSTOP_ART, ...UNIQUE_PITCHER_ART, ...HIRATA_ART, ...KURODA_ART, ...SAEKI_ART, ...WASHIO_ART, ...TEIM_ART, ...TOUJI_ART, ...AKAI_ART, ...RECRUIT_ART, ...RIVAL_ART, ...HAYASE_OWN_ART, ...UNCAPPED_ART };
+Object.assign(PARTS, mixedParts(PARTS, hasNoMark));
 
 const RIVAL_LOOK = 'rival';
 
@@ -90,8 +92,9 @@ function part(name, rival) {
   if (!partCache.has(key)) {
     if (!PARTS[name]) throw new Error(`人物の部品がありません: ${name}`);
     const sprite = decodeAsset(isRival ? dyeAsset(PARTS[name], rival) : PARTS[name]);
-    const center = isRival && capMarkOf(name);
-    partCache.set(key, center ? withMark(sprite, rival, center) : sprite);
+    const style = isRival ? rival : PARTS[name].mark;
+    const center = style && capMarkOf(name);
+    partCache.set(key, center ? withMark(sprite, style, center) : sprite);
   }
   return partCache.get(key);
 }

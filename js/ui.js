@@ -27,7 +27,7 @@ import {
   toRank,
 } from './flow.js';
 import { renderTeamBadge, shortTeamName } from './team_badge.js';
-import { OWN_TEAM_NAME } from './team_colors.js';
+import { ownTeamName } from './team_colors.js';
 import { TACTIC_GLOSS } from './words.js';
 import { noticeText } from './rival_staff.js';
 import { enemyBatterOf, enemyBattingStats, enemyPitcherOf, enemyPitchingStats } from './rivals.js';
@@ -564,7 +564,7 @@ export function renderRoyalMatchScreen(state) {
               <div class="rm-inning-sub">${breakTitle(sched.title)}</div>
             </div>
             <div class="rm-linescore">
-              ${renderTeamLine(OWN_TEAM_NAME, 0)}
+              ${renderTeamLine(ownTeamName(), 0)}
               ${renderTeamLine(sched.enemyTeam, 0, sched.isGuest)}
             </div>
           </div>
@@ -653,7 +653,7 @@ export function renderRoyalMatchScreen(state) {
               <div class="rm-inning-sub">${breakTitle(m.title)}</div>
             </div>
             <div class="rm-linescore">
-              ${sidesOf(m).map((side) => (side === 'team' ? renderTeamLine(OWN_TEAM_NAME, m.score?.team ?? 0) : renderTeamLine(m.enemyTeam, m.score?.enemy ?? 0, m.isGuest))).join('')}
+              ${sidesOf(m).map((side) => (side === 'team' ? renderTeamLine(ownTeamName(), m.score?.team ?? 0) : renderTeamLine(m.enemyTeam, m.score?.enemy ?? 0, m.isGuest))).join('')}
             </div>
           </div>
           ${renderCountLights(m.balls ?? 0, m.strikes ?? 0, m.outs ?? 0)}

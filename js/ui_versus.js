@@ -24,7 +24,7 @@ const renderFoes = (rivalWeek) => `<div class="vs-foes">${ROYAL_MATCH_SCHEDULE.m
 }).join('')}</div>`;
 
 export function renderVersusScreen({ versus }) {
-  const { ownCode, ownKind, rivalCode, rivalWeek = null, draft, message } = versus;
+  const { ownCode, ownKind, rivalCode, rivalWeek = null, draft, message, run = null } = versus;
   const swap = ownTeams().length > 1 ? '<button type="button" class="vs-btn" data-action="versus-next-own">替える</button>' : '';
   const isReady = Boolean(ownCode && (rivalCode || rivalWeek));
   const isCoding = Boolean(rivalCode || draft);
@@ -32,6 +32,7 @@ export function renderVersusScreen({ versus }) {
     <section class="game-screen">
       <div class="create-panel vs-panel">
         <div class="create-title">対戦</div>
+        <button type="button" class="vs-gauntlet" data-action="gn-open"><b>勝ち抜き戦</b><span>${run?.phase === 'road' ? `途中から（次は第${run.wins + 1}戦）` : '好きな選手で選抜隊を組み、6つの部隊に挑む'}</span></button>
         ${renderTeam('自分', ownCode, 'まだいない', swap, ownKind)}
         <p class="vs-label">相手を選ぶ</p>
         ${renderFoes(rivalWeek)}
@@ -75,8 +76,8 @@ export function createVersusHandler({ getState, setState, saveState, loadState, 
       return;
     }
     if (action === 'versus-close') {
-      const { isFromTitle } = state.versus;
-      closeVersus();
+      const { isFromTitle, run } = state.versus;
+      closeVersus(window.localStorage, run);
       setState(loadState());
       if (isFromTitle) openTitle();
       return;

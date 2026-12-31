@@ -2,6 +2,7 @@
 import { BATS, THROWS } from './player_forms.js';
 import { pitchName } from './pitch_types.js';
 import { BALLS, STRENGTHS, strengthNote, strengthsOf } from './strengths.js';
+import { INHERIT, legacyAbilities, loadMerit, planCost } from './merit.js';
 import { FACES, renderStageHero } from './ui_event.js';
 
 export const STAMP_MS = 1100; // 判が押されてから、話が始まるまで
@@ -29,7 +30,22 @@ function renderStrengths(pos, strength, ball) {
   return `${renderRow('得手', kinds)}${strength === 'breaking' ? `<div class="en-row en-balls" role="group" aria-label="得意な変化球"><div class="en-choices">${balls}</div></div>` : ''}`;
 }
 
-export function renderEnlistScreen({ name, pos, hands, strength = strengthsOf(pos)[0], ball = BALLS[0], hasPickedStrength = false } = FIRST_DRAFT, hasMedal = false) {
+// 武勲を継ぐ欄。勝ち抜き戦（gauntlet.js）でためた武勲を、経験点や能力に換える。武勲がなければ出さない
+function renderLegacy(pos, { times = 0, abilityId = null } = {}, points) {
+  if (points < INHERIT.pointCost) return '';
+  const left = points - planCost({ times, abilityId });
+  const abilities = legacyAbilities(pos).map(({ id, name }) => renderWide(name, id === abilityId, `data-action="pick-legacy" data-ability="${id}" ${id !== abilityId && left + (abilityId ? INHERIT.abilityCost : 0) < INHERIT.abilityCost ? 'disabled' : ''}`)).join('');
+  const chosen = legacyAbilities(pos).find(({ id }) => id === abilityId);
+  return `<details class="en-legacy" ${times || abilityId ? 'open' : ''}>
+    <summary>武勲を継ぐ<small>残り ${left}</small></summary>
+    <div class="en-merit"><span>経験点<b>+${times * INHERIT.points}</b></span>
+      <button type="button" data-action="pick-legacy" data-step="-1" ${times > 0 ? '' : 'disabled'} aria-label="経験点を減らす">－</button><button type="button" data-action="pick-legacy" data-step="1" ${times < INHERIT.maxTimes && left >= INHERIT.pointCost ? '' : 'disabled'} aria-label="経験点を増やす">＋</button><small>+${INHERIT.points}で武勲${INHERIT.pointCost}</small></div>
+    <p>能力を1つ（武勲${INHERIT.abilityCost}）</p><div class="en-choices">${abilities}</div>
+    ${chosen ? `<p class="en-effect">${chosen.name}：${chosen.desc}</p>` : ''}
+  </details>`;
+}
+
+export function renderEnlistScreen({ plan, name, pos, hands, strength = strengthsOf(pos)[0], ball = BALLS[0], hasPickedStrength = false } = FIRST_DRAFT, hasMedal = false, merits = 0) {
   const guide = hasMedal ? '「生還勲章」を受け継いだ！ 書き込んで入隊せよ！' : '名前を書き、守備と利き手と得手を丸で囲め！';
   return `
     <section class="game-screen">
@@ -46,6 +62,7 @@ export function renderEnlistScreen({ name, pos, hands, strength = strengthsOf(po
             ${renderStrengths(pos, strength, ball)}
             <div class="en-row"><span class="en-label">賞罰</span><b class="en-honor">${hasMedal ? '生還勲章' : 'なし'}</b></div>
           </div>
+          ${renderLegacy(pos, plan, merits)}
           <p class="en-oath">右ノ通リ入隊ヲ願ヒ出マス</p>
           <i class="en-seal" aria-hidden="true">受理</i>
         </div>
@@ -88,12 +105,20 @@ export function createEnlistment({ submit, root = document, now = () => performa
     draft: () => draft,
     isStamping: () => stamping !== null,
     keepName,
+    // 武勲で継ぐ物を選ぶ。step は経験点の口数、ability は能力（もう一度押すと、やめる）
+    pickLegacy({ step, ability }) {
+      keepName();
+      const { times = 0, abilityId = null } = draft.plan ?? {};
+      const plan = step ? { times: Math.max(0, Math.min(INHERIT.maxTimes, times + Number(step))), abilityId } : { times, abilityId: ability === abilityId ? null : ability };
+      if (planCost(plan) <= loadMerit().points) draft = { ...draft, plan };
+    },
     pick({ pos, hand, value, strength, ball }) {
       keepName();
       if (strength || ball) {
         draft = { ...draft, ...(strength ? { strength } : { ball }), hasPickedStrength: true };
         return;
       }
+      if (pos && (pos === '投') !== (draft.pos === '投') && draft.plan) draft = { ...draft, plan: { ...draft.plan, abilityId: null } }; // 投手と野手では、継げる能力が違う
       draft = pos ? { ...draft, pos, strength: strengthsOf(pos).includes(draft.strength) ? draft.strength : strengthsOf(pos)[0] } : { ...draft, hands: { ...draft.hands, [hand]: value } };
     },
     stamp() {

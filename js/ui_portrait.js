@@ -2,6 +2,8 @@
 // 名簿に出す隊員の顔（腰から上）。会話の画面と同じ絵を使い、元気がないときは泣き顔にする
 
 import { STATUS_DEFAULT } from './config.js';
+import { renderFace } from './face_image.js';
+import { mixedLookOf } from './mixed_looks.js';
 import { lookOf, OWN_LOOK } from './player_looks.js';
 import { TALK_VERSIONS } from './talk_versions.js';
 
@@ -10,6 +12,7 @@ const WIDE_IMAGES = ['gaspar', 'teim', 'touji']; // 帽子のつばや、はね�
 const FACE = { fine: 0, unwell: 4 };    // img/talk/ の絵の、左からの並び（基本と男泣き）
 
 export function renderPortrait({ id, isUnique, status }) {
+  if (mixedLookOf(id)) return `<span class="portrait">${renderFace(id)}</span>`; // 会話の絵がない、選抜隊の選手
   const look = lookOf(id);
   const image = TALK_IMAGES[look] ?? look;
   const face = (status || STATUS_DEFAULT) === STATUS_DEFAULT ? FACE.fine : FACE.unwell;

@@ -161,7 +161,7 @@ export function createRoyalMatchState(state, preset = null, prep = null, pace = 
     enemyPlan: null, // 相手の打者のねらい
     aim: null, // バントの方向を選んでいるあいだの { tacticId, side }
     conditions: prep?.conditions ?? rollConditions(team),
-    activeBuffs: buildInitialBuffs(state, sched.isGuest),
+    activeBuffs: [...buildInitialBuffs(state, sched.isGuest), ...(sched.buffs ?? [])], // buffs は、勝ち抜き戦の異変（gauntlet.js）
     logs: [`【${sched.isGuest ? '対戦' : sched.isPractice ? '練習試合' : '御前試合'}】${state.teamName || '第一補給隊'} vs ${sched.enemyTeam}（${sched.title}）${orderWord(sched)}で開始！`, ...(sched.isGuest ? [] : matchGearNames(state).map((name) => `「${name}」が効いている。`))],
     done: false,
     resultText: '',

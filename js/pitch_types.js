@@ -54,7 +54,11 @@ const RELIEF_PITCHES = {
   鉄甲連隊: { speedKmh: 144, breakingBalls: [{ name: 'カットボール', lv: 1 }] },
   近衛独立隊: { speedKmh: 135, breakingBalls: [{ name: 'スローカーブ', lv: 3 }, { name: 'チェンジアップ', lv: 3 }] },
 };
-export const rivalPitches = (enemyTeam, isRelief = false) => (isRelief && RELIEF_PITCHES[enemyTeam]) || (RIVAL_PITCHES[enemyTeam] ?? RIVAL_PITCHES.第二遊撃隊);
+// 先発を引き抜かれた部隊（gauntlet_foe.js）は、代わりの投手の球を使う
+const STAND_IN_PITCHES = { speedKmh: 134, breakingBalls: [{ name: 'カーブ', lv: 2 }, { name: 'シュート', lv: 1 }] };
+let standInTeam = null;
+export const setStandIn = (enemyTeam) => { standInTeam = enemyTeam; };
+export const rivalPitches = (enemyTeam, isRelief = false) => (!isRelief && enemyTeam && enemyTeam === standInTeam ? STAND_IN_PITCHES : null) || (isRelief && RELIEF_PITCHES[enemyTeam]) || (RIVAL_PITCHES[enemyTeam] ?? RIVAL_PITCHES.第二遊撃隊);
 // 相手の先発の決め球（特別な球）の名前
 export const rivalSpecial = (enemyTeam) => RIVAL_PITCHES[enemyTeam]?.breakingBalls.find(({ name }) => PITCH_TYPES[name].isSpecial)?.name ?? null;
 

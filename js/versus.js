@@ -13,6 +13,7 @@ import { rollWeather } from './weather.js';
 export const STORY_KEY = 'quietfront.save.v1'; // 物語のセーブ。対戦からは、読むだけ
 export const TEAMS_KEY = 'quietfront.teams.v1'; // 残した部隊の合言葉。新しい順
 export const VERSUS_KEY = 'quietfront.versus.v1'; // 対戦の途中
+export const RUN_KEY = 'quietfront.run.v1'; // 勝ち抜き戦の途中。対戦を出ても残す
 const MATCH_WEEK = 200;
 const MATCH_TITLE = '交流試合';
 const PRACTICE_TITLE = '練習試合';
@@ -75,13 +76,22 @@ function withOwn(state, code, message, ownKind = state.versus.ownKind) {
 // 助っ人部隊なら、相手に合わせて作り直す
 const useTeam = (state, { kind, code }, message) => withOwn(state, kind === 'helper' ? helperCode(state.versus.rivalWeek) : code, message, kind);
 
+function readRun(storage) {
+  try {
+    const run = JSON.parse(storage.getItem(RUN_KEY) ?? 'null');
+    return Array.isArray(run?.picks) ? run : null;
+  } catch {
+    return null;
+  }
+}
+
 // 対戦の画面を開く
 // isFromTitle なら、「戻る」で表紙へ戻る
 export function openVersus(state, storage = window.localStorage, isFromTitle = false) {
   const isKept = keepClearedTeam(state, storage);
   const blank = {
     ...INITIAL_STATE, screen: 'versus', week: MATCH_WEEK, morale: 50, items: [], eventFlags: {}, team: [], royalMatch: null, matchPrep: null,
-    versus: { ownCode: null, rivalCode: null, rivalWeek: null, ownKind: 'helper', isFromTitle, draft: '', message: '' },
+    versus: { ownCode: null, rivalCode: null, rivalWeek: null, ownKind: 'helper', isFromTitle, draft: '', message: '', run: readRun(storage) },
   };
   if (!isKept) return withOwn(blank, encodeTeam(state), '部隊を保存できなかった。合言葉をコピーして残しておけ。', 'saved');
   const teams = ownTeams(storage);
@@ -183,7 +193,7 @@ export function loadVersus(storage = window.localStorage) {
   try {
     const state = JSON.parse(storage.getItem(VERSUS_KEY) ?? 'null');
     if (!state?.versus) return null;
-    if (state.versus.rivalWeek) return state;
+    if (state.versus.rivalWeek || state.versus.match?.isGauntlet) return state; // 勝ち抜き戦（gauntlet.js）の相手は、いつもの部隊
     const rival = decodeTeam(state.versus.rivalCode);
     if (rival.ok) setGuestTeam(createGuestTeam(rival));
     if (state.versus.match && !rival.ok) return null;
@@ -193,7 +203,12 @@ export function loadVersus(storage = window.localStorage) {
   }
 }
 
-export function closeVersus(storage = window.localStorage) {
+// run は、続きを残しておく勝ち抜き戦
+export function closeVersus(storage = window.localStorage, run = null) {
+  try {
+    if (run && run.phase !== 'over') storage.setItem(RUN_KEY, JSON.stringify(run));
+    else storage.removeItem(RUN_KEY);
+  } catch { /* 保存できなければ、続きは残らない */ }
   setGuestTeam(null);
   storage.removeItem(VERSUS_KEY);
 }
