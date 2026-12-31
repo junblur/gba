@@ -1,15 +1,17 @@
 // 打ったあとの、上から見たグラウンドの絵。動きは fielding.js が決める
 import { barePatch, filledHole, parkOf, puddle } from './ballparks.js';
 import { drawRing } from './duel_view.js';
+import { fenceColor } from './fence_art.js';
+import { drawDrifts, drawInfieldIce, drawInfieldSnow } from './snow_ground.js';
 import { drawStands } from './field_stands.js';
 import { fieldPose } from './fielding.js';
+import { fenceY, highAt, nearAt, wallAt } from './park_traits.js';
 import { teamStyle } from './team_colors.js';
 
 export const FIELD_H = 200; // 打席の絵（duel_view.js の VIEW_H）と同じ高さ
 const CENTER = 56;
 const SCALE_Y = 1.36;
 const TOP_Y = 67;
-const FENCE_H = 8;
 const FOUL_LENGTH = 52; // 本塁から両翼まで
 const DIRT_FOUL_LENGTH = 36; // そのうち、内野の土の上
 const INK = [58, 24, 18];
@@ -144,11 +146,11 @@ function drawWoods(img, { shapes, stepX, stepY, isNeat }, tree, { base, shade })
 const BARE_SPOTS = [[0.3, 82, 9, 1], [0.72, 80, 10, 1], [0.1, 128, 8, 1], [0.93, 134, 8, 1]];
 
 // 外野の草に残った水たまり（横の割合・縦・大きさ）
-const PUDDLES = [[0.28, 84, 8, 1], [0.76, 88, 9, 1], [0.09, 140, 8, 1]];
+const PUDDLES = [[0.28, 84, 8, 1], [0.66, 97, 9, 1], [0.09, 140, 8, 1]];
 
 // 埋めた爆弾の穴（横の割合・縦・大きさ）
-const FILLED = [[0.27, 83, 9, 2], [0.7, 79, 8, 2], [0.08, 138, 8, 2]];
-const PATCH_EVERY = 5; // 柵の板の、何枚に1枚が継ぎ板か
+const INFIELD_HOLE = { edge: [128, 96, 62], base: [150, 114, 74] };
+const FILLED = [[0.27, 95, 9, 2], [0.7, 79, 8, 2], [0.08, 138, 8, 2], [0.347, 142, 6, 1.6], [0.653, 140, 6, 1.6]];
 
 const MOWN_WIDTH = 16; // 縦の縞に刈った芝の、縞の幅
 
@@ -164,29 +166,31 @@ function background(width, enemyTeam, isHome, ms) {
   const beat = Math.floor(ms / BEAT_MS) % 3;
   const key = `${enemyTeam}/${width}/${isHome}/${beat}`;
   const [left, right] = isHome ? [enemyColors(enemyTeam), OWN_COLORS] : [OWN_COLORS, enemyColors(enemyTeam)]; // 応援席は、先攻が左、後攻が右
-  if (!backgrounds.has(key)) backgrounds.set(key, paintBackground(width, parkOf(enemyTeam), { left, right }, beat));
+  if (!backgrounds.has(key)) backgrounds.set(key, paintBackground(width, enemyTeam, parkOf(enemyTeam), { left, right }, beat));
   return backgrounds.get(key);
 }
 
-function paintBackground(width, { name, field: colors, snow, puddle: water, filled, isMown }, fans, beat) {
+function paintBackground(width, team, { name, field: colors, snow, puddle: water, filled, isMown }, fans, beat) {
   const img = { w: width, h: FIELD_H, data: new Uint8ClampedArray(width * FIELD_H * 4) };
   const home = project(width, [56, 87]);
   if (WOODS[name]) drawWoods(img, WOODS[name], colors.tree, snow ?? colors.ground);
   else for (let y = 0; y < FIELD_H; y++) for (let x = 0; x < width; x++) {
     put(img, x, y, colors.woods[((x * 7 + y * 13) % 11 < 4) ^ ((x >> 2) + (y >> 2)) % 3 === 0 ? 1 : 0]);
   }
-  // 外野の柵。両翼から中堅へ、弓なりに広がる
+  // 外野の柵。両翼から中堅へ、弓なりに広がる。球場ごとに、近さと高さが違う（park_traits.js）
+  const spotX = (x) => CENTER + (x - width / 2) / (width / 118);
+  const highs = Array.from({ length: width }, (_, x) => highAt(team, spotX(x)));
   const edges = Array.from({ length: width }, (_, x) => {
     const t = (x / width) * 1.04 - 0.02;
-    return Math.round(TOP_Y - 7 + (2 * t - 1) ** 2 * 58);
+    return Math.round(TOP_Y - 7 + (2 * t - 1) ** 2 * 58 + nearAt(team, spotX(x)) * SCALE_Y);
   });
-  drawStands((x, y, color) => put(img, x, y, color), width, edges.map((edge) => edge - FENCE_H), { wood: colors.fence, isSnowy: Boolean(snow) }, { left: fanColors(fans.left), right: fanColors(fans.right) }, beat);
+  drawStands((x, y, color) => put(img, x, y, color), width, edges.map((edge, x) => edge - highs[x]), { wood: colors.fence, isSnowy: Boolean(snow) }, { left: fanColors(fans.left), right: fanColors(fans.right) }, beat);
   edges.forEach((edge, x) => {
     for (let y = edge; y < FIELD_H; y++) {
       const radius = Math.hypot((x - home[0]) * 0.8, (y - home[1]) * 1.25);
       put(img, x, y, colors.grass[Math.floor(isMown ? Math.abs(x - home[0] + MOWN_WIDTH / 2) / MOWN_WIDTH : radius / 15) % 2]);
     }
-    for (let y = edge - FENCE_H; y <= edge; y++) put(img, x, y, y === edge - FENCE_H || y === edge ? INK : y === edge - FENCE_H + 1 ? colors.fenceTop : x % 18 < 2 ? INK : colors.fencePatch && Math.floor(x / 18) % PATCH_EVERY === 1 ? colors.fencePatch : colors.fence);
+    for (let down = 0; down <= highs[x]; down++) put(img, x, edge - highs[x] + down, fenceColor(wallAt(team, spotX(x)), x, down, highs[x], colors));
   });
   if (snow) {
     // 柵の内側へ寄せた雪
@@ -194,10 +198,11 @@ function paintBackground(width, { name, field: colors, snow, puddle: water, fill
       const bank = 4 + Math.round(1.5 * Math.sin(x / 9) + Math.sin(x / 4));
       for (let y = edge + 1; y <= edge + bank; y++) put(img, x, y, y > edge + bank - 1 ? snow.shade : snow.light);
     });
+    drawDrifts((x, y, color) => put(img, x, y, color), width, snow);
     for (const [x, y, rx, ry] of BARE_SPOTS) barePatch((px, py) => put(img, px, py, colors.bare), width * x, y, rx, ry);
   }
   if (water) for (const [x, y, rx, ry] of PUDDLES) puddle((px, py, color) => put(img, px, py, color), Math.round(width * x), y, rx, ry, water);
-  if (filled) for (const [x, y, rx, ry] of FILLED) filledHole((px, py, color) => put(img, px, py, color), Math.round(width * x), y, rx, ry, filled);
+  if (filled) for (const [x, y, rx, ry] of FILLED.slice(0, 3)) filledHole((px, py, color) => put(img, px, py, color), Math.round(width * x), y, rx, ry, filled);
   const [cx, cy] = project(width, [56, 60]);
   const wide = width / 118;
   if (snow) { // 内野から寄せた雪
@@ -208,11 +213,18 @@ function paintBackground(width, { name, field: colors, snow, puddle: water, fill
   ellipse(img, cx, cy, 38 * wide, 33 * SCALE_Y, colors.dirt);
   drawDiamond(img, [56, 62], 20, colors.infield ?? colors.grass[0]);
   ellipse(img, home[0], home[1], 13 * wide, 9, colors.dirt);
+  if (filled) for (const [x, y, rx, ry] of FILLED.slice(3)) filledHole((px, py, color) => put(img, px, py, color), Math.round(width * x), y, rx, ry, INFIELD_HOLE); // 内野の土の穴
   const mound = project(width, [56, 63]);
   ellipse(img, mound[0], mound[1], 6 * wide, 5, colors.dirtEdge);
   ellipse(img, mound[0], mound[1], 5 * wide, 4, colors.mound);
+  if (snow) drawInfieldSnow((x, y, color) => put(img, x, y, color), { center: project(width, [56, 60]), size: [39.4 * wide, 34.4 * SCALE_Y], height: img.h, spotOf: (x, y) => [(x - width / 2) / wide + CENTER, (y - TOP_Y) / SCALE_Y - 5] }, colors.grass);
+  if (snow) drawInfieldIce((x, y, color) => put(img, x, y, color), (at) => project(width, at));
   // ファウルゾーンの線
-  const drawFoulLines = (length, color) => [-1, 1].forEach((side) => line(img, home, project(width, [56 + side * length, 87 - length]), color));
+  const drawFoulLines = (length, color) => [-1, 1].forEach((side) => {
+    let far = length;
+    while (87 - far < fenceY(team, 56 + side * far) - 1) far -= 1; // 柵の手前まで
+    line(img, home, project(width, [56 + side * far, 87 - far]), color);
+  });
   drawFoulLines(FOUL_LENGTH, colors.groove ?? COLORS.chalk);
   if (colors.groove) drawFoulLines(DIRT_FOUL_LENGTH, COLORS.chalk); // 雪の上は溝の線、土の上だけ白線にする
   for (const base of [[82, 61], [56, 37], [30, 61], [56, 87]]) drawBase(img, base);

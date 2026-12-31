@@ -1,4 +1,5 @@
 // 打球の落ちる所と、飛び方。同じ結果でも、打席ごとに方向・高さ・速さを変える。結果（安打か凡退か）には関わらない。座標は fielding.js と同じ
+import { fenceY } from './park_traits.js';
 import { createRng } from './rng.js';
 
 const HOME = [56, 87];
@@ -12,6 +13,10 @@ const SINGLES = [
   { style: 'through', far: [46, 54], wide: 38, ms: 760, arc: 0, share: 3, isGround: true }, // 内野の間を抜けるゴロ
   { style: 'lane', far: [52, 64], wide: 43, edge: 37, ms: 680, arc: 8, share: 1 }, // 線ぎわ
 ];
+const ODD = { // 雪の球場の、変わった安打（park_traits.js の GROUNDS）
+  slick: { style: 'slick', far: [50, 58], angles: [-26, 0, 26], ms: 520, arc: 0, share: 1, isGround: true, roll: 1.3 }, // 氷の上（snow_ground.js の ICES）をすべって、速いまま抜けるゴロ
+  lost: { style: 'lost', far: [58, 68], wide: 34, ms: 1350, arc: 40, share: 1, roll: 1.04 }, // 高いフライが、ぽとりと落ちる
+};
 const DOUBLES = [
   { style: 'gap', far: [70, 80], wide: 30, edge: 9, ms: 900, arc: 16, share: 4 }, // 外野の間を割る
   { style: 'lane', far: [64, 74], wide: 42, edge: 36, ms: 850, arc: 12, share: 3 }, // 線ぎわを抜ける
@@ -23,6 +28,8 @@ const HOMERS = [
   { style: 'high', ms: 1500, arc: 56, over: [5, 9], share: 2 }, // 高く上がる
 ];
 const HOMER_SIDES = [[-41, -16], [-15, 15], [16, 41]]; // 左・中・右の、向きの広さ（度）
+
+const LEAP_ANGLES = [-17, 0, 17];
 
 const between = ([from, to], q) => from + (to - from) * q;
 const distance = ([ax, ay], [bx, by]) => Math.hypot(bx - ax, by - ay);
@@ -45,13 +52,13 @@ function passGap(to, players) {
 }
 
 // 安打の落ちる所。守る人の少ない所ほど選ばれやすい。weights は、左・中・右への行きやすさ
-export function hitSpot(isLong, players, weights, r) {
+export function hitSpot(isLong, players, weights, r, odd = null) {
   const { next } = createRng(Math.floor(r * 2 ** 31));
-  const styles = isLong ? DOUBLES : SINGLES;
+  const styles = odd ? [ODD[odd]] : isLong ? DOUBLES : SINGLES;
   const spots = Array.from({ length: TRIES }, () => {
     const style = styles[pick(styles.map(({ share }) => share), next())];
-    const { far, wide, edge = 0, isGround } = style;
-    const angle = (next() < 0.5 ? -1 : 1) * between([edge, wide], next());
+    const { far, wide, edge = 0, isGround, angles } = style;
+    const angle = angles ? angles[Math.floor(next() * angles.length)] + (next() - 0.5) * 4 : (next() < 0.5 ? -1 : 1) * between([edge, wide], next());
     const at = spotAt(angle, between(far, next()));
     const near = Math.min(...players.map(([, spot]) => distance(spot, at)));
     const isBlocked = isGround && passGap(at, players) < CLEAR;
@@ -61,6 +68,14 @@ export function hitSpot(isLong, players, weights, r) {
   return spots[pick(spots.map(({ score }) => score), next())];
 }
 
+// 柵に当たる長打。side は 0（左）・1（中）・2（右）。当たる所と、柵までの時間・高さ
+export function offWallSpot(side, r, fenceAt) {
+  const angle = between(HOMER_SIDES[side], 0.12 + 0.76 * r);
+  return { style: 'wall', ms: 1100, arc: 26, at: spotAt(angle, fenceAt(angle)) };
+}
+// 柵ぎわで跳ぶ外野手（wall_catch.js）が追う打球
+export const leapSpot = (side, fenceAt) => ({ ms: 1500, arc: 42, at: spotAt(LEAP_ANGLES[side], fenceAt(LEAP_ANGLES[side]) + 8) });
+
 // 本塁打の落ちる所。side は 0（左）・1（中）・2（右）。fenceAt は、その向きの柵までの距離
 export function homerSpot(side, r, fenceAt) {
   const { next } = createRng(Math.floor(r * 2 ** 31) + 77);
@@ -69,12 +84,12 @@ export function homerSpot(side, r, fenceAt) {
   return { ...style, at: spotAt(angle, fenceAt(angle) + between(style.over, next())) };
 }
 
-// 柵は弓なり（y = -4 + 43 * ((x - 56) / 57)^2）。向きごとの、柵までの距離
-export function fenceFar(angle) {
+// 柵のふちの一点。向きごとの、柵までの距離（球場ごとに形が違う。park_traits.js）
+export function fenceFar(angle, park) {
   let far = 40;
   while (far < 100) {
     const [x, y] = spotAt(angle, far);
-    if (y <= -4 + 43 * ((x - HOME[0]) / 57) ** 2) break;
+    if (y <= fenceY(park, x)) break;
     far += 0.5;
   }
   return far;
