@@ -6,7 +6,8 @@ import { renderControlSwitch, setControl } from '../js/control_switch.js';
 import { fieldPose } from '../js/fielding.js';
 import { memberAt } from '../js/fielding_skill.js';
 import { createHeroAndTeam, ensureNineMembers } from '../js/flow.js';
-import { DIVE_TRADE, diveOf, diveWide, isClosePlay, skillOdds } from '../js/manual_rules.js';
+import { composeDive } from '../js/dive_view.js';
+import { DIVE_TRADE, diveOf, diveWide, diveWord, isClosePlay, skillOdds } from '../js/manual_rules.js';
 import { skillWord } from '../js/manual_view.js';
 import { createPlayTimeline } from '../js/match_scene.js';
 import { applyMatchTactic, createRoyalMatchState, createStoryPrep, getMatchTeam, previewPlay, ROYAL_MATCH_SCHEDULE } from '../js/royal_match.js';
@@ -67,6 +68,15 @@ test('ずれが小さいほど良い守り。守備が上手いほど、合わ�
   assert.deepEqual([0, 50, 200, null].map((gap) => diveOf(gap, 1)), ['catch', 'stop', 'miss', 'miss']);
   assert.equal(diveOf(-50, 1), diveOf(50, 1));
   assert.ok(diveWide(80) > diveWide(50) && diveWide(50) > diveWide(20));
+  assert.equal(diveWide(50), 1);
+  assert.equal(new Set([80, 50, 20].map((defense) => diveWord(diveWide(defense)))).size, 3, '捕りやすさが、言葉でも分かる');
+});
+
+test('飛びつく大写しは、どの球場・利き手・結果でも描ける。球が届く所は、左投げなら左右が逆', () => {
+  for (const { enemyTeam } of ROYAL_MATCH_SCHEDULE) for (const isLeft of [true, false]) for (const width of [230, 291]) {
+    for (const q of [0, 0.3, 0.7, 0.99]) assert.equal(composeDive({ look: 'own', isLeft, enemyTeam, q, ms: q * 1500, ring: { size: 20, outer: 40, color: 'wait' } }, width).data.length, width * 200 * 4);
+    for (const result of ['catch', 'stop', 'miss']) for (const sinceMs of [0, 200, 800]) assert.equal(composeDive({ look: 'own', isLeft, enemyTeam, q: 1, ms: 1500, result, sinceMs }, width).w, width);
+  }
 });
 
 test('好捕を使うときは、その分だけ安打性の当たりが増える', () => {

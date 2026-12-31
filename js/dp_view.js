@@ -3,6 +3,7 @@
 import { parkOf } from './ballparks.js';
 import { batterHead, composePark, partName, penOf } from './duel_view.js';
 import { drawPerson, REST } from './cheer.js';
+import { drawFirstLine, drawHomeGround } from './base_ground.js';
 import { drawBag } from './home_play.js';
 import { drawUmpire } from './plate_gear.js';
 import { teamStyle } from './team_colors.js';
@@ -13,7 +14,8 @@ const DUST = [226, 204, 164];
 const P = { catch: 380, step: 440, clear: 720, release: 800, end: 1180 };
 // 一塁: 球が届く・動き出す
 const F = { arrive: 560, still: 1060 };
-export const doubleMs = (isBroken) => P.end + F.still + (isBroken ? 850 : 1000);
+export const HOME_PIVOT_MS = P.end - 80; // 本塁併殺の大写しは、捕手が一塁へ投げるまで。一塁は、上から見た映像で見せる
+export const doubleMs = (isBroken, isHome = false) => (isHome ? HOME_PIVOT_MS : P.end + F.still + (isBroken ? 850 : 1000));
 const GROUND = 178;
 const WAIST = 29;
 
@@ -22,10 +24,10 @@ const ease = (q) => q * q * (3 - 2 * q);
 const between = (ms, from, to) => clamp01((ms - from) / (to - from));
 const mix = (a, b, q) => a.map((one, i) => one + (b[i] - one) * q);
 
-export const doubleCues = (isBroken, isOwnBatting) => [
+export const doubleCues = (isBroken, isOwnBatting, isHome = false) => (isHome ? [['mitt', 0.9, P.catch], ['outcall', 0.7, P.step + 60], ['swing', 0.7, P.release], ['dash', 0.6, P.release + 80], [isOwnBatting ? 'groan' : 'cheer', 0.75, P.end + 700]] : [
   ['mitt', 0.9, P.catch], ['outcall', 0.6, P.step + 60], ['swing', 0.7, P.release], ['dash', 0.6, P.release + 80], ['dash', 0.6, P.end + 60], ['mitt', 1, P.end + F.arrive], ['heart', 1, P.end + F.arrive + 60],
   [isBroken ? 'strikeout' : 'outcall', isBroken ? 0.5 : 0.8, P.end + F.still], [isBroken === isOwnBatting ? 'cheer' : 'groan', 0.75, P.end + F.still + 140],
-];
+]);
 
 const gloveOf = (look) => `near_glove_${look === 'rival' ? 'rival' : 'own'}`;
 function drawBall(pen, [x, y], size, [tx, ty] = [0, 0]) {
@@ -123,6 +125,49 @@ function composePivot({ from, at, cast, lefties = [], enemyTeam }, ms, W) {
   return img;
 }
 
+// 本塁。投手の側から見る。三塁の走者は右から、一塁は左。捕手は球を受けて本塁を踏み、前へ出て、走者をかわしながら一塁へ投げる
+function composeHomePivot({ from, cast, enemyTeam }, ms, W) {
+  const { img, pen } = drawGround(W, enemyTeam);
+  const mid = Math.round(W / 2);
+  const who = cast.捕;
+  drawUmpire(pen, mid + 44, 1, ms > P.step ? { call: 'out', sinceMs: Math.min(300, ms - P.step) } : null);
+  drawHomeGround(pen, mid, 178, W);
+  const clear = ease(between(ms, P.step, P.clear));
+  const cock = ease(between(ms, P.catch + 40, P.clear + 20));
+  const thrown = ease(between(ms, P.release, P.release + 130));
+  const [dx, dy] = mix(mix([-14, -4], [-2, -3], ease(between(ms, 0, P.step))), [-42, 9], clear);
+  const [x, ground] = [Math.round(mid + dx), Math.round(GROUND + dy)];
+  const slide = ease(between(ms, P.catch, P.release - 20));
+  const runX = mid + 42 + 100 * (1 - between(ms, 0, P.release - 40)) ** 1.05;
+  const bend = Math.round(4 + 3 * (1 - cock));
+  const bare = mix(mix([-10, 12], [-29, -12], cock), [-36, 4], thrown); // 捕手の右手（画面の左）で投げる
+  const glove = mix(mix([14, 6], [8, 8], between(ms, 120, P.catch)), [21, 6], cock);
+  const neck = ground - WAIST + bend;
+  pen.dyed(teamStyle(enemyTeam), (blit) => {
+    pen.blit = blit;
+    drawPerson(pen, {
+      look: cast.runner.look ?? 'rival', rivalFace: cast.runner.rivalFace, x: Math.round(runX), ground: 184, stepMs: slide > 0 ? null : ms, bend: Math.round(14 * slide), headY: Math.round(2 * slide), face: ms > P.step + 160 ? 'shock' : 'kiai',
+      footX: [-24 * slide, -20 * slide], hands: { left: mix(REST.left, [-14, -12], slide), right: mix(REST.right, [22, -12], slide) },
+    });
+    drawPerson(pen, { look: who.look ?? 'rival', rivalFace: who.rivalFace, x, ground, gear: true, bend, face: cock > 0.5 ? 'kiai' : 'base', footX: [-13 * ease(between(ms, P.clear - 60, P.release)), 0], hands: { left: bare, right: glove } });
+    if (ms > P.catch + 60 && thrown === 0) {
+      drawBall(pen, [x + bare[0] - 2, neck + bare[1] - 6], 3);
+      blit(`hand_left_${who.look ?? 'rival'}`, x + bare[0], neck + bare[1]);
+    }
+    blit('mitt', x + glove[0] + 2, neck + glove[1]);
+  });
+  if (ms < P.catch) {
+    const q = between(ms, 40, P.catch);
+    const [fx] = FROM[from] ?? FROM.投;
+    if (q > 0) drawBall(pen, mix([mid + fx * 0.8, 214], [x + glove[0], neck + glove[1]], q), Math.round(6 - 3 * q), [Math.sign(fx) * -4, 7]);
+  }
+  if (ms > P.release) {
+    const q = between(ms, P.release + 10, P.end - 100);
+    if (q < 1) drawBall(pen, mix([x - 36, neck - 2], [-14, neck + 14], q), 4, [8, -2]);
+  }
+  return img;
+}
+
 // 一塁。投手の側から見る。球は左（二塁）から、打者は右（本塁）から来る。一塁手は、足を塁に付けたまま、球のほうへ体を伸ばす
 function composeFirst({ first, cast, lefties = [], isBroken, enemyTeam }, ms, W) {
   const { img, pen } = drawGround(W, enemyTeam);
@@ -133,6 +178,7 @@ function composeFirst({ first, cast, lefties = [], isBroken, enemyTeam }, ms, W)
   const isLeft = lefties.includes(first);
   const called = ms >= F.still;
   drawUmpire(pen, bag + 44, 0, called ? { call: isBroken ? 'safe' : 'out', sinceMs: Math.min(300, ms - F.still) } : null, true);
+  drawFirstLine(pen, bag, 174, 147);
   drawBag(pen, bag, 174);
   const joy = called ? ease(between(ms, F.still + 120, F.still + 320)) : 0;
   const stretch = ease(between(ms, 120, F.arrive - 40)) * (1 - 0.75 * joy);
@@ -185,4 +231,6 @@ function composeFirst({ first, cast, lefties = [], isBroken, enemyTeam }, ms, W)
 }
 
 // scene は { from, at, first（守る位置）, cast（位置ごとと runner・batter の { look, rivalFace }）, lefties, isBroken, enemyTeam }
-export const composeDouble = (scene, ms, W = 230) => (ms < P.end ? composePivot(scene, ms, W) : composeFirst(scene, ms - P.end, W));
+// いま見せている塁の名前
+export const doubleBase = ({ isHome }, ms) => (isHome ? '本塁' : ms < P.end ? '二塁' : '一塁');
+export const composeDouble = (scene, ms, W = 230) => (scene.isHome ? composeHomePivot(scene, ms, W) : ms < P.end ? composePivot(scene, ms, W) : composeFirst(scene, ms - P.end, W));

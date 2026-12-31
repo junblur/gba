@@ -29,7 +29,8 @@ export function notePlay(m, { isOwnBatting, keepsBatter = false, kind, label = '
 export function totalOf(member, box = null) {
   const { games = 0, batting, pitching } = member?.record ?? {};
   const [bat, pitch] = [box?.batting?.[member?.name], box?.pitching?.[member?.name]];
-  return { games: games + Number(Boolean(bat || pitch)), batting: addTo(BATTING, batting, bat), pitching: addTo(PITCHING, pitching, pitch) };
+  const far = Math.max(member?.record?.far ?? 0, box?.far?.[member?.name] ?? 0); // いちばん遠くへ飛ばした本塁打（homer_far.js）
+  return { ...(far ? { far } : {}), games: games + Number(Boolean(bat || pitch)), batting: addTo(BATTING, batting, bat), pitching: addTo(PITCHING, pitching, pitch) };
 }
 
 // 試合に出た隊員だけに足す。試合を片づけるときに1回だけ呼ぶ

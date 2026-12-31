@@ -17,7 +17,7 @@ export const DOUBLE = {
 };
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
-const rateOf = ({ base, speed, guard, min, max }, legs, block) => clamp(base + (legs - 50) * speed - block * guard, min, max);
+export const rateOf = ({ base, speed, guard, min, max }, legs, block) => clamp(base + (legs - 50) * speed - block * guard, min, max);
 
 export const canDouble = (m) => !m.done && !m.isGuest && m.half === 'top' && m.runners === '1・3塁';
 

@@ -3114,3 +3114,23 @@ button.hd-bar.is-pass { padding: 4px 8px; border-color: #b9c4d6; background: #1f
   .lr-stake { padding: 1px 5px; } .lr-note { width: 32px; } .lr-sum { width: 46px; }
   .lr-place { height: 31px; grid-template-columns: 11px 18px 72px minmax(0, 1fr) 26px 46px; gap: 2px; } .lr-unit { display: none; } .lr-place b { font-size: 13px; } .lr-place .lr-no { width: 18px; } .lr-place .lr-paid, .lr-place .lr-time { font-size: 12px; } .lr-place.lr-place-head { height: 14px; } .lr-place-head .lr-time { font-size: 10px; } .lr-place small { margin-left: 3px; padding: 0 3px; font-size: 10px; } .lr-slip { min-height: 48px; } }
 @media (prefers-reduced-motion: reduce) { .lr-shout, .lr-can, .lr-fan.is-hop { animation: none; } .lr-dusk { transition: none; } }
+
+/* どの塁の場面かを書いた札（base_ground.js） */
+.bs-tag { position: absolute; top: 6px; left: 6px; z-index: 5; padding: 2px 9px; border: 2px solid #111; border-radius: 3px; background: #fffbe6; color: #111; font: 900 16px/1.35 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; pointer-events: none; }
+.rd-layer .bs-tag { top: 62px; }
+
+/* 本塁打の飛距離（homer_far.js）と、内野飛球の宣告（pitch_call.js） */
+.fr-chip { position: absolute; top: 5px; right: 6px; left: 6px; z-index: 8; display: flex; align-items: baseline; justify-content: center; gap: 6px; margin: 0; padding: 5px 7px; border: 3px solid #ffe27a; border-radius: 4px; background: #14110df2; color: #fff6d6; font: 900 13px/1.2 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; }
+.fr-chip b { min-width: 3em; color: #ffe27a; font-size: 38px; line-height: 1.05; text-align: center; }
+.fr-chip small { font-size: 17px; }
+.fr-chip em { align-self: center; padding: 2px 5px; border-radius: 3px; background: #b3261e; color: #fff; font-size: 12px; font-style: normal; }
+.fy-call { position: absolute; top: 25%; right: 0; left: 0; z-index: 5; margin: 0; padding: 5px 0; background: linear-gradient(90deg, transparent, #14110de0 18% 82%, transparent); color: #fff6d6; text-align: center; animation: tp-fade 0.12s ease-out both; }
+.fy-call b { display: block; color: #ffe27a; font: 900 25px/1.2 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; }
+.fy-call span { font-size: 12px; font-weight: 700; }
+
+/* 敵の重盗（foe_double_view.js）。挟殺の欄に、3つのボタンを並べる */
+.fd-layer .rd-pick { grid-template-columns: 1fr 1fr 1fr; gap: 6px; padding-right: 6px; padding-left: 6px; }
+.fd-layer .rd-pick button { padding: 4px 1px; font-size: 19px; }
+.fd-layer .rd-pick small { font-size: 11px; }
+.fd-layer .rd-pick button:nth-child(3) { background: #c9d3dc; }
+.fd-layer.is-both .rd-line { top: auto; bottom: 14px; }

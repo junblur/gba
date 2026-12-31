@@ -101,7 +101,7 @@ export function composeWall(scene, ms, W = 230) {
   const put = (px, py, [r, g, b]) => { if (px >= 0 && py >= 0 && px < W && py < H) img.data.set([r, g, b, 255], (py * W + px) * 4); };
   const [enemy, own] = [fanColors(enemyColors(enemyTeam)), fanColors(OWN_COLORS)];
   const [left, right] = isHome ? [enemy, own] : [own, enemy]; // 先攻が左、後攻が右
-  const colorsAt = (px) => (at === '左' ? left : at === '右' ? right : (px < W / 2) !== isLeft ? left : right);
+  const colorsAt = (px) => (['左', '三'].includes(at) ? left : ['右', '一'].includes(at) ? right : (px < W / 2) !== isLeft ? left : right);
   const isHot = ms > T.leap;
   drawBigStands(put, W, FENCE.top, field.fence, colorsAt, { beat: Math.floor(ms / (isHot ? 150 : 300)) % 3, cheer: isHot ? 0.6 : 0.2 });
   drawFence(pen, W, field, traitsOf(enemyTeam).wall);

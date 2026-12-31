@@ -11,7 +11,9 @@ import { upscale } from './pixels.js';
 import { lookOf } from './player_looks.js';
 import { composeHomePlay, HOME_MS } from './home_play.js';
 import { composeThrow, THROW_MS } from './skill_show.js';
-import { composeDouble, doubleMs } from './dp_view.js';
+import { showBaseTag } from './base_ground.js';
+import { composeDive } from './dive_view.js';
+import { composeDouble, doubleBase, doubleMs } from './dp_view.js';
 import { BROKEN_LABEL } from './shift.js';
 import { lightNight } from './night_light.js';
 import { composeGrand, GRAND_MS } from './grand_view.js';
@@ -24,7 +26,7 @@ const MAX_STEP_MS = 100; // タブを隠して戻ったときに、早送りし�
 const IDLE_INTERVAL_MS = 90;
 const BEAM_SLOW = 2.2; // 光が走るあいだの、時間ののび
 const BEAM_FADE_MS = 700;
-const CLOSE_UPS = ['grand', 'double', 'wall', 'clash', 'thrown']; // 大写し。明かりは style.css の dusk-3 でつける
+const CLOSE_UPS = ['dive', 'grand', 'double', 'wall', 'clash', 'thrown']; // 大写し。明かりは style.css の dusk-3 でつける
 const GRAND_REST_MS = 260; // 会心の場面のあと、結果が出るまで
 const FIELD_CUT_MS = 430; // 打ってから、グラウンドの映像に変わるまで
 
@@ -86,7 +88,7 @@ export function createPlayTimeline(play, holdMs = 0) {
   const clashMs = grand ? 0 : plan?.pivot && !play.cast ? null : plan?.clashMs ?? null; // 本塁の勝負の大写しも、映像を止めてはさむ
   const pivot = play.cast ? plan?.pivot : null; // 併殺の大写し
   const isBroken = play.label === BROKEN_LABEL;
-  const clashLength = grand ? GRAND_MS : play.wall ? wallMs(play.wall) : pivot ? doubleMs(isBroken) : HOME_MS;
+  const clashLength = grand ? GRAND_MS : play.wall ? wallMs(play.wall) : pivot ? doubleMs(isBroken, pivot.isHome) : HOME_MS;
   const skipMs = grand ? plan.resultMs - GRAND_REST_MS : pivot?.skipMs ?? 0; // 大写しの中で見せた動きは、くり返さない
   const atOf = (ms) => fieldMs + ms + (cut && ms >= cut.endMs ? lateMs : 0) + (clashMs !== null && ms >= clashMs ? clashLength - Math.min(skipMs, ms - clashMs) : 0);
   const duelAt = (ms) => ({ ...playPose(play, ms), ball: null, ownLook: lookOf(play.ownMemberId), rivalFace: play.rivalFace });
@@ -128,6 +130,7 @@ export function createPlayTimeline(play, holdMs = 0) {
     homeAskMs: plan ? fieldMs + plan.homeAskMs : null,
     clashAtMs: clashMs === null ? null : fieldMs + clashMs,
     clashEndMs: clashMs === null ? null : fieldMs + clashMs + clashLength,
+    flyCallMs: plan?.callMs != null ? fieldMs + plan.callMs : null, // 内野飛球の宣告
     diveMs: plan?.diveMs != null ? fieldMs + plan.diveMs : null,
     resultMs: plan ? atOf(plan.resultMs) : contactMs,
     durationMs: plan ? atOf(plan.endMs) : contactMs + holdMs + TIMING.end,
@@ -145,12 +148,13 @@ export function paintDuel(root, pose) {
     // 風は構えと打席をまたいで続くので、画面を開いてからの時刻で動かす
     const { enemyTeam } = wrapper.dataset;
     const isNight = wrapper.dataset.dusk === '3'; // 延長は、かがり火と投光器で照らす
-    const picture = pose.grand ? composeGrand({ ...pose.grand, enemyTeam }, pose.grand.ms, width) : pose.double ? composeDouble({ ...pose.double, enemyTeam }, pose.double.ms, width) : pose.wall ? composeWall({ ...pose.wall, enemyTeam }, pose.wall.ms, width) : pose.clash ? composeHomePlay({ ...pose.clash, enemyTeam }, pose.clash.ms, width) : pose.thrown ? composeThrow(pose.thrown, width, enemyTeam) : pose.field ? composeField(pose.field, width, enemyTeam) : composeDuel({ ...pose, isNight }, width, enemyTeam, performance.now());
+    const picture = pose.dive ? composeDive({ ...pose.dive, enemyTeam }, width) : pose.grand ? composeGrand({ ...pose.grand, enemyTeam }, pose.grand.ms, width) : pose.double ? composeDouble({ ...pose.double, enemyTeam }, pose.double.ms, width) : pose.wall ? composeWall({ ...pose.wall, enemyTeam }, pose.wall.ms, width) : pose.clash ? composeHomePlay({ ...pose.clash, enemyTeam }, pose.clash.ms, width) : pose.thrown ? composeThrow(pose.thrown, width, enemyTeam) : pose.field ? composeField(pose.field, width, enemyTeam) : composeDuel({ ...pose, isNight }, width, enemyTeam, performance.now());
     if (isNight && (pose.field || !Object.keys(pose).some((key) => CLOSE_UPS.includes(key)))) lightNight(picture, pose.field ? 'field' : 'duel', performance.now());
     const image = upscale(picture, scale);
-    wrapper.classList?.toggle('is-field', Boolean(pose.field || pose.wall || pose.double || pose.grand));
+    showBaseTag(wrapper, pose.double ? doubleBase(pose.double, pose.double.ms) : pose.clash ? '本塁' : '');
+    wrapper.classList?.toggle('is-field', Boolean(pose.field || pose.dive || pose.wall || pose.double || pose.grand));
     wrapper.classList?.toggle('is-near', CLOSE_UPS.some((key) => pose[key]));
-    wrapper.classList?.toggle('is-wall', Boolean(pose.wall || pose.double || pose.grand)); // 外野席が見えるよう、上の札をかくす
+    wrapper.classList?.toggle('is-wall', Boolean(pose.dive || pose.wall || pose.double || pose.grand)); // 外野席が見えるよう、上の札をかくす
     const canvas = wrapper.querySelector('canvas');
     if (canvas.width !== image.w || canvas.height !== image.h) {
       canvas.width = image.w;
@@ -189,7 +193,7 @@ export function startIdle(root, isOwnBatting, ids = {}, startMs = performance.no
 
 // 1打席を再生する。turn は勝負どころ（turning_point.js）で、打つ少し前に onTurn を呼び、そこからゆっくり動かす。onCall は1球の判定ごとに（球の情報と、何球目か）、onLastPitch は最後の球が本塁に着いたときに、onResult は結果が出た瞬間に、onDone は再生の終わりに、1回ずつ呼ぶ。onSound は、音を鳴らす瞬間ごとに（match_cues.js）。
 // 画面は途中で描き直されるので、描く先は毎回 root から探す。
-export function startDuel({ root, play, holdMs, fromMs = 0, turn = null, onTurn, onSound = () => {}, onCall, onLastPitch, onThrow = () => {}, onClash = () => {}, stopMs = null, onStop, onResult, onDone }) {
+export function startDuel({ root, play, holdMs, fromMs = 0, turn = null, onTurn, onSound = () => {}, onCall, onLastPitch, onThrow = () => {}, onClash = () => {}, onFlyCall = () => {}, stopMs = null, onStop, onResult, onDone }) {
   const timeline = createPlayTimeline(play, holdMs);
   const resultMs = timeline.resultMs + waitMsOf(turn);
   const endMs = timeline.durationMs + (turn ? LINGER_MS : 0);
@@ -205,6 +209,7 @@ export function startDuel({ root, play, holdMs, fromMs = 0, turn = null, onTurn,
   let hasLastPitch = Boolean(play.isHomeChosen);
   let hasTurned = Boolean(play.isHomeChosen);
   let clashing = false; // 本塁の勝負の大写しのあいだは true
+  let hasCalled = timeline.flyCallMs === null;
   let throwing = null; // 大写しのあいだは true
   let frameId = null;
 
@@ -228,6 +233,10 @@ export function startDuel({ root, play, holdMs, fromMs = 0, turn = null, onTurn,
     if (isClashing !== clashing) {
       clashing = isClashing;
       onClash(isClashing);
+    }
+    if (!hasCalled && elapsedMs >= timeline.flyCallMs) {
+      hasCalled = true;
+      if (!hasResult) onFlyCall();
     }
     if (stopMs !== null && elapsedMs >= stopMs(timeline)) {
       onStop();

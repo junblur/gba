@@ -2,6 +2,7 @@
 import { parkOf } from './ballparks.js';
 import { drawPerson, REST } from './cheer.js';
 import { composePark, penOf } from './duel_view.js';
+import { drawHomeGround } from './base_ground.js';
 import { drawUmpire } from './plate_gear.js';
 import { teamStyle } from './team_colors.js';
 import { rateText } from './home_rules.js';
@@ -36,10 +37,7 @@ export function composeHomePlay({ runnerLook, catcherLook, rivalFace, isSafe, en
   pen.ellipse(mid, 178, W / 2 + 11, 42, dirtEdge);
   pen.ellipse(mid, 178, W / 2 + 7, 39, dirt);
   if (isBag) drawBag(pen, sx + 100, PLATE_Y);
-  else {
-    pen.ellipse(sx + 100, PLATE_Y + 2, 15, 5, [96, 66, 44]);
-    pen.ellipse(sx + 100, PLATE_Y, 14, 4, [250, 250, 244]);
-  }
+  else drawHomeGround(pen, sx + 98, PLATE_Y + 4, W);
   const called = ms >= T.call;
   drawUmpire(pen, sx + 82, 1, called ? { call: isSafe ? 'safe' : 'out', sinceMs: Math.min(300, ms - T.call) } : null, isBag);
   const run = between(ms, 0, T.slide);
