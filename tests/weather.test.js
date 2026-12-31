@@ -8,7 +8,8 @@ import { rollError } from '../js/fielding_skill.js';
 import { createRng } from '../js/rng.js';
 import { applyMatchTactic, createRoyalMatchState, createStoryPrep, ROYAL_MATCH_SCHEDULE } from '../js/royal_match.js';
 import { renderForecast, renderWeatherTag, weatherClass } from '../js/ui_weather.js';
-import { homerWind, isTailwind, rollWeather, shiftWind, skyEffect, windParts, windText, windWord } from '../js/weather.js';
+import { rollGround } from '../js/park_traits.js';
+import { duskOf, homerWind, isDusty, isTailwind, rollWeather, shiftWind, skyEffect, windParts, windText, windWord } from '../js/weather.js';
 
 const wind = (over) => ({ sky: 'clear', from: 8, speed: 10, facing: 0, ...over });
 
@@ -92,4 +93,20 @@ test('雨中行軍は雨でも失策が増えず、風読ミは追い風で打�
   const power = (isTail) => battingBonus({ team: [batter], batter, pitcher: null, scene: { ...scene, isTailwind: isTail } }).bonus.power ?? 0;
   assert.deepEqual([power(false), power(true)], [0, 12]);
   assert.deepEqual([isTailwind(wind()), isTailwind(wind({ from: 0 })), isTailwind(wind({ speed: 1 })), isTailwind(undefined)], [true, false, false, false]);
+});
+
+test('砂塵は、かわいた球場の、雨でない強い風の日だけ舞う。舞い始めと収まりを、紙で知らせる', () => {
+  const at = (over) => isDusty({ sky: 'clear', speed: 8, from: 0, facing: 0, park: '黒鉄大隊', ...over });
+  assert.deepEqual([at({}), at({ park: '第二遊撃隊' }), at({ speed: 5 }), at({ sky: 'rain' }), at({ park: '近衛独立隊' }), isDusty(undefined)], [true, true, false, false, false, false]);
+  assert.ok(skyEffect({ sky: 'clear', speed: 8, park: '黒鉄大隊' }).errors > 1);
+  assert.equal(rollGround('黒鉄大隊', 0, () => 0.03, true).gloss, '砂ぼこりで見えない');
+  assert.equal(rollGround('黒鉄大隊', 0, () => 0.03, false), null);
+  const m = { inningNum: 4, weather: { sky: 'clear', speed: 5, from: 0, facing: 0, park: '黒鉄大隊' } };
+  shiftWind(m, () => 0.99);
+  assert.equal(m.notices[0].title, '砂塵、舞フ');
+  assert.match(weatherClass({ sky: 'clear', speed: 8, park: '黒鉄大隊' }, { inningNum: 9 }), /wx-dust dusk-2/);
+});
+
+test('日は、7回から傾く。延長は薄暮になる', () => {
+  assert.deepEqual([1, 6, 7, 8, 9, 10, 12].map((inningNum) => duskOf({ inningNum })), [0, 0, 1, 1, 2, 3, 3]);
 });
