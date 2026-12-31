@@ -195,6 +195,16 @@
    ├─ ui_confirm.js # 使う前に確かめる欄（固有の技・一気）
    ├─ fielding.js   # 打ったあとの、守備と走者の動き
    ├─ fielding_view.js # 打ったあとの、上から見たグラウンドの絵
+   ├─ batted_spots.js # 打球の落ちる所と飛び方（結果には関わらない）
+   ├─ field_stands.js # 打球を追う映像の、外野席と得点板
+   ├─ fence_art.js # 柵の絵（材料ごと）
+   ├─ dive_view.js # 好捕の大写し
+   ├─ out_play.js # 邪飛・内野飛球・本塁併殺・三重殺の決まり
+   ├─ dp_view.js # 併殺の大写し
+   ├─ wall_catch.js # 塀際の美技の決まり
+   ├─ wall_view.js # 塀際の美技の大写し
+   ├─ grand_view.js # 会心の本塁打の場面
+   ├─ homer_far.js # 本塁打の飛距離
    ├─ field_positions.js # 守備の立ち位置
    ├─ talent.js     # 主人公の素質（始めるときに運で決める能力値・球種・特殊能力と、天才型）
    ├─ strengths.js  # 入隊届で選ぶ、主人公の得手
@@ -218,6 +228,10 @@
    ├─ innings.js    # 回の進み方と、表・裏の言葉、試合の終わり方（先攻・後攻）
    ├─ weather.js    # 試合の天気と風、球場ごとの風の特色
    ├─ ui_weather.js # 天気と風の札、雨と雪の絵
+   ├─ park_traits.js # 球場ごとの、柵の形と地面のくせ
+   ├─ ui_park.js # 球場の特徴の絵と言葉
+   ├─ snow_ground.js # 雪の球場の、内野の雪と氷
+   ├─ night_light.js # 延長戦の明かり
    ├─ hit_play.js   # 安打の結果（塁打・走者の進み方・本塁の勝負）を1つにまとめて決める
    ├─ home_rules.js # 三塁打と、本塁の勝負の決まり
    ├─ home_order.js # 作戦を選んでから打席を進めるまで（本塁へ走らせるかを、途中できく）
@@ -226,6 +240,8 @@
    ├─ huddle_view.js # 円陣の場面
    ├─ player_record.js # 選手の成績の数え方（試合ごとと、これまでの合計）
    ├─ ui_record.js  # 成績の帯・隊員の「戦績」・「戦闘詳報」
+   ├─ ranking.js # 番付の指標と順位
+   ├─ ui_ranking.js # 番付の画面
    ├─ feats.js      # 試合の記録12個と、増える士気
    ├─ ui_feats.js   # 記録を達成した隊員の「感状」
    ├─ key_play.js   # 勝負を分けた一打の選び方
@@ -250,6 +266,26 @@
    ├─ loose_motion.js # それた球と、追いかける捕手の動き
    ├─ loose_view.js # 暴投・捕逸・死守の場面と音の時刻
    ├─ match_scene.js # 御前試合の打席の絵を画面に出し、1打席を再生する
+   ├─ base_ground.js # 塁の大写しの地面と、どの塁かの札
+   ├─ split_view.js # 同時に起きた2つの場面を、上下に分ける
+   ├─ mirror.js # できた絵の左右を裏返す
+   ├─ fielder_hands.js # 守っている人の、グラブをはめる手
+   ├─ steal_play.js # 奪塁の記録（場面に渡す材料）
+   ├─ steal_start.js # 奪塁の走り出し
+   ├─ steal_view.js # 奪塁の場面
+   ├─ pickoff.js # 牽制の決まり
+   ├─ pickoff_view.js # 牽制の場面
+   ├─ ui_pickoff.js # 牽制のボタンと、確かめる欄
+   ├─ hidden_ball.js # 隠し球の決まり
+   ├─ hidden_view.js # 隠し球の場面
+   ├─ ui_hidden.js # 隠し球のボタンと、確かめる欄
+   ├─ rundown.js # 挟殺の決まり
+   ├─ rundown_view.js # 挟殺の場面と、手を選ぶボタン
+   ├─ double_steal.js # 重盗（一・三塁）の決まり
+   ├─ double_view.js # 重盗の場面
+   ├─ ui_double.js # 重盗のボタンと、確かめる欄
+   ├─ foe_double.js # 敵の重盗の決まり
+   ├─ foe_double_view.js # 敵の重盗の場面と、守る側のボタン
    ├─ pixels.js     # 絵のデータを画素に直し、場面を合成する
    ├─ art.js        # 試合画面の共通の絵（自動生成。手で直さない）
    ├─ duel_motion.js # 打席の流れ（結果と時刻 → 球・表情）
@@ -287,6 +323,15 @@
    ├─ ui_team_power.js # 戦力の文字の表示（名簿の総合力と、オーダー画面の両チーム）
    ├─ versus.js     # 他部隊との対戦（部隊の保存・相手の合言葉・進み方）
    ├─ ui_versus.js  # 他部隊との対戦の画面
+   ├─ helper_team.js # 対戦で貸し出す助っ人部隊
+   ├─ gauntlet.js # 勝ち抜き戦の進み方（異変・戦利品・結果）
+   ├─ gauntlet_foe.js # 勝ち抜き戦の相手から、引き抜いた選手を外す
+   ├─ draft_pool.js # 選抜隊の候補と点数
+   ├─ merit.js # 武勲の保存と、物語への引き継ぎ
+   ├─ ui_gauntlet.js # 勝ち抜き戦の画面
+   ├─ mixed_looks.js # ほかの部隊から選んだ選手の絵
+   ├─ face_image.js # 画面に出す選手の顔
+   ├─ ui_title.js # 表紙（物語と対戦を選ぶ）
    ├─ team_code.js  # 部隊を合言葉（英数字）にする・確かめて戻す
    ├─ guest_team.js # 合言葉の部隊を、対戦相手の形にする
    ├─ guest_defense.js # 合言葉の部隊が守るときの補正

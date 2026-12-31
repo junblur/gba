@@ -38,7 +38,10 @@
   - `medalCounts`: 勲章のために数える数 `{ strikeouts, homers, wins, missions, dodges }`（4章）。前の版のセーブになければ0から数える。`citation` は、勲記を見せている勲章の id
   - `gameoverReason`: `string | null`（死因テキスト）
 - **道具・UI状態**:
-  - `viewTab`: `'team'` | `'items'`（「見」画面のタブ切り替え）
+  - `viewTab`: `'team'` | `'items'` | `'ranking'`（「見」画面のタブ切り替え）
+  - `rankKind`: 番付で見ている指標（5章）。なければ打率
+  - 隊員の `record`: これまでの成績（5章）。`batting` の `sacs`（犠飛）・`steals`（奪塁）、`pitching` の `wins`・`losses`・`saves`、`far`（最長の本塁打）は、前の版のセーブになければ0から数える
+  - 物語のセーブの外に残すもの: `quietfront.teams.v1`・`quietfront.versus.v1`・`quietfront.run.v1`・`quietfront.merit.v1`（15章）、`quietfront.control.v1`（操作のしかた。5章）
   - `items`: `[{ id, qty }]`（セーブデータ読み込み時に未定義なら `createInitialItems()` で補完）
   - `gear`: 効いている備え `{ 道具の id: 残り }`（4章）。週で効く物は残りの週、1回だけの物は `1`
   - `smokeMoods`: 煙草で、次の試合の調子が上がる隊員の id の並び（4章）。前の版のセーブになければ、だれも上がらない

@@ -28,8 +28,9 @@
 ---
 
 ## 11. 画面遷移とアクション
+- **表紙**（`js/ui_title.js`）: ゲームを開くと、いつも最初に出る。「物語」（続きから。なければ入隊届）か「対戦」を選ぶ。`state.screen` ではなく、画面の上に開く。司令本部の「保」の「表紙へ」で、セーブして戻れる
 - `create_hero`（入隊届）→ `command`（戦線選択・セーブ・41週からの早期帰還）→ `base`（任務選択：`safe` / `normal` / `danger`）
-- 割り込み・サブ画面: `mission_result` / `bomb` / `upgrade` / `roster`（タブ：`team` | `items`）/ `member_detail` / `forms`（フォーム選び） / `smoke_insert` / `event`（会話） / `clinic`（軍医の孤島） / `den`（賭場） / `exchange`（交換所） / `bomb_fall` / `medal`（勲記） / `versus`（対戦）
+- 割り込み・サブ画面: `mission_result` / `bomb` / `upgrade` / `roster`（タブ：`team` | `items` | `ranking`（番付））/ `member_detail` / `forms`（フォーム選び） / `smoke_insert` / `event`（会話） / `clinic`（軍医の孤島） / `den`（賭場） / `exchange`（交換所） / `bomb_fall` / `medal`（勲記） / `versus`（対戦） / `gauntlet`（勝ち抜き戦。15章）
 - 区切り・終幕: `match_intro`（試合前のオーダー）→ `royal_match`（試合）→ `match_report`（前線新聞）→ `match_feats`（感状。記録があるとき）→ `match_reward`（ごほうび）。終わりは `ending` / `gameover`
 
 ### 始まらないときの備え
