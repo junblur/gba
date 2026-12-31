@@ -32,7 +32,7 @@ test('凍司には、37週目から北方でだけ会う。3回目は、焚き�
 
 test('出会いと狼の血は、決めた確率どおりに選ばれる', () => {
   // ほかの話がじゃましないように、期限のある話は済ませておく
-  const others = ['washio', 'kuroda', 'gaspar', 'saeki', 'bond', 'trade', 'march', 'pair', 'mud', 'snowman', 'smoke', 'manzai', 'dash'];
+  const others = ['washio', 'kuroda', 'gaspar', 'saeki', 'bond', 'trade', 'march', 'pair', 'mud', 'snowman', 'smoke', 'taicho_meet', 'manzai', 'dash'];
   const done = { ...Object.fromEntries(others.map((id) => [id, 9])), bonfire: 3 };
   const pick = (state, roll) => dueEvent({ ...state, eventCounts: { ...done, ...state.eventCounts } }, () => roll);
   assert.deepEqual([TOUJI_CHANCE - 0.001, TOUJI_CHANCE].map((roll) => pick(start({ eventCounts: {} }), roll) === 'touji'), [true, false]);

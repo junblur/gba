@@ -145,6 +145,8 @@
    ├─ clinic_consent.js # 手術を選ぶ「手術承諾書」と拇印
    ├─ clinic_record.js # 結果を見せる「手術記録」
    ├─ surgery.js    # 手術の差し込み（廊下の平田と、手術台の主人公）
+   ├─ taicho.js     # お助け犬タイチョーの決まり（起きる週・確率、ピョーの額、覚える能力の選び方）
+   ├─ taicho_scenes.js # お助け犬タイチョーの会話
    ├─ leech_scenes.js # 「ヒルがついてるよ」の会話
    ├─ watch_scenes.js # 北方の「雪の夜の見張り」の会話
    ├─ ambush_scenes.js # 北方の「吹雪の銃声」（ゲリラの襲撃）の会話

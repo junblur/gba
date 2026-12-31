@@ -13,7 +13,7 @@ import { renderScout } from '../js/ui_scout.js';
 
 const NEVER = () => 0.999;
 const IDS = Object.keys(LESSONS);
-const DONE = { kuroda: 1, gaspar: 1, saeki: 1, bond: 1, cargo: 1, hayase: 1, feast: 1, washio: 3, trade: 1, dash: 3, march: 1, snow: 1, thaw: 1, snowman: 3, ride: 1, mud: 1, shield: 1, bare: 1, minutes: 1, marco: 1, scorpion: 3, rematch: 1, favor: 1, cat: 1, wreck_count: 1, flying: 1, no_ride: 1, smoke: 2, resolve: 1, manzai: 3, power: 3, pair: 3, buddy: 3, family: 3, captain: 3, wings: 3, teim: 3, touji: 3, blood: 1, akai: 4, duel: 1, whistle: 1 };
+const DONE = { kuroda: 1, gaspar: 1, saeki: 1, bond: 1, cargo: 1, hayase: 1, feast: 1, washio: 3, trade: 1, dash: 3, march: 1, snow: 1, thaw: 1, snowman: 3, ride: 1, mud: 1, shield: 1, bare: 1, minutes: 1, marco: 1, scorpion: 3, rematch: 1, favor: 1, cat: 1, wreck_count: 1, flying: 1, no_ride: 1, smoke: 2, taicho_meet: 1, resolve: 1, manzai: 3, power: 3, pair: 3, buddy: 3, family: 3, captain: 3, wings: 3, teim: 3, touji: 3, blood: 1, akai: 4, duel: 1, whistle: 1 };
 const teamOf = (pos, mates = [createTeim('前田'), createTouji('前田')]) => [...ensureNineMembers({ team: createHeroAndTeam('前田', pos) }).team, ...mates];
 const start = (id, scene = {}) => ({
   week: LESSONS[id].weeks.from, food: 50, stamina: 50, luck: 5, morale: 50, rating: 0, points: 0, tourWeeksLeft: 3, items: [],

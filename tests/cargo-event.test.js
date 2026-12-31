@@ -12,7 +12,7 @@ const FRONTS = ['north', 'west', 'south', 'curse'];
 const { team: TEAM } = ensureNineMembers({ team: createHeroAndTeam('前田', '遊') });
 const start = (scene = {}) => ({
   week: CARGO_WEEKS.from, food: 50, stamina: 50, luck: 5, morale: 50, rating: 0, points: 0, tourWeeksLeft: 0, items: [], front: 'north', screen: 'mission_result', visitedFronts: ['north'],
-  team: structuredClone(TEAM), eventFlags: {}, eventCounts: { island: 3, well: 1, shelf: 1, kuroda: 1, gaspar: 1, saeki: 1, bond: 1, washio: 3, smoke: 2 }, ...scene,
+  team: structuredClone(TEAM), eventFlags: {}, eventCounts: { island: 3, well: 1, shelf: 1, kuroda: 1, gaspar: 1, saeki: 1, bond: 1, washio: 3, smoke: 2, taicho_meet: 1 }, ...scene,
 });
 const readAll = (state) => {
   const lines = [];

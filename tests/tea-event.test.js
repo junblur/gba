@@ -8,7 +8,7 @@ const NEVER = () => 0.99;
 const UNCLE_STEP = 2;
 const { team: TEAM } = ensureNineMembers({ team: createHeroAndTeam('前田', '遊') });
 // ほかの出来事が起きないように、済みにしておく
-const DONE = { kuroda: 1, gaspar: 1, saeki: 1, bond: 1, hayase: 1, washio: 3, smoke: 2, trade: 1, dash: 3, resolve: 1, manzai: 3, power: 3, pair: 3, buddy: 3, family: 3, captain: 3, wings: 3, scorpion: 3, teim: 3, akai: 4, mud: 1, shield: 1, ride: 1, pyo_guide: 1 };
+const DONE = { kuroda: 1, gaspar: 1, saeki: 1, bond: 1, hayase: 1, washio: 3, smoke: 2, taicho_meet: 1, trade: 1, dash: 3, resolve: 1, manzai: 3, power: 3, pair: 3, buddy: 3, family: 3, captain: 3, wings: 3, scorpion: 3, teim: 3, akai: 4, mud: 1, shield: 1, ride: 1, pyo_guide: 1 };
 const start = (scene = {}) => ({
   week: 52, food: 50, stamina: 50, luck: 5, morale: 50, rating: 0, points: 0, tourWeeksLeft: 0, items: [],
   eventFlags: {}, front: 'south', screen: 'mission_result', visitedFronts: ['south'], team: structuredClone(TEAM), eventCounts: DONE, ...scene,

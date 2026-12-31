@@ -8,7 +8,7 @@ import { pitchingBonus } from '../js/match_abilities.js';
 import { SCORPION_SCENES } from '../js/scorpion_scenes.js';
 
 const NEVER = () => 0.99;
-const DONE = { island: 3, kuroda: 1, gaspar: 1, saeki: 1, bond: 1, hayase: 1, washio: 3, smoke: 2, trade: 1, dash: 3, resolve: 1, manzai: 3, teim: 3, tank: 3 };
+const DONE = { island: 3, kuroda: 1, gaspar: 1, saeki: 1, bond: 1, hayase: 1, washio: 3, smoke: 2, taicho_meet: 1, trade: 1, dash: 3, resolve: 1, manzai: 3, teim: 3, tank: 3 };
 // 補充兵の番号には作った時刻が入るので、9人そろえた部隊を1回だけ作って写す
 const { team: TEAM } = ensureNineMembers({ team: [...createHeroAndTeam('前田', '遊'), createTeim('前田')] });
 const start = (scene = {}) => ({

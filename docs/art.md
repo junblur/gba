@@ -61,4 +61,5 @@
    - **樺山専用の絵**: 元の絵は `tools/art/source/kabayama.webp`（作者の自作）。`tools/art/kabayama_parts.py` で作り、会話の画面だけに使う（試合には出ない）。短い白髪とひげ・毛皮の襟の外套・大きな手袋で、帽子なし。両手が横に出るので、幅は84px。「呆れ」は、目を伏せた顔（`kabayama_calm`）。
    - **桐谷と松下専用の絵**: 元の絵は `tools/art/source/kiritani.webp` と `matsushita.webp`（作者の自作）。`tools/art/kiritani_parts.py` と `matsushita_parts.py` で作り、**会話の画面だけ**に使う（第5戦では、相手の共通の絵のまま）。どちらも帽子なしで、青い襟章。桐谷は黒ぶちの眼鏡で、「驚き」は正面のまま。松下は幅が84pxで、縮めると消えるそばかすを描き直す。見本の「呆れ」は、まだ使っていない。
    - 焚き火と猫の絵は `python3 tools/art/talk_bonfire.py` で作る。焚き火は `face` の `base` がふつう、`kiai` が大きい火。
+   - **タイチョー専用の絵**: 元の絵は `tools/art/source/taicho.webp`（作者の6表情）。`tools/art/taicho_parts.py` で46×58に縮め、つぶれた輪郭・目・口だけを直す（36×45では小さすぎたため、作者の指定で大きくした）。会話の画面だけに使う。「呆れ」は `taicho_calm`。**座った姿・後ろ姿など、別の姿は描かない**（作者の指定。必要なら作者に頼む）。
    - **黒サソリ専用の絵**: 元の絵は `tools/art/source/` の `scorpion.webp`（表情）・`scorpion_shadow.webp`（影）・`scorpion_back.webp`（後ろ姿。どれも作者の自作で、同じ並びの6表情）。`tools/art/scorpion_parts.py` で作り、会話の画面だけに使う（試合には出ない）。金のサソリが付いた黒いカウボーイハット・赤い首巻き・右手の革手袋・左手の鉤。**バットは持たせない**（作者の指定。大きさがずれるため）。球を打つ場面は、「気合」の顔で跳ねさせる。帽子のサソリは、縮めると茶色くにごるので、形はそのままで金色に整える。「呆れ」は `scorpion_calm`、後ろ姿は「呆れ」だけを `scorpion_back` に使う。

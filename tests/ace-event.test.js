@@ -8,7 +8,7 @@ import { createHeroAndTeam, ensureNineMembers, nextEventPage, skipTalk } from '.
 const NEVER = () => 0.99;
 const { team: OWN } = ensureNineMembers({ team: createHeroAndTeam('前田', '遊') });
 const TEAM = [...OWN, createTeim('前田')];
-const DONE = { bonfire: 3, kuroda: 1, gaspar: 1, saeki: 1, bond: 1, hayase: 1, washio: 3, smoke: 2, trade: 1, dash: 3, resolve: 1, manzai: 3, power: 3, pair: 3, buddy: 3, family: 3, captain: 3, wings: 3, scorpion: 3, teim: 3, akai: 4, mud: 1, shield: 1, ride: 1 };
+const DONE = { bonfire: 3, kuroda: 1, gaspar: 1, saeki: 1, bond: 1, hayase: 1, washio: 3, smoke: 2, taicho_meet: 1, trade: 1, dash: 3, resolve: 1, manzai: 3, power: 3, pair: 3, buddy: 3, family: 3, captain: 3, wings: 3, scorpion: 3, teim: 3, akai: 4, mud: 1, shield: 1, ride: 1 };
 const start = (scene = {}) => ({
   week: 52, food: 50, stamina: 50, luck: 5, morale: 50, rating: 0, points: 0, tourWeeksLeft: 3, items: [],
   eventFlags: {}, eventCounts: DONE, front: 'south', screen: 'base', visitedFronts: ['south'], team: structuredClone(TEAM), ...scene,

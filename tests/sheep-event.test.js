@@ -12,7 +12,7 @@ import { renderEventScreen } from '../js/ui.js';
 import { FACES, SPOTS } from '../js/ui_event.js';
 
 const NEVER = () => 0.99;
-const DONE = { island: 3, well: 1, shelf: 1, bonfire: 1, kuroda: 1, gaspar: 1, saeki: 1, bond: 1, hayase: 1, washio: 3, smoke: 2, trade: 1, dash: 3, resolve: 1, manzai: 3, pair: 3, buddy: 3, power: 3, family: 3 };
+const DONE = { island: 3, well: 1, shelf: 1, bonfire: 1, kuroda: 1, gaspar: 1, saeki: 1, bond: 1, hayase: 1, washio: 3, smoke: 2, taicho_meet: 1, trade: 1, dash: 3, resolve: 1, manzai: 3, pair: 3, buddy: 3, power: 3, family: 3 };
 const { team: TEAM } = ensureNineMembers({ team: createHeroAndTeam('前田', '遊') });
 const start = (scene = {}) => ({
   week: 112, food: 50, stamina: 50, luck: 5, morale: 50, rating: 0, points: 0, tourWeeksLeft: 0, items: [], eventFlags: {},

@@ -10,8 +10,8 @@ import { talkSoundOf } from '../js/talk_sound.js';
 import { FACES, SPOTS } from '../js/ui_event.js';
 
 const NEVER = () => 0.99;
-const DONE = { island: 3, well: 1, shelf: 1, rematch: 1, favor: 1, bonfire: 3, duel: 1, whistle: 1, kuroda: 1, gaspar: 1, saeki: 1, bond: 1, cargo: 1, hayase: 1, washio: 3, smoke: 2, trade: 1, dash: 3, resolve: 1, manzai: 3, power: 3, pair: 3, buddy: 3, family: 3, captain: 3, wings: 3, scorpion: 3, mud: 1, shield: 1, ride: 1, touji: 3, teim: 3, blood: 1, march: 1, akai: 4 };
-const OTHERS = ['watch', 'isle_night', 'ace', 'raider', 'marco', 'kiai', 'shimazaki', 'radio', 'food', 'find', 'leech', 'nicotine'];
+const DONE = { island: 3, well: 1, shelf: 1, rematch: 1, favor: 1, bonfire: 3, duel: 1, whistle: 1, kuroda: 1, gaspar: 1, saeki: 1, bond: 1, cargo: 1, hayase: 1, washio: 3, smoke: 2, taicho_meet: 1, trade: 1, dash: 3, resolve: 1, manzai: 3, power: 3, pair: 3, buddy: 3, family: 3, captain: 3, wings: 3, scorpion: 3, mud: 1, shield: 1, ride: 1, touji: 3, teim: 3, blood: 1, march: 1, akai: 4 };
+const OTHERS = ['taicho', 'watch', 'isle_night', 'ace', 'raider', 'marco', 'kiai', 'shimazaki', 'radio', 'food', 'find', 'leech', 'nicotine'];
 const { team: TEAM } = ensureNineMembers({ team: createHeroAndTeam('前田', '遊') });
 const start = (scene = {}) => ({
   week: 50, food: 50, stamina: 50, luck: 5, morale: 50, rating: 0, points: 0, tourWeeksLeft: 4, items: [],

@@ -50,6 +50,7 @@ const PEOPLE = {
   kiritani: { name: '桐谷', lean: 14, isRight: true },
   bonfire: { name: '焚き火', lean: 0 },
   cat: { name: '猫', lean: 0 },
+  taicho: { name: 'タイチョー', lean: 0 },
   pot: { name: '鍋', lean: 0 },
   noodles: { name: '干した麺', lean: 0 },
   hole: { name: '抜け穴', lean: 0 },
@@ -129,6 +130,7 @@ export const SPOTS = {
   kiritani: { off: [114, 24], edge: [87, 24], hide: [45, 40] },
   bonfire: { off: [50, -70], ground: [50, 2] },
   cat: { off: [114, 8], ground: [73, 6] },
+  taicho: { off: [114, 6], front: [62, 6], low: [74, 4], right: [84, 4] },
   pot: { off: [114, 8], stove: [59, 8], fire: [71, 6] },
   noodles: { off: [50, -90], rope: [50, 74] },
   hole: { off: [84, -50], ground: [84, 8] },
@@ -140,7 +142,7 @@ export const SPOTS = {
   tin: { off: [62, -40], ground: [55, 16], close: [44, 6] },
   boot: { off: [76, -40], ground: [69, 28] },
   unique_pitcher: { off: [114, 30], duck: [60, -16, -1], facing: [61, 14, -1], drink: [79, 18, -1], stand: [53, 32], side: [37, 30] },
-  unique_shortstop: { off: [114, 18], duck: [60, -16], stand: [82, 18], edge: [87, 24], between: [62, 14] },
+  unique_shortstop: { off: [114, 18], duck: [60, -16], stand: [82, 18], edge: [87, 24], between: [62, 14], leaving: [60, 30, -1] },
 };
 // 佐伯の写真がある所。[左からの位置%, そこからのずれpx, 下からの高さpx]。持っているときは、その人の手の上
 const PHOTO_SPOTS = { ground: [62, 0, 8], hero: [SPOTS.hero.near[0], 25, 26], saeki: [SPOTS.saeki.near[0], -26, 28] };

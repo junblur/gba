@@ -3052,3 +3052,7 @@ button.hd-bar.is-pass { padding: 4px 8px; border-color: #b9c4d6; background: #1f
   .lr-stake { padding: 1px 5px; } .lr-note { width: 32px; } .lr-sum { width: 46px; }
   .lr-place { height: 31px; grid-template-columns: 11px 18px 72px minmax(0, 1fr) 26px 46px; gap: 2px; } .lr-unit { display: none; } .lr-place b { font-size: 13px; } .lr-place .lr-no { width: 18px; } .lr-place .lr-paid, .lr-place .lr-time { font-size: 12px; } .lr-place.lr-place-head { height: 14px; } .lr-place-head .lr-time { font-size: 10px; } .lr-place small { margin-left: 3px; padding: 0 3px; font-size: 10px; } .lr-slip { min-height: 48px; } }
 @media (prefers-reduced-motion: reduce) { .lr-shout, .lr-can, .lr-fan.is-hop { animation: none; } .lr-dusk { transition: none; } }
+
+/* お助け犬「タイチョー」 */
+.tk-actor[data-who="taicho"] { z-index: 57 !important; width: 46px; height: 58px; margin-left: -23px; }
+.tk-actor[data-who="taicho"] .tk-breath { display: none; }

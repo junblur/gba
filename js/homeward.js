@@ -3,10 +3,12 @@
 import { CLINIC_SCENES } from './clinic_scenes.js';
 import { TOTAL_WEEKS } from './config.js';
 import { MARCO_VISITS } from './marco_scenes.js';
+import { TAICHO_MEET } from './taicho.js';
 
 const KURODA = 'kuroda';
 const SAEKI = 'saeki';
 const HIRATA = 'hirata';
+const SHORTSTOP = 'unique_shortstop';
 const SAEKI_PROMISE = 'seikan'; // 佐伯の「必ズ還ル」。手紙の返事の話を見た人だけが覚えている
 const RESULTS = { win: '勝利', lose: '敗北', draw: '引き分け' };
 
@@ -29,6 +31,7 @@ export function homewardLines(state) {
       ? '佐伯が娘へ書いた返事は、一行。<br>『<em>かならず かえる</em>』。もう、すぐだ。'
       : '佐伯は、もう走りだしそうだ。<br><em>娘</em>が、待っている。'),
     hasFinished(state, 'marco', MARCO_VISITS) && '道ばたに、真新しい看板。<br>『<em>マルコの店</em> お代はタダ、<span class="tk-keep">デース！</span>』',
+    hasFinished(state, TAICHO_MEET, 1) && memberOf(state, SHORTSTOP) && '堰口の横を、<em>タイチョー</em>が歩く。<br>「……うちは、もうすぐっすよ」',
     hasFinished(state, 'dolls', CLINIC_SCENES.length) && '帰ったら、<em>大きい舟</em>を借りる。<br>先生を、迎えに行くのだ。',
     '道に伸びた影を、もう一度数える。<br>……<em>全員、いる</em>。',
   ].filter(Boolean);

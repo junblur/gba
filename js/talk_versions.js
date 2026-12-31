@@ -53,6 +53,8 @@ export const TALK_VERSIONS = {
   snowball: '0572f030',
   snowman: 'c91764a3',
   snowman_yuki: '80c55dc3',
+  taicho: 'f11beb03',
+  taicho_calm: '72da24fd',
   tank: '9a73c558',
   tank_wing: '596f16bc',
   tank_wreck: '7ee41938',
