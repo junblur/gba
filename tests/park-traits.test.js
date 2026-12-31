@@ -147,4 +147,10 @@ test('甲板の球場は、船の揺れで、ゴロが途中から曲がって�
   assert.ok(first.isGround && second.isGround && first.t1 === second.t0);
   const angle = ({ from, to }) => Math.atan2(to[0] - from[0], from[1] - to[1]);
   assert.ok(Math.abs(angle(first) - angle(second)) > 0.2);
+  for (let i = 0; i < 40; i++) { // 内野手の正面へ転がり、目の前で曲がる
+    const { sway, missMs, ball } = planOf('single', '海王団', { ground: 'sway' });
+    assert.ok(['一', '二', '三', '遊'].includes(sway.by) && missMs === sway.atMs);
+    assert.deepEqual(ball[0].to, sway.at);
+    assert.equal(Math.sign(angle(ball[1]) - angle(ball[0])), sway.side);
+  }
 });
