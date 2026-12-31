@@ -33,6 +33,8 @@ import { startHuddle } from './huddle.js';
 import { addRevenge, blamedOf, droppedText, isHitBatter, LOOSE, noteLoose, playLoose, rollDropped, rollLoose, rollWildPass, WORDS } from './loose_ball.js';
 import { addAfterPass, canPass, PASS, passNotice, passPitch, passPitches, playPass, rivalPasses } from './pass_play.js';
 import { orderPickoff, rivalPickoff } from './pickoff.js';
+import { orderHidden } from './hidden_ball.js';
+import { autoRundown, catchRunner, finishRundown } from './rundown.js';
 import { advanceHalf, endIfSettled, firstHalf, orderWord } from './innings.js';
 import { countDeed } from './match_deeds.js';
 import { playHit } from './hit_play.js';
@@ -485,7 +487,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     : null;
   const special = chosenTactic?.id === LOOSE ? playLoose(runnerNames, chosenTactic.kind, chosenTactic.who) : chosenTactic?.id === PASS.id ? playPass(runnerNames, (isOwnAttack ? activeBatter : enemyBatter).name) : m.half === 'bottom' && chosenTactic
     ? playEnemyPlan(m, runnerNames, enemyBat, { speedOf: (name) => runSpeedOf(m, name), guard: stealGuard(ownCatcher, chosenTactic.id) + (pitAbBonus.runGuard ?? 0), hitProb, hrProb })
-    : ownSpecial;
+    : catchRunner(m, ownSpecial, chosenTactic?.id, runnerNames);
   if (special && chosenTactic.id === 'safety') m.safetyCount = (m.safetyCount ?? 0) + 1;
   if (special?.keepsBatter) {
     m[m.half === 'top' ? 'batterIndex' : 'enemyBatterIndex'] -= 1;
@@ -712,7 +714,7 @@ const MAX_PASSED = 400; // 続けて飛ばす打席の上限（延長12回まで
 export function advanceUntilInterventionOrEnd(state, m, sinceInning = m.inningNum) {
   let guard = 0;
   startRecap(m, sinceInning);
-  while (!m.done && !needsDefense(m) && guard < MAX_PASSED) {
+  while (!m.done && !m.rundown && !needsDefense(m) && guard < MAX_PASSED) {
     if (tryPickoff(m, matchupOf(m, getOwnMemberOnField(state, m)).pitcher) || rivalPickoff(m, enemyPitcherOf(m))) {
       if (!endIfSettled(m) && m.outs >= 3) advanceHalf(m);
       continue;
@@ -734,17 +736,13 @@ export function advanceUntilInterventionOrEnd(state, m, sinceInning = m.inningNu
   }
 
   if (needsDefense(m)) {
-    // 代打や代走のあとは、守備位置を決めるまで進めない
-    m.needsIntervention = true;
-    m.tactics = [];
+    Object.assign(m, { needsIntervention: true, tactics: [] }); // 代打や代走のあとは、守備位置を決めるまで進めない
   } else if (!m.done && shouldStopForIntervention(state, m)) {
     m.needsIntervention = true;
     manageRival(m, true);
     readyOpponent(state, m);
     m.tactics = drawTactics(state, m);
-  } else {
-    Object.assign(m, { needsIntervention: false, tactics: [] });
-  }
+  } else Object.assign(m, { needsIntervention: false, tactics: [] });
   return m;
 }
 
@@ -759,6 +757,7 @@ export function applyMatchTactic(state, m, tacticId, side = null, skill = null) 
     if (homeChoice !== undefined) m.homeChoice = homeChoice;
     return withSeed(seed, () => applyMatchTactic(state, m, tacticId, side, Object.keys(rest).length > 0 ? rest : null));
   }
+  if (m?.rundown) return endRundown(state, m) ?? m; // 挟殺の途中なら、先に決める
   if (!m || m.done || needsDefense(m) || (tacticId === PASS.id && !canPass(m))) return m;
   m.confirm = null;
   const member = getOwnMemberOnField(state, m);
@@ -780,16 +779,17 @@ export function previewPlay(state, m, tacticId, skill, side = null) {
   return applyMatchTactic(copy, match, tacticId, side, skill)?.instructedPlay ?? null;
 }
 
+const handsOf = (state, m) => ({ redraw: () => drawTactics(state, m), advance: () => advanceUntilInterventionOrEnd(state, m) });
+export const endRundown = (state, m, end = autoRundown(m)) => finishRundown(m, end, handsOf(state, m), m.activePitcherName); // 挟殺の結果。end がなければ、自動で決める
 // 確かめる欄を閉じる。「使う」を押したときだけ、固有の技を使う。「一気」なら、決着まで進める
 export function useConfirmed(state, m, isUsing = true) {
   const { confirm } = m;
   m.confirm = null;
   if (isUsing && confirm === 'unique') useMove(m, getOwnMemberOnField(state, m), { redraw: () => drawTactics(state, m) });
   if (isUsing && confirm === 'huddle') startHuddle(m);
-  if (isUsing && confirm === 'pickoff') orderPickoff(m, getOwnMemberOnField(state, m), { redraw: () => drawTactics(state, m), advance: () => advanceUntilInterventionOrEnd(state, m) });
+  if (isUsing && ['pickoff', 'hidden'].includes(confirm)) (confirm === 'hidden' ? orderHidden : orderPickoff)(m, getOwnMemberOnField(state, m), handsOf(state, m));
   if (isUsing && confirm === 'rush') {
-    m.isRushing = true;
-    m.notices = [];
+    Object.assign(m, { isRushing: true, notices: [] });
     advanceUntilInterventionOrEnd(state, m);
   }
 }

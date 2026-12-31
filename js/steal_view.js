@@ -22,10 +22,10 @@ const between = (ms, from, to) => clamp01((ms - from) / (to - from));
 const mix = (a, b, q) => a.map((one, i) => one + (b[i] - one) * q);
 
 // 音の名前・大きさ・時刻
-export const stealCues = ({ isSafe, isOwnBatting }) => [
+export const stealCues = ({ isSafe, isOwnBatting, isCaught = false }) => [
   ...START_CUES, ...[['mitt', 0.8, T.catch], ['swing', 0.7, T.release], ['dash', 0.6, T.end + 60], ['mitt', 1, T.end - SLIDE_SKIP_MS + 900], ['heart', 1, T.end - SLIDE_SKIP_MS + 1080]].map(([name, volume, ms]) => [name, volume, START_MS + ms]),
   [isSafe ? 'strikeout' : 'outcall', isSafe ? 0.5 : 0.8, CALL_MS], [isSafe === isOwnBatting ? 'cheer' : 'groan', 0.7, CALL_MS + 200],
-];
+].filter(([, , ms]) => !isCaught || ms < START_MS + T.end);
 
 export function drawBall(pen, [x, y], size, tail = null) {
   if (tail) for (const k of [3, 2, 1]) pen.ellipse(x + tail[0] * k, y + tail[1] * k, Math.max(1, size - 2), Math.max(1, size - 2), BALL.tail);
@@ -162,7 +162,7 @@ export function showSteal(stage, scene, onEnd) {
   };
   const tick = () => {
     const ms = performance.now() - startMs;
-    if (ms >= STEAL_MS) return void finish();
+    if (ms >= (scene.isCaught ? START_MS + T.end : STEAL_MS)) return void finish(); // 挟まれたときは、続きを rundown_view.js が見せる
     const image = composeSteal(scene, ms);
     if (canvas.width !== image.w) Object.assign(canvas, { width: image.w, height: image.h });
     context.putImageData(new ImageData(image.data, image.w, image.h), 0, 0);
