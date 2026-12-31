@@ -10,6 +10,9 @@ import { upscale } from './pixels.js';
 import { lookOf } from './player_looks.js';
 import { composeHomePlay, HOME_MS } from './home_play.js';
 import { composeThrow, THROW_MS } from './skill_show.js';
+import { composeDouble, doubleMs } from './dp_view.js';
+import { BROKEN_LABEL } from './shift.js';
+import { composeWall, wallMs } from './wall_view.js';
 import { LINGER_MS, SLOW, speedAt, waitMsOf } from './turning_point.js';
 
 const TARGET_WIDTH = 290; // 画面の横に入れたいドット数の目安
@@ -74,14 +77,20 @@ export function createPlayTimeline(play, holdMs = 0) {
   const throwMs = isSeen ? THROW_MS : 0;
   const flyMs = cut ? (cut.endMs - cut.startMs) * BEAM_SLOW : 0;
   const lateMs = cut ? throwMs + flyMs - (cut.endMs - cut.startMs) : 0;
-  const clashMs = plan?.clashMs ?? null; // 本塁の勝負の大写しも、映像を止めてはさむ
-  const atOf = (ms) => fieldMs + ms + (cut && ms >= cut.endMs ? lateMs : 0) + (clashMs !== null && ms > clashMs ? HOME_MS : 0);
+  const clashMs = plan?.pivot && !play.cast ? null : plan?.clashMs ?? null; // 本塁の勝負の大写しも、映像を止めてはさむ
+  const pivot = play.cast ? plan?.pivot : null; // 併殺の大写し
+  const isBroken = play.label === BROKEN_LABEL;
+  const clashLength = play.wall ? wallMs(play.wall) : pivot ? doubleMs(isBroken) : HOME_MS;
+  const skipMs = pivot?.skipMs ?? 0; // 大写しの中で見せた動きは、くり返さない
+  const atOf = (ms) => fieldMs + ms + (cut && ms >= cut.endMs ? lateMs : 0) + (clashMs !== null && ms > clashMs ? clashLength - Math.min(skipMs, ms - clashMs) : 0);
   const fieldPose = (ms) => {
-    const base = { plan, isOwnBatting: play.isOwnBatting, isHome: play.isHome };
+    const base = { plan, isOwnBatting: play.isOwnBatting, isHome: play.isHome, lefties: play.lefties };
+    if (pivot && ms >= clashMs) return ms < clashMs + clashLength ? { double: { ...pivot, cast: play.cast, lefties: play.lefties, isBroken, ms: ms - clashMs } } : { field: { ...base, ms: ms - clashLength + skipMs } };
+    if (play.wall && ms >= clashMs) return ms < clashMs + clashLength ? { wall: { ...play.wall, ms: ms - clashMs, look: play.isOwnBatting ? null : lookOf(play.wall.id), isLeft: play.lefties?.includes(play.wall.at), isHome: play.isHome } } : { field: { ...base, ms: ms - clashLength } };
     if (clashMs !== null && ms >= clashMs) return ms < clashMs + HOME_MS ? { clash: { ...play.home, ms: ms - clashMs, runnerLook: play.isOwnBatting ? lookOf(play.home.runnerId) : null, catcherLook: play.isOwnBatting ? null : lookOf(play.ownCatcherId) } } : { field: { ...base, ms: ms - HOME_MS } };
     if (!cut || ms < cut.startMs) return { field: { ...base, ms } };
     const sinceMs = ms - cut.startMs - throwMs;
-    if (sinceMs < 0) return { thrown: { look: lookOf(play.cutter.id), ms: sinceMs + throwMs } };
+    if (sinceMs < 0) return { thrown: { look: lookOf(play.cutter.id), isLeft: play.cutter.isLeft, ms: sinceMs + throwMs } };
     const { from, to } = cut;
     if (sinceMs < flyMs) return { field: { ...base, ms: cut.startMs + sinceMs / BEAM_SLOW, beam: { from, to, q: sinceMs / flyMs, fade: 0 } } };
     const fade = (sinceMs - flyMs) / BEAM_FADE_MS;
@@ -109,6 +118,7 @@ export function createPlayTimeline(play, holdMs = 0) {
     throwEndMs: isSeen ? fieldMs + cut.startMs + throwMs : null,
     homeAskMs: plan ? fieldMs + plan.homeAskMs : null,
     clashAtMs: clashMs === null ? null : fieldMs + clashMs,
+    clashEndMs: clashMs === null ? null : fieldMs + clashMs + clashLength,
     diveMs: plan?.diveMs != null ? fieldMs + plan.diveMs : null,
     resultMs: plan ? atOf(plan.resultMs) : contactMs,
     durationMs: plan ? atOf(plan.endMs) : contactMs + holdMs + TIMING.end,
@@ -125,8 +135,9 @@ export function paintDuel(root, pose) {
     const { scale, width } = sceneSize(wrapper.clientWidth, dpr);
     // 風は構えと打席をまたいで続くので、画面を開いてからの時刻で動かす
     const { enemyTeam } = wrapper.dataset;
-    const image = upscale(pose.clash ? composeHomePlay({ ...pose.clash, enemyTeam }, pose.clash.ms, width) : pose.thrown ? composeThrow(pose.thrown, width, enemyTeam) : pose.field ? composeField(pose.field, width, enemyTeam) : composeDuel(pose, width, enemyTeam, performance.now()), scale);
-    wrapper.classList?.toggle('is-field', Boolean(pose.field)); // 外野席が見えるよう、上の札をかくす
+    const image = upscale(pose.double ? composeDouble({ ...pose.double, enemyTeam }, pose.double.ms, width) : pose.wall ? composeWall({ ...pose.wall, enemyTeam }, pose.wall.ms, width) : pose.clash ? composeHomePlay({ ...pose.clash, enemyTeam }, pose.clash.ms, width) : pose.thrown ? composeThrow(pose.thrown, width, enemyTeam) : pose.field ? composeField(pose.field, width, enemyTeam) : composeDuel(pose, width, enemyTeam, performance.now()), scale);
+    wrapper.classList?.toggle('is-field', Boolean(pose.field || pose.wall || pose.double));
+    wrapper.classList?.toggle('is-wall', Boolean(pose.wall || pose.double)); // 外野席が見えるよう、上の札をかくす
     const canvas = wrapper.querySelector('canvas');
     if (canvas.width !== image.w || canvas.height !== image.h) {
       canvas.width = image.w;
@@ -200,7 +211,7 @@ export function startDuel({ root, play, holdMs, fromMs = 0, turn = null, onTurn,
       hasTurned = true;
       onTurn();
     }
-    const isClashing = timeline.clashAtMs !== null && elapsedMs >= timeline.clashAtMs && elapsedMs < timeline.clashAtMs + HOME_MS;
+    const isClashing = timeline.clashAtMs !== null && elapsedMs >= timeline.clashAtMs && elapsedMs < timeline.clashEndMs;
     if (isClashing !== clashing) {
       clashing = isClashing;
       onClash(isClashing);

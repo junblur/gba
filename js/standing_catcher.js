@@ -3,12 +3,12 @@
 import { drawCatcherGear, drawCatcherMask } from './plate_gear.js';
 
 const HEIGHT = 29; // 足元から首の付け根まで
-const NEAR = 1 / 1.3; // うしろ姿は、手前に立つ投手の部品（1.3倍）を縮めて使う
+export const NEAR = 1 / 1.3; // うしろ姿は、手前に立つ投手の部品（1.3倍）を縮めて使う
 const FAR_SHRINK = 0.14; // 奥へ走った分だけ、さらに小さくする
 const STRAP = [70, 50, 34];
 
 // 部品を size 倍に縮めて描く
-function shrunk(pen, name, x, y, size) {
+export function shrunk(pen, name, x, y, size) {
   const { w, h, ox, oy, data } = pen.sprite(name);
   for (let j = 0; j < h * size; j++) {
     for (let i = 0; i < w * size; i++) {

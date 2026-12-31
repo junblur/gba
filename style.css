@@ -2811,6 +2811,7 @@ body {
 .is-rain b { color: #9fcaff; } .is-snow.wx-tag b { color: #fff; }
 .wx-park { fill: #5fa04a; stroke: #1c1813; stroke-width: 1.5; } .wx-dirt { fill: #c89a5e; } .wx-arrow { fill: #fff; stroke: #b3271a; stroke-width: 2.4; paint-order: stroke; }
 .is-playing .wx-tag { opacity: 0.85; }
+.is-playing .is-wall .wx-tag { opacity: 0; } /* 塀際の大写しを、かくさない */
 .rm-field-stage:has(.sk-throw) .wx-tag, .rm-field-stage:has(.hm-ask) .wx-tag { visibility: hidden; }
 .wx-line { display: flex; align-items: center; justify-content: center; gap: 9px; margin: 0; padding: 2px 8px; background: #20290f; color: #fff6d6; font-size: 13px; font-weight: 900; }
 .wx-line b { font-size: 17px; color: #ffe27a; } .wx-line em { padding: 0 6px; border-radius: 3px; background: #fff6d6; color: #1c1813; font-style: normal; }
@@ -2835,6 +2836,10 @@ button.hd-bar { cursor: pointer; animation: hdGlow 1.4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { button.hd-bar { animation: none; } }
 
 /* 敬遠（js/ui_pass.js） */
+button.hd-bar.is-pick { padding: 4px 8px; border-color: #c9b98a; background: #3b3f22; animation: none; }
+.hd-bar.is-pick b { font-size: 15px; }
+.pk-panel p { margin: 0 0 5px; color: #3a2a14; font-size: 13px; line-height: 1.5; }
+.pk-panel p b { color: #a3201b; }
 button.hd-bar.is-pass { padding: 4px 8px; border-color: #b9c4d6; background: #1f3357; animation: none; }
 .hd-bar.is-pass b { font-size: 15px; }
 .ps-row { display: flex; align-items: center; gap: 6px; margin-bottom: 4px; }
@@ -2845,6 +2850,8 @@ button.hd-bar.is-pass { padding: 4px 8px; border-color: #b9c4d6; background: #1f
 /* 暴投と捕逸（js/loose_view.js） */
 .lb-layer .fx-layer { z-index: 3; }
 .lb-layer .fx-change .fx-banner { left: 70%; animation-duration: 1.8s; animation-fill-mode: forwards; } /* 球がそれるまで、紙を見せない */
+/* 牽制の紙は、野手と走者の顔をかくさない左に出す */
+.pk-layer .fx-change .fx-banner { left: 11%; }
 .st-layer .fx-change .fx-banner { left: 89%; } /* 滑りこんだ走者の顔をかくさない */
 .lb-layer > b { animation-delay: var(--mw-wait); }
 .lb-layer.is-bad > b { color: #ffb3a4; }

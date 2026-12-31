@@ -18,7 +18,7 @@ const COLORS = {
   skin: [255, 204, 156], glove: [150, 84, 40], paper: [239, 227, 194], out: [51, 65, 92], safe: [179, 38, 30],
 };
 const hex = (color) => [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
-const OWN_COLORS = { c: [190, 169, 114], s: [148, 128, 66], r: [117, 99, 43], b: [168, 143, 65], d: [117, 99, 43], h: [61, 50, 22] };
+export const OWN_COLORS = { c: [190, 169, 114], s: [148, 128, 66], r: [117, 99, 43], b: [168, 143, 65], d: [117, 99, 43], h: [61, 50, 22] };
 
 // k 線, c 帽子, s 帽子の影, r つば, f 肌, b 服, d 服の影, h 靴, g グラブ（走者では肌）
 const HEAD = ['....kkkkk...', '..kkccccckk.', '.kccccccccsk', '.kcccccccssk', '.krrrrrrrrrk', '.kfffffffffk', '.kfkffffkffk', '.kfkffffkffk', '..kfffffffk.'];
@@ -152,10 +152,11 @@ const PATCH_EVERY = 5; // 柵の板の、何枚に1枚が継ぎ板か
 
 const MOWN_WIDTH = 16; // 縦の縞に刈った芝の、縞の幅
 
-const enemyColors = (enemyTeam) => {
+export const enemyColors = (enemyTeam) => {
   const { cap, capShade, brim, cloth, clothShade, shoe } = teamStyle(enemyTeam).colors;
   return { c: hex(cap), s: hex(capShade), r: hex(brim), b: hex(cloth), d: hex(clothShade), h: hex(shoe) };
 };
+export const fanColors = ({ c, s: capShade, b, d }) => ({ cap: c, capShade, cloth: b, clothShade: d });
 const BEAT_MS = 260; // 観客の動きが入れかわる間隔
 const backgrounds = new Map();
 // 観客の色は対戦相手ごとに違うので、チームごとに分けて覚えておく
@@ -179,7 +180,6 @@ function paintBackground(width, { name, field: colors, snow, puddle: water, fill
     const t = (x / width) * 1.04 - 0.02;
     return Math.round(TOP_Y - 7 + (2 * t - 1) ** 2 * 58);
   });
-  const fanColors = ({ c, s: capShade, b, d }) => ({ cap: c, capShade, cloth: b, clothShade: d });
   drawStands((x, y, color) => put(img, x, y, color), width, edges.map((edge) => edge - FENCE_H), { wood: colors.fence, isSnowy: Boolean(snow) }, { left: fanColors(fans.left), right: fanColors(fans.right) }, beat);
   edges.forEach((edge, x) => {
     for (let y = edge; y < FIELD_H; y++) {
@@ -238,6 +238,8 @@ function poseName({ sign, isThrowing, isSliding, catching, isMoving, isReady }, 
   return isReady ? 'ready' : 'stand';
 }
 
+// 絵の中で、グラブをはめている手（本人から見た左右）
+const GLOVE_HAND = { stand: 'left', ready: 'left', high: 'right', low: 'right' };
 function drawPerson(img, person, colors, ms, seed) {
   const { at, dx, dy = 0, isMoving, isFielder, isSliding, slideMs } = person;
   const [x, y] = project(img.w, at).map(Math.round);
@@ -247,7 +249,8 @@ function drawPerson(img, person, colors, ms, seed) {
   const name = poseName(person, step);
   const isAway = isMoving && name.startsWith('run') && dy < -Math.abs(dx) * 0.35;
   const sprite = isAway ? backOf(SPRITES[name]) : SPRITES[name];
-  const isFlipped = (isMoving || person.isThrowing || isSliding) && dx < 0;
+  const hand = isFielder && GLOVE_HAND[name]; // 正面を向く形は、グラブの手で左右を決める
+  const isFlipped = hand ? (hand === 'left') === Boolean(person.isLeft) : (isMoving || person.isThrowing || isSliding) && dx < 0;
   const palette = { ...colors, k: INK, f: COLORS.skin, g: isFielder ? COLORS.glove : COLORS.skin, n: HAIR };
   const left = x - (isSliding ? 9 : 6);
   sprite.forEach((row, j) => [...row].forEach((code, i) => {
@@ -307,7 +310,7 @@ function drawBeam(img, { from, to, q, fade }) {
   }
 }
 
-export function composeField({ plan, ms, isOwnBatting, isHome = false, ring, beam }, width, enemyTeam) {
+export function composeField({ plan, ms, isOwnBatting, isHome = false, lefties = [], ring, beam }, width, enemyTeam) {
   const base = background(width, enemyTeam, isHome, ms);
   const img = { w: base.w, h: base.h, data: base.data.slice() };
   const enemy = enemyColors(enemyTeam);
@@ -318,7 +321,7 @@ export function composeField({ plan, ms, isOwnBatting, isHome = false, ring, bea
     const near = umpires.reduce((best, one) => (Math.hypot(one.at[0] - at[0], one.at[1] - at[1]) < Math.hypot(best.at[0] - at[0], best.at[1] - at[1]) ? one : best));
     near.sign = isOut ? 'signOut' : 'signSafe';
   });
-  [...people.map((one, i) => ({ ...one, colors: fielding, seed: i })), ...runners.map((one, i) => ({ ...one, colors: batting, seed: i + 20 })), ...umpires.map((one, i) => ({ ...one, seed: i + 40 }))]
+  [...people.map((one, i) => ({ ...one, colors: fielding, seed: i, isLeft: lefties.includes(one.name) })), ...runners.map((one, i) => ({ ...one, colors: batting, seed: i + 20 })), ...umpires.map((one, i) => ({ ...one, seed: i + 40 }))]
     .sort((a, b) => a.at[1] - b.at[1])
     .forEach((one) => drawPerson(img, one, one.colors, ms, one.seed));
   if (beam) drawBeam(img, beam);

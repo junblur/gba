@@ -36,6 +36,29 @@ function drawBoard(put, cx, bottom, isLit) {
   for (const y of [BOARD.top + 13, BOARD.top + 22]) for (let x = left + 3; x < left + 13; x++) if (x % 4) for (let j = 0; j < 3; j++) put(x, y + j, BOARD.chalk);
 }
 
+// 1人ずつ描く。size は大きさ（ドットの倍数）
+function drawFan(put, left, top, { colors: { cap, capShade, cloth, clothShade }, roll, isUp }, size = 1) {
+  const isBare = roll > 0.86; // 帽子をかぶっていない人も、少しいる
+  const palette = { c: isBare ? HAIR : cap, r: isBare ? HAIR : capShade, f: SKINS[Math.floor(roll * 50) % 3], k: INK, b: Math.floor(roll * 200) % 2 ? cloth : clothShade };
+  (isUp ? FAN_UP : FAN).forEach((line, y) => [...line].forEach((code, x) => {
+    if (code === '.') return;
+    for (let j = 0; j < size; j++) for (let i = 0; i < size; i++) put(left + x * size + i, top + y * size + j, palette[code]);
+  }));
+}
+
+// 柵のすぐうしろから見上げる、大きな観客席（wall_view.js）。colorsAt(x) は、その場所の応援席の色。cheer は、立ち上がる人の割合
+export function drawBigStands(put, width, bottom, wood, colorsAt, { beat = 0, cheer = 0.33 } = {}) {
+  const [size, rowH, seatW] = [3, 20, 21];
+  for (let y = 0; y < bottom; y++) for (let x = 0; x < width; x++) put(x, y, (bottom - y) % rowH < 2 ? shade(wood, 0.42) : shade(wood, Math.floor((bottom - y) / rowH) % 2 ? 0.62 : 0.74));
+  for (let row = Math.ceil(bottom / rowH); row >= 0; row--) for (let seat = -1; seat * seatW < width + seatW; seat++) {
+    const roll = rollOf(seat + 40, row + 3);
+    if (roll < EMPTY_SHARE) continue;
+    const left = seat * seatW + (row % 2 ? 9 : 0);
+    const isUp = rollOf(seat, row + beat * 7) < cheer;
+    drawFan(put, left, bottom - (row + 1) * rowH + 3 - (isUp ? 3 : 0) + (Math.floor(roll * 100) % 3), { colors: colorsAt(left), roll, isUp }, size);
+  }
+}
+
 // fenceTop は、画面の横の位置ごとの柵のてっぺん。fans は { left, right } で、左右の応援席の帽子と服の色。beat は、手を上げる人の入れかわり
 export function drawStands(put, width, fenceTop, { wood, isSnowy }, fans, beat = 0) {
   const steps = [shade(wood, 0.74), shade(wood, 0.62)];
@@ -53,10 +76,7 @@ export function drawStands(put, width, fenceTop, { wood, isSnowy }, fans, beat =
     const middle = Math.min(width - 1, Math.max(0, left + 2));
     const isUp = Math.floor(roll * 1000) % 3 === beat;
     const top = fenceTop[middle] - (row + 1) * ROW_H - 1 - (isUp ? 1 : 0) + (Math.floor(roll * 100) % 2);
-    const { cap, capShade, cloth, clothShade } = middle < width / 2 ? fans.left : fans.right;
-    const isBare = roll > 0.86; // 帽子をかぶっていない人も、少しいる
-    const palette = { c: isBare ? HAIR : cap, r: isBare ? HAIR : capShade, f: SKINS[Math.floor(roll * 50) % 3], k: INK, b: Math.floor(roll * 200) % 2 ? cloth : clothShade };
-    (isUp ? FAN_UP : FAN).forEach((line, y) => [...line].forEach((code, x) => { if (code !== '.') put(left + x, top + y, palette[code]); }));
+    drawFan(put, left, top, { colors: middle < width / 2 ? fans.left : fans.right, roll, isUp });
   }
   drawBoard(put, width / 2, Math.min(...fenceTop) - 1);
 }

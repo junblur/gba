@@ -24,7 +24,7 @@ const mix = (a, b, q) => a.map((one, i) => one + (b[i] - one) * q);
 
 // home は { runnerLook, catcherLook, rivalFace, isSafe, enemyTeam }。look が null なら敵。
 // isBag なら、二塁か三塁（steal_view.js）。受けるのは内野手で、五角形の本塁の代わりに四角い塁を置き、球は本塁のある手前から来る
-export function composeHomePlay({ runnerLook, catcherLook, rivalFace, isSafe, enemyTeam, isBag = false }, ms, W = 210) {
+export function composeHomePlay({ runnerLook, catcherLook, rivalFace, isSafe, enemyTeam, isBag = false, isCoverLeft = false }, ms, W = 210) {
   const [runner, catcher] = [runnerLook ?? 'rival', catcherLook ?? 'rival'];
   const mid = Math.round(W / 2);
   const sx = mid - 105; // 210ドットの幅で決めた場所を、真ん中に寄せる
@@ -49,11 +49,13 @@ export function composeHomePlay({ runnerLook, catcherLook, rivalFace, isSafe, en
   const rise = isBag && isSafe ? ease(between(ms, T.call + 200, T.call + 480)) : 0; // 勢いのまま立ち上がり、次の塁もねらう
   pen.dyed(teamStyle(enemyTeam), (blit) => {
     pen.blit = blit;
+    // 右投げなら左手（画面の右）、左投げなら右手にはめる。左投げの人は、体の前を横切って触れる
+    const rest = isCoverLeft ? REST.left : REST.right;
+    const glove = mix(mix(rest, [36, 6], reach), isSafe ? [30, 12] : isCoverLeft ? [-26, -34] : [26, -34], joy);
     drawPerson(pen, { // 捕手
       look: catcher, rivalFace, x: sx + 62, ground: 176, gear: !isBag, bend: Math.round(4 + 5 * reach), face: called ? (isSafe ? 'shock' : 'kiai') : 'base',
-      hands: { left: mix(REST.left, isSafe ? [-19, 12] : [-24, -30], joy), right: mix(mix(REST.right, [36, 6], reach), isSafe ? [30, 12] : [26, -34], joy) },
+      hands: isCoverLeft ? { left: glove, right: mix(REST.right, isSafe ? [19, 12] : [24, -30], joy) } : { left: mix(REST.left, isSafe ? [-19, 12] : [-24, -30], joy), right: glove },
     });
-    const glove = mix(mix(REST.right, [36, 6], reach), isSafe ? [30, 12] : [26, -34], joy);
     blit(isBag ? `near_glove_${catcher === 'rival' ? 'rival' : 'own'}` : 'mitt', sx + 62 + glove[0] + 2, 176 - 29 + 4 + 5 * reach + glove[1]);
     drawPerson(pen, { // 滑りこむ走者
       look: runner, rivalFace, x, ground: 186, stepMs: slide > 0 ? null : ms * 0.5, bend: Math.round(13 * slide * (1 - rise)), headY: Math.round(2 * slide), face: called ? (isSafe ? 'kiai' : 'shock') : slide > 0 ? 'kiai' : 'base',

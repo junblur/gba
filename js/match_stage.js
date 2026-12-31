@@ -7,6 +7,7 @@ import { startBoard } from './board_view.js';
 import { jingleFor } from './bgm.js';
 import { getControl } from './control_switch.js';
 import { rollCourse } from './course.js';
+import { throwsLeft, withHands } from './fielder_hands.js';
 import { memberAt } from './fielding_skill.js';
 import { diveWide, isClosePlay } from './manual_rules.js';
 import { hideSkillWord, OUTFOXED, showSkillWord, skillWord, startAim, startDive, startSwing, startThrow } from './manual_view.js';
@@ -30,6 +31,8 @@ import { LOOSE_CUES, showLoose } from './loose_view.js';
 import { askHome, closeHomeWord, showHomeWord } from './home_play.js';
 import { closeThrow, ENTRANCE_CUES, entranceSkill, showThrow, showTrump, TRUMP_MS } from './skill_show.js';
 import { isSmallBall } from './small_ball.js';
+import { isFresh } from './pickoff.js';
+import { pickoffCues, showPickoff } from './pickoff_view.js';
 import { showSteal, stealCues } from './steal_view.js';
 import { OWN_TEAM_COLOR, teamStyle } from './team_colors.js';
 import { closeTurn, openTurn, showTurn, turningPointOf } from './turning_point.js';
@@ -134,6 +137,13 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     });
   }
 
+  const fieldersOf = (match, isOwnBatting) => (isOwnBatting ? nineOf(match) : getMatchTeam(getState(), match)); // 守っている9人
+
+  // 大写しに出る人の絵。味方は look、敵は顔（rivalFace）
+  const artOf = (match, isOwnBatting) => (member, isBatting) => (isBatting === isOwnBatting
+    ? { look: lookOf(getMatchTeam(getState(), match).find(({ name }) => name === member?.name)?.id) }
+    : { look: null, rivalFace: rivalFaceOf(match, nineOf(match).find(({ name }) => name === member?.name) ?? enemyBatterOf(match)) });
+
   // 奪塁。打席の映像がないので、次の画面に進む前に1回だけ見せる
   function showStealPlay(match, onEnd) {
     const { steal } = match;
@@ -144,10 +154,30 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     const cast = isOwnBatting
       ? { runnerLook: lookAt(runner), catcherFace: faceAt(({ pos }) => pos === '捕'), coverFace: faceAt(({ pos }) => pos === cover) }
       : { runnerFace: faceAt(({ name }) => name === runner), catcherLook: lookAt(catcher), coverLook: lookOf(memberAt(getMatchTeam(getState(), match), cover)?.id) };
+    const isCoverLeft = throwsLeft(memberAt(fieldersOf(match, isOwnBatting), cover));
     playCues(stealCues(steal));
-    walkIn = showSteal(document.querySelector('.rm-field-stage'), { ...steal, ...cast, enemyTeam: match.enemyTeam }, () => {
+    walkIn = showSteal(document.querySelector('.rm-field-stage'), { ...steal, ...cast, isCoverLeft, enemyTeam: match.enemyTeam }, () => {
       walkIn = null;
       onEnd();
+    });
+  }
+
+  // 牽制。指示したものは必ず、ほかは、いまの打席の前に起きたときだけ見せる
+  function showPickoffPlay(match) {
+    const { pickoff } = match;
+    match.pickoff = null;
+    const lookAt = (name) => lookOf(getMatchTeam(getState(), match).find((member) => member.name === name)?.id);
+    const foeAt = (isIt) => nineOf(match).find(isIt) ?? enemyBatterOf(match);
+    const { isOwnBatting, runner, pitcher, cover } = pickoff;
+    const foe = enemyPitcherOf(match);
+    const cast = isOwnBatting
+      ? { runnerLook: lookAt(runner), pitcherFace: rivalFaceOf(match, foe), pitcherArt: foe.look, coverFace: rivalFaceOf(match, foeAt(({ pos }) => pos === cover)) }
+      : { runnerFace: rivalFaceOf(match, foeAt(({ name }) => name === runner)), pitcherLook: lookAt(pitcher), coverLook: lookOf(memberAt(getMatchTeam(getState(), match), cover)?.id) };
+    const isCoverLeft = throwsLeft(memberAt(fieldersOf(match, isOwnBatting), cover));
+    playCues(pickoffCues(pickoff));
+    walkIn = showPickoff(document.querySelector('.rm-field-stage'), { ...pickoff, ...cast, isCoverLeft, enemyTeam: match.enemyTeam }, () => {
+      walkIn = null;
+      showIdle();
     });
   }
 
@@ -166,6 +196,8 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     hideSkillWord(document);
     if (match.isHuddleNew) return void showTeamHuddle(match);
     if (match.steal) return void showStealPlay(match, showIdle);
+    if (match.pickoff && !isFresh(match)) match.pickoff = null;
+    if (match.pickoff) return void showPickoffPlay(match);
     const { loose } = match;
     match.loose = null;
     if (loose && !match.done && loose.key === plateKey(match)) return void showLooseBall(match, loose);
@@ -271,7 +303,7 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
       finish(seeded);
       return;
     }
-    const caught = { ...play, pitches: [], kind: 'out', label: '好捕', runs: 0, field: { ...play.field, after: play.field.before, outs: 1, dive: { result: 'catch', from: play.kind } }, manual: 'course' in skill ? { course: skill.course } : null };
+    const caught = { ...withHands(play, getMatchTeam(getState(), match)), pitches: [], kind: 'out', label: '好捕', runs: 0, field: { ...play.field, after: play.field.before, outs: 1, dive: { result: 'catch', from: play.kind } }, manual: 'course' in skill ? { course: skill.course } : null };
     const at = createPlayTimeline(caught).plan.dives[0].name;
     const fielder = memberAt(getMatchTeam(getState(), match), at);
     manual = startDive({
@@ -296,7 +328,9 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     });
   }
 
-  function showPlay(play) {
+  function showPlay(record) {
+    const match = getState().royalMatch;
+    const play = withHands(record, fieldersOf(match, record.isOwnBatting), artOf(match, record.isOwnBatting));
     const turn = turningPointOf(play);
     const showResult = () => {
       render();
@@ -333,7 +367,7 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
       },
       onSound: (name, volume) => sound.play(name, volume),
       onThrow: (isOn) => (isOn ? showThrow(document, play.cutter.name) : closeThrow(document)),
-      onClash: (isOn) => (isOn ? showHomeWord(document, play.home, play.home.isSafe === play.isOwnBatting) : closeHomeWord(document)),
+      onClash: (isOn) => (play.wall || !play.home ? null : isOn ? showHomeWord(document, play.home, play.home.isSafe === play.isOwnBatting) : closeHomeWord(document)),
       onCall: (pitch, number) => showPitchCall(document, pitch, number, play.pitchesBefore),
       onLastPitch: () => {
         showPitchTag(document, play.lastPitch);
@@ -356,7 +390,7 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     manual = { isWaiting: true };
     document.querySelector('.rm-field-stage')?.classList.add('is-playing');
     startDuel({
-      root: document, play: { ...play, home: null, field: { ...play.field, home: null } }, fromMs: play.word ? MANUAL_FROM_MS : 0, holdMs: HOLD_MS[classifyPlay(play)],
+      root: document, play: { ...withHands(play, fieldersOf(getState().royalMatch, play.isOwnBatting)), home: null, field: { ...play.field, home: null } }, fromMs: play.word ? MANUAL_FROM_MS : 0, holdMs: HOLD_MS[classifyPlay(play)],
       onSound: (name, volume) => sound.play(name, volume),
       onCall: (pitch, number) => showPitchCall(document, pitch, number, play.pitchesBefore),
       onLastPitch: () => showPitchTag(document, play.lastPitch),

@@ -27,7 +27,7 @@ export const stealCues = ({ isSafe, isOwnBatting }) => [
   [isSafe ? 'strikeout' : 'outcall', isSafe ? 0.5 : 0.8, CALL_MS], [isSafe === isOwnBatting ? 'cheer' : 'groan', 0.7, CALL_MS + 200],
 ];
 
-function drawBall(pen, [x, y], size, tail = null) {
+export function drawBall(pen, [x, y], size, tail = null) {
   if (tail) for (const k of [3, 2, 1]) pen.ellipse(x + tail[0] * k, y + tail[1] * k, Math.max(1, size - 2), Math.max(1, size - 2), BALL.tail);
   pen.ellipse(x, y, size + 1, size + 1, BALL.ink);
   pen.ellipse(x, y, size, size, BALL.face);
@@ -55,7 +55,7 @@ const THROW_KEYS = [
   { at: T.release + 60, chest: 'front', hand: [-17, 0], glove: [16, 9], right: [-10, 0], left: [10, 9], body: [0, 4] },
   { at: T.release + 200, chest: 'front', hand: [4, 14], glove: [15, 12], right: [-9, -2], left: [10, 9], body: [0, 4] },
 ];
-const ZOOM = { w: 160, h: 139 }; // 捕手を大きく見せるため、下の真ん中を切り取る
+export const ZOOM = { w: 160, h: 139 }; // 捕手を大きく見せるため、下の真ん中を切り取る
 const STEPS = [[0, T.catch, T.swap], [1, T.swap, T.cock]]; // 運んでいる足（0 右足, 1 左足）と、その時間
 const NECK = 21; // 腰を落としたままの、足元から首までの高さ
 
@@ -114,7 +114,7 @@ function composeCatcherThrow({ catcherLook, rivalFace, enemyTeam }, ms, W) {
   return cut(img, Math.round((W - ZOOM.w) / 2), img.h - ZOOM.h);
 }
 
-function cut(img, left, top) {
+export function cut(img, left, top) {
   const data = new Uint8ClampedArray(ZOOM.w * ZOOM.h * 4);
   for (let y = 0; y < ZOOM.h; y++) data.set(img.data.subarray(((top + y) * img.w + left) * 4, ((top + y) * img.w + left + ZOOM.w) * 4), y * ZOOM.w * 4);
   return { ...ZOOM, data };
@@ -127,7 +127,7 @@ export function composeSteal(scene, sinceMs, W = VIEW_W) {
   if (ms < 0) return cut(composeStart({ look: scene.runnerLook ?? 'rival', rivalFace: scene.runnerFace, enemyTeam }, sinceMs, W), Math.round((W - ZOOM.w) / 2), VIEW_H - ZOOM.h);
   if (ms < T.end) return composeCatcherThrow({ catcherLook: scene.catcherLook, rivalFace: scene.catcherFace, enemyTeam }, ms, W);
   return composeHomePlay({
-    runnerLook: scene.runnerLook, catcherLook: scene.coverLook, rivalFace: isOwnBatting ? scene.coverFace : scene.runnerFace, isSafe, enemyTeam, isBag: true,
+    runnerLook: scene.runnerLook, catcherLook: scene.coverLook, rivalFace: isOwnBatting ? scene.coverFace : scene.runnerFace, isSafe, enemyTeam, isBag: true, isCoverLeft: scene.isCoverLeft,
   }, ms - T.end + SLIDE_SKIP_MS, W);
 }
 
