@@ -28,8 +28,8 @@ test('どの章も開けて、絵がそろっている', () => {
 });
 
 test('章の番号は、最後まで漢数字で出る', () => {
-  assert.equal(PAGES.length, 12); // 章を足したら、handbook.js の DIGITS も足す
-  assert.match(renderPage(PAGES.length, {}), /第十二章/);
+  assert.equal(PAGES.length, 13); // 章を足したら、handbook.js の DIGITS も足す
+  assert.match(renderPage(PAGES.length, {}), /第十三章/);
 });
 
 test('動く絵は、はじめから終わりまで描ける', () => {
