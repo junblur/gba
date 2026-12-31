@@ -3170,3 +3170,60 @@ button.hd-bar.is-pass { padding: 4px 8px; border-color: #b9c4d6; background: #1f
 .rk-paper .is-low { min-height: 44px; }
 .rk-paper .is-low .rk-title { background: #5d543c; font-size: 12px; } .rk-paper .is-low .rk-name { font-size: 17px; } .rk-paper .is-low .rk-value { font-size: 18px; }
 .rk-paper li:not(.is-top) .portrait { zoom: 0.72; } .rk-paper .is-low .portrait { zoom: 0.6; }
+
+/* 勝ち抜き戦と選抜隊（ui_gauntlet.js） */
+.vs-gauntlet { display: block; width: 100%; padding: 7px 8px; border: 3px solid #111; border-radius: 5px; background: linear-gradient(180deg, #c8372a, #8e1f16); color: #fff6d6; text-align: center; cursor: pointer; }
+.vs-gauntlet b { display: block; color: #ffe27a; font: 900 23px/1.2 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; letter-spacing: 0.12em; }
+.vs-gauntlet span { font-size: 12px; font-weight: 800; }
+.gn-panel { display: flex; flex-direction: column; gap: 7px; padding: 8px; border-bottom: 3px solid var(--border-dark); background: #f5efd6; color: #221c10; }
+.gn-title { display: flex; justify-content: space-between; align-items: baseline; margin: 0; padding: 3px 8px; background: #2f3b26; color: #ffe27a; font: 900 20px/1.3 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; }
+.gn-title small { color: #fff6d6; font-size: 12px; }
+.gn-budget { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0 9px; font-size: 13px; font-weight: 900; }
+.gn-budget b { margin: 0 3px; color: #b3271a; font-size: 27px; line-height: 1; }
+.gn-budget i { height: 13px; border: 2px solid #111; border-radius: 3px; background: linear-gradient(90deg, #c8372a var(--used), #fffbe6 var(--used)); }
+.gn-budget small { grid-column: 2; color: #6b5a2a; font-size: 11px; }
+.gn-budget.is-over b { color: #fff; background: #b3271a; }
+.gn-seats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.gn-seat { display: grid; grid-template-columns: 20px 40px 1fr; align-items: center; column-gap: 2px; min-width: 0; min-height: 44px; padding: 0; border: 2px solid #111; border-radius: 4px; background: #fffbe6; color: #111; text-align: left; }
+.gn-seat span { min-width: 0; }
+.face-img { display: block; width: 64px; height: 64px; image-rendering: pixelated; }
+.gn-seat .face-img { width: 40px; height: 40px; background: none; }
+.gn-seat > i:first-child { align-self: stretch; display: grid; place-items: center; background: #4a4326; color: #ffe98a; font-size: 14px; font-style: normal; font-weight: 900; }
+.gn-seat b { display: block; overflow: hidden; font-size: 14px; font-weight: 900; text-overflow: ellipsis; white-space: nowrap; }
+.gn-seat small { font-size: 12px; font-weight: 900; }
+.gn-seat.is-empty b { color: #8b8062; font-weight: 700; }
+.gn-seat.is-now { background: #ffe27a; box-shadow: 0 0 0 2px #b3271a; }
+.gn-head { margin: 2px 0 -2px; font: 900 16px/1.3 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; }
+.gn-head.is-mod { color: #a3201a; }
+.gn-list { display: flex; flex-direction: column; gap: 4px; max-height: 262px; overflow-y: auto; }
+.gn-man { display: grid; flex: none; grid-template-columns: 58px 1fr 44px; align-items: center; gap: 6px; min-height: 64px; padding: 2px 6px 2px 2px; border: 2px solid #111; border-radius: 4px; background: #fffbe6; color: #111; text-align: left; }
+.gn-man.is-mine { background: #ffe27a; box-shadow: inset 0 0 0 2px #b3271a; }
+.gn-man:disabled { opacity: 0.42; }
+.gn-man .face-img { width: 58px; height: 58px; } .gn-who .tm-badge { margin-right: 4px; vertical-align: -3px; }
+.gn-who { min-width: 0; } .gn-who > b { font-size: 17px; font-weight: 900; }
+.gn-who em { margin-left: 6px; padding: 0 4px; border: 1px solid #b3271a; border-radius: 3px; color: #b3271a; font-size: 11px; font-style: normal; }
+.gn-who > small { display: block; overflow: hidden; color: #5c5030; font-size: 11px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
+.gn-who u { color: #1e4f96; text-decoration: none; }
+.gn-stats { display: flex; gap: 7px; font-size: 11px; font-weight: 800; }
+.gn-man > strong { color: #b3271a; font-size: 25px; line-height: 1; text-align: center; } .gn-man > strong small { display: block; margin-top: 2px; color: #5c5030; font-size: 10px; }
+.gn-road { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin: 0; padding: 0; list-style: none; }
+.gn-road li { display: grid; place-items: center; padding: 5px 0 2px; border: 2px solid #8f8258; border-radius: 4px; background: #e6dcb8; }
+.gn-road small { font-size: 13px; font-weight: 900; }
+.gn-road .is-won { background: #b3271a; color: #ffe27a; } .gn-road .is-now { border-color: #111; background: #ffe27a; box-shadow: 0 0 0 2px #b3271a; }
+.gn-foe { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border: 3px solid #111; background: #fffbe6; } .gn-foe > :first-child { zoom: 1.9; }
+.gn-foe small, .gn-foe span { display: block; font-size: 13px; font-weight: 800; } .gn-foe b { font: 900 25px/1.25 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; }
+.gn-mods { display: grid; gap: 5px; margin: 0; padding: 0; list-style: none; }
+.gn-mods li { display: grid; grid-template-columns: 112px 1fr; align-items: center; gap: 9px; padding: 6px 9px; background: #3a1712; color: #fff6d6; font-size: 14px; font-weight: 700; }
+.gn-mods b { color: #ffb14a; font: 900 19px/1.2 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; }
+.gn-mods .is-lucky { background: #1f4a2a; } .gn-mods .is-lucky b { color: #b9f0a0; }
+.gn-rally { margin: 0; padding: 6px 9px; background: #ffe27a; font-size: 13px; font-weight: 900; }
+.gn-men { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; font-size: 13px; font-weight: 800; } .gn-men span { display: flex; align-items: center; min-width: 0; white-space: nowrap; padding: 2px 4px; background: #fffbe6; } .gn-men .face-img { width: 34px; height: 34px; margin-right: 2px; } .gn-men i { margin-right: 2px; color: #8a5a14; font-style: normal; } .gn-men em { color: #1e6b2a; font-style: normal; }
+.gn-offers { display: grid; gap: 7px; }
+.gn-offer { display: grid; gap: 2px; padding: 9px 12px; border: 3px solid #111; border-radius: 5px; background: linear-gradient(180deg, #fff6cf, #e9cf7a); color: #111; text-align: left; }
+.gn-offer b { color: #8e1f16; font: 900 20px/1.2 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; } .gn-offer span { font-size: 16px; font-weight: 900; } .gn-offer small { font-size: 12px; font-weight: 700; }
+.gn-over { padding: 14px 10px; border: 3px double #2a2418; background: #f3ead0; text-align: center; } .gn-over h2 { margin: 0; font: 900 44px/1.2 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; } .gn-over.is-clear { background: #ffe9a0; } .gn-over.is-clear h2 { color: #b3271a; }
+.gn-over p { margin: 4px 0; font-size: 14px; font-weight: 800; } .gn-over em { color: #b3271a; font-size: 19px; font-style: normal; font-weight: 900; } .gn-over .gn-tip { font-size: 12px; text-wrap: pretty; }
+.gn-merit { display: flex; justify-content: center; align-items: baseline; gap: 10px; margin: 10px 0; padding: 7px; background: #2a2418; color: #fff6d6; font-weight: 900; } .gn-merit b { color: #ffe27a; font-size: 34px; line-height: 1; }
+.en-legacy { margin: 8px 0; border: 2px solid #8a5a14; background: #fff3c8; } .en-legacy summary { display: flex; justify-content: space-between; align-items: center; min-height: 38px; padding: 0 10px; color: #8e1f16; font-size: 17px; font-weight: 900; cursor: pointer; } .en-legacy summary::before { content: "▶"; margin-right: 6px; font-size: 11px; } .en-legacy[open] summary::before { content: "▼"; } .en-legacy summary small { margin-left: auto; font-size: 13px; }
+.en-legacy p { margin: 4px 10px 0; font-size: 12px; font-weight: 800; } .en-legacy .en-choices { display: grid; grid-template-columns: repeat(3, 1fr); padding: 0 6px 6px; } .en-legacy .en-choice:disabled { opacity: 0.4; } .en-legacy .en-effect { margin-bottom: 7px; color: #1e4f96; }
+.en-merit { display: flex; align-items: center; gap: 7px; padding: 0 10px; font-size: 14px; font-weight: 800; } .en-merit b { margin-left: 6px; color: #b3271a; font-size: 20px; } .en-merit button { width: 42px; height: 38px; border: 2px solid #111; border-radius: 4px; background: #ffcf3a; font-size: 19px; font-weight: 900; } .en-merit button:disabled { opacity: 0.35; } .en-merit small { font-size: 11px; }
