@@ -33,6 +33,9 @@ import { closeThrow, ENTRANCE_CUES, entranceSkill, showThrow, showTrump, TRUMP_M
 import { isSmallBall } from './small_ball.js';
 import { isFresh } from './pickoff.js';
 import { pickoffCues, showPickoff } from './pickoff_view.js';
+import { hiddenCues, showHidden } from './hidden_view.js';
+import { showRundown } from './rundown_view.js';
+import { getRunnerList } from './runners.js';
 import { showSteal, stealCues } from './steal_view.js';
 import { OWN_TEAM_COLOR, teamStyle } from './team_colors.js';
 import { closeTurn, openTurn, showTurn, turningPointOf } from './turning_point.js';
@@ -57,6 +60,7 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
   // いまの打者が打席に入った時刻。画面を描き直しても、所作は最初からやり直さない
   let entry = { key: '', startMs: 0, isClimax: false, walkIn: null, skill: null };
   let climax = null; // にらみ合いを見せている間だけ入る
+  let chasing = null; // 挟殺を見せている間だけ入る
   let walkIn = null; // 投手がマウンドへ向かうのを見せている間だけ入る
   function entryStartMs(match) {
     const key = [getState().week, match.inningNum, match.half, match.batterIndex, match.enemyBatterIndex, getOwnMemberOnField(getState(), match)?.id].join('/');
@@ -181,6 +185,39 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     });
   }
 
+  // 隠し球。指示したときに1回だけ見せる
+  function showHiddenPlay(match) {
+    const { hidden } = match;
+    match.hidden = null;
+    const art = artOf(match, false);
+    const nine = fieldersOf(match, false);
+    const [cover, pitcher] = [memberAt(nine, hidden.cover), nine.find(({ name }) => name === hidden.pitcher)];
+    playCues(hiddenCues(hidden));
+    walkIn = showHidden(document.querySelector('.rm-field-stage'), {
+      ...hidden, runnerFace: art({ name: hidden.runner }, true).rivalFace, coverLook: art(cover, false).look, pitcherLook: art(pitcher, false).look, isCoverLeft: throwsLeft(cover), isLeft: throwsLeft(pitcher), enemyTeam: match.enemyTeam,
+    }, () => {
+      walkIn = null;
+      showIdle();
+    });
+  }
+
+  // 挟殺。手を選ぶあいだは、ほかの操作を受けない。決着したら act で試合に入れる
+  function showRundownPlay(match) {
+    const { rundown } = match;
+    const art = artOf(match, rundown.isOwnBatting);
+    const nine = fieldersOf(match, rundown.isOwnBatting);
+    const fielder = (at) => ({ ...art(memberAt(nine, at), false), isLeft: throwsLeft(memberAt(nine, at)) });
+    const cast = { chaser: fielder(rundown.chaser), receiver: fielder(rundown.receiver), runner: art({ name: rundown.runner }, true) };
+    for (const one of Object.values(cast)) one.look ??= undefined; // 敵は、相手の絵で描く
+    chasing = showRundown(document.querySelector('.rm-field-stage'), { ...rundown, rundown, cast, enemyTeam: match.enemyTeam }, { outs: match.outs, hasThird: Boolean(getRunnerList(match.runners)[2]) }, {
+      onSound: (name, volume) => sound.play(name, volume),
+      onEnd: (end) => {
+        chasing = null;
+        act('rundown-end', { end });
+      },
+    });
+  }
+
   const standing = ({ batter: { entrance: _walked, ...batter }, ...forms }) => ({ ...forms, batter }); // もう打席まで歩いてきたので、くり返さない
 
   function showIdle() {
@@ -190,6 +227,8 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     climax = null;
     walkIn?.close();
     walkIn = null;
+    chasing?.close();
+    chasing = null;
     if (activeDuel || cheer || manual || !document.querySelector('.rm-scene')) return;
     const match = getState().royalMatch;
     if (!match) return;
@@ -198,6 +237,8 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     if (match.steal) return void showStealPlay(match, showIdle);
     if (match.pickoff && !isFresh(match)) match.pickoff = null;
     if (match.pickoff) return void showPickoffPlay(match);
+    if (match.hidden) return void showHiddenPlay(match);
+    if (match.rundown && !match.done) return void showRundownPlay(match);
     const { loose } = match;
     match.loose = null;
     if (loose && !match.done && loose.key === plateKey(match)) return void showLooseBall(match, loose);
@@ -412,6 +453,11 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
   function tap(action = null) {
     if (manual?.answer) { // 本塁へ走るかは、下のA・Bボタンでも答えられる
       if (action === 'pad-a' || action === 'pad-b') manual.answer(action === 'pad-a');
+      return true;
+    }
+    if (chasing) { // 挟殺の手は、下のA・Bボタンでも選べる
+      if (action === 'pad-a' || action === 'pad-b') chasing.pick(action === 'pad-a' ? 0 : 1);
+      chasing?.finish();
       return true;
     }
     if (climax) { // にらみ合いの間は、どこを押しても、先へ進めるだけにする

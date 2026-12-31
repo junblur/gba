@@ -27,6 +27,7 @@ const between = (ms, from, to) => clamp01((ms - from) / (to - from));
 const mix = (a, b, q) => a.map((one, i) => one + (b[i] - one) * q);
 
 export const pickoffCues = ({ kind, isOwnBatting }) => {
+  if (kind === 'caught') return [['swing', 0.5, T.release]];
   const isGood = (kind === 'out') !== isOwnBatting && kind !== 'safe';
   const wild = [['swing', 0.6, T.end + B.catch], ['dash', 0.7, CALL_MS - 300], [isOwnBatting ? 'cheer' : 'groan', 0.7, CALL_MS]];
   const tag = [['mitt', 1, T.end + B.catch], ['heart', kind === 'out' ? 1 : 0.6, T.end + B.touch], [kind === 'out' ? 'outcall' : 'strikeout', kind === 'out' ? 0.8 : 0.4, CALL_MS]];
@@ -204,6 +205,7 @@ export function pickoffWords({ kind, base, runner, pitcher, isOwnBatting, runs =
   const place = BASES[base];
   return {
     out: { paper: { title: '牽制死', gloss: '牽制でアウト', detail: pitcher }, line: isOwnBatting ? `${runner}、${place}で刺された！` : `${runner}を、${place}で刺した！` },
+    caught: { paper: null, line: '' },
     safe: { paper: null, line: `${runner}、間一髪で${place}へ戻った` },
     wild: { paper: { title: '悪送球', gloss: '牽制が逸れた', detail: pitcher }, line: runs ? '走者が進み、1点が入った！' : '走者が次の塁へ！' },
   }[kind];
@@ -235,7 +237,7 @@ export function showPickoff(stage, scene, onEnd) {
   };
   const tick = () => {
     const ms = performance.now() - startMs;
-    if (ms >= PICKOFF_MS) return void finish();
+    if (ms >= (scene.kind === 'caught' ? T.end : PICKOFF_MS)) return void finish(); // 挟まれたときは、続きを rundown_view.js が見せる
     const image = composePickoff(scene, ms);
     if (canvas.width !== image.w) Object.assign(canvas, { width: image.w, height: image.h });
     context.putImageData(new ImageData(image.data, image.w, image.h), 0, 0);

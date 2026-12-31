@@ -5,6 +5,7 @@ import { notePlay } from './player_record.js';
 import { formOf } from './player_forms.js';
 import { addRecap } from './recap.js';
 import { formatRunners, getRunnerList, getRunnerNames } from './runners.js';
+import { RUNDOWN, startRundown } from './rundown.js';
 import { recordPlay } from './scoreboard.js';
 
 export const PICKOFF = {
@@ -18,10 +19,11 @@ export const PICKOFF = {
 };
 const RIVAL = { out: 0.005, wild: 0.003 }; // 相手の投手が、1打席ごとに刺す・悪送球する割合
 const BASE_NAMES = ['1塁', '2塁', '3塁'];
+export const basesOf = (base) => BASE_NAMES[base];
 export const COVERS = ['一', '遊', '三'];
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
-const plateOf = (m) => `${m.inningNum}/${m.half}/${m.batterIndex}/${m.enemyBatterIndex}`;
+export const plateOf = (m) => `${m.inningNum}/${m.half}/${m.batterIndex}/${m.enemyBatterIndex}`;
 const triesOf = (m) => (m.pickTries?.key === plateOf(m) ? m.pickTries.count : 0);
 const hasRunner = (m) => getRunnerList(m.runners ?? 'なし').some(Boolean);
 
@@ -36,12 +38,12 @@ export function targetOf(m) {
   return third ? 2 : 1;
 }
 
+const isLeaning = (m) => ['steal', 'hit_and_run'].includes(m.enemyPlan?.tacticId); // 走るつもりか
 export function pickoffOdds(m, pitcher) {
   const base = targetOf(m);
   const control = (pitcher?.control ?? 50) - 50;
   const skill = abilitiesOf(pitcher).reduce((sum, { bonus }) => sum + (bonus?.pickoff ?? 0), 0);
-  const isLeaning = ['steal', 'hit_and_run'].includes(m.enemyPlan?.tacticId);
-  const chance = ((isLeaning ? PICKOFF.leaning : PICKOFF.calm) + control * PICKOFF.control + skill + (base === 0 && formOf(pitcher).throws === 'L' ? PICKOFF.left : 0))
+  const chance = ((isLeaning(m) ? PICKOFF.leaning : PICKOFF.calm) + control * PICKOFF.control + skill + (base === 0 && formOf(pitcher).throws === 'L' ? PICKOFF.left : 0))
     * (base === 1 ? PICKOFF.second : 1) * (triesOf(m) ? PICKOFF.again : 1);
   return { out: clamp(chance, PICKOFF.min, PICKOFF.max), wild: Math.max(PICKOFF.wildMin, PICKOFF.wild - control * PICKOFF.wildControl) };
 }
@@ -49,7 +51,7 @@ export function pickoffOdds(m, pitcher) {
 const setRunners = (m, bases, names) => Object.assign(m, { runners: formatRunners(bases), runnerNames: names });
 
 // 走者を消す（刺した）か、全員1つ進める（悪送球）。悪送球で返った走者の数を返す
-function moveRunners(m, base, kind) {
+export function moveRunners(m, base, kind) {
   const names = [...getRunnerNames(m)];
   const bases = getRunnerList(m.runners).map(Boolean);
   if (kind === 'out') {
@@ -73,7 +75,7 @@ export const isFresh = (m) => m.pickoff?.isOrdered || m.pickoff?.key === plateOf
 function note(m, kind, { pitcher, base }) {
   const runner = getRunnerNames(m)[base] ?? '走者';
   const text = {
-    out: `${pitcher.name}が、${BASE_NAMES[base]}の${runner}を牽制で刺した！（${m.outs + 1}死）`, safe: `${pitcher.name}が${BASE_NAMES[base]}へ牽制。${runner}は、頭から戻った。`, wild: `${pitcher.name}の牽制が逸れた！ 走者が進む！`,
+    out: `${pitcher.name}が、${BASE_NAMES[base]}の${runner}を牽制で刺した！（${m.outs + 1}死）`, caught: `${pitcher.name}が${BASE_NAMES[base]}へ牽制。${runner}が、塁の間に挟まれた！`, safe: `${pitcher.name}が${BASE_NAMES[base]}へ牽制。${runner}は、頭から戻った。`, wild: `${pitcher.name}の牽制が逸れた！ 走者が進む！`,
   }[kind];
   keepScene(m, kind, { pitcher, base, runner });
   m.logs.push(`${m.inning}：${text}`);
@@ -83,7 +85,7 @@ function note(m, kind, { pitcher, base }) {
 
 function settle(m, kind, pitcher, base) {
   note(m, kind, { pitcher, base });
-  if (kind === 'safe') return;
+  if (kind === 'safe' || kind === 'caught') return;
   const isOwnBatting = m.half === 'top';
   const runs = moveRunners(m, base, kind);
   m.pickoff.runs = runs;
@@ -96,8 +98,10 @@ function throwOver(m, pitcher, random = Math.random) {
   const { out, wild } = pickoffOdds(m, pitcher);
   const base = targetOf(m);
   const roll = random();
-  const kind = roll < out ? 'out' : roll < out + wild ? 'wild' : 'safe';
-  m.pickTries = { key: plateOf(m), count: triesOf(m) + 1 };
+  const first = roll < out ? 'out' : roll < out + wild ? 'wild' : 'safe';
+  const isCaught = isLeaning(m) && first !== 'wild' && random() < (first === 'out' ? RUNDOWN.pickOut : RUNDOWN.pickSafe);
+  const kind = isCaught ? 'caught' : first; // 走る気の走者は、塁の間に取り残されることがある（rundown.js）
+  m.pickTries = { key: plateOf(m), count: triesOf(m) + 1, base: first === 'safe' ? base : null }; // base は、戻った走者のいる塁（隠し球がねらう）
   m.stamina = { ...m.stamina, team: Math.max(0, m.stamina.team - PICKOFF.tire) };
   settle(m, kind, pitcher, base);
   m.pickoff.isOrdered = true;
@@ -106,11 +110,9 @@ function throwOver(m, pitcher, random = Math.random) {
   return kind;
 }
 
-// 指示した牽制。戻られただけなら、札は引き直さない。redraw は札を引き直し、advance は次に指示を出す場面まで進める
-export function orderPickoff(m, pitcher, { redraw, advance }, random = Math.random) {
-  const kind = throwOver(m, pitcher, random);
-  if (!kind || kind === 'safe') return kind;
-  if (endIfSettled(m)) return kind;
+// 塁の上の出来事のあと、同じ打者で続ける。3死なら攻守を替えて進める。redraw は札を引き直し、advance は次に指示を出す場面まで進める
+export function carryOn(m, { redraw, advance }) {
+  if (endIfSettled(m)) return;
   if (m.outs >= 3) {
     advanceHalf(m);
     m.isSameBatter = false;
@@ -119,6 +121,13 @@ export function orderPickoff(m, pitcher, { redraw, advance }, random = Math.rand
     m.isSameBatter = true;
     m.tactics = redraw();
   }
+}
+
+// 指示した牽制。戻られただけなら、札は引き直さない
+export function orderPickoff(m, pitcher, hands, random = Math.random) {
+  const kind = throwOver(m, pitcher, random);
+  if (kind === 'caught') startRundown(m, { from: m.pickoff.base, runner: m.pickoff.runner }, random);
+  else if (kind && kind !== 'safe') carryOn(m, hands);
   return kind;
 }
 

@@ -7,6 +7,7 @@ import {
   createRoyalMatchState,
   getRunnerNames,
   advanceUntilInterventionOrEnd,
+  endRundown,
   useConfirmed,
   useMessenger,
   getOwnMemberOnField,
@@ -685,13 +686,18 @@ function handleAction(action, target) {
     case 'ab-open': case 'ab-close':
       state.royalMatch.isShowingAbilities = action === 'ab-open';
       break;
-    case 'match-unique': case 'match-huddle': case 'match-pass': case 'match-pickoff':
+    case 'match-unique': case 'match-huddle': case 'match-pass': case 'match-pickoff': case 'match-hidden':
       // すぐには使わず、「使う／やめる」を確かめる
       Object.assign(state.royalMatch, { confirm: action.slice(6), aim: null, isChoosingShift: false });
       break;
     case 'match-confirm-cancel': case 'match-confirm-use':
       hasSkipped = action === 'match-confirm-use' && state.royalMatch.confirm === 'rush';
       useConfirmed(state, state.royalMatch, action === 'match-confirm-use');
+      cursorIndex = 0;
+      break;
+    case 'rundown-end': // 挟殺の決着
+      if (!state.royalMatch?.rundown) return;
+      endRundown(state, state.royalMatch, target.end);
       cursorIndex = 0;
       break;
     case 'match-sub':
