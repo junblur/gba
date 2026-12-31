@@ -22,8 +22,8 @@ function frontTag({ front, tourWeeksLeft }) {
   return { kind: 'front', icon: renderIcon(id), name, value: `残${tourWeeksLeft ?? FULL_TOUR_WEEKS}週` };
 }
 
-function matchTag({ week }) {
-  const weeks = weeksUntilMatch(week);
+function matchTag(state) {
+  const weeks = weeksUntilMatch(state.week, state);
   return { kind: 'match', icon: renderIcon('match'), name: '試合', value: `${weeks}週後`, isNear: weeks <= NEAR_WEEKS };
 }
 

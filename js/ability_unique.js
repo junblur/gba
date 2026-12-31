@@ -22,6 +22,8 @@ const HERO = {
   kitsunebi: { name: '狐火', role: 'both', trigger: 'passive', desc: '任務に少し成功しやすく、爆撃も少しよけやすい', warEffect: { successRateAdd: 0.02, bombAvoidAdd: 0.03 } },
   // 鬼哭島の棚に、良い道具が8つそろうと覚える（island_scenes.js）。調子は gear.js の liftedConditions で上げる
   kyuuhou: { name: '九棚遺志', role: 'both', trigger: 'passive', desc: '任務でツキ、試合前に隊員の調子が上がりやすい', warEffect: { luckUpAdd: 0.05, moodLiftChance: 0.15 } }, // きゅうほうのいし。島に残った守備隊の志
+  // 番外試合で海王団に勝つと、試合後の話で、まれに覚える（pirate_scenes.js）
+  omokaji: { name: '面舵一杯', role: 'both', trigger: 'always', desc: '巧打と制球が少しUP、爆撃を少しよけやすい', bonus: { meet: 3, control: 3 }, warEffect: { bombAvoidAdd: 0.05 } }, // おもかじいっぱい。船を右へ大きく曲げる号令
 };
 
 // 隊員が強くなる出来事の3回目でだけ、本人が覚える。主人公・補充兵・対戦相手には付けない
@@ -40,5 +42,11 @@ const MATES = {
   jinzou: { name: '人造狼兵', role: 'both', trigger: 'always', desc: 'ケガと病気をせず打力UP、登板中は相手の打力DOWN', bonus: { meet: 6, power: 8, enemyMeet: -6, enemyPower: -8 } }, // じんぞうろうへい。ケガと病気をしない決まりは illness.js
 };
 
+// 対戦相手だけが持つ。主人公も隊員も覚えない。warEffect は主人公にしか働かないので、ここには書かない
+const FOES = {
+  kokuu: { name: '虚空ノ牙', role: 'pitcher', trigger: 'risp', desc: '得点圏のピンチで制球UP、安打を減らす', bonus: { control: 10, enemyMeet: -10 } }, // こくうのきば。海王団のシャーク
+  dokubari: { name: '毒針一閃', role: 'batter', trigger: 'two_outs', desc: '2アウトの打席で長打力大幅UP', bonus: { meet: 6, power: 20 } }, // 海王団の客分、黒サソリ
+};
+
 const unique = (type, defs) => Object.fromEntries(Object.entries(defs).map(([id, def]) => [id, { ...def, rank: 'unique', type }]));
-export const UNIQUE_ABILITIES = { ...unique('blue', HERO), ...unique('gold', MATES) };
+export const UNIQUE_ABILITIES = { ...unique('blue', HERO), ...unique('gold', MATES), ...unique('gold', FOES) };

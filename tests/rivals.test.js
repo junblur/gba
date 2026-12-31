@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { matchRankOf } from '../js/characters.js';
+import { EXTRA_MATCHES } from '../js/extra_matches.js';
 import { createHeroAndTeam, ensureNineMembers } from '../js/flow.js';
 import { createMatchPrep } from '../js/lineup.js';
 import { applyMatchTactic, createRoyalMatchState, createStoryPrep, ROYAL_MATCH_SCHEDULE } from '../js/royal_match.js';
@@ -13,11 +14,11 @@ import { renderLineupScreen } from '../js/ui_lineup.js';
 const SCENE = { inning: 5, isScoring: false, lead: 0, conditions: {}, suppressRed: false };
 const newState = (week = 16) => ensureNineMembers({ week, morale: 50, items: [], eventFlags: {}, team: createHeroAndTeam('前田', '遊') });
 
-test('6部隊とも、守備位置のそろった9人と宿敵がいて、名前は重ならない', () => {
+test('番外試合の海王団も入れた7部隊とも、守備位置のそろった9人と宿敵がいて、名前は重ならない', () => {
   const names = TEAM_NAMES.flatMap((team) => rivalTeam(team).players.map(({ name }) => name));
-  assert.equal(names.length, 54);
-  assert.equal(new Set([...names, ...newState().team.map(({ name }) => name)]).size, 54 + newState().team.length);
-  for (const { enemyTeam } of ROYAL_MATCH_SCHEDULE) {
+  assert.equal(names.length, 63);
+  assert.equal(new Set([...names, ...newState().team.map(({ name }) => name)]).size, 63 + newState().team.length);
+  for (const { enemyTeam } of [...ROYAL_MATCH_SCHEDULE, ...EXTRA_MATCHES]) {
     const { name, players } = rivalTeam(enemyTeam);
     assert.equal(name, enemyTeam);
     assert.equal(players.map(({ pos }) => pos).sort().join(''), [...'投捕一二三遊外外外'].sort().join(''));

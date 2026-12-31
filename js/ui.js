@@ -17,7 +17,7 @@ import { renderRosterTabs } from './ui_roster_tabs.js';
 import { renderTeamPower } from './ui_team_power.js';
 import { canPitch } from './lineup.js';
 import { statsOf } from './member_stats.js';
-import { battingStatsOf, extraTactics, getMatchTeam, isLeftOnField, getRunnerNames, pitchingStatsOf, ROYAL_MATCH_SCHEDULE } from './royal_match.js';
+import { battingStatsOf, extraTactics, getMatchTeam, isLeftOnField, getRunnerNames, pitchingStatsOf, scheduledMatchOf } from './royal_match.js';
 import { canSubstitute, needsDefense } from './substitution.js';
 import { aimConfirm, aimPrompt, renderAimCards, renderShiftCards, renderShiftPanel, SHIFT_PROMPT } from './ui_shift.js';
 import {
@@ -548,7 +548,7 @@ export function renderRoyalMatchScreen(state) {
   const pitcher = team.find((p) => p.pos === '投' || p.pos === 'P') || hero;
 
   if (!m) {
-    const sched = ROYAL_MATCH_SCHEDULE.find((s) => s.week === state.week) || {
+    const sched = scheduledMatchOf(state) || {
       week: state.week,
       title: '御前試合',
       enemyTeam: '第二遊撃隊',

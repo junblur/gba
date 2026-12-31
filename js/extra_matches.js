@@ -1,0 +1,9 @@
+// 番外試合。正式な6試合（royal_match.js の ROYAL_MATCH_SCHEDULE）とは別に、物語だけで行う。勝ち抜き戦と、ほかの部隊との対戦には出さない
+// metEvent の話（events.js）を見た人だけが、その週に試合をする。enemyPower と shownPower は、正式な試合と同じ意味。まだ勝率は測っていない、仮の数字
+export const EXTRA_MATCHES = [
+  { week: 180, title: '番外試合', enemyTeam: '海王団', enemyPower: 96, shownPower: 59, metEvent: 'pirate' },
+];
+
+// これまでの話で、行うと決まった番外試合
+export const openExtraMatches = ({ eventCounts }) => EXTRA_MATCHES.filter(({ metEvent }) => (eventCounts?.[metEvent] ?? 0) > 0);
+export const extraMatchOf = (state) => openExtraMatches(state).find(({ week }) => week === state.week) ?? null;

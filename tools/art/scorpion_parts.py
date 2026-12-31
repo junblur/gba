@@ -1,15 +1,22 @@
-"""黒サソリ（テイムの宿敵）専用の立ち絵を、作者の絵（tools/art/source/ の scorpion*.webp）から作る。
+#!/usr/bin/env python3
+"""黒サソリ（テイムの宿敵。番外試合では海王団の客分）専用の絵を、作者の絵（tools/art/source/ の scorpion*.webp）から作る。
 
-会話の画面だけに使う（talk_parts.py が img/talk/ の scorpion*.png に書く）。試合には出ないので、試合の部品は作らない。
+使い方: python3 tools/art/scorpion_parts.py  （試合の部品を js/scorpion_art.js に書く）
+- 会話の画面: 見本のままの全身（talk_parts.py が looks を使い、img/talk/ の scorpion*.png に書く）。左手は鉤のまま、バットは持たせない（作者の指定）
+- 試合: 頭と手。黒い帽子のまま。試合中だけ鉤を外すので（作者の指定）、左手は、右手の革手袋を左右に返して使う。
+  胴と靴は、対戦相手の共通の絵（rival_parts.py）を海王団の色に染めて使う。投げないので、後ろ姿の部品は作らない
 見本は3枚とも同じ並びの6表情: scorpion.webp（正面）・scorpion_shadow.webp（影）・scorpion_back.webp（後ろ姿）。
-バットは持たせない（作者の指定）。後ろ姿は「呆れ」（手を上げて去る姿）だけを使う。
+後ろ姿は「呆れ」（手を上げて去る姿）だけを使う。
 """
+import json
 import os
 
 from PIL import Image
 
+import rival_parts as rival
 import soldier_parts as base
 import summer_cap
+import tanker_parts as shared
 
 W, H = 76, 82
 PIXELS = 6                            # 見本の6画素を1ドットにすると、テイムと背丈がそろう
@@ -18,6 +25,13 @@ HAT_BOX = (30, 10, 47, 26)            # 金のサソリがある所（左, 上, 
 GOLDS = ((330, (142, 92, 44)), (430, (226, 172, 88)), (766, (252, 220, 150)))   # 明るさの合計がここより下なら、この色
 WARMTH, DARKEST = 24, 190             # 赤と青の差と、明るさの合計がこれより大きければ、サソリの色
 SHADOW_INK = (14, 14, 18, 255)
+OUT_JS = os.path.normpath(os.path.join(base.HERE, '..', '..', 'js', 'scorpion_art.js'))
+LOOK = 'scorpion'
+HEAD_ROWS = 52                        # 頭の行数。この下は胴
+CHIN_COLUMNS = range(35, 41)          # あごひげの先だけは、1行下まで残す
+NECK = (38, rival.NECK[1] + HEAD_ROWS - 1 - rival.CHIN)     # あごの高さを、ほかの相手とそろえる
+FACE_BOX = (22, 30, 54, HEAD_ROWS)    # 表情ごとに差し替える範囲（左, 上, 右, 下）
+GLOVE, GLOVE_R = (20, 63), 6.7        # 右手の革手袋の、中心と半径
 
 
 def read(name):
@@ -58,3 +72,43 @@ def looks():
         'scorpion_shadow': {name: blackened(shadow[name]) for name in faces},
         'scorpion_back': {name: back['calm'] for name in faces},
     }
+
+
+def heads(front):
+    """手が重なっていない「にやり」の頭に、それぞれの表情の顔をはめる。"""
+    bare = base.take(front['smirk'], lambda x, y: y < HEAD_ROWS or y == HEAD_ROWS and x in CHIN_COLUMNS)
+
+    def head(im):
+        out = bare.copy()
+        out.paste(im.crop(FACE_BOX), FACE_BOX[:2])
+        return shared.with_few_colors(gilded(out))
+    return {name: head(front[name]) for name in summer_cap.FACES}
+
+
+def hands(front):
+    cx, cy = GLOVE
+    glove = base.take(front['smirk'], lambda x, y: (x - cx) ** 2 + (y - cy) ** 2 <= GLOVE_R ** 2)
+    return {'left': base.encode(glove, GLOVE), 'right': base.encode(glove.transpose(Image.FLIP_LEFT_RIGHT), (W - 1 - cx, cy))}
+
+
+def build():
+    front = read('scorpion')
+    faces = heads(front)
+    return {
+        **{f'head_{LOOK}_{name}_rival': base.encode(im, NECK) for name, im in faces.items()},
+        **{f'head_side_{LOOK}_{name}_rival': base.encode(faces[name], NECK) for name in shared.SIDE_FACES},
+        **{f'hand_{side}_{LOOK}_rival': part for side, part in hands(front).items()},
+    }
+
+
+def main():
+    with open(OUT_JS, 'w', encoding='utf-8') as f:
+        f.write('// 自動生成（tools/art/scorpion_parts.py）。手で直さない。海王団の黒サソリだけに使う。\nexport const SCORPION_ART = {\n')
+        for name, part in build().items():
+            f.write(f'  {name}: {json.dumps(part, separators=(",", ":"))},\n')
+            print(name, part['w'], part['h'], len(part['pal']))
+        f.write('};\n')
+
+
+if __name__ == '__main__':
+    main()

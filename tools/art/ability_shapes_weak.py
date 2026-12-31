@@ -201,3 +201,15 @@ def stacked_bowls(d):
         line(d, 6, y, 17, y, STRAW_LIGHT if color != WHITE else STONE_LIGHT)
         line(d, 7, y + 5, 16, y + 5, INK)
     line(d, 13, 3, 19, 8, BROWN)
+
+
+def rocking_boat(d):
+    """船酔イ。大波の上で、大きく傾いた小舟。"""
+    line(d, 13, 4, 10, 11, BROWN_DARK)
+    shape(d, WHITE, (13, 4), (19, 9), (11, 10))
+    shape(d, BROWN_LIGHT, (4, 7), (18, 12), (14, 16), (7, 14))
+    line(d, 4, 7, 18, 12, STRAW_LIGHT)
+    shape(d, BLUE, (4, 14), (8, 17), (12, 17), (17, 13), (19, 15), (19, 19), (4, 19))
+    line(d, 4, 14, 8, 17, WHITE)
+    line(d, 12, 17, 17, 13, WHITE)
+    line(d, 7, 19, 13, 19, BLUE_LIGHT)

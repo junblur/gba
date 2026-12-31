@@ -390,3 +390,36 @@ def tag_and_gear(d):
     box(d, 11, 8, 12, 9, INK)
     for x in (9, 12):
         line(d, x + 2, 11, x, 17, BLUE_DARK)
+
+
+def ship_wheel(d):
+    """右へ切った舵輪。輪の外に、握りが8本出ている。"""
+    for x0, y0, x1, y1 in ((11, 3, 12, 20), (3, 11, 20, 12)):
+        box(d, x0, y0, x1, y1, BROWN)
+    line(d, 5, 5, 18, 18, BROWN)
+    line(d, 5, 18, 18, 5, BROWN)
+    d.ellipse([6, 6, 17, 17], outline=BROWN_LIGHT, width=2)
+    disc(d, 10, 10, 13, 13, GOLD)
+    dots(d, GOLD_LIGHT, (11, 11))
+    dots(d, RED, (18, 5), (17, 5), (18, 6), (17, 6))     # 目印の握り
+
+
+def fang_in_void(d):
+    """暗い渦の上下から閉じる、大きな牙。"""
+    disc(d, 4, 4, 19, 19, PURPLE)
+    disc(d, 7, 7, 16, 16, INK)
+    for x in (5, 10, 15):
+        shape(d, WHITE, (x, 4), (x + 4, 4), (x + 2, 11))
+        shape(d, CREAM, (x - 1, 19), (x + 3, 19), (x + 1, 13))
+    dots(d, BLUE_LIGHT, (12, 12), (15, 11), (8, 12))
+
+
+def dripping_needle(d):
+    """曲がった毒針と、先から落ちるしずく。"""
+    disc(d, 4, 13, 10, 19, GOLD_DARK)
+    disc(d, 4, 13, 9, 18, GOLD)
+    dots(d, GOLD_LIGHT, (6, 14), (5, 15))
+    shape(d, GOLD, (5, 13), (6, 8), (10, 4), (15, 5), (16, 11), (14, 7), (11, 6), (9, 9), (9, 14))
+    line(d, 6, 11, 9, 5, GOLD_LIGHT)
+    shape(d, PURPLE, (16, 13), (18, 17), (17, 19), (15, 19), (14, 17))
+    dots(d, WHITE, (15, 17))

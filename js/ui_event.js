@@ -35,6 +35,7 @@ const PEOPLE = {
   touji: { name: '凍司', lean: 14, isRight: true },
   stranger: { name: '？', lean: 14, isRight: true, image: 'touji' }, // 名前を明かす前の凍司
   scorpion: { name: '黒サソリ', lean: 14, isRight: true },
+  shark: { name: 'シャーク', lean: 14, isRight: true },
   ball: { name: '球', lean: 0 },
   target: { name: '的', lean: 0 },
   letter: { name: '黒い封筒', lean: 0 },
@@ -105,10 +106,11 @@ export const SPOTS = {
   amagi: { off: [114, 18], duck: [87, -16], edge: [87, 20] },
   officer: { off: [114, 18], edge: [87, 20] },
   washio: { off: [114, 18], far: [87, 40], stand: [78, 18], near: [67, 12], mid: [62, 14], facing: [61, 14, -1], edge: [87, 24] },
-  teim: { off: [116, 18], stand: [78, 18], edge: [87, 24], duel: [54, 12, -1], fallen: [57, -8] }, // duel は、右の奥の黒サソリと向き合う
+  teim: { off: [116, 18], stand: [78, 18], edge: [87, 24], duel: [54, 12, -1], fallen: [57, -8], meet: [37, 26, -1] }, // duel は、右の奥の黒サソリと向き合う
+  shark: { off: [116, 20], edge: [87, 20] },
   touji: { off: [116, 18], far: [64, 48], mid: [62, 14], facing: [61, 14, -1], edge: [87, 24] }, // far は、焚き火の奥
   stranger: { off: [116, 18], far: [84, 44], stand: [79, 18], edge: [88, 22] },
-  scorpion: { off: [124, 46], far: [86, 44], duel: [83, 30], stand: [80, 18] },
+  scorpion: { mid: [62, 12], off: [124, 46], far: [86, 44], duel: [83, 30], stand: [80, 18] },
   // テイムが手に持つときの場所は、ここではなく heldSpot で決める
   ball: { off: [116, 60], over: [-12, 100], target: [46, 32], fallen: [57, 6], passed: [114, 76], glove: [77, 41], pitched: [58, 44], air: [50, 74], mitt: [73, 40] },
   target: { off: [46, -40], hirata: [46, 24] },
@@ -146,7 +148,7 @@ export const SPOTS = {
 };
 // 佐伯の写真がある所。[左からの位置%, そこからのずれpx, 下からの高さpx]。持っているときは、その人の手の上
 const PHOTO_SPOTS = { ground: [62, 0, 8], hero: [SPOTS.hero.near[0], 25, 26], saeki: [SPOTS.saeki.near[0], -26, 28] };
-const TANKS = { whole: { image: 'tank', label: '轟の戦車' }, mud: { image: 'tank', label: '泥に沈んだ戦車' }, wreck: { image: 'tank_wreck', label: '壊れた戦車' }, wing: { image: 'tank_wing', label: '翼を付けた戦車' }, fly: { image: 'tank_wing', label: '宙に浮いた戦車' }, pond: { image: 'tank_wing', label: '池に落ちた戦車' }, boat: { image: 'boat', label: '一人乗りの舟' } }; // events.js の tank に書く名前と、その絵
+const TANKS = { whole: { image: 'tank', label: '轟の戦車' }, mud: { image: 'tank', label: '泥に沈んだ戦車' }, wreck: { image: 'tank_wreck', label: '壊れた戦車' }, wing: { image: 'tank_wing', label: '翼を付けた戦車' }, fly: { image: 'tank_wing', label: '宙に浮いた戦車' }, pond: { image: 'tank_wing', label: '池に落ちた戦車' }, boat: { image: 'boat', label: '一人乗りの舟' }, offing: { image: 'ship_far', label: '沖に見える、黒い旗の帆船' }, dock: { image: 'ship', label: '桟橋に着く、大きな帆船' }, ship: { image: 'ship', label: '桟橋に泊まった、大きな帆船' }, leave: { image: 'ship_sail', label: '桟橋を離れる、大きな帆船' }, gone: { image: 'ship_far', label: '沖へ帰っていく帆船' } }; // events.js の tank に書く名前と、その絵
 const FRONT_LAYER = 50; // 手前の人ほど上に重ねる
 
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
@@ -265,9 +267,16 @@ function showSign(stage, { sign }) {
   board.textContent = sign ?? '';
 }
 
-// 轟の戦車。無事な絵と壊れた絵を、入れ替えて見せる
+// 船が桟橋に着いた瞬間の、画面の揺れ。動きを減らす設定では、船が動かないので揺れない
+const DOCK_JOLT = [0, 4, -3, 2, 0].map((y) => ({ transform: `translateY(${y}px)` }));
+const DOCK_JOLT_MS = 360;
+
+// 轟の戦車や、海王団の船。無事な絵と壊れた絵などを、入れ替えて見せる
 function showTank(stage, { tank }) {
-  stage.querySelectorAll('.tk-tank').forEach((picture) => { picture.hidden = picture.dataset.tank !== tank; });
+  stage.querySelectorAll('.tk-tank').forEach((picture) => {
+    picture.hidden = picture.dataset.tank !== tank;
+    if (picture.dataset.tank === 'dock') picture.onanimationend = () => stage.animate(DOCK_JOLT, DOCK_JOLT_MS);
+  });
 }
 
 // 墜落した戦闘機。目の前に落ちてくるページだけ、空から落とす

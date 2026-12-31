@@ -28,6 +28,7 @@ import mikage_parts
 import recruit_parts
 import saeki_parts
 import scorpion_parts
+import shark_parts
 import shimazaki_parts
 import shishidou_parts
 import soldier_parts as base
@@ -130,6 +131,7 @@ def main():
     write_sheet('touji_shadow', touji_parts.shadows())   # 闇の中の、黒い影と琥珀色の目
     for look, images in scorpion_parts.looks().items():     # 黒サソリ。テイムと同じく、つばが広い
         write_sheet(look, images)
+    write_sheet('shark', shark_parts.figures())       # 海王団。横へ向けると前髪が乱れるので、正面のまま
     for look in akai_parts.LOOKS:
         write_sheet(look, {name: turned(im, False, AKAI_FACE_ROWS) for name, im in akai_parts.figures(look).items()})   # 三兄弟。寝癖の分、背が高い
 

@@ -45,6 +45,7 @@ const RIVAL_PITCHES = {
   鉄甲連隊: { speedKmh: 141, breakingBalls: [{ name: '高速シュート', lv: 3 }] },
   近衛独立隊: { speedKmh: 138, breakingBalls: [{ name: 'カーブ', lv: 4 }, { name: '高速シンカー', lv: 3 }] },
   黒鉄大隊: { speedKmh: 148, breakingBalls: [{ name: 'フォーク', lv: 5 }, { name: 'ナックル', lv: 3 }] },
+  海王団: { speedKmh: 150, breakingBalls: [{ name: 'カットボール', lv: 5 }, { name: 'スローカーブ', lv: 4 }] }, // 新しい特別な球「ヴォイドファング」ができたら、ここへ足す
   帝国選抜隊: { speedKmh: 152, breakingBalls: [{ name: 'スライダー', lv: 5 }, { name: 'フォーク', lv: 5 }, { name: '昇球', lv: 4 }] },
 };
 // 控え投手（rivals.js の reliever）の球

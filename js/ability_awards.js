@@ -13,6 +13,7 @@ export const MATCH_RANKS = {
   鉄甲連隊: { hei: 0.35, otsu: 0.5, kou: 0.15 },
   近衛独立隊: { hei: 0.2, otsu: 0.5, kou: 0.3 },
   黒鉄大隊: { hei: 0.1, otsu: 0.45, kou: 0.45 },
+  海王団: { hei: 0.1, otsu: 0.45, kou: 0.45 },
   帝国選抜隊: { toku: 1 },
 };
 const FINAL_TEAM = '帝国選抜隊';

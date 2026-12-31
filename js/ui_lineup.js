@@ -9,7 +9,7 @@ import { STATUS_DEFAULT } from './config.js';
 import { toRank } from './flow.js';
 import { canPitch, fitOf, POSITIONS } from './lineup.js';
 import { statsOf } from './member_stats.js';
-import { ROYAL_MATCH_SCHEDULE } from './royal_match.js';
+import { scheduledMatchOf } from './royal_match.js';
 import { rivalTeam } from './rivals.js';
 import { POSITION_CLASSES, renderScout, scoutGuide } from './ui_scout.js';
 import { renderVersus } from './ui_team_power.js';
@@ -172,7 +172,7 @@ function guideText(prep, team) {
 
 export function renderLineupScreen(state) {
   const prep = state.matchPrep;
-  const match = state.versus?.match ?? ROYAL_MATCH_SCHEDULE.find(({ week }) => week === state.week) ?? { title: '御前試合', enemyTeam: '第二遊撃隊', enemyPower: 45 };
+  const match = state.versus?.match ?? scheduledMatchOf(state) ?? { title: '御前試合', enemyTeam: '第二遊撃隊', enemyPower: 45 };
   const view = { ...prep, action: 'lineup-pick' };
   const reserves = state.team.filter(({ id }) => !prep.lineup.order.includes(id));
   const isScouting = prep.tab === 'scout';

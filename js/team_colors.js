@@ -9,6 +9,7 @@ const MARKS = {
   gear: ['..#.#.#..', '.#######.', '.##...##.', '###...###', '.##...##.', '.#######.', '..#.#.#..'],
   shield: ['#######', '###.###', '#.....#', '###.###', '.##.##.', '..###..', '...#...'],
   hammer: ['.#######.', '.#######.', '.#######.', '....#....', '....#....', '....#....', '....#....'],
+  planet: ['...###...', '..#####.#', '..######.', '#########', '.######..', '#.#####..', '...###...'],
   crown: ['#...#...#', '##.###.##', '#########', '#########', '.........', '#########'],
 };
 
@@ -42,6 +43,11 @@ const TEAMS = {
   帝国選抜隊: {
     main: '#c2185b', mark: MARKS.crown, markColor: '#a3124a',
     colors: { cap: '#ffd23f', capShade: '#e0a820', capLight: '#ffe98a', brim: '#c2185b', brimShade: '#981046', cloth: '#fffdf6', clothShade: '#ecd6dd', accent: '#c2185b', shoe: '#c2185b', shoeShade: '#8d0f41', sock: '#ffd23f' },
+  },
+  // 宇宙の黒と海の青緑。白い靴とベルトは、シャークの服（shark.webp）に合わせる。番外試合の相手
+  海王団: {
+    main: '#0f8fa3', mark: MARKS.planet, markColor: '#6fe6ee',
+    colors: { cap: '#25304e', capShade: '#192139', capLight: '#43527c', brim: '#19a7b8', brimShade: '#0f7d8c', cloth: '#3b404d', clothShade: '#2a2e39', accent: '#e4e9f2', shoe: '#f1f3f9', shoeShade: '#b9c2d9', sock: '#19a7b8' },
   },
 };
 const DEFAULT_TEAM = '第二遊撃隊';

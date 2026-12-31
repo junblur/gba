@@ -38,8 +38,8 @@ test('最終戦だけが「決戦」で長い。対戦では、相手の名前�
   assert.deepEqual(ROYAL_MATCH_SCHEDULE.map(faceoffKind), ['match', 'match', 'match', 'match', 'match', 'final']);
   const guest = { enemyTeam: '帝国選抜隊', title: '対戦', isGuest: true };
   assert.equal(faceoffKind(guest), 'match');
-  assert.deepEqual(badges(renderFaceoff(guest)), [0, 7]);
-  assert.equal(pngWidth('img/faceoff/badges.png'), 8 * 48);
+  assert.deepEqual(badges(renderFaceoff(guest)), [0, 8]);
+  assert.equal(pngWidth('img/faceoff/badges.png'), 9 * 48);
 });
 
 test('相手の名前は、そのままHTMLにしない', () => {

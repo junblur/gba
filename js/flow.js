@@ -1,7 +1,8 @@
 import { gameoverMessage } from './gameover.js';
 import { addAbility, calcWarEffect } from './abilities.js';
 import { rollMissionAbility, rollRareAbility } from './ability_awards.js';
-import { getScheduledMatchForWeek, ROYAL_MATCH_SCHEDULE } from './royal_match.js';
+import { extraMatchOf, openExtraMatches } from './extra_matches.js';
+import { ROYAL_MATCH_SCHEDULE, scheduledMatchOf } from './royal_match.js';
 import {
   BOMB,
   FULL_LUCK,
@@ -73,9 +74,10 @@ export function toRank(val) {
   return 'G';
 }
 
-export function weeksUntilMatch(week) {
-  const next = ROYAL_MATCH_SCHEDULE.find((m) => m.week >= week);
-  return next ? next.week - week : 0;
+// state を渡すと、行うと決まった番外試合も数える
+export function weeksUntilMatch(week, state = {}) {
+  const weeks = [...ROYAL_MATCH_SCHEDULE, ...openExtraMatches(state)].map((match) => match.week - week).filter((left) => left >= 0);
+  return weeks.length > 0 ? Math.min(...weeks) : 0;
 }
 
 export function isCurseIslandUnlocked(state) {
@@ -624,10 +626,10 @@ export function closeMissionResult(state, rng = Math.random) {
   if (eventId) return openEvent(state, eventId, rng);
   if (isRaidDue(state)) return startRaid(state);
 
-  if (getScheduledMatchForWeek(state.week)) {
+  if (scheduledMatchOf(state)) {
     ensureNineMembers(state);
     state.screen = 'match_intro';
-    state.message = `第${state.week}週：方面軍司令官・御前試合だ！`;
+    state.message = extraMatchOf(state) ? `第${state.week}週：${extraMatchOf(state).title}だ！` : `第${state.week}週：方面軍司令官・御前試合だ！`;
     return state;
   }
 

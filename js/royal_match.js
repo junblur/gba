@@ -47,6 +47,7 @@ import { notePlay } from './player_record.js';
 import { keepKeyPlay } from './key_play.js';
 import { createLine, recordPlay } from './scoreboard.js';
 import { needsDefense } from './substitution.js';
+import { extraMatchOf } from './extra_matches.js';
 import { bendRunning, momentsOf, noteTurn, tryPickoff } from './ability_moments.js';
 import { extraLevelOf, hasSuppressRed, highBallEdge, matchupOf, pitchEdge, withKind } from './matchup.js';
 import { placeRunners, playSmallBall } from './small_ball.js';
@@ -83,7 +84,7 @@ const MAX_HOMER_RATE = 0.35;
 
 const walkChance = (control) => clamp(BASE_WALK_PROB + (AVERAGE_CONTROL - control) * 0.0015, 0.03, 0.18);
 
-export const getScheduledMatchForWeek = (week) => ROYAL_MATCH_SCHEDULE.find((m) => m.week === week) || null;
+export const scheduledMatchOf = (state) => ROYAL_MATCH_SCHEDULE.find(({ week }) => week === state.week) ?? extraMatchOf(state); // 番外試合もここで探す。なければ null
 
 // 備え（gear.js）と勲章は、ほかの人の部隊との対戦では効かない
 function buildInitialBuffs(state, isGuest = false) {
@@ -101,16 +102,15 @@ function buildInitialBuffs(state, isGuest = false) {
 
 // 物語の試合の前の準備。自軍と相手の、全員の調子を決める。相手の調子は、士気に左右されない
 export function createStoryPrep(state, random = Math.random) {
-  const { players } = rivalTeam(getScheduledMatchForWeek(state.week)?.enemyTeam);
-  return { ...createMatchPrep(state, random, (conditions) => liftedConditions(state, conditions, random)), weather: rollWeather(getScheduledMatchForWeek(state.week)?.enemyTeam, random), enemyConditions: cursedConditions(state, rollTeamConditions(players, undefined, random)) };
+  const { players } = rivalTeam(scheduledMatchOf(state)?.enemyTeam);
+  return { ...createMatchPrep(state, random, (conditions) => liftedConditions(state, conditions, random)), weather: rollWeather(scheduledMatchOf(state)?.enemyTeam, random), enemyConditions: cursedConditions(state, rollTeamConditions(players, undefined, random)) };
 }
 
 /**
- * 御前試合Stateを生成する
+ * 御前試合Stateを生成する。pace は、進め方（isPeakOnly）
  */
-// pace は、進め方（isPeakOnly）
 export function createRoyalMatchState(state, preset = null, prep = null, pace = {}) {
-  const sched = preset || getScheduledMatchForWeek(state.week) || {
+  const sched = preset || scheduledMatchOf(state) || {
     week: state.week || 1,
     title: '親善試合',
     enemyTeam: '第二遊撃隊',

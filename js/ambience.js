@@ -16,7 +16,7 @@ const SCREEN_PLACES = { command: 'hq', exchange: 'hq', clinic: 'karakuri', den: 
 // 景色と違う音を流す会話。大空襲の直前は、空襲警報
 const EVENT_SOUNDS = { siren: 'siren' };
 
-const PLACE_SOUNDS = { hq_dusk: 'homeward' }; // ほかの景色と同じ音を流す景色。日没の司令本部は、結末の道と同じひぐらし
+const PLACE_SOUNDS = { hq_dusk: 'homeward', pier: 'south', pier_day: 'south' }; // ほかの景色と同じ音を流す景色。日没の司令本部は、結末の道と同じひぐらし。海王団と話す桟橋は、南方の波
 
 const soundOf = (place) => PLACE_SOUNDS[place] ?? (Object.hasOwn(AMBIENCE_SOUNDS, place) ? place : null);
 

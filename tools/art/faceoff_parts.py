@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""試合の前に見せる、部隊章8つと筆文字「対陣」「決戦」の絵を作り、img/faceoff/ に書く。
+"""試合の前に見せる、部隊章9つと筆文字「対陣」「決戦」の絵を作り、img/faceoff/ に書く。
 
 使い方: python3 tools/art/faceoff_parts.py   （作り直したら、python3 tools/stamp_images.py も実行する）
 部隊章は48ドット四方。8倍で形を取ってから縮め、左上の縁を明るく、右下の縁を暗くして、刺繍の厚みを出す。
@@ -178,6 +178,26 @@ def crown(im):
     ball(im, 24, 31.5, 6.2)
 
 
+def planet(im):
+    """海王団。輪のある海王星と、下の波。"""
+    sea = ((15, 143, 163), (9, 96, 114), (111, 230, 238))
+    lay(im, oval(24, 24, 22), tone=sea)
+    ground = lay(im, oval(24, 24, 18.5), tone=((37, 48, 78), (22, 29, 52), (67, 82, 124)))
+    for x, y in ((13, 15), (33, 11), (37, 27), (18, 10)):     # 星
+        im.putpixel((x, y), WHITE[0] + (255,))
+    ring = lambda k: poly(*[(24 + math.cos(t) * 16 * k * .94 + math.sin(t) * 4.6 * k * .34, 21 - math.cos(t) * 16 * k * .34 + math.sin(t) * 4.6 * k * .94) for t in (math.tau * i / 60 for i in range(60))])
+    band = cells(ring(1)) - cells(ring(.74))
+    lay(im, oval(24, 21, 9), tone=((58, 132, 214), (34, 84, 158), (128, 190, 244)))
+    behind = {(x, y) for x, y in band if math.hypot(x + .5 - 24, y + .5 - 21) < 9 and (y + .5 - 21) + (x + .5 - 24) * .36 < 0}     # 星の後ろに隠れる分
+    for x, y in grow(band - behind) - band:
+        im.putpixel((x, y), INK + (255,))
+    for x, y in band - behind:
+        im.putpixel((x, y), CREAM[0] + (255,))
+    wave = cells(poly((4, 48), (4, 33), (9, 36), (14, 33), (19, 36), (24, 33), (29, 36), (34, 33), (39, 36), (44, 33), (44, 48))) & ground
+    for x, y in wave:
+        im.putpixel((x, y), (sea[0] if (x, y - 1) in wave else WHITE[0]) + (255,))
+
+
 def guest(im):
     """他部隊との対戦の相手（だれの部隊でも同じ）。交差したバットと球。"""
     lay(im, poly((4, 3), (44, 3), (44, 28), (24, 46), (4, 28)), tone=CREAM)
@@ -187,7 +207,7 @@ def guest(im):
     ball(im, 24, 22, 6.5)
 
 
-BADGES = [supply, raider, peaks, gear, shield, hammers, crown, guest]
+BADGES = [supply, raider, peaks, gear, shield, hammers, crown, planet, guest]
 
 # ---- 筆文字 ----
 WORD_SIZE, PAD = 34, 4

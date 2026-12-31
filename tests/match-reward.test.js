@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { EXTRA_MATCHES } from '../js/extra_matches.js';
 import { createHeroAndTeam, ensureNineMembers } from '../js/flow.js';
 import { ITEM_DEFS } from '../js/items.js';
 import { ACE_GROWTH, giveMatchReward, MATCH_REWARDS, MATE_GROWTH, rewardOf } from '../js/match_reward.js';
@@ -10,7 +11,7 @@ const match = (team, enemy, change = {}) => ({ title: '親善試合', enemyTeam:
 
 test('全部の相手にごほうびがあり、先へ進むほど経験点が増える。最後の試合は、経験点も道具もない', () => {
   const teams = ROYAL_MATCH_SCHEDULE.map(({ enemyTeam }) => enemyTeam);
-  assert.deepEqual(Object.keys(MATCH_REWARDS), teams);
+  assert.deepEqual(new Set(Object.keys(MATCH_REWARDS)), new Set([...teams, ...EXTRA_MATCHES.map(({ enemyTeam }) => enemyTeam)]));
   const last = rewardOf(match(5, 0, { enemyTeam: teams.at(-1), heroHomers: 2 }));
   assert.deepEqual([last.points, last.lines, last.items, last.isFinal], [0, [], [], true]);
   assert.equal(rewardOf(match(5, 1, { enemyTeam: '知らない隊' })), null);

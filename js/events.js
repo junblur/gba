@@ -54,6 +54,7 @@ import { COUNT_SCENES, FLYING_SCENES, NIGHT_SCENES, WRECKS_GUESTS } from './wrec
 import { TANK_SCENES } from './tank_scenes.js';
 import { ROAST_SCENES, TRUTH_SCENES } from './tanker_scenes.js';
 import { WINGS_SCENES } from './washio_scenes.js';
+import { duePirate, PIRATE_BONUS, PIRATE_FLAGS, PIRATE_TALKS, PIRATE_WEEKS } from './pirate_events.js';
 import { TALK_VERSIONS } from './talk_versions.js';
 import { SCORPION_GUESTS, SCORPION_SCENES } from './scorpion_scenes.js';
 import { FAVOR_SCENES, RAIDER_SCENES, REMATCH_SCENES, VILLAIN_GUESTS } from './villain_scenes.js';
@@ -161,7 +162,7 @@ export const TRAININGS = {
   [WINGS]: { scenes: WINGS_SCENES, fromWeek: 90 }, // 第3戦と第4戦（104週）の、まん中あたり
   [FAMILY]: { scenes: FAMILY_SCENES, fromWeek: 105 }, // 第4戦（104週）のあと
   [CAPTAIN]: { scenes: CAPTAIN_SCENES, fromWeek: 129 }, // 第4戦と第5戦（156週）の、まん中あたり
-  [SCORPION]: { scenes: SCORPION_SCENES, fromWeek: 17, front: 'west', guests: SCORPION_GUESTS, after: 'teim' }, // 第1戦（16週）のあと。テイムと会うのと同じ西方だけ
+  [SCORPION]: { scenes: SCORPION_SCENES, fromWeek: 17, toWeek: PIRATE_WEEKS.from - 1, front: 'west', guests: SCORPION_GUESTS, after: 'teim' }, // 第1戦（16週）のあと。テイムと会うのと同じ西方だけ。「次は、試合で会おうぜ」と言うので、番外試合の話が始まる前まで
 };
 const TRAINING_SURE_TIMES = 2;
 export const TRAINING_ABILITY_CHANCE = 0.05; // 3回目。任務や休養が1回終わるごとの確率
@@ -272,7 +273,7 @@ const MIN_STAMINA = 1; // 会話で体力が減っても、力尽きることは
 // lit: 煙草をくわえている人（変わるページにだけ、全員分を書く）
 // looks: 途中で姿が変わる人と、その絵（img/talk/ の名前）
 // sign: 出したままにする部隊の看板の文字／place: 戦線とは別の景色の名前（場面ごと。途中で替わる話は、替わるページに書く）
-// tank: 奥に見える轟の戦車（変わるページにだけ書く。whole は無事、mud は泥に沈んだ姿、wreck は壊れた姿、boat は浜の舟、wing は翼を付けた姿、fly は浮いた姿、pond は池に落ちた姿）
+// tank: 奥に見える轟の戦車（変わるページにだけ書く。whole は無事、mud は泥に沈んだ姿、wreck は壊れた姿、boat は浜の舟、海王団の船は、offing が沖、dock が桟橋に着く所、ship が泊まった姿、leave が離れる所、gone が沖へ帰る姿、wing は翼を付けた姿、fly は浮いた姿、pond は池に落ちた姿）
 // noise: そのページで1回だけ鳴らす音（js/tank_data.js・js/crash_data.js・js/gunfire_data.js の名前。勲章授与と、最終戦のあとの点呼は siren）／loop: くり返す音（エンジン・残り火）の入／切。書かなければ、戦車が whole の間だけ鳴る（どちらも js/talk_sound.js）
 // cheers: そのページで、話していなくても跳ねて喜ぶ人
 // shakes: そのページで画面が揺れる
@@ -286,7 +287,7 @@ const MIN_STAMINA = 1; // 会話で体力が減っても、力尽きることは
 // hasPyo・hasLearner: ピョーの額や、能力を覚える人を、始めに決める話（taicho.js）
 // reward は、2ページに分けるなら配列
 // put と face は、変わる人だけを書く。場所と表情の名前は ui_event.js の SPOTS と FACES
-const SCENES = { ...LESSON_SCENES, [TAICHO_MEET]: TAICHO_MEET_SCENES, [TAICHO]: TAICHO_SCENES, [TAICHO_HOME]: TAICHO_HOME_SCENES, [SHEEP]: SHEEP_SCENES, [AMBUSH]: AMBUSH_SCENES, [RADIO]: RADIO_SCENES, [AWARD]: AWARD_SCENES, [PYO_GUIDE]: PYO_GUIDE_SCENES, [TOUJI]: TOUJI_SCENES, [BLOOD]: BLOOD_SCENES, [SNOWMAN]: SNOWMAN_SCENES, [AKAI]: AKAI_SCENES, [RELEASE]: RELEASE_SCENES, [MUSTER]: MUSTER_SCENES, [ROLLCALL]: ROLLCALL_SCENES, [SUMMONS]: SUMMONS_SCENES, [BRIDGE]: BRIDGE_SCENES, [MINUTES]: MINUTES_SCENES, [ALARM]: ALARM_SCENES, [SIREN]: SIREN_SCENES, [CLOCK]: CLOCK_SCENES, [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [CARGO]: CARGO_SCENES, [HAYASE]: HAYASE_SCENES, [FEAST]: FEAST_SCENES, [MARCH]: MARCH_SCENES, [SNOW]: SNOW_SCENES, [INVITE]: INVITE_SCENES, [GLOVE]: GLOVE_SCENES, [BARE]: BARE_SCENES, [THAW]: THAW_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [TANK]: TANK_SCENES, [MUD]: MUD_SCENES, [SHIELD]: SHIELD_SCENES, [RIDE]: RIDE_SCENES, [ROAST]: ROAST_SCENES, [TRUTH]: TRUTH_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [PAIR]: PAIR_SCENES, [BUDDY]: BUDDY_SCENES, [POWER]: GASPAR_POWER_SCENES, [WINGS]: WINGS_SCENES, [FAMILY]: FAMILY_SCENES, [CAPTAIN]: CAPTAIN_SCENES, [SCORPION]: SCORPION_SCENES, [TEIM]: TEIM_SCENES, [ISLAND]: ISLAND_SCENES, [DOLLS]: CLINIC_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES, [NICOTINE]: NICOTINE_SCENES, [WATCH]: WATCH_SCENES, [MARCO]: MARCO_SCENES, [KIAI]: KIAI_SCENES, [SHIMAZAKI]: SHIMAZAKI_SCENES, [TEA]: TEA_SCENES, [BONFIRE]: BONFIRE_SCENES, [CAT]: CAT_SCENES, [DUEL]: DUEL_SCENES, [WHISTLE]: WHISTLE_SCENES, [ACE]: ACE_SCENES, [ISLE_NIGHT]: ISLE_NIGHT_SCENES, [DARE]: DARE_SCENES, [WELL]: WELL_SCENES, [SHELF]: SHELF_SCENES, [LAST_TOOL]: LAST_TOOL_SCENES, [REMATCH]: REMATCH_SCENES, [FAVOR]: FAVOR_SCENES, [RAIDER]: RAIDER_SCENES, [WRECK_COUNT]: COUNT_SCENES, [FLYING]: FLYING_SCENES, [NO_RIDE]: NIGHT_SCENES };
+const SCENES = { ...LESSON_SCENES, ...PIRATE_TALKS, [TAICHO_MEET]: TAICHO_MEET_SCENES, [TAICHO]: TAICHO_SCENES, [TAICHO_HOME]: TAICHO_HOME_SCENES, [SHEEP]: SHEEP_SCENES, [AMBUSH]: AMBUSH_SCENES, [RADIO]: RADIO_SCENES, [AWARD]: AWARD_SCENES, [PYO_GUIDE]: PYO_GUIDE_SCENES, [TOUJI]: TOUJI_SCENES, [BLOOD]: BLOOD_SCENES, [SNOWMAN]: SNOWMAN_SCENES, [AKAI]: AKAI_SCENES, [RELEASE]: RELEASE_SCENES, [MUSTER]: MUSTER_SCENES, [ROLLCALL]: ROLLCALL_SCENES, [SUMMONS]: SUMMONS_SCENES, [BRIDGE]: BRIDGE_SCENES, [MINUTES]: MINUTES_SCENES, [ALARM]: ALARM_SCENES, [SIREN]: SIREN_SCENES, [CLOCK]: CLOCK_SCENES, [INTRO]: INTRO_SCENES, [KURODA]: KURODA_SCENES, [GASPAR]: GASPAR_SCENES, [SAEKI]: SAEKI_SCENES, [BOND]: BOND_SCENES, [CARGO]: CARGO_SCENES, [HAYASE]: HAYASE_SCENES, [FEAST]: FEAST_SCENES, [MARCH]: MARCH_SCENES, [SNOW]: SNOW_SCENES, [INVITE]: INVITE_SCENES, [GLOVE]: GLOVE_SCENES, [BARE]: BARE_SCENES, [THAW]: THAW_SCENES, [TRADE]: TRADE_SCENES, [SMOKE]: SMOKE_SCENES, [WASHIO]: WASHIO_SCENES, [TANK]: TANK_SCENES, [MUD]: MUD_SCENES, [SHIELD]: SHIELD_SCENES, [RIDE]: RIDE_SCENES, [ROAST]: ROAST_SCENES, [TRUTH]: TRUTH_SCENES, [RESOLVE]: RESOLVE_SCENES, [DASH]: DASH_SCENES, [MANZAI]: MANZAI_SCENES, [PAIR]: PAIR_SCENES, [BUDDY]: BUDDY_SCENES, [POWER]: GASPAR_POWER_SCENES, [WINGS]: WINGS_SCENES, [FAMILY]: FAMILY_SCENES, [CAPTAIN]: CAPTAIN_SCENES, [SCORPION]: SCORPION_SCENES, [TEIM]: TEIM_SCENES, [ISLAND]: ISLAND_SCENES, [DOLLS]: CLINIC_SCENES, [FOOD]: FOOD_SCENES, [FIND]: FIND_SCENES, [LEECH]: LEECH_SCENES, [NICOTINE]: NICOTINE_SCENES, [WATCH]: WATCH_SCENES, [MARCO]: MARCO_SCENES, [KIAI]: KIAI_SCENES, [SHIMAZAKI]: SHIMAZAKI_SCENES, [TEA]: TEA_SCENES, [BONFIRE]: BONFIRE_SCENES, [CAT]: CAT_SCENES, [DUEL]: DUEL_SCENES, [WHISTLE]: WHISTLE_SCENES, [ACE]: ACE_SCENES, [ISLE_NIGHT]: ISLE_NIGHT_SCENES, [DARE]: DARE_SCENES, [WELL]: WELL_SCENES, [SHELF]: SHELF_SCENES, [LAST_TOOL]: LAST_TOOL_SCENES, [REMATCH]: REMATCH_SCENES, [FAVOR]: FAVOR_SCENES, [RAIDER]: RAIDER_SCENES, [WRECK_COUNT]: COUNT_SCENES, [FLYING]: FLYING_SCENES, [NO_RIDE]: NIGHT_SCENES };
 
 // いまの出来事の場面。結果が分かれる話は、決まったほうの続きをつなげる
 function sceneOf({ id, step, outcome = 'hit' }) {
@@ -346,7 +347,7 @@ const leavingRecruit = ({ team = [] }) => ['mob_', 'bench_']
   .find(Boolean);
 
 // 結果で、試合後の会話が変わる試合。値は、結果を残す eventFlags の名前
-const MATCH_FLAGS = { [ROYAL_MATCH_SCHEDULE[0].week]: 'firstMatch', [ROYAL_MATCH_SCHEDULE[1].week]: 'secondMatch', [ROYAL_MATCH_SCHEDULE[2].week]: 'thirdMatch', [ROYAL_MATCH_SCHEDULE[3].week]: 'fourthMatch', [ROYAL_MATCH_SCHEDULE[4].week]: 'fifthMatch', [ROYAL_MATCH_SCHEDULE[5].week]: 'finalMatch' };
+const MATCH_FLAGS = { [ROYAL_MATCH_SCHEDULE[0].week]: 'firstMatch', [ROYAL_MATCH_SCHEDULE[1].week]: 'secondMatch', [ROYAL_MATCH_SCHEDULE[2].week]: 'thirdMatch', [ROYAL_MATCH_SCHEDULE[3].week]: 'fourthMatch', [ROYAL_MATCH_SCHEDULE[4].week]: 'fifthMatch', [ROYAL_MATCH_SCHEDULE[5].week]: 'finalMatch', ...PIRATE_FLAGS };
 
 // 試合の結果を残す。試合後の会話の、はじめのやりとりが変わる
 export function rememberMatch(state, { team = 0, enemy = 0 } = {}) {
@@ -587,8 +588,8 @@ function isDashDue(state, rng) {
 // 隊員が強くなる、続きものの話。4週以上ずつあけて起きる。1・2回目は必ず、3回目はたまに
 function isTrainingDue(state, id, rng) {
   const { week, eventFlags } = state;
-  const { scenes, fromWeek, front, guests = [], after = id } = TRAININGS[id];
-  if (front && front !== state.front) return false;
+  const { scenes, fromWeek, toWeek = Infinity, front, guests = [], after = id } = TRAININGS[id];
+  if ((front && front !== state.front) || week > toWeek) return false;
   const met = countOf(state, id);
   if (met >= scenes.length || week < Math.max(fromWeek, eventFlags?.[`${id}NextWeek`] ?? 0, eventFlags?.[`${after}NextWeek`] ?? 0)) return false;
   const isCastHere = areHere(state, castOf({ event: { id, step: met } }).filter((person) => !guests.includes(person)));
@@ -654,6 +655,8 @@ export function dueEvent(state, rng = Math.random) {
   if (guard) return guard;
   const bridge = IS_HIMURO_DRAWN && dueBridge(state); // 命令も、待たずに届く
   if (bridge) return bridge;
+  const pirate = duePirate(state); // 番外試合の話も、待たずに起こす
+  if (pirate) return pirate;
   if (isIslandDue(state)) return ISLAND; // 島を離れると見られないので、待たせない
   if (state.eventFlags?.lastEventWeek === state.week) return dueOrder(state); // 同じ週に、続けては起こさない。命令だけは待たずに届く
   if (isMeetingDue(state, KURODA, KURODA_WEEKS)) return KURODA;
@@ -694,15 +697,15 @@ export function dueEvent(state, rng = Math.random) {
   return Object.keys(REPEATABLES).filter((id) => (id !== MARCO || IS_MARCO_DRAWN) && (id !== KIAI || IS_KUJO_DRAWN) && (id !== SHIMAZAKI || IS_SHIMAZAKI_DRAWN)).find((id) => canRepeat(state, id) && rng() < repeatChance(state, REPEATABLES[id])) ?? null;
 }
 
-const BONUS_CHANCES = { [SMOKE]: SMOKE_ABILITY_CHANCE, [DASH]: DASH_ABILITY_CHANCE, [BLOOD]: BLOOD_ABILITY_CHANCE }; // 会話の bonus（主人公が能力も覚える）が付く確率
+const BONUS_CHANCES = { [SMOKE]: SMOKE_ABILITY_CHANCE, [DASH]: DASH_ABILITY_CHANCE, [BLOOD]: BLOOD_ABILITY_CHANCE, ...PIRATE_BONUS }; // 会話の bonus（主人公が能力も覚える）が付く確率
 
 // 能力も覚えるか、結果がどちらになるか、何をもらうかは始めに決めて残し、途中で読み込み直しても変わらないようにする
 export function openEvent(state, id = WASHIO, rng = Math.random) {
   const step = id === AWARD ? AWARDS.indexOf(dueMedal(state)) : REPEATABLES[id] ? pickStep(state, id, rng) : Math.min(countOf(state, id), SCENES[id].length - 1);
-  const { bonus, hitChance, riskyFrom = 0, randomItems, outcomeFlag, outcomeOf, hasPyo, hasLearner, reward } = SCENES[id][step];
+  const { bonus, bonusOn, hitChance, riskyFrom = 0, randomItems, outcomeFlag, outcomeOf, hasPyo, hasLearner, reward } = SCENES[id][step];
   const isLearnt = state.team?.some((member) => member.id === 'hero' && member.abilities?.some(({ id: owned }) => [bonus].flat().some((page) => page?.ability === owned)));
-  const isBonus = Boolean(bonus) && !isLearnt && rng() < BONUS_CHANCES[id];
   const outcome = outcomeOf ? outcomeOf(state) : outcomeFlag ? state.eventFlags?.[outcomeFlag] : hitChance && (state.week < riskyFrom || rng() < hitChance ? 'hit' : 'miss');
+  const isBonus = Boolean(bonus) && !isLearnt && (!bonusOn || bonusOn === outcome) && rng() < BONUS_CHANCES[id]; // bonusOn は、bonus が付く結果（outcome）
   const item = randomItems?.[Math.floor(rng() * randomItems.length)];
   state.event = { id, step, page: 0, ...(isBonus && { isBonus }), ...(outcome && { outcome }), ...(item && { item }), ...(hasPyo && { pyo: rollPyo(rng) }), ...(hasLearner && { learner: rollLearner(state, rng) }) };
   state.screen = 'event';

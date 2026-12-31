@@ -1547,7 +1547,7 @@ body {
 }
 
 /* 特殊能力の絵（js/ui_ability.js）。24ドット四方を、等倍で見せる */
-.ability-icon { flex: none; width: 24px; height: 24px; background: url("img/abilities.png?v=1197928a") calc(var(--ability) * -24px) 0 no-repeat; image-rendering: pixelated; }
+.ability-icon { flex: none; width: 24px; height: 24px; background: url("img/abilities.png?v=65844348") calc(var(--ability) * -24px) 0 no-repeat; image-rendering: pixelated; }
 .od-ability { display: flex; align-items: center; gap: 4px; line-height: 1.3; }
 .od-ability > :not(span:last-child) { flex: none; margin-right: 0; }
 .rw-paper li.is-ability { gap: 6px; }
@@ -2548,7 +2548,7 @@ body {
 .fo-unit { position: absolute; top: 56px; display: flex; flex-direction: column; align-items: center; gap: 7px; width: 40%; }
 .is-own .fo-unit { left: 0; animation: foRamOwn 0.42s ease-out var(--hit) both; }
 .is-foe .fo-unit { right: 0; animation: foRamFoe 0.42s ease-out var(--hit) both; }
-.fo-badge { width: 96px; height: 96px; background: url('img/faceoff/badges.png?v=aa198f43') calc(var(--n) * -96px) 0 / 768px 96px no-repeat; image-rendering: pixelated; filter: drop-shadow(3px 4px 0 rgba(0, 0, 0, 0.4)); }
+.fo-badge { width: 96px; height: 96px; background: url('img/faceoff/badges.png?v=7224344e') calc(var(--n) * -96px) 0 / 864px 96px no-repeat; image-rendering: pixelated; filter: drop-shadow(3px 4px 0 rgba(0, 0, 0, 0.4)); }
 .fo-unit b { padding: 2px 6px; background: #17120c; color: #fff6dc; font: 900 14px/1.35 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif; letter-spacing: 1px; white-space: nowrap; }
 .fo-unit b.is-long { max-width: 88px; text-wrap: balance; font-size: 11px; letter-spacing: 0; white-space: normal; text-align: center; }
 .fo-stage::after { content: ""; position: absolute; inset: 0; background: #fff8dc; opacity: 0; animation: foFlash 0.32s ease-out var(--hit) both; }
@@ -2577,8 +2577,8 @@ body {
 @media (prefers-reduced-motion: reduce) { .fo-stage::after { animation: none !important; } }
 
 /* 部隊名に添える小さい部隊章（js/team_badge.js）。1ドットを1pxで見せる */
-.tm-badge { --s: 16px; display: inline-block; flex: none; width: var(--s); height: var(--s); background: url('img/faceoff/badges_16.png?v=f5496c7d') calc(var(--i) * var(--s) * -1) 0 / auto 100% no-repeat; image-rendering: pixelated; vertical-align: middle; }
-.tm-badge.is-large { --s: 24px; background-image: url('img/faceoff/badges_24.png?v=9c8a1916'); }
+.tm-badge { --s: 16px; display: inline-block; flex: none; width: var(--s); height: var(--s); background: url('img/faceoff/badges_16.png?v=569a29b8') calc(var(--i) * var(--s) * -1) 0 / auto 100% no-repeat; image-rendering: pixelated; vertical-align: middle; }
+.tm-badge.is-large { --s: 24px; background-image: url('img/faceoff/badges_24.png?v=0ad3033d'); }
 .tm-badge + span { margin-right: auto; }
 .sb-board .tm-badge, .bd-frame .tm-badge { margin-right: 2px; }
 .sb-board tr > th[scope="row"] { padding-left: 1px; }
@@ -3231,3 +3231,15 @@ button.hd-bar.is-pass { padding: 4px 8px; border-color: #b9c4d6; background: #1f
 .en-legacy { margin: 8px 0; border: 2px solid #8a5a14; background: #fff3c8; } .en-legacy summary { display: flex; justify-content: space-between; align-items: center; min-height: 38px; padding: 0 10px; color: #8e1f16; font-size: 17px; font-weight: 900; cursor: pointer; } .en-legacy summary::before { content: "▶"; margin-right: 6px; font-size: 11px; } .en-legacy[open] summary::before { content: "▼"; } .en-legacy summary small { margin-left: auto; font-size: 13px; }
 .en-legacy p { margin: 4px 10px 0; font-size: 12px; font-weight: 800; } .en-legacy .en-choices { display: grid; grid-template-columns: repeat(3, 1fr); padding: 0 6px 6px; } .en-legacy .en-choice:disabled { opacity: 0.4; } .en-legacy .en-effect { margin-bottom: 7px; color: #1e4f96; }
 .en-merit { display: flex; align-items: center; gap: 7px; padding: 0 10px; font-size: 14px; font-weight: 800; } .en-merit b { margin-left: 6px; color: #b3271a; font-size: 20px; } .en-merit button { width: 42px; height: 38px; border: 2px solid #111; border-radius: 4px; background: #ffcf3a; font-size: 19px; font-weight: 900; } .en-merit button:disabled { opacity: 0.35; } .en-merit small { font-size: 11px; }
+/* 海王団と話す、南方の桟橋と船（tools/art/pirate_pier.py・talk_ship.py）。船は景色と同じドットの大きさで、泊まると右側が画面からはみ出す */
+.stage-pier { background-image: url('img/fronts/pier.png?v=e4e3b796'); }
+.stage-pier_day { background-image: url('img/fronts/pier_day.png?v=1350a309'); }
+.tk-tank:is(.is-dock, .is-ship, .is-leave) { bottom: 0; width: calc(var(--s, 2.5) * 320px); max-width: none; margin-left: calc(var(--s, 2.5) * -32px); animation: none; }
+.tk-tank.is-dock { animation: tk-ship-dock 3.4s cubic-bezier(0.2, 0.6, 0.35, 1) both; }
+.tk-tank.is-leave { animation: tk-ship-leave 5s ease-in both; }
+.tk-tank:is(.is-offing, .is-gone) { bottom: calc(var(--s, 2.5) * 44px); width: calc(var(--s, 2.5) * 38px); margin-left: calc(var(--s, 2.5) * -19px); animation: tk-ship-drift 9s linear both; }
+.tk-tank.is-gone { margin-left: calc(var(--s, 2.5) * 20px); }
+@keyframes tk-ship-dock { from { transform: translateX(-108%); } to { transform: none; } }
+@keyframes tk-ship-leave { to { transform: translateX(32%); } }
+@keyframes tk-ship-drift { to { transform: translateX(16%); } }
+@media (prefers-reduced-motion: reduce) { .tk-tank:is(.is-dock, .is-leave, .is-offing, .is-gone) { animation: none; } }

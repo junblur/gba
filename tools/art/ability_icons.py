@@ -166,6 +166,7 @@ ICONS = {
     'itten': ('unique', o.heaven_and_earth),
     'kitsunebi': ('unique', o.fox_fire, NIGHT),
     'kyuuhou': ('unique', o.nine_shelves),
+    'omokaji': ('unique', o.ship_wheel, (150, 196, 214)),
     'rappa': ('unique', o.marching_bugle),
     'juuhou': ('unique', o.dawn_gun, (244, 190, 150)),
     'reikan': ('unique', o.cold_sweat),
@@ -178,6 +179,8 @@ ICONS = {
     'ichigeki': ('unique', o.single_bullet),
     'okami': ('unique', o.clawed_ball, (164, 190, 216)),
     'jinzou': ('unique', o.tag_and_gear, NIGHT),
+    'kokuu': ('unique', o.fang_in_void, NIGHT),
+    'dokubari': ('unique', o.dripping_needle),
     'kouki_weak_e': ('weak', o.dim_bases),
     'kaifuku_slow_e': ('weak', o.hourglass),
     'shittou': ('weak', o.wild_pitch),
@@ -217,6 +220,7 @@ ICONS = {
     'cleanup_fear': ('weak', m.crushed_by_four),
     'off_sight': ('weak', f.broken_sight),
     'hesitant': ('weak', f.hesitant_steps),
+    'funayoi': ('weak', w.rocking_boat, (150, 196, 214)),
 }
 
 

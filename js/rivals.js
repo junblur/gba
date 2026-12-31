@@ -1,4 +1,4 @@
-// 対戦相手6部隊の名簿と設定。並びは打順（1番から）で、9番が投手。
+// 対戦相手6部隊と、番外試合（extra_matches.js）の海王団の名簿と設定。並びは打順（1番から）で、9番が投手。
 // catching は守りの確かさ（捕球と肩力）。低いほど失策が多い（fielding_skill.js）。
 // type は shift.js の BATTER_TYPES。meet・power は、チームの戦力（enemyPower）への上乗せ。
 // adjust は、特殊能力で強くなりすぎる分を基礎の力から引く調整。能力を変えたら、ここも見直す。
@@ -153,6 +153,31 @@ const RIVAL_TEAMS = {
         epithet: '不沈', profile: '負け知らずの大投手。相手への敬意を忘れない。',
         line: 'よくぞ生きて、ここまで来た。全力でお相手いたす。',
         move: { name: '静水', line: 'ここからは、一球も譲りません。' } } },
+    ],
+  },
+  海王団: {
+    branch: '海賊', trait: 'じっと待ち、隙を見せた所へ食いつく。',
+    catching: 68,
+    smallBall: 0.8,
+    adjust: { batting: -4, pitching: -22 },
+    legs: 0.12,
+    balance: { attack: 0, defend: -0.072 },
+    players: [
+      { name: '帆足', rank: '水夫', pos: '遊', type: 'speed' },
+      { name: '汐見', rank: '航海', pos: '二', type: 'contact' },
+      { name: '鯨井', rank: '甲板', pos: '一', type: 'pull' },
+      { name: '黒サソリ', look: 'scorpion', rank: '客分', pos: '外', type: 'slugger', abilities: ['taihou', 'dokubari'], rival: {
+        epithet: '毒針', profile: '海賊っぽいからと船に乗った、西部の悪党。',
+        line: '約束どおり、来てやったぜ。',
+        move: { name: '毒針', line: 'もらったぜ！' } } },
+      { name: '鰐淵', rank: '砲手', pos: '捕', type: 'normal', abilities: ['meisanbo'] },
+      { name: '荒波', rank: '水夫', pos: '三', type: 'pull' },
+      { name: '磯貝', rank: '水夫', pos: '外', type: 'normal' },
+      { name: '碇', rank: '水夫', pos: '外', type: 'normal' },
+      { name: 'シャーク', look: 'shark', rank: '船長', pos: '投', type: 'normal', staminaStat: 78, abilities: ['kokuu', 'intimidate', 'funayoi'], rival: {
+        epithet: '宇宙海賊', profile: '海賊船を宇宙船と言い張る船長。波に弱い。',
+        line: '……待っていた。獲物は、自分から来る。',
+        move: { name: '背びれ', line: '……もう、遅い。' } } },
     ],
   },
 };

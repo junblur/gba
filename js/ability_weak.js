@@ -39,6 +39,7 @@ const WEAK = {
   cleanup_fear: { name: '四番負ケ', role: 'pitcher', trigger: 'vs_cleanup', desc: '登板中、相手の4番打者に打たれやすい', bonus: { enemyMeet: 12, enemyPower: 12 }, isEarned: true },
   off_sight: { name: '照準狂イ', role: 'batter', trigger: 'aim', desc: '送球がそれやすく、外野なら本塁で刺しにくい', bonus: { aim: -1 }, isEarned: true },
   hesitant: { name: '二ノ足', role: 'batter', trigger: 'runner_dash', desc: '2塁の走者のとき、ためらって本塁へ帰りにくい', bonus: { dash: -0.4 }, isEarned: true },
+  funayoi: { name: '船酔イ', role: 'pitcher', trigger: 'even_inning', desc: '偶数回だけ、登板中の制球DOWN', bonus: { control: -12 } }, // 海王団のシャークだけ。偶数回に波が来る
 };
 
 export const WEAK_ABILITIES = Object.fromEntries(Object.entries(WEAK).map(([id, def]) => [id, { ...def, type: 'red' }]));
