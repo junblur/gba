@@ -21,6 +21,8 @@ import { createPlayTimeline, looksOf, startDuel, startIdle } from './match_scene
 import { showFlyCall, showPitchCall, showPitchTag } from './pitch_call.js';
 import { hasBoard } from './recap.js';
 import { rivalFaceOf, rivalFaceOnField } from './rival_faces.js';
+import { BAT_WORDS, createComicCounts, pickComic } from './comic.js';
+import { closeComicWord, showBlunderWord, showComicWord, SORRY_CUES, SORRY_TITLES } from './comic_view.js';
 import { battingStatsOf, getFormsOnField, getOwnCatcherOnField, getMatchTeam, getOwnMemberOnField, previewPitch, previewPlay } from './royal_match.js';
 import { describeChange } from './scoreboard.js';
 import { HUDDLE_GAIN, huddleLine } from './huddle.js';
@@ -398,25 +400,45 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
   // 結果の札のあと、喜ぶ場面があれば見せてから、次へ進む
   let cheer = null; // 見せている間だけ入る
   let nextCheer = null; // これから見せるもの
+  let comics = createComicCounts(); // この試合で見せた、笑いの場面の数
   function startCheer() {
-    const { play, kind, place, isOver, onEnd } = nextCheer;
+    const { play, kind, place, isOver, onEnd, title = null, cast = null } = nextCheer;
     nextCheer = null;
     const team = getMatchTeam(getState(), getState().royalMatch);
     const name = team.find(({ id }) => id === play.ownMemberId)?.name ?? '';
     closeTurn(document);
     clearFar(document);
-    CHEER_CUES[kind].forEach(([cueName, volume, ms]) => sound.play(cueName, volume, ms));
-    cheer = showCheer(document.querySelector('.rm-field-stage'), { kind, place, isOver, title: `${name}${isOver && kind === 'hero' ? 'の一打で、サヨナラ勝ち！' : CHEER_WORDS[kind]}`, enemyTeam: getState().royalMatch.enemyTeam, ...castOf(play, team) }, () => {
+    (CHEER_CUES[kind] ?? SORRY_CUES[kind]).forEach(([cueName, volume, ms]) => sound.play(cueName, volume, ms));
+    cheer = showCheer(document.querySelector('.rm-field-stage'), { kind, place, isOver, title: title ?? `${name}${isOver && kind === 'hero' ? 'の一打で、サヨナラ勝ち！' : CHEER_WORDS[kind]}`, enemyTeam: getState().royalMatch.enemyTeam, ...(cast ?? castOf(play, team)) }, () => {
       cheer = null;
       onEnd();
     });
   }
+
+  // 笑いの場面（comic.js）の材料を、打席の記録に足す
+  function addComic(play, { bat, blunder }, match) {
+    if (bat) play.isBatBroken = true;
+    if (!blunder) return;
+    const [nine, art] = [fieldersOf(match, play.isOwnBatting), artOf(match, play.isOwnBatting)];
+    const [who, mate] = [blunder.at, blunder.mate].map((at) => at && memberAt(nine, blunder.kind === 'wild' && at === blunder.at ? '一' : at));
+    const personOf = (member) => member && { ...art(member, false), isLeft: throwsLeft(member) };
+    play.blunder = { kind: blunder.kind, at: blunder.at, who: personOf(who), mate: personOf(mate), names: blunder.kind === 'wild' ? [play.error.name] : [who, mate].filter(Boolean).map(({ name }) => name) };
+  }
+  const sorryCast = (match, play) => {
+    const own = { look: lookOf(play.ownMemberId), isLeft: Boolean(play.forms?.[play.isOwnBatting ? 'batter' : 'pitcher']?.isLeft) };
+    const foe = { look: null, art: enemyPitcherOf(match)?.look, isLeft: Boolean(play.forms?.[play.isOwnBatting ? 'pitcher' : 'batter']?.isLeft), rivalFace: rivalFaceOf(match, play.isOwnBatting ? enemyPitcherOf(match) : nineOf(match).find(({ name }) => name === play.batterName) ?? enemyBatterOf(match)) };
+    const catcher = artOf(match, play.isOwnBatting)(memberAt(fieldersOf(match, play.isOwnBatting), '捕'), false);
+    return { ...(play.isOwnBatting ? { main: foe, foe: own } : { main: own, foe }), catcher, isOwnBatting: play.isOwnBatting };
+  };
 
   function showPlay(record) {
     const match = getState().royalMatch;
     const play = withHands(record, fieldersOf(match, record.isOwnBatting), artOf(match, record.isOwnBatting));
     if (record.isPerfect) play.grand = { pitcherFace: rivalFaceOf(match, enemyPitcherOf(match)), isPitcherLeft: play.forms?.pitcher?.isLeft };
     const turn = turningPointOf(play);
+    const comic = pickComic(play, comics);
+    comics = comic.counts;
+    if (!turn) addComic(play, comic, match);
     const showResult = () => {
       render();
       const stage = document.querySelector('.rm-field-stage');
@@ -434,7 +456,7 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
       showNews(document, getState().royalMatch, describeChange(play, getState().royalMatch));
     };
     const found = cheerOf(play, turn);
-    nextCheer = found && { ...found, play, onEnd: goOn };
+    nextCheer = found ? { ...found, play, onEnd: goOn } : comic.sorry ? { kind: comic.sorry, place: 'mound', title: SORRY_TITLES[comic.sorry], cast: sorryCast(match, play), play, onEnd: goOn } : null;
     stopIdle();
     isBoardWaiting = hasBoard(getState().royalMatch);
     document.querySelector('.rm-field-stage')?.classList.add('is-playing');
@@ -453,7 +475,8 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
       },
       onSound: (name, volume) => sound.play(name, volume),
       onThrow: (isOn) => (isOn ? showThrow(document, play.cutter.name) : closeThrow(document)),
-      onClash: (isOn) => (play.grand ? (isOn ? showGrandWord(document, play.batterName) : closeGrandWord(document)) : play.wall || !play.home ? null : isOn ? showHomeWord(document, play.home, play.home.isSafe === play.isOwnBatting) : closeHomeWord(document)),
+      onBreak: (isOn) => (isOn ? showComicWord(document, BAT_WORDS) : closeComicWord(document)),
+      onClash: (isOn) => (play.blunder ? (isOn ? showBlunderWord(document, play.blunder) : closeComicWord(document)) : play.grand ? (isOn ? showGrandWord(document, play.batterName) : closeGrandWord(document)) : play.wall || !play.home ? null : isOn ? showHomeWord(document, play.home, play.home.isSafe === play.isOwnBatting) : closeHomeWord(document)),
       onFlyCall: () => showFlyCall(document),
       onCall: (pitch, number) => showPitchCall(document, pitch, number, play.pitchesBefore),
       onLastPitch: () => {

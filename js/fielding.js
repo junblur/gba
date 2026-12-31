@@ -424,6 +424,7 @@ export function planField(play) {
   return {
     fielders, ball, marks, catches, dives, resultMs, park: field.park,
     diveMs: dives[0]?.atMs ?? null,
+    missMs: field.errorAt ? marks.find(({ isMiss }) => isMiss)?.atMs ?? null : null, // 失策した時刻。笑いの場面（comic_view.js）をはさむ
     homeAskMs: askMs,
     pivot,
     callMs: field.infieldFly ? CALL_MS : null, // 内野飛球の宣告

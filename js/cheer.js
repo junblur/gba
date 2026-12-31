@@ -159,6 +159,9 @@ function paintRegret(pen, ms, { main, catcher, mates, isOver }) {
 }
 
 const PAINT = { hero: paintHero, escape: paintEscape, victory: paintVictory, regret: paintRegret };
+// 投球の画角のまま見せる場面。comic_view.js が足す。{ 名前: { compose, ms } }
+const COMPOSERS = {};
+export const addCheers = (scenes) => Object.entries(scenes).forEach(([kind, { compose, ms }]) => { COMPOSERS[kind] = compose; LENGTH_MS[kind] = ms; });
 
 // 悔しい場面は、日がかげったように暗くする
 function dim(img, share) {
@@ -170,6 +173,7 @@ function dim(img, share) {
 }
 
 export function composeCheer({ kind, place, enemyTeam, ...cast }, ms) {
+  if (COMPOSERS[kind]) return COMPOSERS[kind]({ enemyTeam, ...cast }, ms);
   const img = composePark(SCENE_W, enemyTeam);
   const pen = { ...penOf(img) };
   drawPlace(pen, place, enemyTeam, { width: img.w, height: img.h, ground: GROUND, bagX: CENTER - (cast.isOver && kind === 'regret' ? 12 : 0) });
