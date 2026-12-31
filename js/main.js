@@ -92,6 +92,7 @@ import { createEnlistment, renderEnlistScreen } from './ui_enlist.js';
 import { createSmokeShow, renderSmokeScreen, SMOKE_CLOSED } from './ui_smoke.js';
 import { keepBroken, rescueState, startSafely } from './rescue.js';
 import { createVersusHandler, renderVersusScreen } from './ui_versus.js';
+import { createTitleDesk } from './ui_title.js';
 import { createMatchStage, manualPlay } from './match_stage.js';
 import { createBlankState, loadState, saveState, STORAGE_KEY } from './save_store.js';
 
@@ -124,9 +125,17 @@ function playAmbience() {
   matchSound.setAmbience(ambienceName);
 }
 
+const shellOf = (body) => `<div class="handheld-shell">${renderTopBar(soundEnabled)}<div class="handheld-screen-bezel">${body}</div>${renderHandheldControls()}</div>`;
+
 function render() {
   const app = document.getElementById('app');
   if (!app) return;
+  if (titleDesk.isOpen()) { // 表紙
+    app.innerHTML = shellOf(titleDesk.render());
+    matchSound.setBgm(null);
+    matchSound.setAmbience(null);
+    return;
+  }
   matchSound.setTalk(talkSoundOf(state));
 
   // 会話の途中は、画面を作り直さず、人物を動かす。続けて別の話が始まったときは、景色と人物が替わるので作り直す
@@ -214,15 +223,7 @@ function render() {
   }
 
   const listTop = app.querySelector('.upgrade-panel, .mg-list')?.scrollTop ?? 0; // 能力を上げたり伝令を選んだりしても、一覧は見ていた所のままにする
-  app.innerHTML = `
-    <div class="handheld-shell">
-      ${renderTopBar(soundEnabled)}
-      <div class="handheld-screen-bezel">
-        ${body}
-      </div>
-      ${renderHandheldControls()}
-    </div>
-  `;
+  app.innerHTML = shellOf(body);
   app.querySelector('.upgrade-panel, .mg-list')?.scrollTo(0, listTop);
   if (state.screen === 'event') showTalk(document, state, cursorIndex);
   else fitTalk(document); // 結末の景色も、会話と同じ大きさ合わせをする
@@ -324,15 +325,18 @@ const shelfDesk = createShelfDesk({ getState: () => state, commit() { saveState(
 const lizardDesk = createLizardDesk({ sound: matchSound, getState: () => state, commit() { cursorIndex = 0; saveState(state); render(); } });
 // 司令本部の「保」の操作（command_dock.js）
 const commandDesk = createCommandDesk({
-  getState: () => state, setCursor(index) { cursorIndex = index; }, save: () => saveState(state), render: () => render(),
+  getState: () => state, setCursor(index) { cursorIndex = index; }, save: () => saveState(state), render: () => render(), openTitle: () => titleDesk.open(),
 });
 
 // 対戦の画面の操作（ui_versus.js）
 const handleVersus = createVersusHandler({
   getState: () => state,
   setState(next) { state = next; cursorIndex = 0; saveState(state); render(); },
-  saveState, loadState,
+  saveState, loadState, openTitle: () => titleDesk.open(),
 });
+
+// 表紙（ui_title.js）。物語か対戦を選んだら、そこから始める
+const titleDesk = createTitleDesk({ setState(next) { state = next; cursorIndex = 0; saveState(state); begin(); }, loadState, render: () => render() });
 
 function handleAction(action, target) {
   if (action === 'toggle-sound') {
@@ -344,6 +348,7 @@ function handleAction(action, target) {
     if (!document.querySelector('.hb-layer, .is-manual, .is-playing, .lr-track, .handheld-screen-bezel [data-action="skip-insert"]')) openHandbook(document, '.handheld-screen-bezel', state, target.dataset.chapter);
     return;
   }
+  if (titleDesk.handle(action)) return;
   if (enlistment.isStamping()) {
     enlistment.skip();
     return;
@@ -357,7 +362,7 @@ function handleAction(action, target) {
     return;
   }
   if (action.startsWith('versus-')) {
-    handleVersus(action);
+    handleVersus(action, target);
     return;
   }
 
@@ -797,7 +802,7 @@ window.addEventListener('resize', () => {
   stage.showIdle();
 });
 
-startSafely({
+const begin = () => startSafely({
   start() {
     prepareMatch();
     if (isMatchOver()) leaveMatch(); // 試合が終わったところで閉じていたら、ごほうびから始める
@@ -813,3 +818,4 @@ startSafely({
   },
   isFresh: import.meta.url.includes('?b='),
 });
+render();

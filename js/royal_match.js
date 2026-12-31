@@ -28,7 +28,7 @@ import { guestDefense } from './guest_defense.js';
 import { rivalFaceOf, rivalFaceOnField, rollRivalFaces } from './rival_faces.js';
 import { addRecap, startRecap } from './recap.js';
 import { parkOdds, rollGround, traitsOf } from './park_traits.js';
-import { homerWind, rollWeather, shiftWind, skyEffect } from './weather.js';
+import { homerWind, isDusty, rollWeather, shiftWind, skyEffect } from './weather.js';
 import { announceFeats } from './feats.js';
 import { startHuddle } from './huddle.js';
 import { addRevenge, blamedOf, droppedText, isHitBatter, LOOSE, noteLoose, playLoose, rollDropped, rollLoose, rollWildPass, WORDS } from './loose_ball.js';
@@ -159,7 +159,7 @@ export function createRoyalMatchState(state, preset = null, prep = null, pace = 
     aim: null, // バントの方向を選んでいるあいだの { tacticId, side }
     conditions: prep?.conditions ?? rollConditions(team),
     activeBuffs: buildInitialBuffs(state, sched.isGuest),
-    logs: [`【${sched.isGuest ? '対戦' : '御前試合'}】${state.teamName || '第一補給隊'} vs ${sched.enemyTeam}（${sched.title}）${orderWord(sched)}で開始！`, ...(sched.isGuest ? [] : matchGearNames(state).map((name) => `「${name}」が効いている。`))],
+    logs: [`【${sched.isGuest ? '対戦' : sched.isPractice ? '練習試合' : '御前試合'}】${state.teamName || '第一補給隊'} vs ${sched.enemyTeam}（${sched.title}）${orderWord(sched)}で開始！`, ...(sched.isGuest ? [] : matchGearNames(state).map((name) => `「${name}」が効いている。`))],
     done: false,
     resultText: '',
     needsIntervention: false,
@@ -553,7 +553,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     runsScored = moved.runs;
     m.runners = formatRunners(moved.bases);
     outcomeText = `${m.inning}：${batterName} の打球で、${errorText(error)}${runsScored > 0 ? `${runsScored}点` : ''}`;
-  } else if ((ground = rollGround(m.enemyTeam, move.legHit))) {
+  } else if ((ground = rollGround(m.enemyTeam, move.legHit, Math.random, isDusty(m.weather)))) {
     [kind, label] = ['single', ground.label];
     runsScored = bases[2] ? 1 : 0;
     m.runners = formatRunners([true, bases[0], bases[1]]);

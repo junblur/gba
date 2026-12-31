@@ -1,18 +1,23 @@
 // クリアした部隊の保存と、ほかの人の部隊との対戦。物語のセーブとは別の場所に保存し、物語の進み具合には触らない。
 // 画面は ui_versus.js、合言葉は team_code.js、相手チームの形は guest_team.js
 import { INITIAL_STATE } from './config.js';
+import { helperCode, HELPER_NAME } from './helper_team.js';
 import { createGuestTeam } from './guest_team.js';
 import { createMatchPrep, lineupTeam, rollTeamConditions } from './lineup.js';
-import { setGuestTeam } from './rivals.js';
+import { rivalTeam, setGuestTeam } from './rivals.js';
+import { ROYAL_MATCH_SCHEDULE } from './royal_match.js';
 import { decodeTeam, encodeTeam } from './team_code.js';
 import { lineupPower } from './team_power.js';
+import { rollWeather } from './weather.js';
 
+export const STORY_KEY = 'quietfront.save.v1'; // 物語のセーブ。対戦からは、読むだけ
 export const TEAMS_KEY = 'quietfront.teams.v1'; // 残した部隊の合言葉。新しい順
 export const VERSUS_KEY = 'quietfront.versus.v1'; // 対戦の途中
 const MATCH_WEEK = 200;
 const MATCH_TITLE = '交流試合';
-const GUIDE = '相手の合言葉を貼り付けて「相手にする」を押せ。';
-const NO_TEAM = 'まだ部隊がない。最後まで進めて部隊を残すか、合言葉を貼り付けろ。';
+const PRACTICE_TITLE = '練習試合';
+const GUIDE = '相手を選べ。「試合へ」で、オーダーを決めろ。';
+const NO_TEAM = 'この部隊は、試合に出せない。';
 
 function readTeams(storage) {
   try {
@@ -24,6 +29,25 @@ function readTeams(storage) {
 }
 
 export const savedTeams = (storage = window.localStorage) => readTeams(storage);
+
+// 物語の途中の部隊。9人そろっていなければ null
+function storyCode(storage) {
+  try {
+    const { team, savedLineup } = JSON.parse(storage.getItem(STORY_KEY) ?? '{}');
+    const code = team?.length >= 9 ? encodeTeam({ team, savedLineup }) : null;
+    return code && decodeTeam(code).ok ? code : null;
+  } catch {
+    return null;
+  }
+}
+
+// 選べる自分の部隊。物語の部隊・残した部隊・助っ人部隊の順
+export function ownTeams(storage = window.localStorage) {
+  const story = storyCode(storage);
+  const saved = savedTeams(storage).filter((code) => code !== story);
+  return [...(story ? [{ kind: 'story', code: story }] : []), ...saved.map((code) => ({ kind: 'saved', code })), { kind: 'helper', code: null }];
+}
+export const OWN_NOTES = { story: '物語の途中の部隊', saved: '残した部隊', helper: '相手に合わせた強さ' };
 
 // 部隊を残す。同じ部隊は、先頭に出し直すだけにする。保存できなければ false
 function keepTeam(code, storage) {
@@ -43,20 +67,25 @@ export function keepClearedTeam(state, storage = window.localStorage) {
   return keepTeam(encodeTeam(state), storage);
 }
 
-function withOwn(state, code, message) {
+function withOwn(state, code, message, ownKind = state.versus.ownKind) {
   const own = decodeTeam(code);
   if (!own.ok) return { ...state, versus: { ...state.versus, ownCode: null, message: message ?? NO_TEAM }, team: [], savedLineup: null };
-  return { ...state, team: own.team, savedLineup: own.lineup, versus: { ...state.versus, ownCode: own.code, message: message ?? GUIDE } };
+  return { ...state, team: own.team, savedLineup: own.lineup, versus: { ...state.versus, ownCode: own.code, ownKind, message: message ?? GUIDE } };
 }
+// 助っ人部隊なら、相手に合わせて作り直す
+const useTeam = (state, { kind, code }, message) => withOwn(state, kind === 'helper' ? helperCode(state.versus.rivalWeek) : code, message, kind);
 
 // 対戦の画面を開く
-export function openVersus(state, storage = window.localStorage) {
+// isFromTitle なら、「戻る」で表紙へ戻る
+export function openVersus(state, storage = window.localStorage, isFromTitle = false) {
   const isKept = keepClearedTeam(state, storage);
   const blank = {
     ...INITIAL_STATE, screen: 'versus', week: MATCH_WEEK, morale: 50, items: [], eventFlags: {}, team: [], royalMatch: null, matchPrep: null,
-    versus: { ownCode: null, rivalCode: null, draft: '', message: '' },
+    versus: { ownCode: null, rivalCode: null, rivalWeek: null, ownKind: 'helper', isFromTitle, draft: '', message: '' },
   };
-  return withOwn(blank, isKept ? savedTeams(storage)[0] : encodeTeam(state), isKept ? undefined : '部隊を保存できなかった。合言葉をコピーして残しておけ。');
+  if (!isKept) return withOwn(blank, encodeTeam(state), '部隊を保存できなかった。合言葉をコピーして残しておけ。', 'saved');
+  const teams = ownTeams(storage);
+  return useTeam(blank, isCleared(state) ? teams.find(({ kind }) => kind === 'saved') ?? teams[0] : teams[0], GUIDE);
 }
 
 const say = (state, message, more = {}) => ({ ...state, versus: { ...state.versus, ...more, message } });
@@ -64,26 +93,40 @@ const say = (state, message, more = {}) => ({ ...state, versus: { ...state.versu
 function setRival(state, draft) {
   const rival = decodeTeam(draft);
   if (!rival.ok) return say(state, rival.message, { draft });
-  return say(state, `${rival.name}が相手だ。「試合へ」で、オーダーを決めろ。`, { draft: '', rivalCode: rival.code });
+  return withRival(state, { rivalCode: rival.code, rivalWeek: null }, rival.name);
+}
+
+function withRival(state, rival, name) {
+  const text = `${name}が相手だ。「試合へ」で、オーダーを決めろ。`;
+  const next = say(state, text, { draft: '', ...rival });
+  return next.versus.ownKind === 'helper' ? useTeam(next, { kind: 'helper' }, text) : next;
+}
+
+// 物語の6つの相手から選ぶ
+function setFoe(state, week) {
+  const foe = ROYAL_MATCH_SCHEDULE.find((match) => match.week === Number(week));
+  return foe ? withRival(state, { rivalCode: null, rivalWeek: foe.week }, foe.enemyTeam) : state;
 }
 
 function setOwn(state, draft, storage) {
   const own = decodeTeam(draft);
   if (!own.ok) return say(state, own.message, { draft });
   const isKept = keepTeam(own.code, storage);
-  return withOwn(say(state, '', { draft: '' }), own.code, isKept ? `${own.name}を、自分の部隊に加えた。` : `${own.name}で戦う。保存はできなかった。`);
+  return withOwn(say(state, '', { draft: '' }), own.code, isKept ? `${own.name}を、自分の部隊に加えた。` : `${own.name}で戦う。保存はできなかった。`, 'saved');
 }
 
 function nextOwn(state, storage) {
-  const codes = savedTeams(storage);
-  if (codes.length === 0) return state;
-  return withOwn(state, codes[(codes.indexOf(state.versus.ownCode) + 1) % codes.length]);
+  const teams = ownTeams(storage);
+  const { ownKind, ownCode } = state.versus;
+  const at = teams.findIndex(({ kind, code }) => kind === ownKind && (kind === 'helper' || code === ownCode));
+  return useTeam(state, teams[(at + 1) % teams.length], GUIDE);
 }
 
 // 試合前の準備。両チームの全員の調子を決める
 function prepare(state, random) {
-  const rival = decodeTeam(state.versus.rivalCode);
   if (state.team.length === 0) return say(state, NO_TEAM);
+  if (state.versus.rivalWeek) return preparePractice(state, random);
+  const rival = decodeTeam(state.versus.rivalCode);
   if (!rival.ok) return say(state, GUIDE);
   const fresh = withOwn(state, state.versus.ownCode);
   const guest = createGuestTeam(rival);
@@ -94,6 +137,15 @@ function prepare(state, random) {
     shownPower: lineupPower(rival.team, rival.lineup, enemyConditions),
   };
   return { ...fresh, screen: 'match_intro', versus: { ...fresh.versus, match }, matchPrep: { ...createMatchPrep(fresh, random), enemyConditions } };
+}
+
+// 物語の相手との練習試合。強さ・球場・天気・采配は物語と同じで、勝っても負けても物語には響かない
+function preparePractice(state, random) {
+  const foe = ROYAL_MATCH_SCHEDULE.find(({ week }) => week === state.versus.rivalWeek);
+  const fresh = withOwn(state, state.versus.ownCode);
+  setGuestTeam(null);
+  const prep = { ...createMatchPrep(fresh, random), weather: rollWeather(foe.enemyTeam, random), enemyConditions: rollTeamConditions(rivalTeam(foe.enemyTeam).players, undefined, random) };
+  return { ...fresh, screen: 'match_intro', versus: { ...fresh.versus, match: { ...foe, title: PRACTICE_TITLE, isPractice: true } }, matchPrep: prep };
 }
 
 // 試合に渡す相手と、自軍の戦力。物語の試合では null
@@ -110,10 +162,11 @@ function finish(state) {
 const back = (state) => say({ ...state, screen: 'versus', matchPrep: null }, GUIDE, { match: null });
 
 // 対戦の操作。新しい state を返す
-export function versusAction(state, action, { draft = state.versus?.draft ?? '', storage = window.localStorage, random = Math.random } = {}) {
+export function versusAction(state, action, { draft = state.versus?.draft ?? '', week = null, storage = window.localStorage, random = Math.random } = {}) {
   const now = state.versus ? { ...state, versus: { ...state.versus, draft } } : state;
   switch (action) {
     case 'versus-rival': return setRival(now, draft);
+    case 'versus-foe': return setFoe(now, week);
     case 'versus-own': return setOwn(now, draft, storage);
     case 'versus-next-own': return nextOwn(now, storage);
     case 'versus-prepare': return prepare(now, random);
@@ -130,6 +183,7 @@ export function loadVersus(storage = window.localStorage) {
   try {
     const state = JSON.parse(storage.getItem(VERSUS_KEY) ?? 'null');
     if (!state?.versus) return null;
+    if (state.versus.rivalWeek) return state;
     const rival = decodeTeam(state.versus.rivalCode);
     if (rival.ok) setGuestTeam(createGuestTeam(rival));
     if (state.versus.match && !rival.ok) return null;

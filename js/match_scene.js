@@ -13,6 +13,7 @@ import { composeHomePlay, HOME_MS } from './home_play.js';
 import { composeThrow, THROW_MS } from './skill_show.js';
 import { composeDouble, doubleMs } from './dp_view.js';
 import { BROKEN_LABEL } from './shift.js';
+import { lightNight } from './night_light.js';
 import { composeGrand, GRAND_MS } from './grand_view.js';
 import { composeWall, wallMs } from './wall_view.js';
 import { LINGER_MS, SLOW, speedAt, waitMsOf } from './turning_point.js';
@@ -23,6 +24,7 @@ const MAX_STEP_MS = 100; // タブを隠して戻ったときに、早送りし�
 const IDLE_INTERVAL_MS = 90;
 const BEAM_SLOW = 2.2; // 光が走るあいだの、時間ののび
 const BEAM_FADE_MS = 700;
+const CLOSE_UPS = ['grand', 'double', 'wall', 'clash', 'thrown']; // 大写し。明かりは style.css の dusk-3 でつける
 const GRAND_REST_MS = 260; // 会心の場面のあと、結果が出るまで
 const FIELD_CUT_MS = 430; // 打ってから、グラウンドの映像に変わるまで
 
@@ -142,8 +144,12 @@ export function paintDuel(root, pose) {
     const { scale, width } = sceneSize(wrapper.clientWidth, dpr);
     // 風は構えと打席をまたいで続くので、画面を開いてからの時刻で動かす
     const { enemyTeam } = wrapper.dataset;
-    const image = upscale(pose.grand ? composeGrand({ ...pose.grand, enemyTeam }, pose.grand.ms, width) : pose.double ? composeDouble({ ...pose.double, enemyTeam }, pose.double.ms, width) : pose.wall ? composeWall({ ...pose.wall, enemyTeam }, pose.wall.ms, width) : pose.clash ? composeHomePlay({ ...pose.clash, enemyTeam }, pose.clash.ms, width) : pose.thrown ? composeThrow(pose.thrown, width, enemyTeam) : pose.field ? composeField(pose.field, width, enemyTeam) : composeDuel(pose, width, enemyTeam, performance.now()), scale);
+    const isNight = wrapper.dataset.dusk === '3'; // 延長は、かがり火と投光器で照らす
+    const picture = pose.grand ? composeGrand({ ...pose.grand, enemyTeam }, pose.grand.ms, width) : pose.double ? composeDouble({ ...pose.double, enemyTeam }, pose.double.ms, width) : pose.wall ? composeWall({ ...pose.wall, enemyTeam }, pose.wall.ms, width) : pose.clash ? composeHomePlay({ ...pose.clash, enemyTeam }, pose.clash.ms, width) : pose.thrown ? composeThrow(pose.thrown, width, enemyTeam) : pose.field ? composeField(pose.field, width, enemyTeam) : composeDuel({ ...pose, isNight }, width, enemyTeam, performance.now());
+    if (isNight && (pose.field || !Object.keys(pose).some((key) => CLOSE_UPS.includes(key)))) lightNight(picture, pose.field ? 'field' : 'duel', performance.now());
+    const image = upscale(picture, scale);
     wrapper.classList?.toggle('is-field', Boolean(pose.field || pose.wall || pose.double || pose.grand));
+    wrapper.classList?.toggle('is-near', CLOSE_UPS.some((key) => pose[key]));
     wrapper.classList?.toggle('is-wall', Boolean(pose.wall || pose.double || pose.grand)); // 外野席が見えるよう、上の札をかくす
     const canvas = wrapper.querySelector('canvas');
     if (canvas.width !== image.w || canvas.height !== image.h) {

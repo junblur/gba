@@ -1,4 +1,5 @@
 import { inningText, sidesOf } from './innings.js';
+import { duskOf } from './weather.js';
 import { renderWeatherTag, weatherClass, weatherStyle } from './ui_weather.js';
 import { renderRecordBox, renderRecordStrip } from './ui_record.js';
 import { renderAimMark, renderControlSwitch } from './control_switch.js';
@@ -632,7 +633,7 @@ export function renderRoyalMatchScreen(state) {
   return `
     <section class="game-screen">
       ${renderScoreboard(m)}
-      <div class="rm-field-stage${stageClassOf(m.enemyTeam)}${weatherClass(m.weather)}" style="${weatherStyle(m.weather)}">
+      <div class="rm-field-stage${stageClassOf(m.enemyTeam)}${weatherClass(m.weather, m)}" style="${weatherStyle(m.weather)}">
         <div class="rm-hud-top">
           <div class="rm-score-board">
             <div class="rm-inning-box">
@@ -647,7 +648,7 @@ export function renderRoyalMatchScreen(state) {
           ${renderDiamondMini(m.runners)}
         </div>
 
-        <div class="rm-scene" data-enemy-team="${m.enemyTeam}">
+        <div class="rm-scene" data-enemy-team="${m.enemyTeam}" data-dusk="${duskOf(m)}">
           <canvas role="img" aria-label="投手と打者の対戦"></canvas>${cards.length ? renderRecordStrip(m, ownMember) : ''}${renderWeatherTag(m.weather)}
         </div>
 

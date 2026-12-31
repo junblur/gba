@@ -10,7 +10,7 @@ const lerp = (points, x) => {
 // near は、柵がどれだけ手前にあるか（横の位置ごと）。wall は柵の材料、high は画面での高さ。tall は、高くて跳びつけない側。
 // homer・long は、左・中・右ごとの、本塁打と長打の出やすさ（倍）。triple は三塁打、error は失策、leap は塀際で跳ぶ割合（倍）。
 // offWall は、長打が柵に当たる割合と向き（isStuck なら、うまって跳ね返らない）。mud（ぬかるみ）・hole（穴）・ice（凍った地面）・lost（白い球を見失う）は、打ち取った打球が安打に変わる割合
-const PLAIN = { near: [[0, 0]], wall: 'plank', high: [[0, 8]], tall: [], homer: [1, 1, 1], long: [1, 1, 1], triple: 1, error: 1, leap: 1, offWall: null, mud: 0, hole: 0, ice: 0, lost: 0 };
+const PLAIN = { near: [[0, 0]], wall: 'plank', high: [[0, 8]], tall: [], homer: [1, 1, 1], long: [1, 1, 1], triple: 1, error: 1, leap: 1, offWall: null, mud: 0, hole: 0, ice: 0, lost: 0, dust: 0 };
 const HQ = {
   ...PLAIN, near: [[0, 0], [56, -3], [112, 0]], high: [[0, 9]], homer: [0.92, 0.85, 0.92], triple: 1.3, error: 0.7, offWall: { share: 0.2, sides: [0, 1, 2], word: '柵に当たる' },
   name: '整ッタ芝', gloss: '広くてクセがない', note: '左右が同じ形で、広い。よく手入れされ、失策が少ない',
@@ -71,16 +71,18 @@ export function rollOffWall(team, random = Math.random) {
   return offWall && random() < offWall.share ? offWall.sides[Math.floor(random() * offWall.sides.length)] : null;
 }
 
+const DUST_LOST = 0.025; // 砂塵の日に、外野へのフライを見失う割合（weather.js の isDusty）
 // look は、守備の映像（fielding.js）での動き
 const GROUNDS = {
   mud: { label: '内野安打', gloss: 'ぬかるみで止まる', text: 'の打球が、ぬかるみで止まった！ 内野安打！' },
   hole: { label: '跳ネ球', gloss: '穴で急にはねる', text: 'の打球が、埋めた穴で大きくはねた！ 安打！' },
   ice: { label: '滑リ球', gloss: '凍った地面で速い', text: 'の打球が、凍った地面をすべって抜けた！ 安打！' },
+  dust: { label: '見失ウ', gloss: '砂ぼこりで見えない', text: 'の打球を、砂ぼこりで見失った！ 安打！' },
   lost: { label: '見失ウ', gloss: '白い球が雪にまぎれる', text: 'の打球を、雪にまぎれて見失った！ 安打！' },
 };
 // 打ち取ったはずの打球が、地面のせいで安打になるか。legHit は、固有の技で内野安打になる割合
-export function rollGround(team, legHit = 0, random = Math.random) {
-  const traits = traitsOf(team);
+export function rollGround(team, legHit = 0, random = Math.random, isDusty = false) {
+  const traits = { ...traitsOf(team), ...(isDusty ? { dust: DUST_LOST } : {}) };
   let rest = random() - legHit;
   if (rest < 0) return { label: '内野安打', text: ' 内野安打！' };
   const kind = Object.keys(GROUNDS).find((id) => (rest -= traits[id]) < 0);

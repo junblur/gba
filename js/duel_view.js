@@ -7,6 +7,7 @@ import { ART } from './art.js';
 import { filledHole, parkOf, puddle } from './ballparks.js';
 import { batLine } from './batting_form.js';
 import { drawDust } from './dust.js';
+import { drawDuelFires } from './night_light.js';
 import { CELL, courseOffset } from './course.js';
 import { bendAt } from './pitch_types.js';
 import { ballOnFingers, releasePoint } from './pitching_form.js';
@@ -742,6 +743,7 @@ export function composeDuel(pose, width, enemyTeam, windMs = 0) {
   const img = { w: base.w, h: base.h, data: base.data.slice(), rival: teamStyle(enemyTeam) };
   const { sway, lift = 0 } = PARK_ART[park.name] ?? {};
   swayTrees(img, base.trees, POST_TOP - lift, windMs, sway);
+  if (pose.isNight) drawDuelFires(img, width, windMs);
   const spots = layoutFor(width);
   // pose.mitt は、捕手がミットを動かした量
   const mitt = { x: spots.catcher + MITT.x + (pose.mitt?.x ?? 0), y: CATCHER_FOOT + MITT.y + (pose.mitt?.y ?? 0) };
