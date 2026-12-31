@@ -2492,6 +2492,7 @@ body {
 .hb-winds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 8px 6px 6px; text-align: center; }
 .hb-winds .wx-tag { position: static; justify-content: center; }
 .hb-winds > div > b { display: block; margin-top: 4px; font-size: 14px; } .hb-winds > div > small { font-size: 11px; font-weight: 700; }
+.hb-grounds { display: grid; gap: 4px; padding: 4px; } .hb-grounds > div > small { display: block; padding: 2px 8px; background: #a33a16; color: #fff6d6; font-size: 11px; font-weight: 900; }
 .hb-parks { margin: 0; padding: 2px 8px; list-style: none; }
 .hb-parks li { display: grid; grid-template-columns: 2.9em 6.2em 1fr; align-items: baseline; padding: 5px 0; border-bottom: 1px dashed #c9b278; font-size: 12px; font-weight: 700; }
 .hb-parks li:last-child { border: 0; } .hb-parks b { color: #a33a16; font-size: 15px; } .hb-parks small { font-size: 10px; }
@@ -2818,6 +2819,13 @@ body {
 .wx-line { display: flex; align-items: center; justify-content: center; gap: 9px; margin: 0; padding: 2px 8px; background: #20290f; color: #fff6d6; font-size: 13px; font-weight: 900; }
 .wx-line b { font-size: 17px; color: #ffe27a; } .wx-line em { padding: 0 6px; border-radius: 3px; background: #fff6d6; color: #1c1813; font-style: normal; }
 .wx-park-line { display: flex; align-items: baseline; justify-content: center; gap: 3px; padding: 1px 8px 3px; background: #20290f; color: #d9d2b4; font-size: 11px; font-weight: 700; }
+.pf-card { display: flex; align-items: center; gap: 8px; margin: 0; padding: 3px 8px 5px; background: #20290f; color: #fff6d6; }
+.pf-card p { flex: 1; min-width: 0; margin: 0; font-size: 12px; font-weight: 700; line-height: 1.4; text-align: left; }
+.pf-card b { margin-right: 6px; color: #ffe27a; font: 900 16px/1.2 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; }
+.pf-card small { color: #ffd9a0; font-size: 11px; } .pf-card span { display: block; }
+.pf-shape { flex: none; width: 74px; height: 66px; fill: none; }
+.pf-grass { fill: #5fa04a; } .pf-dirt { fill: #c89a5e; } .pf-line { stroke: #fff; stroke-width: 1.2; }
+.pf-plank { stroke: #a9804e; } .pf-sandbag { stroke: #e0c48a; } .pf-snow { stroke: #f4faff; } .pf-iron { stroke: #a4a9b6; }
 .wx-park-line b { color: #ffe27a; font-size: 13px; } .wx-park-line small { font-size: 9px; } .wx-park-line span { margin-left: 8px; }
 @media (prefers-reduced-motion: reduce) { .wx-rain .rm-scene::after, .wx-snow .rm-scene::after, .wx-rain .ch-layer::after, .wx-snow .ch-layer::after { animation: none; } }
 
