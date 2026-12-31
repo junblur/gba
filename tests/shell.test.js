@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync, existsSync } from 'node:fs';
 
 const read = p => readFileSync(new URL('../' + p, import.meta.url), 'utf8');
@@ -30,6 +31,15 @@ test('manifest: standalone で、アイコンのファイルが実在し、大�
     assert.equal(`${w}x${h}`, i.sizes);
   }
   assert.deepEqual(pngSize('icons/icon-180.png'), [180, 180]);
+});
+test('index.html: アイコンの番号（?v=）が、絵の中身と合う（違えば python3 tools/make_icons.py）', () => {
+  const links = [...read('index.html').matchAll(/href="(icons\/icon-(\d+)\.png)(?:\?v=(\w+))?"/g)];
+  assert.deepEqual(links.map(m => m[2]).sort(), ['180', '32']);
+  for (const [, path, size, version] of links) {
+    assert.deepEqual(pngSize(path), [Number(size), Number(size)]);
+    const hash = createHash('sha256').update(readFileSync(new URL('../' + path, import.meta.url))).digest('hex');
+    assert.equal(version, hash.slice(0, 8));
+  }
 });
 test('style.css: 連続タップの拡大防止、切り欠き・ホームバーの余白、ボタンの高さ', () => {
   const c = read('style.css');

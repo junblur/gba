@@ -45,6 +45,7 @@
 ├─ img/moves.png    # 隊員ごとの固有の技の絵（自動生成。手で直さない）
 ├─ img/messengers.png # 隊員ごとの伝令の絵（自動生成。手で直さない）
 ├─ sound/           # 環境音・爆撃の効果音・出撃のラッパ（自動生成。手で直さない。tools/sound/ の ambience.py・bomb_effects.py・bugle.py・alarm.py・stamp.py・store.py・dice.py・smoke.py・surgery.py・well.py・bath.py・tank.py・crash.py・gunfire.py・sheep.py・radio.py・voyage.py・faceoff.py で作り直す）。bgm_match・bgm_late・bgm_final・bgm_final_late.m4a は試合の曲、chance_*.m4a は好機の曲（チャンステーマ）、jingle_*.m4a は試合が終わったときの曲、bgm_homeward.m4a は結末の曲、bgm_camp.m4a は拠点の曲、bgm_enlist.m4a は入隊届の曲、bgm_order.m4a は試合前のオーダーの曲、README.md は音の素材の作者名とライセンス（どちらも消さない）
+├─ tools/make_icons.py  # ブラウザのタブとホーム画面のアイコン（icons/。夏帽をかぶった白球）を作り、index.html の番号も付け直す。タブ用（32）は、細かい所を省いた別の絵
 ├─ tools/stamp_images.py # 絵の番号を付ける。img/ の絵を作り直したら、最後に必ず実行する
 └─ js/
    ├─ config.js     # 定数定義（戦線・任務・病気・勲章・定期イベント・最大週数等）
