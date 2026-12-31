@@ -106,11 +106,19 @@ export function showHomeWord(root, { name, isSafe }, isGood) {
 export const closeHomeWord = (root) => root.querySelector('.hm-layer')?.remove();
 
 // 三塁を回った走者を、突っこませるか。onPick には、突入なら true を渡す。返り値は、下のボタンから答えるときに使う
-export function askHome(root, { name, rate }, onPick) {
+// kind は、third_runner.js の勝負（fly は外野フライ、ground は守る側の選択）
+const ASKS = {
+  run: { lead: '三塁を回る', text: '本塁へ突っこませるか？', yes: '突入！', no: '止まれ' },
+  fly: { lead: '外野フライ！ 三塁の', text: '捕ったら、本塁へ走らせるか？', yes: '突入！', no: '止まれ' },
+  ground: { lead: '三塁から本塁へ走る', text: '内野ゴロ！ どこへ投げる？', yes: '本塁へ！', no: '一塁へ' },
+};
+export function askHome(root, { name, rate, kind = 'run' }, onPick) {
+  const { lead, text, yes, no } = ASKS[kind];
+  const isDefense = kind === 'ground';
   const scene = root.querySelector('.rm-scene');
   const layer = scene.ownerDocument.createElement('div');
   layer.className = 'hm-ask';
-  layer.innerHTML = `<p>三塁を回る<b></b>！<br>本塁へ突っこませるか？</p><div><button type="button" data-action="home-pick">突入！<small>${rateText(rate)}</small></button><button type="button" data-action="home-pick">止まれ<small>三塁に残る</small></button></div>`;
+  layer.innerHTML = `<p>${lead}<b></b>！<br>${text}</p><div><button type="button" data-action="home-pick">${yes}<small>${rateText(isDefense ? 1 - rate : rate)}</small></button><button type="button" data-action="home-pick">${no}<small>${isDefense ? '1点やって、1死を取る' : '三塁に残る'}</small></button></div>`;
   layer.querySelector('b').textContent = name;
   const pick = (isGoing) => {
     layer.remove();

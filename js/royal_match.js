@@ -50,6 +50,7 @@ import { needsDefense } from './substitution.js';
 import { bendRunning, momentsOf, noteTurn, tryPickoff } from './ability_moments.js';
 import { extraLevelOf, hasSuppressRed, highBallEdge, matchupOf, pitchEdge, withKind } from './matchup.js';
 import { placeRunners, playSmallBall } from './small_ball.js';
+import { CHOICE_LABEL, thirdOf } from './third_runner.js';
 import { noteSteal } from './steal_play.js';
 import { handleMessenger } from './messengers.js';
 import { ballChance, skillOdds } from './manual_rules.js';
@@ -415,7 +416,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     walkProb = walkChance(pitCtrl * stamFactor) + (pitAbBonus.walkGiven || 0);
     const skill = fieldingSkill(team, enemyDef);
     hitProb = Math.max(0.05, hitProb + skill.hit);
-    for (const key of ['sac', 'dp']) odds[key] *= skill[key]; // 2塁からの生還（score）は、home_rules.js が肩力を見る
+    odds.dp *= skill.dp; // 走者の生還は、home_rules.js と third_runner.js が肩力を見る
     const stuff = stuffBonus(activePitcher, stamFactor);
     kProb = clamp(kProb + stuff.strikeout, 0.04, 0.5);
     hitProb = clamp(hitProb + stuff.hit, 0.08, 0.62);
@@ -427,7 +428,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
       hitProb = clamp(0.27 + (teamMeet - defense.control) * 0.003 + moraleFactor + lvFactor - enemyPit.defense * DEFENSE_HIT_RATE + defense.hit, 0.08, 0.62);
       hrProb = clamp(0.04 + defense.homer(teamPower) + (chosenTactic?.hrMod || 0) + lvFactor * 0.5, 0.01, 0.25);
       kProb = clamp(0.18 - (teamMeet - defense.control) * 0.002 + (chosenTactic?.kMod || 0) + defense.strikeout, 0.04, 0.5);
-      for (const key of ['sac', 'dp']) odds[key] *= defense.odds[key];
+      odds.dp *= defense.odds.dp;
     } else {
       const defense = rivalDefense({ ...enemyPit.pitcher, ...rivalPitches(m.enemyTeam, m.enemyRelief) }, { control: enemyPit.control + getBuffBonus(m, 'enemy', 'control'), fatigue: enemyFatigue.rate, power: enemyDef, balance: rivalTeam(m.enemyTeam).balance.defend });
       hitProb = clamp(0.27 + (teamMeet - defense.control) * 0.003 + moraleFactor + lvFactor - enemyPit.defense * DEFENSE_HIT_RATE + defense.hit, 0.08, 0.62);
@@ -558,7 +559,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     m.runners = formatRunners([true, bases[0], bases[1]]);
     outcomeText = `${m.inning}：${batterName}${ground.text}${runsScored > 0 ? '1点' : ''}`;
   } else {
-    out = rollOut(bases, m.outs, { ...odds, advance: move.advances ? 1 : chosenTactic?.advanceMod ?? 0 }, { names: runnerNames, shift: isOwnBatting ? m.enemyShift : m.ownShift, fielders, tendency: isOwnBatting ? tendencyOf(chosenTactic?.id) : enemyBatter.tendency });
+    out = rollOut(bases, m.outs, { ...odds, advance: move.advances ? 1 : chosenTactic?.advanceMod ?? 0 }, { names: runnerNames, shift: isOwnBatting ? m.enemyShift : m.ownShift, fielders, tendency: isOwnBatting ? tendencyOf(chosenTactic?.id) : enemyBatter.tendency, third: thirdOf(m, { speed: isOwnBatting ? stealSpeedOf(team.find(({ name }) => name === runnerNames[2]), m.pinch) : runSpeedOf(m, runnerNames[2]), ids: [activeBatter?.id, team.find(({ name }) => name === runnerNames[2])?.id, activePitcher?.id] }) });
     m.outs += out.outs;
     [runsScored, label] = [out.runs, out.label];
     m.runners = formatRunners(out.bases);
@@ -600,8 +601,9 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
 
   const outsAfterPlay = m.outs;
   const { cutter = null } = hit ?? {};
-  const home = hit?.home?.isGoing || hit?.home?.isAsked ? { ...hit.home, rivalFace: rivalFaceOf(m, nineOf(m).find(({ name, pos }) => (isOwnBatting ? pos === '捕' : name === hit.home.name)) ?? enemyBatterOf(m)), runnerId: team.find(({ name }) => name === hit.home.name)?.id ?? null } : null;
-  const isCutHome = hit?.label === '本塁憤死';
+  const race = hit?.home ?? out?.home; // 本塁の勝負
+  const home = race?.isGoing || race?.isAsked ? { ...race, rivalFace: rivalFaceOf(m, nineOf(m).find(({ name, pos }) => (isOwnBatting ? pos === '捕' : name === race.name)) ?? enemyBatterOf(m)), runnerId: team.find(({ name }) => name === race.name)?.id ?? null } : null;
+  const isCutHome = (hit?.label ?? out?.label) === '本塁憤死';
   const wall = hit?.wall ?? out?.wall; // 塀ぎわで跳んだ人
   const parkNote = ground?.gloss ?? out?.gloss ?? (hit?.offWall != null ? traitsOf(m.enemyTeam).offWall.word : null);
   // 打ったあとの映像（fielding.js）の材料。before・after は、塁に走者がいるか
@@ -650,7 +652,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     pitchesBefore,
     field,
     ...(error ? { error } : {}),
-    ...(special ? { label: special.label, isGood: special.isGood, bunt: special.bunt, isPass: special.isPass } : label ? { label, isGood: !isCutHome && (runsScored > 0 || label === ADVANCE_LABEL || ['error', 'single', 'double', 'walk', 'strikeout'].includes(kind)) } : {}),
+    ...(special ? { label: special.label, isGood: special.isGood, bunt: special.bunt, isPass: special.isPass } : label ? { label, isGood: !isCutHome && (runsScored > 0 || label === ADVANCE_LABEL || label === CHOICE_LABEL || ['error', 'single', 'double', 'walk', 'strikeout'].includes(kind)) } : {}),
     ...(dropped ? { dropped } : {}),
     ...(label === '死球' ? { isHitByPitch: true } : {}),
   }, { batter: activeBatter, power: isOwnBatting ? teamPower : enemyBat.power }), { bases: bases.map(Boolean), outs: outsBefore }, outsAfterPlay);
