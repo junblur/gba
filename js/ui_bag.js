@@ -4,6 +4,7 @@ import { gearStatus, isPrepared } from './gear.js';
 import { toolPlace } from './island.js';
 import { renderItemIcon } from './item_icon.js';
 import { ITEM_DEFS } from './items.js';
+import { tagPlace } from './ui_kaii.js';
 import { renderShelfBand } from './ui_shelf.js';
 
 export const BAG_GUIDE = '道具を使うと、効果を発揮する。'; // 道具を使ったあとは、代わりに結果（state.itemNote）を出す
@@ -28,6 +29,11 @@ export function bagKindOf(state) {
   return Object.keys(BAG_KINDS).find((kind) => held.some(({ def }) => kindOf(def) === kind)) ?? 'food';
 }
 
+function placeLabel(state, id) {
+  const place = toolPlace(state, id) ?? tagPlace(state, id);
+  return place && `[${place}]`;
+}
+
 const ROW_CLASSES = { passive: 'is-passive', curse: 'is-curse' };
 
 const useButton = (id, label, choice) =>
@@ -47,7 +53,7 @@ function renderRow(state, { def, qty }) {
         <div class="item-row ${ROW_CLASSES[def.category] ?? ''}">
           ${renderItemIcon(def.id)}
           <div class="item-info">
-            <div class="item-name">${def.name}<span class="item-qty">${isUsable ? `×${qty}` : def.isMedal ? '勲章' : `[${toolPlace(state, def.id)}]`}</span></div>
+            <div class="item-name">${def.name}<span class="item-qty">${isUsable ? `×${qty}` : def.isMedal ? '勲章' : placeLabel(state, def.id)}</span></div>
             <div class="item-desc">${def.desc}</div>
           </div>
           ${renderUse(state, def)}

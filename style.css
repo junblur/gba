@@ -1425,7 +1425,7 @@ body {
 @media (prefers-reduced-motion: reduce) { .tk-actor[data-who="ball"] { transition: none; } }
 
 /* ===== 道具袋の絵（1つ32ドット四方・横に1列） ===== */
-.item-icon { flex: none; width: 32px; height: 32px; background: url("img/items.png?v=3a02f59a") calc(var(--item) * -32px) 0 no-repeat; image-rendering: pixelated; }
+.item-icon { flex: none; width: 32px; height: 32px; background: url("img/items.png?v=cb4cbbdd") calc(var(--item) * -32px) 0 no-repeat; image-rendering: pixelated; }
 .item-icon + .item-info .item-desc { text-wrap: balance; } /* 最後の1文字だけが、次の行に落ちないようにする */
 
 /* ごほうび・会話・帰還の画面に出す、道具の絵 */
@@ -3251,3 +3251,16 @@ button.hd-bar.is-pass { padding: 4px 8px; border-color: #b9c4d6; background: #1f
 .cm-word span { display: inline-block; margin-top: 3px; padding: 2px 10px; background: #14110de6; color: #fff6d6; font: 900 14px/1.4 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; }
 @keyframes cmPop { from { opacity: 0; transform: scale(2.2); } to { opacity: 1; transform: none; } }
 .rm-field-stage:has(.cm-word) .wx-tag { visibility: hidden; }
+
+/* 怪異ルートの、九つ目の棚の札と「気配」（ui_kaii.js）と、白い落下傘（kaii_scenes.js） */
+.shelf-dock .tile-char { white-space: nowrap; }
+.kaii-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.kaii-sense { display: flex; align-items: center; gap: 5px; color: #d8c4f0; font-size: 12px; white-space: nowrap; } .kaii-sense span { display: flex; gap: 2px; }
+.kaii-sense i { box-sizing: border-box; width: 7px; height: 11px; border: 1px solid #8f7aa8; background: #241c2c; } .kaii-sense i.is-on { border-color: #e3cdfb; background: #b48be0; }
+.shelf-cell.has-sense .item-icon { --glow: calc(3px + var(--sense) * 1px); animation: kaiiSense 3.2s steps(4) infinite; }
+@keyframes kaiiSense { 50% { filter: drop-shadow(0 0 var(--glow) #b48be0); } }
+.tk-actor[data-who^="cloth"] { z-index: 56 !important; width: 112px; height: 46px; margin-left: -56px; transition: none; }
+.tk-actor[data-who="toe"] { z-index: 55 !important; width: 22px; height: 28px; margin-left: -75px; transition: none; } /* 布の中心から、左端まで64px */
+.tk-actor:is([data-who^="cloth"], [data-who="toe"]) .tk-figure { background-size: 100% 100%; } .tk-actor:is([data-who^="cloth"], [data-who="toe"]) .tk-breath { display: none; }
+.tk-gift.is-second { right: 48px; } .tk-text:has(~ .tk-gift.is-second:not([hidden])) { padding-right: 78px; }
+@media (prefers-reduced-motion: reduce) { .shelf-cell.has-sense .item-icon { animation: none; } }

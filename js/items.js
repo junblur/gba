@@ -192,6 +192,14 @@ export const ITEM_DEFS = {
 
   // ===== 戦線の食べ物・体力や士気の物・治す物（使う処理は ration_use.js）=====
   ...RATION_DEFS,
+
+  // ===== 怪異ルートの札（kaii.js）=====
+  tag_307: {
+    id: 'tag_307',
+    name: '三〇七札',
+    category: 'passive',
+    desc: '名はなく、番号だけの錆びた認識票。なぜか、鬼哭島の小屋が頭に浮かぶ。',
+  },
 };
 
 /**

@@ -329,7 +329,7 @@ const exchangeDesk = createExchangeDesk({
 });
 
 // 鬼哭島の棚の画面の操作（ui_shelf.js）
-const shelfDesk = createShelfDesk({ getState: () => state, commit() { saveState(state); render(); } });
+const shelfDesk = createShelfDesk({ getState: () => state, commit() { if (state.screen === 'event') cursorIndex = 0; saveState(state); render(); } });
 // 闇競蜥蜴の画面の操作（ui_lizard.js）
 const lizardDesk = createLizardDesk({ sound: matchSound, getState: () => state, commit() { cursorIndex = 0; saveState(state); render(); } });
 // 司令本部の「保」の操作（command_dock.js）
@@ -565,6 +565,7 @@ function handleAction(action, target) {
     case 'event-next':
       if (finishTalk()) return; // 文字が出ている途中なら、最後まで出すだけにする
       nextEventPage(state);
+      if (state.screen === 'shelf') shelfDesk.showNinth();
       cursorIndex = 0;
       break;
     case 'finish-match-temp':

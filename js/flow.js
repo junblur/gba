@@ -23,7 +23,8 @@ import { COMFORT_CHANCE, findRation, receive } from './ration_find.js';
 import { isCovered, mapRate, startGearWeek, STITCHED_DAMAGE_RATE, withoutMap } from './gear.js';
 import { growthRate } from './form_growth.js';
 import { missionPay, settlePay } from './pyo.js';
-import { landTools, searchTool, toolWarBonus } from './island.js';
+import { isAtShelf, landTools, searchTool, toolWarBonus } from './island.js';
+import { isTwinDue, noteDeparture, TAG_SEAT, TAG_TWIN } from './kaii.js';
 import { countDodge, countMission, dueMedal, medalWarBonus } from './medals.js';
 import { AWARDS, GOLD_MEDAL } from './medal_defs.js';
 import { pitchName, SPECIAL_BALLS } from './pitch_types.js';
@@ -226,6 +227,7 @@ export function selectFront(state, frontId) {
   state.passage = 'out';
   if (frontId === CLINIC) return arriveClinic(state).clinic && isDollsDue(state) ? openEvent(state, DOLLS) : state;
   hideClinic(state);
+  noteDeparture(state, frontId);
   state.front = frontId;
   state.tourWeeksLeft = TOUR_WEEKS;
   state.hasRested = false;
@@ -239,7 +241,8 @@ export function selectFront(state, frontId) {
     frontId === 'curse'
       ? `鬼哭島に上陸した。${curseNote ?? '爆撃は来ないが油断するな！'}`
       : `戦線へ到着。${TOUR_WEEKS}週間の任務を生き残れ！`;
-  return isIslandDue(state) ? openEvent(state, ISLAND) : state;
+  if (isIslandDue(state)) return openEvent(state, ISLAND);
+  return isTwinDue(state) ? openEvent(state, TAG_TWIN) : state;
 }
 
 export function doEarlyReturn(state) {
@@ -706,6 +709,15 @@ export function closeCitation(state, rng = Math.random) {
   return isGold ? closeMissionResult(state, rng) : backToHome(state);
 }
 
+// 棚の画面へ戻る。main.js が、九つ目の棚を選んだ所から見せる
+function backToShelf(state) {
+  state.screen = 'shelf';
+  return state;
+}
+
+// 二枚目の札の話のあと。そのまま島の拠点に戻るときだけ、先に棚を見せる
+const showNinthShelf = (state) => (state.screen === 'base' && state.passage !== 'stranded' && isAtShelf(state) ? backToShelf(state) : state);
+
 // 出来事を1ページ進める。終わったら、任務の結果を閉じたあとの続きへ戻る
 export function nextEventPage(state, rng = Math.random) {
   const { id, step } = state.event;
@@ -718,6 +730,8 @@ export function nextEventPage(state, rng = Math.random) {
     return backToHome(state);
   }
   if (id === TEA) return backToHome(state); // もう帰還は済んでいるので、同じ
+  if (id === TAG_SEAT) return backToShelf(state); // 週は進んでいないので、任務のあとの続きへは戻らない
+  if (id === TAG_TWIN) return showNinthShelf(closeMissionResult(state, rng));
   return id === INTRO ? chooseFirstFront(state) : closeMissionResult(state, rng);
 }
 

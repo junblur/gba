@@ -61,6 +61,9 @@ const PEOPLE = {
   herd_3: { name: '羊', lean: 0, image: 'sheep_pack' },
   tin: { name: '飯盒', lean: 0 },
   boot: { name: '靴', lean: 0 },
+  cloth: { name: '白い落下傘', lean: 0, image: 'parachute' },
+  cloth_flat: { name: '白い落下傘', lean: 0, image: 'parachute_flat' },
+  toe: { name: '軍靴', lean: 0, image: 'boot_up' },
   unique_pitcher: { name: '泉水', lean: 0 },
   unique_shortstop: { name: '堰口', lean: 14, isRight: true },
   karakuri: { name: 'カラクリ', lean: 14, isRight: true },
@@ -143,6 +146,10 @@ export const SPOTS = {
   herd_3: { off: [118, 2], right: [92, 2] },
   tin: { off: [62, -40], ground: [55, 16], close: [44, 6] },
   boot: { off: [76, -40], ground: [69, 28] },
+  // 白い落下傘と、その端から出た軍靴。軍靴は、布の左端に合わせて style.css でずらす
+  cloth: { off: [150, 6], ground: [68, 6] },
+  cloth_flat: { off: [150, 6], ground: [68, 6] },
+  toe: { off: [150, 9], ground: [68, 9] },
   unique_pitcher: { off: [114, 30], duck: [60, -16, -1], facing: [61, 14, -1], drink: [79, 18, -1], stand: [53, 32], side: [37, 30] },
   unique_shortstop: { off: [114, 18], duck: [60, -16], stand: [82, 18], edge: [87, 24], between: [62, 14], leaving: [60, 30, -1] },
 };
@@ -211,7 +218,7 @@ export function renderEventStage(state) {
   return `
     <div class="tk-stage ${stageClass}" data-action="event-next">${snow}${rain}${puffs}${wreck}${tank}${actors}${photo}${spares}
       <div class="tk-sign" hidden></div>
-      <div class="tk-bubble is-plain"><div class="tk-name"></div><div class="tk-text" role="status"></div><i class="item-icon tk-gift" aria-hidden="true" hidden></i><i class="tk-more" hidden></i></div>
+      <div class="tk-bubble is-plain"><div class="tk-name"></div><div class="tk-text" role="status"></div><i class="item-icon tk-gift" aria-hidden="true" hidden></i><i class="item-icon tk-gift is-second" aria-hidden="true" hidden></i><i class="tk-more" hidden></i></div>
     </div>`;
 }
 
@@ -292,11 +299,13 @@ function showPhoto(stage, { photo }) {
   picture.style.cssText = `left:calc(${x}% + ${shift}px);bottom:${y}px`;
 }
 
-// 見つけた物・もらった物の絵。吹き出しの右に出す
+// 見つけた物・もらった物の絵。吹き出しの右に、2つまで出す
 function showGift(stage, { gift }) {
-  const picture = stage.querySelector('.tk-gift');
-  picture.hidden = !gift;
-  if (gift) picture.style.setProperty('--item', iconIndex(gift));
+  const shown = [gift ?? []].flat().reverse(); // 右の端から置く
+  stage.querySelectorAll('.tk-gift').forEach((picture, index) => {
+    picture.hidden = !shown[index];
+    if (shown[index]) picture.style.setProperty('--item', iconIndex(shown[index]));
+  });
 }
 
 function showName(stage, { who, put }, heroName) {

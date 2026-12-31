@@ -5,6 +5,7 @@
 // 獅子堂の「基本」は大笑いの顔。静かな場面は、looks で shishidou_calm に替える
 // 試合後の、はじめのやりとりだけ、試合の結果（win・lose・draw）で変わる。書き方は events.js の説明と同じ
 import { MEDAL } from './ability_awards.js';
+import { isTagPlaced } from './kaii.js';
 import { GOLD_MEDAL } from './medal_defs.js';
 import { GOLD_PAGES } from './medal_scenes.js';
 
@@ -104,6 +105,13 @@ const NINTH_SHELF = [
   { who: SHISHIDOU, looks: { shishidou: 'shishidou' }, face: { shishidou: 'cry' }, text: '……そうか。……<em>そうか</em>。' },
 ];
 const islandKey = (result) => `${result}Island`;
+// 三〇七札（kaii.js）を、九つ目の棚に置いたままの人
+const TAGGED_SHELF = [
+  ...NINTH_SHELF.slice(0, 3),
+  { who: 'hero', text: '……九つ目の棚で、<em>札を一枚</em>、預かってもらっています。' },
+  { who: SHISHIDOU, looks: { shishidou: 'shishidou' }, face: { shishidou: 'cry' }, text: '……そうか。あの席も、<em>一人</em>ではないか。' },
+];
+const taggedKey = (result) => `${result}Tagged`;
 
 const ROLLCALL = [
   { who: SHISHIDOU, looks: { shishidou: 'shishidou_calm' }, face: { hero: 'base' }, text: '……いいな、貴様らは。<em>帰る隊</em>がある。' },
@@ -154,9 +162,10 @@ export const ROLLCALL_SCENES = [
   {
     place: 'hq',
     // eventFlags に残した最終戦の結果と、鬼哭島の話を最後まで見たかで、会話を選ぶ
-    outcomeOf: ({ eventFlags, eventCounts }) => {
-      const result = eventFlags.finalMatch;
-      return (eventCounts?.island ?? 0) >= ISLAND_PARTS ? islandKey(result) : result;
+    outcomeOf: (state) => {
+      const result = state.eventFlags.finalMatch;
+      if ((state.eventCounts?.island ?? 0) < ISLAND_PARTS) return result;
+      return isTagPlaced(state) ? taggedKey(result) : islandKey(result);
     },
     pages: [
       { put: { hero: 'back', hirata: 'side', shishidou: 'mid', amagi: 'edge' }, face: { shishidou: 'smirk' }, text: '御前大試合が、終わった。<em>最後の整列</em>だ。' },
@@ -164,6 +173,7 @@ export const ROLLCALL_SCENES = [
     outcomes: Object.fromEntries(Object.entries(OPENINGS).flatMap(([result, opening]) => [
       [result, { pages: [...opening, ...ROLLCALL, ...SUNSET, ...PROMISE, ...GOLD_PAGES] }],
       [islandKey(result), { pages: [...opening, ...ROLLCALL, ...NINTH_SHELF, ...SUNSET, ...PROMISE, ...GOLD_PAGES] }],
+      [taggedKey(result), { pages: [...opening, ...ROLLCALL, ...TAGGED_SHELF, ...SUNSET, ...PROMISE, ...GOLD_PAGES] }],
     ])),
     // 金糸勲章と、次の主人公にも引き継ぐ「生還勲章」。このあと勲記を見せて、終幕へ続く
     reward: { item: { id: GOLD_MEDAL, count: 1 }, ability: MEDAL, face: { hero: 'smirk' }, text: '<em>第一補給隊</em>、任務完了。……全員で、<em>帰ろう</em>！' },

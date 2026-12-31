@@ -1,12 +1,14 @@
 // 鬼哭島の「九つの棚」の画面。持ち出す道具を入れ替える。戦線では、同じ棚を控えの帳面として見るだけ
 // 決まりは island.js。いま選んでいる道具などは、セーブに入れない（view）
 import { FRONTS } from './config.js';
-import { WELL } from './events.js';
+import { openEvent, WELL } from './events.js';
 import {
   isAtShelf, isBadTool, isFound, isGoodTool, isShelfKnown, isStuck, outTools, shelfOf, storeTool, takeTool, TOOL_GROUPS, toolDef, TOOLS,
 } from './island.js';
 import { renderItemIcon } from './item_icon.js';
+import { hasSeenSeat, liftTag, placeTag, TAG_SEAT } from './kaii.js';
 import { renderStatusHeader } from './ui_hud.js';
+import { ninthMessage, renderTagIcon, senseGlow, TAG_DOCK, TAG_NOTES, tagDock } from './ui_kaii.js';
 
 const NINTH = 'ninth'; // 九つ目の棚。道具の跡も、名札もない
 const CELLS = ['ball', 'mask', NINTH, 'glove', 'bat', 'boots', 'canteen', 'cap', 'band']; // 左上から
@@ -69,8 +71,9 @@ function tagOf(state, kind) {
 function renderCell(state, view, kind, index) {
   const { x, y, edge } = CELL_STEP;
   const style = `left:${edge + (index % COLUMNS) * x}px;top:${edge + Math.floor(index / COLUMNS) * y}px`;
-  const open = `<button type="button" class="shelf-cell${view.picked === kind ? ' is-picked' : ''}" style="${style}" data-action="shelf-pick" data-kind="${kind}"`;
-  if (kind === NINTH) return `${open} aria-label="九つ目の棚"><b class="shelf-name is-torn"></b></button>`;
+  const glow = kind === NINTH ? senseGlow(state) : 0;
+  const open = `<button type="button" class="shelf-cell${view.picked === kind ? ' is-picked' : ''}${glow ? ' has-sense' : ''}" style="${style}${glow ? `;--sense:${glow}` : ''}" data-action="shelf-pick" data-kind="${kind}"`;
+  if (kind === NINTH) return `${open} aria-label="九つ目の棚">${renderTagIcon(state)}<b class="shelf-name is-torn"></b></button>`;
   const { out, bag } = shelfOf(state);
   const isAway = !isFound(state, kind) || out.includes(kind) || bag.includes(kind); // 棚に、跡だけが残る
   const icon = isAway ? `<span class="shelf-trace">${renderItemIcon(`kikoku_${kind}_good`)}</span>` : renderItemIcon(toolDef(state, kind).id);
@@ -90,7 +93,7 @@ function describe(state, kind) {
 function messageOf(state, { picked, isSwapping, note }) {
   if (note) return note;
   if (isSwapping) return `${title(state, picked)}${groupName(picked)}は、いっぱいだ。どれと入れ替える？`;
-  if (picked === NINTH) return '<b>九つ目の棚</b>道具の跡もない。名札は、はがしてある。';
+  if (picked === NINTH) return ninthMessage(state);
   if (picked) return describe(state, picked);
   return isAtShelf(state) ? '持ち出す道具を選べ。<br>試合用は3つ、任務用は2つまでだ。' : '棚の控えだ。<br>入れ替えは、鬼哭島でしかできない。';
 }
@@ -98,6 +101,8 @@ function messageOf(state, { picked, isSwapping, note }) {
 function dockOf(state, { picked, isSwapping, note }) {
   const back = { label: '戻る', action: 'shelf-leave' };
   if (isSwapping) return [{ label: 'やめる', action: 'shelf-cancel' }];
+  const tag = picked === NINTH && !note && tagDock(state);
+  if (tag) return [tag, back];
   if (note || !isAtShelf(state) || !TOOLS[picked] || !isGoodTool(state, picked)) return [back];
   if (isOut(state, picked)) return [{ label: '棚へ戻す', action: 'shelf-store' }, back];
   return [hasRoom(state, groupOf(picked)) ? { label: '持ち出す', action: 'shelf-take' } : { label: '入れ替える', action: 'shelf-swap' }, back];
@@ -119,6 +124,9 @@ export function renderShelfScreen(state, view = IDLE) {
     </section>`;
 }
 
+// 棚から下のボタンへ移るとき、はじめに選ばれている所。札を取るボタンだけは、うっかり押さないように「戻る」を選ぶ
+const dockStart = (state, view) => ({ row: ROWS.dock, col: dockOf(state, view)[0].action === TAG_DOCK.lift.action ? 1 : 0 });
+
 const keep = (index, length) => Math.max(0, Math.min(length - 1, index));
 const STEPS = { up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1] };
 
@@ -136,7 +144,7 @@ export function createShelfDesk({ getState, commit }) {
   let isFromBag = false; // 道具袋から入ったか。戻る先が変わる
 
   const show = (changes) => { view = { ...IDLE, ...changes }; commit(); };
-  const pick = (picked, at) => show({ picked, ...(at && { at }) });
+  const pick = (picked, at = dockStart(getState(), { ...IDLE, picked })) => show({ picked, at });
 
   function enter(state) {
     isFromBag = state.screen === 'roster';
@@ -152,6 +160,16 @@ export function createShelfDesk({ getState, commit }) {
   }
   function store(state) {
     if (storeTool(state, view.picked)) show({ picked: view.picked, note: `${title(state, view.picked)}棚へ戻した。` });
+  }
+  // はじめて置いたときだけ、会話が始まる
+  function putTag(state) {
+    if (!placeTag(state)) return;
+    if (hasSeenSeat(state)) return void show({ picked: NINTH, note: TAG_NOTES.put });
+    openEvent(state, TAG_SEAT);
+    commit();
+  }
+  function takeTag(state) {
+    if (liftTag(state)) show({ picked: NINTH, note: TAG_NOTES.lift });
   }
   const swap = () => show({ picked: view.picked, isSwapping: true, at: { row: ROWS.slots, col: SLOTS.findIndex(({ group }) => group === groupOf(view.picked)) } });
 
@@ -188,7 +206,7 @@ export function createShelfDesk({ getState, commit }) {
     const { row, col } = view.at;
     if (row === ROWS.dock) return ACTIONS[dockOf(state, view)[keep(col, dockOf(state, view).length)].action](state);
     if (row === ROWS.slots && view.isSwapping) return pressSlot(state, SLOTS[col]);
-    show({ ...view, at: DOCK_START });
+    show({ ...view, at: dockStart(state, view) });
   }
   const ACTIONS = {
     'shelf-pick': (state, { kind }) => { if (CELLS.includes(kind)) pick(kind); },
@@ -196,6 +214,8 @@ export function createShelfDesk({ getState, commit }) {
     'shelf-take': take,
     'shelf-store': store,
     'shelf-swap': swap,
+    [TAG_DOCK.put.action]: putTag,
+    [TAG_DOCK.lift.action]: takeTag,
     'shelf-cancel': () => pick(view.picked),
     'shelf-leave': leave,
     'pad-dir': move,
@@ -205,6 +225,8 @@ export function createShelfDesk({ getState, commit }) {
 
   return {
     render: (state) => renderShelfScreen(state, view),
+    // 札の話から戻ったときに、九つ目の棚を選んでおく。描き直すのは、呼んだ側
+    showNinth() { view = { ...IDLE, picked: NINTH, at: dockStart(getState(), { ...IDLE, picked: NINTH }) }; },
     // 受け持つ操作なら、済ませて true を返す
     handle(action, target) {
       const state = getState();

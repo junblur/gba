@@ -35,6 +35,7 @@
   - `lizard`: 闇競蜥蜴の記録 `{ seed, race, winners, bet }`。`seed` は番組の種（出走表・掛け率・着順は、ここから毎回同じに作る）、`race` は次に走るレース（0〜3）、`winners` は一着の名前、`bet` は走っている賭け `{ type, picks, stake, nen }`（走っていなければ `null`、見物なら `picks` が空）。戦線を選ぶと `null` に戻る。前の版のセーブにはなく、ないときは、はじめて「競」に入ったときに作る。はじめの会話を見たかは `eventFlags.hasMetLizard`
   - `shelf`: 鬼哭島の棚の道具の置き場所 `{ out, bag }`（道具の種類の名前を並べる）。`out` は持ち出した物、`bag` は荷の中の物で、どちらにもなければ島の棚。前の版のセーブにはないので、厄1つと良い物を、枠に入るだけ持ち出していたことにする（`js/island.js` の `shelfOf`）
   - `toolMisses`: 浄化で外れた回数 `{ 道具の種類: 数 }`。派遣をまたいで残り、直ると `0` に戻る。前の版のセーブにはなく、ないときは0回とする
+  - `kaii`: 怪異ルートの記録 `{ isPlaced, sense, leftWeek }`（9章）。`isPlaced` は三〇七札が九つ目の棚にあるか、`sense` は「気配」（0〜100）、`leftWeek` は札を置いて島を出た週（出る前は `null`）。前の版のセーブにはなく、ないときは `{ false, 0, null }` とみなす
   - タイチョーの記録（9章）: `eventCounts` の `taicho_meet`（出会い）・`taicho`（くり返しの話）・`taicho_home`（引き取り）。`eventFlags` の `lastTaicho`（前回の話）・`taichoNextWeek`（次に起きてよい週）・`hasBeenRanked`（群れの順番を見た）。話の間だけ、`event` に `pyo`（拾った額）か `learner`（覚える人と能力 `{ id, ability }`）が入る。前の版のセーブにはなく、ないときは、まだ会っていないとする
   - `medalCounts`: 勲章のために数える数 `{ strikeouts, homers, wins, missions, dodges }`（4章）。前の版のセーブになければ0から数える。`citation` は、勲記を見せている勲章の id
   - `gameoverReason`: `string | null`（死因テキスト）

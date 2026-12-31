@@ -3,6 +3,7 @@
 import { ABILITY_DEFS } from './abilities.js';
 import { TACTIC_NOTES } from './handbook_pages.js';
 import { ITEM_DEFS } from './items.js';
+import { TAG } from './kaii.js';
 import { MEDALS } from './medal_defs.js';
 import { PITCH_TYPES } from './pitch_types.js';
 import { ATK_TACTICS, DEF_TACTICS } from './tactics.js';
@@ -38,7 +39,7 @@ function abilityTab(label, note, isIn, hint = null) {
 const ballRow = ({ name, gloss, note }) => row('', `<b>${name}</b><em>${gloss}</em>`, note);
 const balls = Object.entries(PITCH_TYPES).map(([id, type]) => ({ id, ...type }));
 
-const isIsland = ({ id }) => id.startsWith('kikoku_');
+const isIsland = ({ id }) => id.startsWith('kikoku_') || id === TAG; // 三〇七札も、棚に置く物なので、いっしょに並べる
 const itemRows = (isIn, hint = null) => (state) => {
   const owned = ownedItems(state);
   return rowsOf(Object.values(ITEM_DEFS).filter(isIn), ({ id }) => owned.has(id), hint, (def) => row(renderItemIcon(def.id), `<b>${def.name}</b>`, def.desc));

@@ -14,6 +14,7 @@ import summer_cap
 import tobacco_marks as marks
 from item_shapes_gear import GEAR_SHAPES
 from item_shapes_new import SHAPES
+from kaii_parts import TAGS
 from medal_shapes import MEDALS, draw_icon
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'img', 'items.png')
@@ -518,6 +519,7 @@ ICONS = {
     'spirit_charm': GEAR_SHAPES['spirit_charm'],
     'smelly_sock': GEAR_SHAPES['smelly_sock'],
     'fried_tofu': GEAR_SHAPES['fried_tofu'],
+    'tag_307': TAGS['tag_307'],
     'leaflet': leaflet,
     'grenade': grenade,
     'candy': candy,
@@ -527,6 +529,9 @@ ICONS = {
     'monkey': monkey,
     'sting': sting,
     'jerky': jerky,
+    'tag_polished': TAGS['tag_polished'],
+    'tag_clean': TAGS['tag_clean'],
+    'tag_soil': TAGS['tag_soil'],
 }
 
 

@@ -1,5 +1,5 @@
 // 環境音。いまの場面に合う音を選び、くり返し流す。場面が変わったら、ゆっくり入れ替える
-import { placeOf } from './events.js';
+import { eventPage, placeOf } from './events.js';
 import { AMBIENCE_SOUNDS, LOOP } from './ambience_data.js';
 import { isHomeward } from './homeward.js';
 import { GOLD_MEDAL } from './medal_defs.js';
@@ -27,6 +27,7 @@ export function ambienceFor(state, previous = null) {
   if (state.screen === 'royal_match' && state.royalMatch?.weather?.sky === 'rain') return 'rain'; // 雨の試合
   if (state.screen === 'medal' && state.citation === GOLD_MEDAL) return PLACE_SOUNDS.hq_dusk; // 日没の点呼と、結末の道のあいだ
   if (state.screen === 'lizard') return state.lizard?.bet ? null : soundOf(state.front); // 走っている間は、波の音を止めて、足音と缶を聞かせる
+  if (state.screen === 'event' && eventPage(state).isHushed) return null;
   if (state.screen === 'event') return EVENT_SOUNDS[state.event.id] ?? soundOf(placeOf(state) ?? state.front);
   return soundOf(FRONT_SCREENS.includes(state.screen) ? state.front : SCREEN_PLACES[state.screen]);
 }
