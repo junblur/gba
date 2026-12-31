@@ -2836,6 +2836,8 @@ button.hd-bar { cursor: pointer; animation: hdGlow 1.4s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { button.hd-bar { animation: none; } }
 
 /* 敬遠（js/ui_pass.js） */
+button.hd-bar.is-hide { padding: 4px 8px; border-color: #b58ad0; background: #3a2247; animation: none; }
+.hd-bar.is-hide b { font-size: 15px; }
 button.hd-bar.is-pick { padding: 4px 8px; border-color: #c9b98a; background: #3b3f22; animation: none; }
 .hd-bar.is-pick b { font-size: 15px; }
 .pk-panel p { margin: 0 0 5px; color: #3a2a14; font-size: 13px; line-height: 1.5; }
@@ -2850,9 +2852,27 @@ button.hd-bar.is-pass { padding: 4px 8px; border-color: #b9c4d6; background: #1f
 /* 暴投と捕逸（js/loose_view.js） */
 .lb-layer .fx-layer { z-index: 3; }
 .lb-layer .fx-change .fx-banner { left: 70%; animation-duration: 1.8s; animation-fill-mode: forwards; } /* 球がそれるまで、紙を見せない */
+/* 挟殺（js/rundown_view.js）。絵の下に、手を選ぶボタンを並べる */
+.rd-layer { height: 366px; background: #14110d; }
+.rd-layer canvas { top: 0; bottom: auto; }
+.rd-sign { position: absolute; top: 6px; right: 0; left: 0; margin: 0; padding: 4px 6px; background: linear-gradient(90deg, transparent, #14110dd9 16% 84%, transparent); color: #ffe27a; font: 900 17px/1.3 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; text-align: center; }
+.rd-sign:has(b:empty) { display: none; }
+.rd-layer .rd-sign b { position: static; display: block; padding: 0; background: none; color: inherit; font: inherit; animation: none; }
+.rd-sign span { color: #fff6d6; font-size: 13px; }
+.rd-line { position: absolute; top: 226px; right: 0; left: 0; padding: 4px 6px; background: linear-gradient(90deg, transparent, #14110de6 14% 86%, transparent); color: #ffe27a; font: 900 17px/1.35 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; text-align: center; }
+.rd-line:empty { display: none; }
+.rd-layer.is-bad .rd-line { color: #ffb3a4; }
+.rd-pick { position: absolute; right: 0; bottom: 0; left: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 9px; height: 100px; padding: 8px 10px 22px; }
+.rd-pick button { border: 3px solid #111; border-radius: 5px; background: #ffcf3a; color: #111; font-family: inherit; font-size: 22px; font-weight: 900; line-height: 1.25; -webkit-appearance: none; appearance: none; cursor: pointer; }
+.rd-pick button + button { background: #e9e3cc; }
+
+.rd-tip { position: absolute; right: 0; bottom: 4px; left: 0; margin: 0; color: #b9ae90; font-size: 11px; text-align: center; }
+.rd-pick small { display: block; font-size: 12px; }
+.rd-layer .fx-change .fx-banner { top: 116px; left: 12%; animation-duration: 1.8s; animation-fill-mode: forwards; }
+.rd-layer.is-paper-right .fx-change .fx-banner { left: 88%; }
 /* 牽制の紙は、野手と走者の顔をかくさない左に出す */
-.pk-layer .fx-change .fx-banner { left: 11%; }
-.st-layer .fx-change .fx-banner { left: 89%; } /* 滑りこんだ走者の顔をかくさない */
+.hb-layer .fx-change .fx-banner, .pk-layer .fx-change .fx-banner { left: 11%; }
+.hb-layer.is-good .fx-change .fx-banner, .st-layer .fx-change .fx-banner { left: 89%; } /* 滑りこんだ走者の顔をかくさない */
 .lb-layer > b { animation-delay: var(--mw-wait); }
 .lb-layer.is-bad > b { color: #ffb3a4; }
 
