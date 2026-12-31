@@ -17,7 +17,7 @@ const ODD = { // 雪の球場の、変わった安打（park_traits.js の GROUN
   slick: { style: 'slick', far: [50, 58], angles: [-26, 0, 26], ms: 520, arc: 0, share: 1, isGround: true, roll: 1.3 }, // 氷の上（snow_ground.js の ICES）をすべって、速いまま抜けるゴロ
   lost: { style: 'lost', far: [58, 68], wide: 34, ms: 1350, arc: 40, share: 1, roll: 1.04 }, // 高いフライが、ぽとりと落ちる
 };
-ODD.sway = { style: 'sway', far: [50, 58], wide: 34, ms: 900, arc: 0, share: 1, isGround: true, roll: 1.1 }; // 船の揺れで曲がって、野手の間を抜けるゴロ（park_traits.js の sway）
+ODD.sway = { style: 'sway', far: [52, 60], wide: 34, ms: 1200, arc: 0, share: 1, isGround: true, roll: 1.1 }; // 船の揺れで曲がって、野手の間を抜けるゴロ（park_traits.js の sway）
 const DOUBLES = [
   { style: 'gap', far: [70, 80], wide: 30, edge: 9, ms: 900, arc: 16, share: 4 }, // 外野の間を割る
   { style: 'lane', far: [64, 74], wide: 42, edge: 36, ms: 850, arc: 12, share: 3 }, // 線ぎわを抜ける

@@ -3,7 +3,7 @@ import { addCheers, drawPerson, GROUND, REST } from './cheer.js';
 import { drawPlace } from './cheer_ground.js';
 import { BLUNDER_WORDS } from './comic.js';
 import { idlePose } from './duel_motion.js';
-import { paintDeck } from './deck_view.js';
+import { leanShip, paintBarrel, paintDeck } from './deck_view.js';
 import { batterHead, composeDuel, composePark, drawBat, drawPitcher, drawSide, layoutFor, partName, penOf } from './duel_view.js';
 import { parkOf } from './ballparks.js';
 import { readyForm } from './pitching_form.js';
@@ -19,7 +19,8 @@ const HIT_MS = 760; // 頭に当たる・ぶつかる・股を抜ける・頭の
 const CRASH_MS = 1900; // 球を追ってきた2人が、ぶつかる時刻
 const NOTICE_MS = 1560; // ゆずり合いで、相手に気づいて足を止める時刻
 const LAND_MS = 2660; // その間に、球が落ちる時刻
-const hitMsOf = (kind) => ({ bump: CRASH_MS, gap: LAND_MS })[kind] ?? HIT_MS;
+const LURCH_MS = 760; // 船が傾いて、球が曲がる時刻
+const hitMsOf = (kind) => ({ bump: CRASH_MS, gap: LAND_MS, sway: LURCH_MS })[kind] ?? HIT_MS;
 const [LEATHER, LEATHER_DARK, LEATHER_LIGHT] = [[168, 86, 40], [118, 54, 26], [206, 124, 66]]; // グラブの革
 const INK = [58, 24, 18];
 const [BALL, WOOD, WOOD_LIGHT, SPLIT, STAR, SWEAT, BUMP] = [[255, 255, 250], [222, 170, 96], [244, 206, 140], [250, 232, 190], [255, 220, 70], [120, 200, 240], [246, 160, 140]];
@@ -30,7 +31,7 @@ const mix = (a, b, q) => a.map((one, i) => one + (b[i] - one) * q);
 
 export const BREAK_CUES = [['bunt', 1, 0], ['swing', 0.8, 60], ['murmur', 0.6, 420]]; // 打った瞬間からの時刻
 export const blunderCues = (kind, isGood) => [
-  ...(['bump', 'gap'].includes(kind) ? [['dash', 0.7, 0], ['dash', 0.7, 420], ['dash', 0.7, 840]] : []), [{ drop: 'bunt', bump: 'don', gap: 'bunt', tunnel: 'swing', wild: 'swing' }[kind], kind === 'gap' ? 0.5 : 1, hitMsOf(kind)],
+  ...(['bump', 'gap'].includes(kind) ? [['dash', 0.7, 0], ['dash', 0.7, 420], ['dash', 0.7, 840]] : []), [{ drop: 'bunt', bump: 'don', gap: 'bunt', tunnel: 'swing', wild: 'swing', sway: 'donlow' }[kind], kind === 'gap' ? 0.5 : 1, hitMsOf(kind)],
   ...(kind === 'bump' ? [['donlow', 0.7, CRASH_MS + 400]] : []), ['murmur', 0.7, hitMsOf(kind) + 160], [isGood ? 'cheer' : 'groan', 0.8, hitMsOf(kind) + 520],
 ];
 export const SORRY_CUES = { sorry: [['murmur', 0.5, 0], ['cheer', 0.4, 1000]], agony: [['donlow', 0.7, 480], ['groan', 0.8, 640], ['murmur', 0.7, 1500]], glare: [['murmur', 0.6, 0], ['donlow', 0.8, 560], ['heart', 0.9, 1100]], stare: [['heart', 1, 200], ['heart', 1, 720], ['heart', 1, 1240], ['murmur', 0.9, 600], ['dash', 1, 1420], ['mitt', 0.6, 1800]] };
@@ -255,6 +256,8 @@ const DOWN = { left: [-13, 17], right: [13, 17] };
 const HEAD_TOP = GROUND - 29 - 49;
 const handsTo = (a, b, q) => ({ left: mix(a.left, b.left, q), right: mix(a.right, b.right, q) });
 
+const W_HALF = 105;
+const leanAt = (ms) => ease(between(ms, LURCH_MS - 260, LURCH_MS + 120)) * (1 - ease(between(ms, LURCH_MS + 900, LURCH_MS + 1500))); // 船の傾き
 const SCENES = {
   // 上を見て待つが、球は頭に当たって跳ねる
   drop(pen, blit, { who }, ms, mid) {
@@ -352,6 +355,33 @@ const SCENES = {
     if (!isPast) roll();
     if (isAware) drawSweat(pen, mid, HEAD_TOP + 16, since);
   },
+  // 正面で待ちかまえるが、船が傾いて、球も樽も低いほうへ転がっていく。野手は、よろけながら見送る
+  sway(pen, blit, { who, img, side }, ms, mid) {
+    const since = ms - LURCH_MS;
+    const lean = leanAt(ms);
+    const rolled = between(ms, LURCH_MS - 220, LURCH_MS + 1150) ** 1.6;
+    paintBarrel(pen, Math.round(mid - side * (W_HALF + 16) + side * (W_HALF * 2 + 40) * rolled), 122, side * rolled * 14);
+    const low = ease(between(ms, 100, 420)) * (1 - ease(between(since, 60, 260)));
+    const pathAt = (t) => { // 球の通る道
+      const q = between(t, 0, LURCH_MS);
+      const gone = between(t, LURCH_MS, LURCH_MS + 620);
+      return [mid + side * (img.w / 2 + 24) * gone ** 1.35, 214 - 32 * q - 7 * gone];
+    };
+    if (since < 60) drawFielder(pen, blit, who, { x: mid, face: 'kiai', bend: Math.round(13 * low), headY: Math.round(3 * low), footX: [-9 * low, 9 * low], hands: handsTo(REST, DOWN, low) });
+    else { // 腕をふり回して、ふんばる
+      const flail = Math.sin(since / 85) * 9 * (1 - between(since, 900, 1500));
+      const up = ease(between(since, 60, 240)) * (1 - ease(between(since, 1050, 1400)));
+      const hands = handsTo(DOWN, { left: [-27, -12 + flail], right: [27, -12 - flail] }, up);
+      drawTilted(pen, img, who, Math.round(mid + side * 9 * lean), side * (17 * lean + 2 * Math.sin(since / 110) * lean), { face: 'shock', hands: up > 0 ? hands : REST });
+      if (since > 700) drawSweat(pen, mid + side * 9 * lean, HEAD_TOP + 16, since);
+    }
+    for (let t = 80; t < ms - 40; t += 62) { // 通った跡。曲がってからは黄色
+      const [x, y] = pathAt(t);
+      if (t < LURCH_MS + 620) pen.ellipse(Math.round(x), Math.round(y), 2, 2, t < LURCH_MS ? BALL : STAR);
+    }
+    drawFlash(pen, mid, 184, since);
+    if (since < 620) drawBall(pen, ...pathAt(ms), 5);
+  },
   // 塁の上で跳びあがるが、送球は、はるか上を越える
   wild(pen, blit, { who }, ms, mid) {
     const since = ms - HIT_MS;
@@ -404,7 +434,7 @@ function drawInfield(pen, at, { grass, dirt, dirtEdge, dirtMark, mound }, W, H) 
 }
 
 // scene は { kind, at（守る場所）, who, mate: { look（敵なら null）, rivalFace, isLeft }, enemyTeam }
-export function composeBlunder({ kind, at, who, mate, enemyTeam }, ms, W = 210) {
+export function composeBlunder({ kind, at, who, mate, side, enemyTeam }, ms, W = 210) {
   const img = { ...composePark(W, enemyTeam), rival: teamStyle(enemyTeam) };
   const pen = { ...penOf(img) };
   const mid = Math.round(W / 2);
@@ -413,10 +443,11 @@ export function composeBlunder({ kind, at, who, mate, enemyTeam }, ms, W = 210) 
     const { duel, isDeck } = parkOf(enemyTeam);
     if (isDeck) paintDeck((x, y, color) => pen.rect(x, y, x + 1, y + 1, color), { w: W, h: img.h, plate: mid, top: 84 }, duel);
     else for (let y = 90; y < img.h; y++) pen.rect(0, y, W, y + 1, duel.grass[Math.floor((y - 90) / 9) % 2]);
-    if (kind === 'tunnel') drawInfield(pen, at, duel, W, img.h);
+    if (kind === 'tunnel' || kind === 'sway') drawInfield(pen, at, duel, W, img.h);
   }
   if (kind !== 'bump' && kind !== 'gap') {
-    pen.dyed(img.rival, (blit) => SCENES[kind](pen, blit, { who, mate, img }, ms, mid));
+    pen.dyed(img.rival, (blit) => SCENES[kind](pen, blit, { who, mate, img, side }, ms, mid));
+    if (kind === 'sway') leanShip(img, side * 15 * leanAt(ms));
     return img;
   }
   // 後ろの打球なので、人と球を縦に長い別の紙へ描いてから、奥へずらして重ねる

@@ -1,11 +1,15 @@
 // 笑いの場面をいつ見せるか。折れたバット・失策のズッコケ・死球のあやまり。見た目だけで、試合の計算には影響しない。
 // 出すぎないように、1試合に見せる回数を決めてある。数字はすべてここで調整する。絵は comic_view.js
+import { planField } from './fielding.js';
+
 export const COMIC = {
   bat: { rate: 0.16, max: 2 }, // つまった凡退のうち、バットが折れる割合と、1試合に見せる回数
   blunder: { max: 1 }, // 同じ種類の失策を、1試合に見せる回数
+  sway: { max: 2 }, // 甲板の球場で、船の揺れで曲がったゴロを、大写しで見せる回数
   bump: 0.33, gap: 0.33, // 外野の落球のうち、2人がぶつかる割合と、ゆずり合って間に落ちる割合
 };
 export const BLUNDER_WORDS = {
+  sway: ['グラッ！', 'の前で、球が曲がった！'],
   drop: ['ポカッ！', 'の頭に当たった！'], bump: ['ゴツン！', 'がぶつかった！'], gap: ['ポトッ……', 'が、ゆずり合い！'], tunnel: ['スポーン！', 'の股を抜けた！'], wild: ['アレ〜！', 'の球は、はるか上！'],
 };
 export const BAT_WORDS = ['バキッ！', '貴重な木材が！'];
@@ -32,6 +36,11 @@ export function pickComic(play, before) {
   if (play.isHitByPitch) { // 同じ側の打者に2度目を当てると、あやまるだけでは済まない
     counts.hit[play.isOwnBatting] += 1;
     return { counts, sorry: counts.hit[play.isOwnBatting] > 1 ? 'stare' : reactionOf(play) };
+  }
+  if (play.field?.ground === 'sway' && play.kind === 'single' && !play.field.dive && (counts.sway ?? 0) < COMIC.sway.max) {
+    counts.sway = (counts.sway ?? 0) + 1;
+    const { by, side } = planField(play).sway;
+    return { counts, blunder: { kind: 'sway', at: by, side } };
   }
   const { errorAt: at, errorKind } = play.field ?? {};
   if (play.kind === 'error' && at) {

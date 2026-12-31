@@ -5,7 +5,7 @@ import { fenceColor } from './fence_art.js';
 import { drawDrifts, drawInfieldIce, drawInfieldSnow } from './snow_ground.js';
 import { drawStands } from './field_stands.js';
 import { fieldPose } from './fielding.js';
-import { deckColor, paintMast, paintSea, paintSplash } from './deck_view.js';
+import { deckColor, leanShip, paintBend, paintMast, paintSea, paintSplash } from './deck_view.js';
 import { fenceY, highAt, MAST_AT, nearAt, wallAt } from './park_traits.js';
 import { teamStyle } from './team_colors.js';
 
@@ -328,6 +328,7 @@ function drawBeam(img, { from, to, q, fade }) {
   }
 }
 
+const LEAN = { high: 10, beforeMs: 260, ms: 1100 }; // 船の傾き。球が曲がる少し前から傾き、もどる
 export function composeField({ plan, ms, isOwnBatting, isHome = false, lefties = [], ring, beam }, width, enemyTeam) {
   const base = background(width, enemyTeam, isHome, ms);
   const img = { w: base.w, h: base.h, data: base.data.slice() };
@@ -344,6 +345,7 @@ export function composeField({ plan, ms, isOwnBatting, isHome = false, lefties =
     .sort((a, b) => a.at[1] - b.at[1])
     .forEach((one) => drawPerson(img, one, one.colors, ms, one.seed));
   if (beam) drawBeam(img, beam);
+  if (plan.sway) paintBend((x, y, color) => put(img, x, y, color), { from: project(img.w, plan.ball[0].from), at: project(img.w, plan.sway.at), to: project(img.w, ball.at) }, ms - plan.sway.atMs);
   const [x, y] = project(img.w, ball.at).map(Math.round);
   const lift = Math.round(ball.height * SCALE_Y);
   const size = 2 + (ball.height > 18 ? 1 : 0);
@@ -358,5 +360,6 @@ export function composeField({ plan, ms, isOwnBatting, isHome = false, lefties =
     const [ringX, ringY] = project(img.w, ring.at);
     drawRing(img, ringX, ringY - 6, ring);
   }
+  if (plan.sway) leanShip(img, plan.sway.side * LEAN.high * Math.sin(Math.PI * Math.min(1, Math.max(0, (ms - plan.sway.atMs + LEAN.beforeMs) / LEAN.ms))));
   return img;
 }

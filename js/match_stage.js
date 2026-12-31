@@ -422,7 +422,7 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     const [nine, art] = [fieldersOf(match, play.isOwnBatting), artOf(match, play.isOwnBatting)];
     const [who, mate] = [blunder.at, blunder.mate].map((at) => at && memberAt(nine, blunder.kind === 'wild' && at === blunder.at ? '一' : at));
     const personOf = (member) => member && { ...art(member, false), isLeft: throwsLeft(member) };
-    play.blunder = { kind: blunder.kind, at: blunder.at, who: personOf(who), mate: personOf(mate), names: blunder.kind === 'wild' ? [play.error.name] : [who, mate].filter(Boolean).map(({ name }) => name) };
+    play.blunder = { kind: blunder.kind, at: blunder.at, side: blunder.side, who: personOf(who), mate: personOf(mate), names: blunder.kind === 'wild' ? [play.error.name] : [who, mate].filter(Boolean).map(({ name }) => name) };
   }
   const sorryCast = (match, play) => {
     const own = { look: lookOf(play.ownMemberId), isLeft: Boolean(play.forms?.[play.isOwnBatting ? 'batter' : 'pitcher']?.isLeft) };

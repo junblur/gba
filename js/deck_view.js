@@ -89,3 +89,44 @@ export function paintSplash(put, [x, y], since) {
     if (rise > -2 && q < 0.75) for (const [ox, oy] of [[0, 0], [1, 0], [0, 1], [1, 1], [0, 2], [1, 2]]) put(Math.round(x + dx * q * 1.6) + ox, Math.round(y - rise) + oy, FOAM[i % 2]);
   }
 }
+
+// 船が傾いて見えるよう、絵を横の位置に合わせて上下にずらす。lean は端でのずれ（正なら画面の右が下がる）
+export function leanShip(img, lean) {
+  if (Math.abs(lean) < 0.5) return;
+  const from = new Uint32Array(img.data.slice().buffer);
+  const to = new Uint32Array(img.data.buffer, img.data.byteOffset, img.w * img.h);
+  for (let x = 0; x < img.w; x++) {
+    const shift = Math.round((lean * (x - img.w / 2)) / (img.w / 2));
+    for (let y = 0; y < img.h; y++) to[y * img.w + x] = from[Math.min(img.h - 1, Math.max(0, y - shift)) * img.w + x];
+  }
+}
+
+// 上から見た画面で、曲がった球の通った跡と、曲がった所の印。from → at → to は画面の位置、since は曲がってからの時間
+const TRAIL = { straight: [255, 252, 238], bent: [255, 214, 64] };
+export function paintBend(put, { from, at, to }, since) {
+  const dot = (x, y, color) => {
+    for (let j = -1; j <= 2; j++) for (let i = -1; i <= 2; i++) put(Math.round(x) + i, Math.round(y) + j, i >= 0 && i < 2 && j >= 0 && j < 2 ? color : INK);
+  };
+  const line = (a, b, color) => {
+    const long = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    for (let k = 5; k < long - 3; k += 6) dot(a[0] + ((b[0] - a[0]) * k) / long, a[1] + ((b[1] - a[1]) * k) / long, color);
+  };
+  if (since < 0) return line(from, to, TRAIL.straight);
+  line(from, at, TRAIL.straight);
+  line(at, to, TRAIL.bent);
+  const q = since / 620;
+  if (q < 1) for (let k = 0; k < 8; k++) { // 曲がった所から、四方へ広がる印
+    const [cos, sin] = [Math.cos((k * Math.PI) / 4 + 0.4), Math.sin((k * Math.PI) / 4 + 0.4)];
+    for (let r = 6 + 6 * q; r < 6 + 6 * q + 7 * (1 - q); r += 0.7) for (const i of [0, 1]) put(Math.round(at[0] + cos * r) + i, Math.round(at[1] + sin * r), TRAIL.bent);
+  }
+  for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (Math.abs(i) + Math.abs(j) < 4) put(Math.round(at[0]) + i, Math.round(at[1]) + j, Math.abs(i) + Math.abs(j) === 3 ? INK : TRAIL.bent); // 角の印は、残しておく
+}
+
+// 甲板を転がる樽。turn は回った角度
+export function paintBarrel(pen, x, y, turn) {
+  const [wood, dark, hoop] = [[156, 104, 58], [112, 72, 40], [58, 56, 66]];
+  pen.ellipse(x, y, 13, 13, INK);
+  pen.ellipse(x, y, 12, 12, hoop);
+  pen.ellipse(x, y, 10, 10, wood);
+  for (const k of [-6, -2, 2, 6]) for (let r = -9; r <= 9; r++) if (k * k + r * r < 96) pen.rect(Math.round(x + k * Math.cos(turn) - r * Math.sin(turn)), Math.round(y + k * Math.sin(turn) + r * Math.cos(turn)), Math.round(x + k * Math.cos(turn) - r * Math.sin(turn)) + 1, Math.round(y + k * Math.sin(turn) + r * Math.cos(turn)) + 1, dark);
+}

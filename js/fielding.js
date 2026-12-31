@@ -80,6 +80,19 @@ function chooseType(play, r) {
   return r < Math.min(MAX_GROUND_SHARE, GROUND_SHARE[field.tendency] + trajectoryOf(field.trajectory).ground) ? 'grounder' : r < 0.9 ? 'fly' : 'popup';
 }
 
+// 船の揺れで曲がるゴロ。内野手の正面へまっすぐ転がり、目の前で向きを変える。by は抜かれる野手、side は曲がる向き（1 は画面の右）
+const SWAY_FRONT = 13; // 野手のどれだけ手前で曲がるか
+const SWAY_TURN = 0.2; // 野手と落ちる所の、本塁から見た向きの差（約11度）より大きく曲げる
+function swayOf(spots, land, landMs) {
+  const angle = ([x, y]) => Math.atan2(x - HOME[0], HOME[1] - y);
+  const offOf = (name) => Math.abs(angle(spots[name]) - angle(land));
+  const near = ['一', '二', '三', '遊'].filter((name) => spots[name]).sort((a, b) => offOf(a) - offOf(b));
+  const by = near.find((name) => offOf(name) > SWAY_TURN) ?? near.at(-1); // ほとんど曲がらないと、見て分からない
+  const far = distance(HOME, spots[by]);
+  const at = [0, 1].map((i) => HOME[i] + ((spots[by][i] - HOME[i]) * (far - SWAY_FRONT)) / far);
+  return { by, at, atMs: landMs * 0.5, side: angle(land) >= angle(spots[by]) ? 1 : -1 };
+}
+
 export function planField(play) {
   const { field, kind, runs, label } = play;
   const [r1, r2, r3] = field.roll;
@@ -203,6 +216,7 @@ export function planField(play) {
     marks.push({ atMs, isOut: true, at: BASES[base] });
   };
   let resultMs = 0;
+  let sway = null; // 船の揺れで、球が曲がった所
   let splash = null; // 海へ落ちた本塁打の、水しぶき
   let askMs = BASE_MS * 0.96; // 自分で選ぶ時刻。ふつうは、2塁の走者が三塁を回るころ
   let pivot = null; // 併殺の大写し（dp_view.js）。{ from（捕った人）, at（2塁に入る人）, first（1塁で受ける人）, startMs, skipMs（大写しで見せた分、とばす時間） }
@@ -254,10 +268,10 @@ export function planField(play) {
       hit(hole, holeMs, 0, true);
       ball.push({ t0: holeMs, t1: landMs, from: hole, to: land, arc: HOP.arc });
     } else if (field.ground === 'sway') { // 船が揺れて、途中から曲がるゴロ
-      const turn = Math.sign(land[0] - HOME[0] || 1) * -9;
-      const mid = [HOME[0] + (land[0] - HOME[0]) * 0.5 + turn, HOME[1] + (land[1] - HOME[1]) * 0.5];
-      hit(mid, landMs * 0.5, 0, true);
-      ball.push({ t0: landMs * 0.5, t1: landMs, from: mid, to: land, arc: 0, isGround: true });
+      sway = swayOf(spots, land, landMs);
+      hit(sway.at, sway.atMs, 0, true);
+      ball.push({ t0: sway.atMs, t1: landMs, from: sway.at, to: land, arc: 0, isGround: true });
+      move(sway.by, spots[sway.by], 0, landMs); // 正面で待っていた野手は、その場で立ちつくす
     } else hit(land, landMs, dive ? (isDouble ? 22 : 9) : shot.arc, shot.isGround && !dive);
     if (['lost', 'dust'].includes(field.ground)) markMiss(landMs - LOST_LEAD_MS, spots[chaser]); // 見上げたまま、球を見失う
     if (type === 'dive') {
@@ -429,9 +443,9 @@ export function planField(play) {
   const cut = field.isCutHome && !field.home ? ball.findLast(({ thrower }) => thrower) : null; // 曳光弾の返球。まっすぐ飛ぶ
   if (cut) cut.arc = 1;
   return {
-    fielders, ball, marks, catches, dives, resultMs, splash, park: field.park,
+    fielders, ball, marks, catches, dives, resultMs, splash, sway, park: field.park,
     diveMs: dives[0]?.atMs ?? null,
-    missMs: field.errorAt ? marks.find(({ isMiss }) => isMiss)?.atMs ?? null : null, // 失策した時刻。笑いの場面（comic_view.js）をはさむ
+    missMs: field.errorAt ? marks.find(({ isMiss }) => isMiss)?.atMs ?? null : sway?.atMs ?? null, // 失策した時刻。笑いの場面（comic_view.js）をはさむ
     homeAskMs: askMs,
     pivot,
     callMs: field.infieldFly ? CALL_MS : null, // 内野飛球の宣告
