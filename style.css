@@ -771,6 +771,8 @@ body {
 .rm-scene { position: relative; margin: -59px -6px 0; overflow: hidden; background: #1c4a2c; }
 .rm-scene canvas { display: block; image-rendering: pixelated; }
 .rm-field-stage.is-playing .rm-deck-panel { opacity: 0.55; }
+.rm-hud-top { transition: opacity 0.18s; }
+.rm-field-stage:has(.rm-scene.is-field) .rm-hud-top { opacity: 0; } /* 打球を追う間は、外野席と得点板を見せる */
 
 /* 1球ごとの判定（js/pitch_call.js） */
 .fx-call .fx-banner { animation-duration: 0.62s; }
@@ -2843,6 +2845,7 @@ button.hd-bar.is-pass { padding: 4px 8px; border-color: #b9c4d6; background: #1f
 /* 暴投と捕逸（js/loose_view.js） */
 .lb-layer .fx-layer { z-index: 3; }
 .lb-layer .fx-change .fx-banner { left: 70%; animation-duration: 1.8s; animation-fill-mode: forwards; } /* 球がそれるまで、紙を見せない */
+.st-layer .fx-change .fx-banner { left: 89%; } /* 滑りこんだ走者の顔をかくさない */
 .lb-layer > b { animation-delay: var(--mw-wait); }
 .lb-layer.is-bad > b { color: #ffb3a4; }
 

@@ -17,7 +17,7 @@ import { ATK_TACTICS, DEF_TACTICS } from './tactics.js';
 import { applyQuirks, gambleCards, rollQuirks } from './tactic_quirks.js';
 import { drawTactics as drawCards, EXTRA_LEVEL, extraTactics } from './tactic_draw.js';
 import { formatRunners, getRunnerList, getRunnerNames, isScoringPosition, RUNNER_PATTERNS, walkRunners } from './runners.js';
-import { createRivalStaff, manageRival, pickRunPlan, reportSteal, runSpeedOf, stealGuard } from './rival_staff.js';
+import { createRivalStaff, manageRival, pickRunPlan, runSpeedOf, stealGuard } from './rival_staff.js';
 import { rivalDefense } from './rival_defense.js';
 import { createMatchPrep, lineupTeam, misfitHitRate, rollTeamConditions } from './lineup.js';
 import { UNTRAINED } from './member_stats.js';
@@ -42,6 +42,7 @@ import { needsDefense } from './substitution.js';
 import { bendRunning, momentsOf, noteTurn, tryPickoff } from './ability_moments.js';
 import { extraLevelOf, hasSuppressRed, highBallEdge, matchupOf, pitchEdge, withKind } from './matchup.js';
 import { placeRunners, playSmallBall } from './small_ball.js';
+import { noteSteal } from './steal_play.js';
 import { handleMessenger } from './messengers.js';
 import { ballChance, skillOdds } from './manual_rules.js';
 import { bendOdds, moveEffects, readPlan, spendMoves, useMove } from './unique_moves.js';
@@ -50,11 +51,11 @@ import { bendOdds, moveEffects, readPlan, spendMoves, useMove } from './unique_m
 // isHome は、自軍が後攻の試合。投手が疲れると打ちやすくなる分、終盤ほど enemyPower を高くしてある。勝率を見て直すときは、rivals.js の balance を変える
 export const ROYAL_MATCH_SCHEDULE = [
   { week: 16, title: '親善試合', enemyTeam: '第二遊撃隊', enemyPower: 42, shownPower: 42 },
-  { week: 40, title: '駐屯地対抗戦', enemyTeam: '北嶺守備隊', enemyPower: 53, shownPower: 48, isHome: true },
-  { week: 76, title: '地区予選・御前試合', enemyTeam: '鉄甲連隊', enemyPower: 61, shownPower: 53 },
-  { week: 104, title: '百年記念・御前試合', enemyTeam: '近衛独立隊', enemyPower: 72, shownPower: 56, isHome: true },
-  { week: 156, title: '決戦前夜・御前試合', enemyTeam: '黒鉄大隊', enemyPower: 73, shownPower: 58 },
-  { week: 200, title: '御前大試合', enemyTeam: '帝国選抜隊', enemyPower: 76, shownPower: 60, isHome: true },
+  { week: 40, title: '駐屯地対抗戦', enemyTeam: '北嶺守備隊', enemyPower: 49, shownPower: 48, isHome: true },
+  { week: 76, title: '地区予選・御前試合', enemyTeam: '鉄甲連隊', enemyPower: 60, shownPower: 53 },
+  { week: 104, title: '百年記念・御前試合', enemyTeam: '近衛独立隊', enemyPower: 78, shownPower: 56, isHome: true },
+  { week: 156, title: '決戦前夜・御前試合', enemyTeam: '黒鉄大隊', enemyPower: 87, shownPower: 58 },
+  { week: 200, title: '御前大試合', enemyTeam: '帝国選抜隊', enemyPower: 106, shownPower: 60, isHome: true },
 ];
 
 export { ATK_TACTICS, DEF_TACTICS };
@@ -270,9 +271,9 @@ function playDelegated(state, m) {
   readyOpponent(state, m);
   const id = m.half === 'top' ? 'auto_atk' : 'auto_def';
   const tactic = { ...[...ATK_TACTICS, ...DEF_TACTICS].find((t) => t.id === id), lv: DELEGATED_LEVEL };
-  const { notices } = m;
+  const { notices, steal } = m;
   const play = simulateOnePlateAppearance(state, m, tactic);
-  m.notices = notices; // 飛ばした打席の知らせは、まとめて出さない
+  Object.assign(m, { notices, steal }); // 飛ばした打席の知らせは、まとめて出さない
   return play;
 }
 
@@ -485,11 +486,9 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     ? playEnemyPlan(m, runnerNames, enemyBat, { speedOf: (name) => runSpeedOf(m, name), guard: stealGuard(ownCatcher, chosenTactic.id) + (pitAbBonus.runGuard ?? 0), hitProb, hrProb })
     : ownSpecial;
   if (special && chosenTactic.id === 'safety') m.safetyCount = (m.safetyCount ?? 0) + 1;
-  if (special?.keepsBatter && m.half === 'top') m.batterIndex -= 1;
-  else if (special?.keepsBatter) {
-    m.enemyBatterIndex -= 1;
-    if (!special.isLoose) m.enemyPlan = null; // 続けては走らない
-    if (!special.isLoose) reportSteal(m, special, ownCatcher?.name);
+  if (special?.keepsBatter) {
+    m[m.half === 'top' ? 'batterIndex' : 'enemyBatterIndex'] -= 1;
+    if (!special.isLoose) noteSteal(m, special, { runnerNames, ownCatcher, isLeftBatter: isLeftOnField(state, m) });
   }
 
   const r = Math.random();

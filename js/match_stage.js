@@ -15,7 +15,7 @@ import { classifyPlay, HOLD_MS, NEWS_GAP_MS, showChange, showMatchEffect, showNe
 import { showWalkIn, takeWalkIn, WALK_IN_CUES, walkInMs } from './mound_walk.js';
 import { rollWait } from './pitch_plan.js';
 import { lookOf } from './player_looks.js';
-import { enemyBatterOf, enemyPitcherOf } from './rivals.js';
+import { enemyBatterOf, enemyPitcherOf, nineOf } from './rivals.js';
 import { createPlayTimeline, looksOf, startDuel, startIdle } from './match_scene.js';
 import { showPitchCall, showPitchTag } from './pitch_call.js';
 import { hasBoard } from './recap.js';
@@ -30,6 +30,7 @@ import { LOOSE_CUES, showLoose } from './loose_view.js';
 import { askHome, closeHomeWord, showHomeWord } from './home_play.js';
 import { closeThrow, ENTRANCE_CUES, entranceSkill, showThrow, showTrump, TRUMP_MS } from './skill_show.js';
 import { isSmallBall } from './small_ball.js';
+import { showSteal, stealCues } from './steal_view.js';
 import { OWN_TEAM_COLOR, teamStyle } from './team_colors.js';
 import { closeTurn, openTurn, showTurn, turningPointOf } from './turning_point.js';
 
@@ -133,6 +134,23 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     });
   }
 
+  // 奪塁。打席の映像がないので、次の画面に進む前に1回だけ見せる
+  function showStealPlay(match, onEnd) {
+    const { steal } = match;
+    match.steal = null;
+    const lookAt = (name) => lookOf(getMatchTeam(getState(), match).find((member) => member.name === name)?.id);
+    const faceAt = (isIt) => rivalFaceOf(match, nineOf(match).find(isIt) ?? enemyBatterOf(match));
+    const { isOwnBatting, runner, catcher, cover } = steal;
+    const cast = isOwnBatting
+      ? { runnerLook: lookAt(runner), catcherFace: faceAt(({ pos }) => pos === '捕'), coverFace: faceAt(({ pos }) => pos === cover) }
+      : { runnerFace: faceAt(({ name }) => name === runner), catcherLook: lookAt(catcher), coverLook: lookOf(memberAt(getMatchTeam(getState(), match), cover)?.id) };
+    playCues(stealCues(steal));
+    walkIn = showSteal(document.querySelector('.rm-field-stage'), { ...steal, ...cast, enemyTeam: match.enemyTeam }, () => {
+      walkIn = null;
+      onEnd();
+    });
+  }
+
   const standing = ({ batter: { entrance: _walked, ...batter }, ...forms }) => ({ ...forms, batter }); // もう打席まで歩いてきたので、くり返さない
 
   function showIdle() {
@@ -147,6 +165,7 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     if (!match) return;
     hideSkillWord(document);
     if (match.isHuddleNew) return void showTeamHuddle(match);
+    if (match.steal) return void showStealPlay(match, showIdle);
     const { loose } = match;
     match.loose = null;
     if (loose && !match.done && loose.key === plateKey(match)) return void showLooseBall(match, loose);
@@ -180,6 +199,7 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     isBoardWaiting = true; // ボードのうしろの試合画面は、進める前のまま
     render();
     stopIdle();
+    if (getState().royalMatch.steal) return void showStealPlay(getState().royalMatch, showBoard);
     activeBoard = startBoard({
       screen: document.querySelector('.game-screen'),
       match: getState().royalMatch,

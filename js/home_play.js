@@ -22,8 +22,9 @@ const ease = (q) => q * q * (3 - 2 * q);
 const between = (ms, from, to) => clamp01((ms - from) / (to - from));
 const mix = (a, b, q) => a.map((one, i) => one + (b[i] - one) * q);
 
-// home は { runnerLook, catcherLook, rivalFace, isSafe, enemyTeam }。look が null なら敵
-export function composeHomePlay({ runnerLook, catcherLook, rivalFace, isSafe, enemyTeam }, ms, W = 210) {
+// home は { runnerLook, catcherLook, rivalFace, isSafe, enemyTeam }。look が null なら敵。
+// isBag なら、二塁か三塁（steal_view.js）。受けるのは内野手で、五角形の本塁の代わりに四角い塁を置き、球は本塁のある手前から来る
+export function composeHomePlay({ runnerLook, catcherLook, rivalFace, isSafe, enemyTeam, isBag = false }, ms, W = 210) {
   const [runner, catcher] = [runnerLook ?? 'rival', catcherLook ?? 'rival'];
   const mid = Math.round(W / 2);
   const sx = mid - 105; // 210ドットの幅で決めた場所を、真ん中に寄せる
@@ -33,26 +34,30 @@ export function composeHomePlay({ runnerLook, catcherLook, rivalFace, isSafe, en
   for (let y = 90; y < img.h; y++) pen.rect(0, y, W, y + 1, grass[Math.floor((y - 90) / 9) % 2]);
   pen.ellipse(mid, 178, W / 2 + 11, 42, dirtEdge);
   pen.ellipse(mid, 178, W / 2 + 7, 39, dirt);
-  pen.ellipse(sx + 100, PLATE_Y + 2, 15, 5, [96, 66, 44]);
-  pen.ellipse(sx + 100, PLATE_Y, 14, 4, [250, 250, 244]);
+  if (isBag) drawBag(pen, sx + 100, PLATE_Y);
+  else {
+    pen.ellipse(sx + 100, PLATE_Y + 2, 15, 5, [96, 66, 44]);
+    pen.ellipse(sx + 100, PLATE_Y, 14, 4, [250, 250, 244]);
+  }
   const called = ms >= T.call;
-  drawUmpire(pen, sx + 82, false, called ? { call: isSafe ? 'safe' : 'out', sinceMs: Math.min(300, ms - T.call) } : null);
+  drawUmpire(pen, sx + 82, 1, called ? { call: isSafe ? 'safe' : 'out', sinceMs: Math.min(300, ms - T.call) } : null, isBag);
   const run = between(ms, 0, T.slide);
   const slide = ease(between(ms, T.slide, T.touch));
-  const x = Math.round(sx + 136 + (W - sx - 106) * (1 - run) + 42 * (1 - slide));
+  const x = Math.round(sx + 136 + (W - sx - 106) * (1 - run) + 42 * (1 - slide) - (isBag && isSafe ? 8 * slide : 0)); // 奪塁が決まるときは、足が先に塁へ届く
   const reach = ease(between(ms, T.catch, T.touch));
   const joy = called ? ease(between(ms, T.call + 120, T.call + 320)) : 0;
+  const rise = isBag && isSafe ? ease(between(ms, T.call + 200, T.call + 480)) : 0; // 勢いのまま立ち上がり、次の塁もねらう
   pen.dyed(teamStyle(enemyTeam), (blit) => {
     pen.blit = blit;
     drawPerson(pen, { // 捕手
-      look: catcher, rivalFace, x: sx + 62, ground: 176, gear: true, bend: Math.round(4 + 5 * reach), face: called ? (isSafe ? 'shock' : 'kiai') : 'base',
+      look: catcher, rivalFace, x: sx + 62, ground: 176, gear: !isBag, bend: Math.round(4 + 5 * reach), face: called ? (isSafe ? 'shock' : 'kiai') : 'base',
       hands: { left: mix(REST.left, isSafe ? [-19, 12] : [-24, -30], joy), right: mix(mix(REST.right, [36, 6], reach), isSafe ? [30, 12] : [26, -34], joy) },
     });
     const glove = mix(mix(REST.right, [36, 6], reach), isSafe ? [30, 12] : [26, -34], joy);
-    blit('mitt', sx + 62 + glove[0] + 2, 176 - 29 + 4 + 5 * reach + glove[1]);
+    blit(isBag ? `near_glove_${catcher === 'rival' ? 'rival' : 'own'}` : 'mitt', sx + 62 + glove[0] + 2, 176 - 29 + 4 + 5 * reach + glove[1]);
     drawPerson(pen, { // 滑りこむ走者
-      look: runner, rivalFace, x, ground: 186, stepMs: slide > 0 ? null : ms * 0.5, bend: Math.round(13 * slide), headY: Math.round(2 * slide), face: called ? (isSafe ? 'kiai' : 'shock') : slide > 0 ? 'kiai' : 'base',
-      footX: [-24 * slide, -20 * slide], hands: { left: mix(mix(REST.left, [-13, -20], slide), isSafe ? [-22, -32] : [-16, 16], joy), right: mix(mix(REST.right, [22, -14], slide), isSafe ? [22, -32] : [16, 16], joy) },
+      look: runner, rivalFace, x, ground: 186, stepMs: slide > 0 ? null : ms * 0.5, bend: Math.round(13 * slide * (1 - rise)), headY: Math.round(2 * slide), face: called ? (isSafe ? 'kiai' : 'shock') : slide > 0 ? 'kiai' : 'base',
+      footX: [-24 * slide * (1 - rise * 0.6), -20 * slide * (1 - rise * 0.9)], hands: { left: mix(mix(REST.left, [-13, -20], slide), isSafe ? [-22, -32] : [-16, 16], joy), right: mix(mix(REST.right, [22, -14], slide), isSafe ? [22, -32] : [16, 16], joy) },
     });
   });
   // 土けむり
@@ -63,8 +68,9 @@ export function composeHomePlay({ runnerLook, catcherLook, rivalFace, isSafe, en
   // 返球
   if (ms < T.catch) {
     const q = between(ms, 260, T.catch);
-    const at = mix([-12, 62], [sx + 78, 150], q);
-    if (q > 0) { for (const k of [3, 2, 1]) pen.ellipse(at[0] - k * 8, at[1] - k * 8, 2, 2, [250, 240, 200]); pen.ellipse(...at, 4, 4, [58, 24, 18]); pen.ellipse(...at, 3, 3, [255, 255, 250]); }
+    const at = mix(isBag ? [sx + 20, 214] : [-12, 62], [sx + 78, 150], q);
+    const tail = isBag ? [-7, 8] : [-8, -8];
+    if (q > 0) { for (const k of [3, 2, 1]) pen.ellipse(at[0] + k * tail[0], at[1] + k * tail[1], 2, 2, [250, 240, 200]); pen.ellipse(...at, 4, 4, [58, 24, 18]); pen.ellipse(...at, 3, 3, [255, 255, 250]); }
   }
   // 触れる瞬間の光と、暗がり
   const still = ms >= T.touch && ms < T.still;
@@ -75,6 +81,13 @@ export function composeHomePlay({ runnerLook, catcherLook, rivalFace, isSafe, en
   }
   if (still) for (let i = 0; i < 8; i++) for (let r = 6; r < 15; r++) pen.rect(sx + 98 + Math.cos(i * 0.785) * r, 150 + Math.sin(i * 0.785) * r, sx + 99.5 + Math.cos(i * 0.785) * r, 151.5 + Math.sin(i * 0.785) * r, [255, 236, 150]);
   return img;
+}
+
+// 四角い塁。上の面と、手前の厚みを描く
+export function drawBag(pen, x, y) {
+  for (let i = -4; i <= 4; i++) pen.rect(x - 15 - i * 0.6, y + i, x + 15 + i * 0.6, y + i + 1, [250, 250, 244]);
+  pen.rect(x - 17, y + 5, x + 18, y + 8, [206, 200, 184]);
+  pen.rect(x - 18, y + 8, x + 19, y + 9, [96, 66, 44]);
 }
 
 // 大写しのあいだ、筆文字と走者の名前を重ねる
