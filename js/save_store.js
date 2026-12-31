@@ -7,10 +7,10 @@ import { STORY_KEY, VERSUS_KEY } from './versus.js';
 
 export const STORAGE_KEY = STORY_KEY;
 
-// hasMedal は、前のプレイの主人公から「生還勲章」を引き継ぐとき true
-export function createBlankState(hasMedal = false) {
+// keptHonors は、前のプレイの主人公から引き継ぐ能力の名前（ability_awards.js の KEPT_HONORS）
+export function createBlankState(keptHonors = []) {
   return {
-    hasMedal,
+    keptHonors,
     ...INITIAL_STATE,
     screen: 'create_hero',
     prevScreen: 'command',

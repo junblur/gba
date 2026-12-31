@@ -1,6 +1,7 @@
-// 怪異ルートの決まり（いまは3段目まで）。南方で拾う「三〇七札」を、鬼哭島の九つ目の棚に置くと、おかしなことが起き始める
-// 会話は kaii_scenes.js（1段目）と kaii_omen_scenes.js（2段目「兆しの話」）と kaii_deep_scenes.js（3段目）、棚の見せ方は ui_kaii.js
-// state.kaii は { isPlaced: 札が九つ目の棚にあるか, sense: 「気配」（0〜100。0の間は見えない）, leftWeek: 札を置いて島を出た週 }。前の版のセーブにはない
+// 怪異ルートの決まり（いまは4段目まで。最後のサイコロ勝負は、まだ仮のもの）。南方で拾う「三〇七札」を、鬼哭島の九つ目の棚に置くと、おかしなことが起き始める
+// 会話は kaii_scenes.js（1段目）と kaii_omen_scenes.js（2段目「兆しの話」）と kaii_deep_scenes.js（3段目）と kaii_end_scenes.js（4段目）、棚の見せ方は ui_kaii.js。4段目の進む順は kaii_end.js
+// state.kaii は { isPlaced: 札が九つ目の棚にあるか, sense: 「気配」（0〜100。0の間は見えない）, leftWeek: 札を置いて島を出た週,
+//   night: 夜の鬼哭島で見ている所（NIGHT_VIEWS。夜でなければ null）, hasWon: 最後の勝負に勝ったか, ending: 結末（ENDINGS。怪異の結末でなければ null） }。前の版のセーブにはない
 import { hasItem } from './items.js';
 import { isAtShelf, isShelfKnown } from './island.js';
 
@@ -38,6 +39,21 @@ export const DEEP_GUEST = 'deep_guest'; // 招かれない客。夢のあと、�
 export const DEEPS = [DEEP_WALK, DEEP_DREAM, DEEP_CALL];
 export const DEEP_CHANCE = 0.3; // 任務や休養が1回終わるごとの確率。呼ぶ密林は、札を棚に置いているとき
 export const DEEP_AWAY_CHANCE = 0.1; // 呼ぶ密林で、札を取っているとき
+
+// 4段目「終戦の夜」と、2つの結末。最後の点呼のあとに起きる
+export const LAST_NIGHT = 'last_night'; // 終戦の夜。島へ寄るかを選ぶ
+export const BEYOND = 'beyond'; // 幕の向こう
+export const RETURN = 'return'; // 生還
+export const VANISH = 'vanish'; // 異界還リの、密林の場面
+export const YEARS_LATER = 'years_later'; // 数十年後
+export const NIGHT_VIEWS = ['base', 'den', 'sure', 'boat', 'battle']; // 島の拠点・だれもいない賭場・幕をくぐるかの確認・舟に戻るかの確認・最後の勝負
+export const ENDINGS = { back: 'back', lost: 'lost' }; // 生還・異界還リ
+export const FUTAE = 'futae'; // 固有の能力「二重人格」
+export const IKAI = 'ikai'; // 固有の能力「異界還リ」
+export const SENSE_LIMIT = 80; // 「気配」がこれ以上だと、勝っても帰れない
+const ROLLCALL = 'rollcall'; // 最後の点呼（events.js の ROLLCALL と同じ。読みこみが輪にならないよう、名前だけを書く）
+const LAST_CAST = ['hirata', 'kuroda', 'akai_1'];
+
 const SURE = 1;
 const AKAI_REUNION = 4; // 赤井三兄弟の話で、3人がそろう回
 
@@ -51,7 +67,7 @@ const ELDEST_TALES = [
   { id: OMEN_NAME, fromSense: 40, cast: ['hirata', 'kuroda', 'akai_1', 'akai_2', 'akai_3'] },
 ];
 
-const NO_KAII = { isPlaced: false, sense: 0, leftWeek: null };
+const NO_KAII = { isPlaced: false, sense: 0, leftWeek: null, night: null, hasWon: false, ending: null };
 const kaiiOf = (state) => ({ ...NO_KAII, ...state.kaii });
 const countOf = ({ eventCounts }, id) => eventCounts?.[id] ?? 0;
 const areHere = ({ team = [] }, ids) => ids.every((id) => team.some((member) => member.id === id));
@@ -59,6 +75,9 @@ const areHere = ({ team = [] }, ids) => ids.every((id) => team.some((member) => 
 export const hasTag = (state) => hasItem(state, TAG);
 export const isTagPlaced = (state) => hasTag(state) && kaiiOf(state).isPlaced;
 export const senseOf = (state) => kaiiOf(state).sense;
+export const nightOf = (state) => kaiiOf(state).night;
+export const endingOf = (state) => kaiiOf(state).ending;
+export const withKaii = (state, changes) => ({ ...state, kaii: { ...kaiiOf(state), ...changes } });
 export const hasSeenSeat = (state) => countOf(state, TAG_SEAT) > 0;
 
 // 九つ目の棚に置く・取る。どちらも、鬼哭島でしかできない。できなければ false
@@ -131,6 +150,9 @@ export function nextDeep(state) {
   if (isDone(state, DEEP_WALK, DEEP_DREAM) && isWaiting(state, DEEP_CALL, ELDEST_CAST)) return { id: DEEP_CALL, chance: isTagPlaced(state) ? DEEP_CHANCE : DEEP_AWAY_CHANCE };
   return null;
 }
+
+// 終戦の夜。「呼ぶ密林」まで見て、最後の点呼を終えた人だけに、結末の前に必ず起きる
+export const isLastNightDue = (state) => hasTag(state) && isDone(state, DEEP_CALL, ROLLCALL) && isWaiting(state, LAST_NIGHT, LAST_CAST);
 
 // 賭場に入る前に、必ず起きる。前の怪異の話から、週はあけなくてよい
 export const isGuestDue = (state) => state.front === 'curse' && state.week <= OMEN_LAST_WEEK && isDone(state, DEEP_DREAM) && isWaiting(state, DEEP_GUEST, ['hirata']);

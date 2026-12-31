@@ -14,7 +14,8 @@ test('選んだ守備と利き手だけが丸で囲まれ、賞罰には受け�
   const html = renderEnlistScreen({ name: '前田', pos: '遊', hands: { throws: 'L', bats: 'S' } });
   assert.deepEqual([...html.matchAll(/is-chosen"[^>]*>(.)/g)].map(([, text]) => text), ['遊', '左', '両', '巧']);
   assert.match(html, /en-honor">なし/);
-  assert.match(renderEnlistScreen(undefined, true), /en-honor">生還勲章/);
+  assert.match(renderEnlistScreen(undefined, ['kunshou']), /en-honor">生還勲章/);
+  assert.match(renderEnlistScreen(undefined, ['kunshou', 'futae', 'ikai']), /en-honor">生還勲章　二重人格<br>異界還リ/);
 });
 
 test('得手を選ぶと、欄の下に効き目が出る。魔球のときだけ、球種も選べる', () => {

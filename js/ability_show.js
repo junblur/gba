@@ -1,7 +1,7 @@
 // いまの場面で、どの特殊能力が効いているかを調べる。試合の計算と同じ判定（match_abilities.js の〜Triggers）を使う。
 // state は now（この場面だから効く）・always（いつも効く）・card（カードしだい）・off（いまは効かない）
 import { facesOf } from './abilities.js';
-import { abilitiesOf, batterTriggers, CARD_TRIGGERS, isLateTrailing, isPinchRunner, LINEUP_SIZE, NO_CARD, pitcherTriggers } from './match_abilities.js';
+import { abilitiesOf, batterTriggers, CARD_TRIGGERS, isCutOff, isFelt, isLateTrailing, isPinchRunner, LINEUP_SIZE, NO_CARD, pitcherTriggers } from './match_abilities.js';
 import { fatigueOf } from './pitcher_stamina.js';
 import { runnerToGo } from './small_ball.js';
 import { enemyBatterOf, enemyPitcherOf, nineOf, TYPE_TACTICS } from './rivals.js';
@@ -63,7 +63,7 @@ function helpsTeam({ trigger, role }, member, { own, pitcher }, rules) {
 
 // 1つのチームの、いまの能力。own は打者か投手、scene はそのチームから見た場面
 // runner は次に走る走者、second は2塁の走者の名前、reserves は控えの隊員、pinch は代打・代走で出た隊員
-function entriesOf({ lineup, own, pitcher, runner = null, second = null, reserves = [], pinch = {}, scene, role }) {
+function listOf({ lineup, own, pitcher, runner = null, second = null, reserves = [], pinch = {}, scene, role }) {
   const entry = (ability, owner, state) => ({ ability, owner, isOwn: owner === own, state: scene.suppressRed && ability.type === 'red' ? 'off' : state });
   const pick = (member, isWanted, stateOf) => abilitiesOf(member).filter((ability) => hasMatchEffect(ability) && isWanted(ability)).map((ability) => entry(ability, member, stateOf(ability)));
   const isMine = ({ trigger, role: owner }) => [role, 'both'].includes(owner) && (trigger in OWN_RULES[role] || !NOT_OWN.includes(trigger));
@@ -76,6 +76,16 @@ function entriesOf({ lineup, own, pitcher, runner = null, second = null, reserve
     ...reserves.flatMap((member) => pick(member, ({ trigger }) => trigger === 'bench', () => 'always')),
   ];
 }
+
+// 「異界還リ」の人には、味方の助けも、相手の技も届かない。守備の能力は、守る人のものなので、そのまま
+const AID = { batter: () => true, pitcher: ({ trigger }) => ['team_stamina', 'catcher', 'catcher_late'].includes(trigger) };
+function withCutOff(entries, { own, role, scene }) {
+  const isAlone = isCutOff(own);
+  const foe = role === 'batter' ? 'pitcher' : 'batter';
+  return entries.map((entry) => ((isAlone && !entry.isOwn && AID[role](entry.ability)) || !isFelt(entry.ability, scene, foe) ? { ...entry, state: 'off' } : entry));
+}
+
+const entriesOf = (sides) => withCutOff(listOf(sides), sides);
 
 const roleOf = (isBatting) => (isBatting ? 'batter' : 'pitcher');
 const isTiredOut = (pitcher, stamina) => fatigueOf(pitcher, stamina).labels.length > 0;

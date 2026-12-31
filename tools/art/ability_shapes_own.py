@@ -404,6 +404,40 @@ def ship_wheel(d):
     dots(d, RED, (18, 5), (17, 5), (18, 6), (17, 6))     # 目印の握り
 
 
+MIST, MIST_LIGHT = (142, 88, 196), (188, 140, 232)
+OLD_LEATHER = [(48, 38, 56), (74, 62, 78), (112, 98, 104)]
+
+
+def _ball(d, center, radius, tones):
+    """影・ふつう・光の3色の球。tones は、x から3色を選ぶ。"""
+    for y in range(24):
+        for x in range(24):
+            dx, dy = x - center, y - center
+            if dx * dx + dy * dy <= radius * radius:
+                d.point((x, y), fill=tones(x)[2 if dy - dx * 0.2 < -2 else 1 if dy < 3 else 0])
+
+
+def unreachable_ball(d):
+    """左右から来る矢が、球の手前で止まる。"""
+    d.arc([3, 3, 20, 20], 30, 150, fill=MIST_LIGHT)
+    d.arc([3, 3, 20, 20], 210, 330, fill=MIST_LIGHT)
+    _ball(d, 11.5, 4.6, lambda x: [(112, 98, 104), (150, 136, 128), (188, 174, 152)])
+    dots(d, RED, *((x, 12 if 9 < x < 14 else 11) for x in range(8, 16)))
+    for tip, step, color in ((4, -1, BLUE_LIGHT), (19, 1, PINK)):
+        dots(d, color, (tip, 11), (tip, 12), (tip + step, 10), (tip + step, 11), (tip + step, 12), (tip + step, 13))
+
+
+def two_faced_ball(d):
+    """左は白い球、右は黒ずんで目の開いた球。真ん中で分かれる。"""
+    _ball(d, 11.5, 8.2, lambda x: [(206, 196, 190), (232, 226, 214), (255, 252, 240)] if x < 12 else OLD_LEATHER)
+    dots(d, RED, (9, 5), (8, 6), (8, 7), (7, 8), (7, 9), (7, 10), (7, 11), (7, 12), (7, 13), (7, 14), (8, 15), (8, 16), (9, 17))  # 縫い目は1本だけ。十字に見せない
+    dots(d, RED, (13, 11), (14, 10), (15, 10), (16, 10), (17, 11), (14, 13), (15, 13), (16, 13), (13, 12), (17, 12))
+    dots(d, ORANGE, (14, 11), (14, 12), (16, 11), (16, 12))
+    dots(d, INK, (15, 11), (15, 12))
+    dots(d, MIST_LIGHT, *((12, y) for y in range(3, 21) if y % 4 < 3))
+    dots(d, MIST, *((12, y) for y in range(3, 21) if y % 4 == 3))
+
+
 def fang_in_void(d):
     """暗い渦の上下から閉じる、大きな牙。"""
     disc(d, 4, 4, 19, 19, PURPLE)

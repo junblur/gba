@@ -53,10 +53,13 @@ import { isDenKnown } from './den.js';
 import { denTile } from './ui_den.js';
 import { isAtShelf, isShelfKnown } from './island.js';
 import { shelfTile } from './ui_shelf.js';
+import { isTimeless } from './events.js';
+import { nightOf } from './kaii.js';
+import { renderNightScreen } from './ui_night.js';
 import { hasLizardTile, lizardTile } from './ui_lizard.js';
 import { previewFront, renderWarMap } from './ui_map.js';
 import { SHELTERS, renderBombFallStage, renderBombStage } from './ui_bomb.js';
-import { renderEventDock, renderEventStage, renderStageHero } from './ui_event.js';
+import { escapeText, renderEventDock, renderEventStage, renderStageHero } from './ui_event.js';
 import { renderGameover } from './ui_gameover.js';
 import { renderStatusHeader } from './ui_hud.js';
 import { isHomeward } from './homeward.js';
@@ -188,6 +191,7 @@ const missionDock = (state) => [
 const MISSION_GUIDE = `任務を選べ。${Object.values(MISSION_CHOICES).map(({ name, note }) => `${name}＝${note}`).join('／')}`;
 
 export function renderBaseScreen(state, cursorIndex = 0) {
+  if (nightOf(state)) return renderNightScreen(state, cursorIndex, escapeText);
   const isChoosing = state.screen === 'mission_select';
   const isCurse = state.front === 'curse';
 
@@ -324,7 +328,7 @@ export function renderEventScreen(state) {
   return `
     <section class="game-screen">
       ${renderEventStage(state)}
-      ${renderStatusHeader(state)}
+      ${isTimeless(state) ? '' : renderStatusHeader(state)}
       ${renderEventDock(state)}
     </section>
   `;

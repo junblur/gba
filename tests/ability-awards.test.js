@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ABILITY_DEFS } from '../js/abilities.js';
-import { hasMedal, honorsOf, MATCH_RANKS, MEDAL, giveAwards, rollMatchAwards, rollMissionAbility, withMedal } from '../js/ability_awards.js';
+import { honorsOf, KEPT_HONORS, keptHonors, MATCH_RANKS, MEDAL, giveAwards, rollMatchAwards, rollMissionAbility, withHonors } from '../js/ability_awards.js';
 import { createHeroAndTeam } from '../js/flow.js';
 import { successRate } from '../js/hardship.js';
 import { battingBonus, pitchingBonus, stealSpeedOf } from '../js/match_abilities.js';
@@ -33,7 +33,7 @@ test('どの能力にも、レア度か弱点の区分と、1行に収まる具�
 test('どの能力にも、試合か戦場で働く効果がある', () => {
   const WORKING = ['injuryRateMul', 'bombAvoidAdd', 'surviveInstantDeathOnce', 'upgradeCostMul', 'successRateAdd', 'denEntryAdd', 'moodLiftChance'];
   const TEAM = ['successFood', 'luckGuard', 'luckUpAdd', 'weeklyMorale', 'restMorale', 'winMorale', 'weeklyFood', 'forageFood']; // 隊の誰かが持てば働く（new-abilities.test.js）
-  const ELSEWHERE = ['choushi_kyokutan', 'disobedient', 'narrow_view', 'maverick', 'one_six', 'code_leak', 'false_report']; // 調子や手札に働く（weak-abilities.test.js）
+  const ELSEWHERE = ['choushi_kyokutan', 'disobedient', 'narrow_view', 'maverick', 'one_six', 'code_leak', 'false_report', 'ikai']; // 調子や手札に働く（weak-abilities.test.js）。ikai は、ほかの人の能力を届かなくする（kaii-end.test.js）
   const idle = DEFS.filter(({ id, bonus, warEffect, teamEffect }) => !ELSEWHERE.includes(id) && Object.keys(bonus).length === 0 && !Object.keys(warEffect).some((key) => WORKING.includes(key)) && !Object.keys(teamEffect).some((key) => TEAM.includes(key)));
   assert.deepEqual(idle.map(({ id }) => id), []);
 });
@@ -76,10 +76,13 @@ test('最終戦では、いちばん活躍した人に特の能力。生還勲�
   assert.deepEqual(rollMatchAwards(state, match(FINAL, 0, 5), () => 0.9), []);
 });
 
-test('生還勲章だけが、次の主人公に引き継がれる', () => {
-  assert.ok(hasMedal({ team: withMedal(newTeam()) }));
-  assert.ok(hasMedal({ team: [], hasMedal: true })); // 入隊届の画面
-  assert.equal(hasMedal({ team: newTeam() }), false);
+const withMedal = (team) => withHonors(team, [MEDAL]);
+
+test('生還勲章・二重人格・異界還リだけが、次の主人公に引き継がれる', () => {
+  assert.deepEqual(keptHonors({ team: withHonors(newTeam(), KEPT_HONORS) }), KEPT_HONORS);
+  assert.deepEqual(keptHonors({ team: [], keptHonors: ['ikai'] }), ['ikai']); // 入隊届の画面
+  assert.deepEqual(keptHonors({ team: [], hasMedal: true }), [MEDAL]); // 前の版のセーブ
+  assert.deepEqual(keptHonors({ team: newTeam() }), []);
   const next = withMedal(createHeroAndTeam('次', '投'));
   assert.deepEqual(next[0].abilities.map(({ id }) => id), [MEDAL]);
   assert.ok(next.slice(1).every(({ abilities = [] }) => !abilities.some(({ id }) => id === MEDAL)));

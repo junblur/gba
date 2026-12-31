@@ -24,7 +24,8 @@ import { isCovered, mapRate, startGearWeek, STITCHED_DAMAGE_RATE, withoutMap } f
 import { growthRate } from './form_growth.js';
 import { missionPay, settlePay } from './pyo.js';
 import { isAtShelf, landTools, searchTool, toolWarBonus } from './island.js';
-import { DEEP_GUEST, isGuestDue, isOmenTeaDue, isTwinDue, noteDeparture, OMEN_TEA, TAG_SEAT, TAG_TWIN } from './kaii.js';
+import { DEEP_GUEST, isGuestDue, isOmenTeaDue, isLastNightDue, isTwinDue, LAST_NIGHT, noteDeparture, OMEN_TEA, TAG_SEAT, TAG_TWIN } from './kaii.js';
+import { closeLastTale, isLastTale, openEnding } from './kaii_end.js';
 import { countDodge, countMission, dueMedal, medalWarBonus } from './medals.js';
 import { AWARDS, GOLD_MEDAL } from './medal_defs.js';
 import { pitchName, SPECIAL_BALLS } from './pitch_types.js';
@@ -621,11 +622,7 @@ export function resolveBomb(state, choiceIndex, rng = Math.random) {
 export function closeMissionResult(state, rng = Math.random) {
   const isOver = state.week > TOTAL_WEEKS;
   const eventId = dueEvent(state, isOver ? () => 1 : rng); // 200週を終えたら、最後の点呼だけを起こす
-  if (isOver && eventId !== ROLLCALL) {
-    state.screen = 'ending';
-    state.message = '全200週を生き抜いた！';
-    return state;
-  }
+  if (isOver && eventId !== ROLLCALL) return isLastNightDue(state) ? openEvent(state, LAST_NIGHT, rng) : openEnding(state);
 
   if (eventId) return openEvent(state, eventId, rng);
   if (isRaidDue(state)) return startRaid(state);
@@ -725,8 +722,9 @@ export const enterDen = (state) => (canEnterDen(state) && isGuestDue(state) ? op
 
 // 出来事を1ページ進める。終わったら、任務の結果を閉じたあとの続きへ戻る
 export function nextEventPage(state, rng = Math.random) {
-  const { id, step } = state.event;
+  const { id, step, answer } = state.event;
   if (!advanceEvent(state)) return state;
+  if (isLastTale(id)) return closeLastTale(state, id, answer);
   if (id === AWARD) return showCitation(state, AWARDS[step]);
   if (id === ROLLCALL) return showCitation(state, GOLD_MEDAL);
   if (id === DOLLS) return openClinic(state); // 週は進んでいないので、任務のあとの続きへは戻らない

@@ -1,4 +1,5 @@
 // 入隊届の画面。戦功賞（js/ui_reward.js）と同じ、机に置いた紙に書き込む。出すと「受理」の判が押され、話が始まる
+import { ABILITY_DEFS } from './abilities.js';
 import { BATS, THROWS } from './player_forms.js';
 import { pitchName } from './pitch_types.js';
 import { BALLS, STRENGTHS, strengthNote, strengthsOf } from './strengths.js';
@@ -45,8 +46,9 @@ function renderLegacy(pos, { times = 0, abilityId = null } = {}, points) {
   </details>`;
 }
 
-export function renderEnlistScreen({ plan, name, pos, hands, strength = strengthsOf(pos)[0], ball = BALLS[0], hasPickedStrength = false } = FIRST_DRAFT, hasMedal = false, merits = 0) {
-  const guide = hasMedal ? '「生還勲章」を受け継いだ！ 書き込んで入隊せよ！' : '名前を書き、守備と利き手と得手を丸で囲め！';
+export function renderEnlistScreen({ plan, name, pos, hands, strength = strengthsOf(pos)[0], ball = BALLS[0], hasPickedStrength = false } = FIRST_DRAFT, honors = [], merits = 0) {
+  const names = honors.map((id) => ABILITY_DEFS[id].name);
+  const guide = names.length ? `${names.map((title) => `「${title}」`).join('')}を受け継いだ！ 書き込んで入隊せよ！` : '名前を書き、守備と利き手と得手を丸で囲め！';
   return `
     <section class="game-screen">
       <div class="rw-stage en-stage">
@@ -60,7 +62,7 @@ export function renderEnlistScreen({ plan, name, pos, hands, strength = strength
             ${renderRow('投げる手', renderHand(THROWS, 'throws', hands.throws))}
             ${renderRow('打つ手', renderHand(BATS, 'bats', hands.bats))}
             ${renderStrengths(pos, strength, ball)}
-            <div class="en-row"><span class="en-label">賞罰</span><b class="en-honor">${hasMedal ? '生還勲章' : 'なし'}</b></div>
+            <div class="en-row"><span class="en-label">賞罰</span><b class="en-honor">${names.map((title, index) => `${index === 0 ? '' : index % 2 ? '　' : '<br>'}${title}`).join('') || 'なし'}</b></div>
           </div>
           ${renderLegacy(pos, plan, merits)}
           <p class="en-oath">右ノ通リ入隊ヲ願ヒ出マス</p>

@@ -29,7 +29,7 @@ import { preloadFor } from './preloads.js';
 import { takePassage } from './voyage.js';
 import { createStampShow } from './ui_result.js';
 import { loadSoundSwitch, saveSoundSwitch, startOnFirstTap } from './sound_switch.js';
-import { hasMedal, withMedal } from './ability_awards.js';
+import { keptHonors, withHonors } from './ability_awards.js';
 import { rollTalent } from './talent.js';
 import { applyStrength } from './strengths.js';
 import { obeyOrder, seenShift } from './tactic_quirks.js';
@@ -73,7 +73,7 @@ import {
 import { bestSide, BUNTS, SHIFTS } from './shift.js';
 import { getControl, setControl } from './control_switch.js';
 import { autoField, commitSubstitution, needsDefense, openSubstitution, pickSubstitute } from './substitution.js';
-import { nextHomePage } from './homeward.js';
+import { turnHomePage } from './kaii_end.js';
 import { finishTalk, fitTalk, isSameTalk, showTalk } from './ui_event.js';
 import { departHint, frontIndex } from './ui_map.js';
 import { leaveClinic } from './clinic.js';
@@ -82,6 +82,7 @@ import { isPicking } from './den_cleanse.js';
 import { createDenHandler, renderDenScreen } from './ui_den.js';
 import { createExchangeDesk } from './ui_exchange.js';
 import { createShelfDesk } from './ui_shelf.js';
+import { createNightDesk } from './ui_night.js';
 import { createLizardDesk } from './ui_lizard.js';
 import { createCommandDesk } from './command_dock.js';
 import { createPyoShow } from './pyo_show.js';
@@ -153,7 +154,7 @@ function render() {
   let body = '';
   switch (state.screen) {
     case 'create_hero':
-      body = renderEnlistScreen(enlistment.draft(), hasMedal(state), loadMerit().points);
+      body = renderEnlistScreen(enlistment.draft(), keptHonors(state), loadMerit().points);
       break;
     case 'versus':
       body = renderVersusScreen(state);
@@ -291,9 +292,9 @@ function finishRoyalMatch() {
 // 音の入／切。打席や得点ボードの途中でも、画面を描き直さずに切り替える
 // 入隊届が受理されたら、部隊をそろえて話を始める
 function enlistHero({ name, pos, hands, strength, ball, plan }) {
-  const keepsMedal = hasMedal(state);
+  const honors = keptHonors(state);
   const recruits = createHeroAndTeam(name, pos, hands, applyStrength(rollTalent(pos), strength, ball));
-  state = { ...createBlankState(keepsMedal), team: keepsMedal ? withMedal(recruits) : recruits };
+  state = { ...createBlankState(honors), team: withHonors(recruits, honors) };
   state = inherit(state, plan); // 勝ち抜き戦でためた武勲（merit.js）
   startStory(state);
   cursorIndex = 0;
@@ -332,6 +333,8 @@ const exchangeDesk = createExchangeDesk({
 const shelfDesk = createShelfDesk({ getState: () => state, commit() { if (state.screen === 'event') cursorIndex = 0; saveState(state); render(); } });
 // 闇競蜥蜴の画面の操作（ui_lizard.js）
 const lizardDesk = createLizardDesk({ sound: matchSound, getState: () => state, commit() { cursorIndex = 0; saveState(state); render(); } });
+// 夜の鬼哭島の操作（ui_night.js）
+const nightDesk = createNightDesk({ getState: () => state, commit() { cursorIndex = 0; saveState(state); render(); } });
 // 司令本部の「保」の操作（command_dock.js）
 const commandDesk = createCommandDesk({
   getState: () => state, setCursor(index) { cursorIndex = index; }, save: () => saveState(state), render: () => render(), openTitle: () => titleDesk.open(),
@@ -367,7 +370,7 @@ function handleAction(action, target) {
   if (inserts.tap()) return;
   if (stage.tap(action)) return;
 
-  if (exchangeDesk.handle(action, target) || shelfDesk.handle(action, target) || lizardDesk.handle(action, target) || commandDesk.handle(action)) return;
+  if (exchangeDesk.handle(action, target) || shelfDesk.handle(action, target) || lizardDesk.handle(action, target) || nightDesk.handle(action) || commandDesk.handle(action)) return;
   if (action.startsWith('den-')) {
     handleDen(action, target);
     return;
@@ -789,12 +792,12 @@ function handleAction(action, target) {
       cursorIndex = 0;
       break;
     case 'home-next':
-      state.homePage = nextHomePage(state);
+      turnHomePage(state);
       cursorIndex = 0;
       break;
     case 'restart':
       keepClearedTeam(state); // 残さずにやり直しても、クリアした部隊はあとで対戦に使える
-      state = createBlankState(hasMedal(state));
+      state = createBlankState(keptHonors(state));
       cursorIndex = 0;
       break;
     default:

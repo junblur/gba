@@ -167,6 +167,8 @@ ICONS = {
     'kitsunebi': ('unique', o.fox_fire, NIGHT),
     'kyuuhou': ('unique', o.nine_shelves),
     'omokaji': ('unique', o.ship_wheel, (150, 196, 214)),
+    'futae': ('unique', o.two_faced_ball, (54, 34, 84)),
+    'ikai': ('unique', o.unreachable_ball, (54, 34, 84)),
     'rappa': ('unique', o.marching_bugle),
     'juuhou': ('unique', o.dawn_gun, (244, 190, 150)),
     'reikan': ('unique', o.cold_sweat),

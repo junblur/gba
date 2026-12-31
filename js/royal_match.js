@@ -7,7 +7,7 @@ import { rollPitchCalls } from './pitch_sequence.js';
 import { formEffects, formsFor, formsInScene, isLeftBatter } from './player_forms.js';
 import { ballEffect, rivalPitches, stuffBonus, throwChosen, throwPitch } from './pitch_types.js';
 import { STATUS_DEFAULT } from './config.js';
-import { abilitiesOf, battingBonus, LINEUP_SIZE, pitchingBonus, rollConditions, stealSpeedOf } from './match_abilities.js';
+import { abilitiesOf, battingBonus, isCutOff, LINEUP_SIZE, pitchingBonus, rollConditions, stealSpeedOf } from './match_abilities.js';
 import { getPositionFitRate } from './characters.js';
 import { cursedConditions, gearBuffs, liftedConditions, matchGearNames } from './gear.js';
 import { medalBuffs, tallyPlay } from './medals.js';
@@ -50,7 +50,7 @@ import { needsDefense } from './substitution.js';
 import { extraMatchOf } from './extra_matches.js';
 import { bendRunning, momentsOf, noteTurn, tryPickoff } from './ability_moments.js';
 import { extraLevelOf, hasSuppressRed, highBallEdge, matchupOf, pitchEdge, withKind } from './matchup.js';
-import { placeRunners, playSmallBall } from './small_ball.js';
+import { placeRunners, playSmallBall, runnerToGo } from './small_ball.js';
 import { CHOICE_LABEL, thirdOf } from './third_runner.js';
 import { noteSteal } from './steal_play.js';
 import { handleMessenger } from './messengers.js';
@@ -473,6 +473,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
 
   const runnerNames = getRunnerNames(m);
   odds = bendRunning(odds, { batting: isOwnAttack ? batAbBonus : enemyBat.bonus, pitching: isOwnAttack ? enemyPit.bonus : pitAbBonus, runner: isOwnAttack ? team.find(({ name }) => name === runnerNames[1]) : guestTeamOf(m)?.nine.find(({ name }) => name === runnerNames[1]) });
+  const goer = isOwnAttack ? team.find(({ name }) => name === runnerToGo(runnerNames).name) : null; // これから走る人
   const ownSpecial = m.half === 'top' && chosenTactic
     ? playSmallBall(chosenTactic.id, {
       bases: runnerNames,
@@ -480,7 +481,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
       batterName: activeBatter?.name ?? m.focusPlayer,
       stats: { meet: teamMeet - (chosenTactic.meetMod || 0), speed: ownStats.speed + (batAbBonus.speed ?? 0), lv },
       speedOf: (name) => stealSpeedOf(team.find((x) => x.name === name), m.pinch) + move.steal,
-      guard: enemyPit.bonus.runGuard ?? 0,
+      guard: isCutOff(goer) ? 0 : enemyPit.bonus.runGuard ?? 0,
       hitProb,
       hrProb,
       shift: m.enemyShift,
@@ -530,7 +531,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   } else if (r < kProb + hitProb) {
     const onSecond = isOwnBatting ? team.find(({ name }) => name === runnerNames[1]) : null;
     hit = playHit(m, {
-      bases, names: runnerNames, odds, homerRate: hrProb, dive: skill?.dive, touch: skill?.touch, fielders, batterName, ids: [activeBatter?.id, onSecond?.id], shift: isOwnBatting ? m.enemyShift : m.ownShift, advances: move.advances,
+      bases, names: runnerNames, odds, homerRate: hrProb, dive: skill?.dive, touch: skill?.touch, fielders, batterName, ids: [activeBatter?.id, onSecond?.id], shift: isOwnBatting ? m.enemyShift : m.ownShift, advances: move.advances, isRunnerFree: isCutOff(onSecond),
       speed: isOwnBatting ? ownStats.speed + (batAbBonus.speed ?? 0) : runSpeedOf(m, batterName), runSpeed: isOwnBatting ? stealSpeedOf(onSecond, m.pinch) : runSpeedOf(m, runnerNames[1]),
     });
     ({ kind, label, dive } = hit);
@@ -714,7 +715,8 @@ export function advanceUntilInterventionOrEnd(state, m, sinceInning = m.inningNu
   let guard = 0;
   startRecap(m, sinceInning);
   while (!m.done && !m.rundown && !m.foeDouble && !needsDefense(m) && guard < MAX_PASSED) {
-    if (tryPickoff(m, matchupOf(m, getOwnMemberOnField(state, m)).pitcher) || rivalPickoff(m, enemyPitcherOf(m))) {
+    const isRunnerFree = m.half === 'top' && isCutOff(state.team?.find(({ name }) => name === getRunnerNames(m)[0]));
+    if ((!isRunnerFree && tryPickoff(m, matchupOf(m, getOwnMemberOnField(state, m)).pitcher)) || rivalPickoff(m, enemyPitcherOf(m))) {
       if (!endIfSettled(m) && m.outs >= 3) advanceHalf(m);
       continue;
     }

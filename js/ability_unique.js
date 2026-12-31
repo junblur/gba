@@ -24,6 +24,9 @@ const HERO = {
   kyuuhou: { name: '九棚遺志', role: 'both', trigger: 'passive', desc: '任務でツキ、試合前に隊員の調子が上がりやすい', warEffect: { luckUpAdd: 0.05, moodLiftChance: 0.15 } }, // きゅうほうのいし。島に残った守備隊の志
   // 番外試合で海王団に勝つと、試合後の話で、まれに覚える（pirate_scenes.js）
   omokaji: { name: '面舵一杯', role: 'both', trigger: 'always', desc: '巧打と制球が少しUP、爆撃を少しよけやすい', bonus: { meet: 3, control: 3 }, warEffect: { bombAvoidAdd: 0.05 } }, // おもかじいっぱい。船を右へ大きく曲げる号令
+  // 怪異ルートの2つの結末（kaii_end.js）。どちらも、次のプレイの主人公に引き継ぐ（作者の指定）
+  futae: { name: '二重人格', role: 'both', trigger: 'not_behind', desc: 'リードか同点なら巧打と制球、負けていると長打力UP', bonus: { meet: 8, control: 8 }, flip: { trigger: 'behind', bonus: { power: 14, enemyMeet: -8, enemyPower: -8 } } }, // 生還。登板中は、負けていると相手の打力が下がる
+  ikai: { name: '異界還リ', role: 'both', trigger: 'passive', desc: '味方の助けも、敵の技も、届かない' }, // いかいがえり。ほかの人の能力で、打撃・投球・足が変わらない（match_abilities.js の isCutOff）
 };
 
 // 隊員が強くなる出来事の3回目でだけ、本人が覚える。主人公・補充兵・対戦相手には付けない

@@ -3,7 +3,7 @@ import { fetchSound } from './ambience.js';
 import { BGM, JINGLES } from './bgm_data.js';
 import { clutchTuneOf } from './chance_tunes.js';
 import { createSingleSound } from './effect_player.js';
-import { isHomeward } from './homeward.js';
+import { isAtSea, isHomeward } from './homeward.js';
 import { MATCH_REWARDS } from './match_reward.js';
 
 const LATE_INNING = 7; // 終盤の曲は、ここから
@@ -17,6 +17,7 @@ const DUCK = { volume: 0.1, downSec: 0.25, upSec: 1.2 };
 
 // 流す曲の名前。入隊届・拠点・試合前・試合中・結末の帰り道で流し、ほかは null。isEndHidden は、得点ボードなどで結果をまだ見せている途中（「試合終了」が出るまで曲を続ける）。自軍の好機ではチャンステーマ、窮地では太鼓の曲
 export function bgmFor(state, isEndHidden = false) {
+  if (isAtSea(state)) return null; // 故郷の沖では、曲を止めて波の音だけにする
   if (isHomeward(state)) return 'homeward';
   const { screen, royalMatch, front } = state;
   if (Object.hasOwn(SCREEN_TUNES, screen ?? '')) return SCREEN_TUNES[screen];

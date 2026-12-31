@@ -1,7 +1,8 @@
 // 環境音。いまの場面に合う音を選び、くり返し流す。場面が変わったら、ゆっくり入れ替える
 import { eventPage, placeOf } from './events.js';
 import { AMBIENCE_SOUNDS, LOOP } from './ambience_data.js';
-import { isHomeward } from './homeward.js';
+import { isAtSea, isHomeward } from './homeward.js';
+import { nightOf } from './kaii.js';
 import { GOLD_MEDAL } from './medal_defs.js';
 
 const FADE_SEC = 1;
@@ -22,7 +23,9 @@ const soundOf = (place) => PLACE_SOUNDS[place] ?? (Object.hasOwn(AMBIENCE_SOUNDS
 
 // 流す音の名前。試合や途中帰還の終幕などでは null（無音）。previous は、いま流している音
 export function ambienceFor(state, previous = null) {
+  if (nightOf(state) && state.screen !== 'event') return null; // 夜の鬼哭島。風が止んでいる
   if (KEEPING_SCREENS.includes(state.screen)) return previous;
+  if (isAtSea(state)) return 'south'; // 故郷の沖。波の音だけ
   if (isHomeward(state)) return 'homeward'; // 結末の、夕焼けの道
   if (state.screen === 'royal_match' && state.royalMatch?.weather?.sky === 'rain') return 'rain'; // 雨の試合
   if (state.screen === 'medal' && state.citation === GOLD_MEDAL) return PLACE_SOUNDS.hq_dusk; // 日没の点呼と、結末の道のあいだ

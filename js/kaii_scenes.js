@@ -48,7 +48,7 @@ const BODY_SCENES = [
       { who: KURODA, put: { kuroda: 'edge' }, face: { hero: 'base', hirata: 'base' }, move: 'still', text: '下がれ。……<em>俺が見る</em>。' },
       { text: '軍曹は布を少しだけめくり、<em>長いこと</em>、動かなかった。' },
       { who: KURODA, move: 'still', text: '……<em>死んでいる</em>。' },
-      { who: 'hirata', face: { hirata: 'cry' }, move: 'still', text: '……こいつ、<em>炊事隊</em>に行った、あいつッス。' },
+      { who: 'hirata', face: { hirata: 'cry' }, move: 'still', text: '……こいつ、<em>炊事隊</em>に行った、<em>炊飯係</em>ッス。' },
       { who: 'hirata', move: 'still', text: '毎日、<em>温かい飯</em>だって……。笑ってたッスよ……。' },
       { who: 'hero', move: 'still', text: '炊事隊は、<em>三日も先</em>だ。どうして、ここに。' },
       { who: KURODA, move: 'still', gift: 'tag_clean', text: '傷はない。……札の番号は、『<em>三〇七</em>』。' },

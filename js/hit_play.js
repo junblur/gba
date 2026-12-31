@@ -12,7 +12,7 @@ const LENGTHS = { single: 1, double: 2, triple: 3, homerun: 4 };
 
 // hit は { bases, names, odds, homerRate, dive（自操作式の守備の結果）, fielders, speed（打者）, runSpeed（2塁の走者）, batterName, ids（打者と走者の id） }。
 // 返り値は { kind, label, runs, outs, runners, names, text, cutter, home, dive, isDivable, wall（柵ぎわで跳んだ外野手。wall_catch.js）, isPerfect }
-export function playHit(m, { bases, names, odds, homerRate, dive: diveResult, fielders, speed, runSpeed, batterName, ids, shift, advances, touch = null }, random = Math.random) {
+export function playHit(m, { bases, names, odds, homerRate, dive: diveResult, fielders, speed, runSpeed, batterName, ids, shift, advances, touch = null, isRunnerFree = false }, random = Math.random) {
   const isHomer = random() < homerRate;
   const wall = isHomer ? rollWall(fielders, { shift, ...traitsOf(m.enemyTeam) }, random) : null; // 外野手が、柵ぎわで跳ぶ
   if (wall?.result === 'catch') {
@@ -36,7 +36,7 @@ export function playHit(m, { bases, names, odds, homerRate, dive: diveResult, fi
   const canRun = kind === 'single' && !isLong && bases[1] && dive?.result !== 'stop';
   const rate = canRun ? homeRate({ speed: runSpeed, fielders, outs: m.outs, score: odds.score, depth: random() }) : 0;
   const home = canRun ? { ...runHome(rate, { choice: m.homeChoice, canAsk: isAskedHome(m, ids), isLate: isLateClose(m) }, random), name: names[1] } : null;
-  const cutter = home?.isGoing ? throwHome(fielders, random) : null;
+  const cutter = home?.isGoing && !isRunnerFree ? throwHome(fielders, random) : null;
   const isCut = Boolean(cutter) || Boolean(home?.isGoing && !home.isSafe);
 
   const next = [false, false, false];

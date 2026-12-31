@@ -39,6 +39,20 @@ const ALWAYS_SWIFT = 'swift';
 const toDef = (ability) => (typeof ability === 'string' ? ABILITY_DEFS[ability] : ability);
 export const abilitiesOf = (member) => (member?.abilities ?? []).map(toDef).filter(Boolean);
 
+// 「異界還リ」。ほかの人の能力の効き目を、よいものも悪いものも受けない。自分の能力・調子・作戦・疲れは、そのまま働く
+const CUT_OFF = 'ikai';
+export const isCutOff = (member) => abilitiesOf(member).some(({ id }) => id === CUT_OFF);
+// 相手が「異界還リ」のとき、届かなくなる効き目。打者には、打力・三振・併殺へのもの、投手には、余分に疲れさせるもの。能力を持つ本人の力が上がる分は、そのまま
+const FOE_KEYS = { batter: ['enemyMeet', 'enemyPower', 'strikeout', 'doublePlay'], pitcher: ['drain'] };
+const blockedKeys = ({ matchup }, foe) => (isCutOff(matchup?.[foe]) ? FOE_KEYS[foe] : []);
+const without = (bonus, keys) => Object.fromEntries(Object.entries(bonus).filter(([key]) => !keys.includes(key)));
+// その能力の効き目が、1つでも相手に届くか
+export const isFelt = (def, scene, foe) => {
+  const keys = facesOf(def).flatMap(({ bonus }) => Object.keys(bonus ?? {}));
+  const blocked = blockedKeys(scene, foe);
+  return keys.length === 0 || keys.some((key) => !blocked.includes(key));
+};
+
 const addUp = (bonuses) => bonuses.reduce(
   (total, bonus) => Object.entries(bonus).reduce((sum, [key, value]) => ({ ...sum, [key]: (sum[key] ?? 0) + value }), total),
   {},
@@ -72,7 +86,7 @@ const inningTriggers = (inning) => [
   FIRST_AND_SIXTH.includes(inning) && 'first_and_sixth',
   inning === LATE_INNING && 'seventh',
 ];
-const leadTriggers = (lead) => (lead >= BIG_LEAD ? ['big_lead'] : []);
+const leadTriggers = (lead) => [lead >= BIG_LEAD && 'big_lead', lead < 0 ? 'behind' : 'not_behind'];
 // 打者と投手の組み合わせで決まる場面。matchup（matchup.js）がなければ、どれも働かない
 const LOW_ARMS = ['side', 'under'];
 function pitcherFormTriggers(pitcher) {
@@ -158,6 +172,7 @@ export function pitcherTriggers(scene) {
 // 結果の文章に付ける札。いつも効いている能力は出さず、その場面で働いたものだけを出す。otherRole は、いまは働かない役（打席なら投手の能力）
 function activeLabels(member, triggers, scene, otherRole) {
   const names = abilitiesOf(member)
+    .filter((def) => isFelt(def, scene, otherRole))
     .filter((def) => facesOf(def).some(({ trigger }) => triggers.includes(trigger)))
     .filter(({ type, trigger, role, bonus }) => trigger !== 'lone_wolf' && !bonus?.pickoff && role !== otherRole && !(scene.suppressRed && type === 'red'))
     .map(({ name }) => name);
@@ -188,16 +203,15 @@ export function battingBonus({ team, batter, pitcher, scene }) {
   const triggers = batterTriggers(scene);
   const swing = conditionOf(batter, scene) * CONDITION_SWING;
   const lineup = team.slice(0, LINEUP_SIZE);
-  const rally = rallyAbilities(lineup, scene);
+  const isAlone = isCutOff(batter);
+  const rally = isAlone ? [] : rallyAbilities(lineup, scene);
   return {
-    bonus: addUp([
+    bonus: without(addUp([
       calcAbilityBonus(batter, [...triggers, ALWAYS_SWIFT], { ...options, scales: scalesOf(scene, 'pitcher') }),
-      teamBonus(lineup, pitcher, options),
-      wolfBonus(lineup, batter),
+      ...(isAlone ? [{ meet: 0, power: 0 }] : [teamBonus(lineup, pitcher, options), wolfBonus(lineup, batter), ...(scene.bench ?? []).map(({ bonus }) => bonus)]),
       ...rally.map(({ bonus }) => bonus),
-      ...(scene.bench ?? []).map(({ bonus }) => bonus),
       { meet: swing, power: swing },
-    ]),
+    ]), blockedKeys(scene, 'pitcher')),
     labels: [...activeLabels(batter, triggers, scene, 'pitcher'), ...rally.map(({ name }) => name)],
   };
 }
@@ -215,19 +229,19 @@ export function pitchingBonus({ team, pitcher, scene }) {
   const options = { suppressRed: scene.suppressRed };
   const triggers = pitcherTriggers(scene);
   const lineup = team.slice(0, LINEUP_SIZE);
-  const catcher = lineup.find(({ pos }) => pos === '捕');
+  const catcher = isCutOff(pitcher) ? null : lineup.find(({ pos }) => pos === '捕'); // 捕手の能力は、投手への助け。守備の能力は、守る人のものなので、そのまま
   const fielding = fieldingOf(lineup, scene, options);
   const calling = { abilities: abilitiesOf(catcher).filter(({ trigger }) => trigger === 'catcher') };
   // 捕手が、7回から相手の打撃を抑える能力
   const closing = scene.inning >= LATE_INNING ? abilitiesOf(catcher).filter(({ trigger }) => trigger === 'catcher_late') : [];
   return {
-    bonus: addUp([
+    bonus: without(addUp([
       calcAbilityBonus(pitcher, triggers, { ...options, scales: scalesOf(scene, 'batter') }),
       calcAbilityBonus(calling, 'catcher', options),
       ...closing.map(({ bonus }) => bonus),
       { control: conditionOf(pitcher, scene) * CONDITION_SWING },
       fielding.bonus,
-    ]),
+    ]), blockedKeys(scene, 'batter')),
     labels: [...activeLabels(pitcher, triggers, scene, 'batter'), ...closing.map(({ name }) => name), ...fielding.labels],
   };
 }

@@ -1,4 +1,5 @@
 // 特殊能力のもらい方。任務ではまれに、試合では活躍した隊員がもらう。割合はすべてここで決める（任務の割合だけ config.js）
+import { FUTAE, IKAI } from './kaii.js';
 import { ABILITY_DEFS, addAbility } from './abilities.js';
 import { UNIQUE_MEMBERS } from './characters.js';
 import { MISSION_ABILITY, RARE_MISSION_ABILITY } from './config.js';
@@ -98,10 +99,13 @@ export function giveAwards({ team = [] }, awards = []) {
   for (const { name, abilityId } of awards) addAbility(team.find((member) => member.name === name), abilityId);
 }
 
-// 生還勲章の引き継ぎ。いまの主人公が持っていれば、次の主人公も持って始まる
-export const hasMedal = ({ team = [], hasMedal: isKept = false }) => isKept || team.some((member) => member.id === HERO && hasAbility(member, MEDAL));
-export const withMedal = (team) => team.map((member) => (member.id === HERO && !hasAbility(member, MEDAL)
-  ? { ...member, abilities: [...(member.abilities ?? []), ABILITY_DEFS[MEDAL]] } : member));
+// 次の主人公に引き継ぐ能力。生還勲章と、怪異ルートの2つの結末でもらうもの
+export const KEPT_HONORS = [MEDAL, FUTAE, IKAI];
+// いまの主人公が持っているものと、前のプレイから受け継いだもの。hasMedal は、前の版のセーブで生還勲章だけを残していた印
+export const keptHonors = ({ team = [], hasMedal = false, keptHonors: kept = [] }) => KEPT_HONORS.filter((id) => kept.includes(id) || (id === MEDAL && hasMedal)
+  || team.some((member) => member.id === HERO && hasAbility(member, id)));
+export const withHonors = (team, honors) => team.map((member) => (member.id === HERO
+  ? { ...member, abilities: [...(member.abilities ?? []), ...honors.filter((id) => !hasAbility(member, id)).map((id) => ABILITY_DEFS[id])] } : member));
 
-// 結末の名簿で、名前に添える能力（勲章と、レア度「特」）
-export const honorsOf = ({ abilities = [] }) => abilities.filter(({ id, rank }) => id === MEDAL || rank === 'toku');
+// 結末の名簿で、名前に添える能力（引き継ぐものと、レア度「特」）
+export const honorsOf = ({ abilities = [] }) => abilities.filter(({ id, rank }) => KEPT_HONORS.includes(id) || rank === 'toku');

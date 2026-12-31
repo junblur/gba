@@ -1,6 +1,6 @@
 // 投手の疲れ。持久力の値が高いほど、打者1人ごとの疲れが少ない。疲れるほど、制球・球速・変化球のキレが落ちる
 import { calcAbilityBonus } from './abilities.js';
-import { abilitiesOf, LINEUP_SIZE } from './match_abilities.js';
+import { abilitiesOf, isCutOff, LINEUP_SIZE } from './match_abilities.js';
 
 const FULL_STAMINA = 100;
 // 持久力の値がふつうの投手の、打者1人ごとの疲れ。値が1高いごとに、少しずつ減る
@@ -20,7 +20,7 @@ export const tire = (stamina, stat, extra = 0) => Math.max(0, stamina - drainOf(
 
 // 登板中の投手の持久力に足す値。味方の励まし（慰問ノ華・兵站）は先頭9人にいるあいだだけ、投手自身の能力（鉄腕・早癒など）は登板中だけ効く
 export function staminaSupport(team, pitcher, options) {
-  const cheers = team.slice(0, LINEUP_SIZE).flatMap(abilitiesOf).filter(({ trigger }) => trigger === 'team_stamina');
+  const cheers = isCutOff(pitcher) ? [] : team.slice(0, LINEUP_SIZE).flatMap(abilitiesOf).filter(({ trigger }) => trigger === 'team_stamina');
   const own = abilitiesOf(pitcher).filter(({ trigger }) => trigger === 'stamina');
   return calcAbilityBonus({ abilities: [...cheers, ...own] }, ['team_stamina', 'stamina'], options).staminaStat ?? 0;
 }

@@ -1547,7 +1547,7 @@ body {
 }
 
 /* 特殊能力の絵（js/ui_ability.js）。24ドット四方を、等倍で見せる */
-.ability-icon { flex: none; width: 24px; height: 24px; background: url("img/abilities.png?v=65844348") calc(var(--ability) * -24px) 0 no-repeat; image-rendering: pixelated; }
+.ability-icon { flex: none; width: 24px; height: 24px; background: url("img/abilities.png?v=84048d05") calc(var(--ability) * -24px) 0 no-repeat; image-rendering: pixelated; }
 .od-ability { display: flex; align-items: center; gap: 4px; line-height: 1.3; }
 .od-ability > :not(span:last-child) { flex: none; margin-right: 0; }
 .rw-paper li.is-ability { gap: 6px; }
@@ -3296,3 +3296,38 @@ button.hd-bar.is-pass { padding: 4px 8px; border-color: #b9c4d6; background: #1f
 @keyframes tkCurtainKeep { from { visibility: visible; } to { visibility: hidden; } }
 @keyframes tkCurtainDraw { from { background-position-x: 0; } to { background-position-x: 100%; } }
 @media (prefers-reduced-motion: reduce) { .tk-actor[data-who="umpire"] { transition: none; } .tk-actor[data-who="cloth_alive"] .tk-figure, .tk-curtain, .tk-curtain i { animation: none !important; } }
+
+/* 怪異ルートの4段目（kaii_end_scenes.js）。うすれる主人公・ゆらぐ審判擬キ・割れる札は、data-mark で見せる */
+.tk-actor[data-mark="thin"] { opacity: 0.45; transition: opacity 0.8s; } .tk-actor[data-mark="lost"] { opacity: 0; transition: opacity 1.2s; }
+.tk-stage[data-page^="last_night"] .tk-actor[data-who="tin_man"], .tk-stage[data-page^="return"] .tk-actor[data-who="tin_man"], .tk-stage[data-page^="vanish"] .tk-actor[data-who="tin_man"] { transition: none; } /* 歩かず、審判擬キと入れ替わる */
+.tk-stage.has-fox .tk-bubble { min-height: 72px; } /* 狐の面が隠れないようにする */
+.tk-actor[data-who="fox"] { z-index: 5 !important; width: 39px; height: 42px; margin-left: -19.5px; transition: opacity 0.6s; animation: tkFoxFloat 2.6s steps(5) infinite alternate; }
+.tk-actor[data-who="fox"] .tk-figure { background-size: 300% 100%; background-position-x: calc(var(--face) * 50%); filter: drop-shadow(0 0 5px #ff7a4a); }
+@media (max-width: 359px) { .tk-actor[data-who="fox"] { width: 26px; height: 28px; margin-left: -13px; } }
+@keyframes tkFoxFloat { to { transform: translateY(-3px); } }
+.tk-actor[data-who="tag"] { z-index: 62 !important; width: 32px; height: 32px; margin-left: -16px; transition: left 0.3s linear, bottom 0.3s linear; } .tk-actor[data-who="tag"] .tk-figure { background-size: 100% 100%; filter: none; }
+.tk-actor[data-mark="broken"] .tk-figure { clip-path: polygon(0 0, 44% 0, 56% 50%, 40% 100%, 0 100%); translate: -5px 0; }
+.tk-actor[data-mark="broken"]::after { position: absolute; inset: 0; background: url('img/talk/tag.png?v=14daf3ac') 0 0 / 100% 100%; clip-path: polygon(50% 0, 100% 0, 100% 100%, 46% 100%, 62% 50%); image-rendering: pixelated; translate: 6px 4px; rotate: 9deg; content: ""; }
+.tk-actor[data-mark="weak"] .tk-figure { animation: tkWeak 0.9s steps(1) infinite; }
+@keyframes tkWeak { 0% { opacity: 0.85; translate: 0 0; } 30% { opacity: 0.45; translate: 3px 0; } 55% { opacity: 0.75; translate: -3px 0; } 80% { opacity: 0.35; translate: 2px 0; } }
+.ability-icon.is-inline { display: inline-block; margin: 0 7px 0 0; vertical-align: middle; }
+/* 夜の鬼哭島（ui_night.js）。賭場の奥の幕は、今ある背景の、幕の所だけに重ねる */
+.tile-btn.tile-ikai { overflow: hidden; background: linear-gradient(180deg, #6d4a93 0%, #2c1b45 100%); }
+.nt-ball { display: block; flex: none; width: 48px; height: 48px; margin: -4px; background: url('img/kaii/mark_closed.png?v=fc6bf055') 0 0 / 100% 100%; image-rendering: pixelated; animation: ntFloat 2.4s steps(4) infinite alternate; } .nt-ball.is-open { background-image: url('img/kaii/mark_open.png?v=36641656'); }
+@keyframes ntFloat { to { transform: translateY(-2px); } }
+.nt-room { position: relative; height: calc(var(--s, 2) * 100px); overflow: hidden; background: #000; }
+.nt-den { --k: 1.5px; position: absolute; top: calc(var(--k) * -42); left: 50%; width: calc(var(--k) * 320); height: calc(var(--k) * 240); margin-left: calc(var(--k) * -181); background: url('img/fronts/den.png?v=edf4d8a9') 0 0 / 100% 100%; image-rendering: pixelated; filter: brightness(0.9); transform-origin: 56.5% 50%; }
+.nt-den i { position: absolute; left: calc(var(--k) * 138); top: calc(var(--k) * 74); width: calc(var(--k) * 85); height: calc(var(--k) * 89); background: url('img/kaii/den_curtain.png?v=03e31b4e') calc(var(--open, 0) * 100% / 6) 0 / 700% 100%; image-rendering: pixelated; }
+.nt-room.is-through .nt-den { transform: scale(3.4); filter: brightness(0); transition: transform 1.1s 0.5s ease-in, filter 0.5s 1.1s linear; }
+.nt-msg { line-height: 1.55; } .nt-msg.is-tall { min-height: 5.4em; } .nt-msg em { color: #ffd76a; font-style: normal; } .nt-msg small { display: block; margin-top: 3px; color: #cfd6c4; font-size: 12px; } .nt-msg small em { color: #ffb38a; }
+/* 怪異ルートの結末（ui_homeward.js）。列にいない主人公・故郷の沖・名簿のかすれた名前 */
+.hw-walker.is-away { opacity: 0; } .hw-walker.is-back { animation: hwBack 1.6s linear both; } @keyframes hwBack { from { opacity: 0; } to { opacity: 1; } }
+.hw-stage.is-arriving .hw-walker.is-away { animation: none; }
+.hw-sea { position: relative; height: calc(var(--s, 2) * 112px); overflow: hidden; background: url('img/kaii/offing.png?v=70a8b02d') 50% 0 / calc(var(--s, 2) * 160px) 100%; image-rendering: pixelated; } .hw-sea.is-water { background-image: url('img/kaii/water.png?v=9d10925d'); }
+.hw-sea i { position: absolute; image-rendering: pixelated; }
+.hw-face { top: calc(var(--s, 2) * 14px); left: calc(50% - var(--s, 2) * 14px); width: calc(var(--s, 2) * 72px); height: calc(var(--s, 2) * 76px); background: url('img/kaii/reflection.png?v=dc55abdc') calc(var(--face, 0) * 37.5%) 0 / 900% 100%; animation: hwRipple 1.5s step-end infinite; }
+@keyframes hwRipple { 0% { background-position-x: calc(var(--face, 0) * 37.5%); } 33% { background-position-x: calc(var(--face, 0) * 37.5% + 12.5%); } 66% { background-position-x: calc(var(--face, 0) * 37.5% + 25%); } }
+.hw-peek { bottom: calc(var(--s, 2) * -22px); left: calc(50% - var(--s, 2) * 68px); width: calc(var(--s, 2) * 76px); height: calc(var(--s, 2) * 84px); background: url('img/back/own.png?v=6fde87c1') 0 0 / 200% 100%; }
+.hw-paper li .hw-worn { color: #6d6450; -webkit-mask-image: repeating-linear-gradient(168deg, #000 0 2px, rgba(0, 0, 0, 0.25) 2px 3px, #000 3px 5px, rgba(0, 0, 0, 0.4) 5px 7px); mask-image: repeating-linear-gradient(168deg, #000 0 2px, rgba(0, 0, 0, 0.25) 2px 3px, #000 3px 5px, rgba(0, 0, 0, 0.4) 5px 7px); animation: hwWear 1.8s 0.7s linear backwards; } /* 読める濃さは残す */
+@keyframes hwWear { from { color: #1b1a12; -webkit-mask-image: linear-gradient(#000, #000); mask-image: linear-gradient(#000, #000); } }
+@media (prefers-reduced-motion: reduce) { .tk-actor[data-who="fox"], .tk-actor[data-mark="weak"] .tk-figure, .nt-ball, .hw-walker.is-back, .hw-face, .hw-paper li .hw-worn { animation: none !important; } .tk-actor:is([data-mark="thin"], [data-mark="lost"]), .nt-room.is-through .nt-den { transition: none; } }
