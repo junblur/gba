@@ -28,12 +28,14 @@ function drawPart(pen, name, x, top, colors, isFlipped = false) {
   });
 }
 
-// 胸当てとすね当て。頭より先に描く。spread は、足の開き（しゃがんでいるときは広い）
-export function drawCatcherGear(pen, x, waist, foot, { isRival = false, spread = 17 } = {}) {
+// 横を向いた体に合わせて、幅を縮めて描く絵筆
+const narrowed = (pen, x) => ({ ...pen, rect: (x0, y0, x1, y1, color) => pen.rect(x + (x0 - x) * 0.62, y0, x + (x0 - x) * 0.62 + 1, y1, color) });
+
+// 胸当てとすね当て。頭より先に描く。spread は、足の開き（しゃがんでいるときは広い）。shins は、右足と左足のずれを別々に決めるとき、isTurned は横向き
+export function drawCatcherGear(pen, x, waist, foot, { isRival = false, spread = 17, shins = [[-spread, 0], [spread, 0]], isTurned = false } = {}) {
   const colors = isRival ? GEAR_COLORS.rival : GEAR_COLORS.own;
-  drawPart(pen, 'chest', x, waist, colors);
-  drawPart(pen, 'shin', x - spread, foot - 13, colors);
-  drawPart(pen, 'shin', x + spread, foot - 13, colors, true);
+  drawPart(isTurned ? narrowed(pen, x) : pen, 'chest', x, waist, colors);
+  shins.forEach(([dx, dy], i) => drawPart(pen, 'shin', Math.round(x + dx), Math.round(foot + dy) - 13, colors, i === 1));
 }
 
 // 面。頭のあとに描く
@@ -46,7 +48,7 @@ const UMPIRE = {
 };
 const UMPIRE_LEGS = [40, 42, 51];
 const UMPIRE_PAD = { base: [78, 70, 62], light: [112, 102, 90], dark: [52, 46, 40] };
-const UMPIRE_FOOT = 137;
+export const UMPIRE_FOOT = 137;
 const UMPIRE_NECK = 90; // あごを、捕手の頭のてっぺんに合わせる
 const SLOT_SHIFT = 21; // 打者と捕手の間（スロットポジション）に立つ
 
@@ -69,22 +71,30 @@ function raisedShare(sinceMs) {
   return 1 - ease(Math.min(1, Math.max(0, (ms - SIGN_MS.up - SIGN_MS.hold) / SIGN_MS.down)));
 }
 
+// 球審の立つ側（右打者の側が1、左打者の側が-1）。左打者が歩いてくる間は右側で待ち、うしろを通りすぎてから移る。share は歩いた割合
+const STEP_OVER = 0.88;
+export function umpireSide(isLeftBatter, share = 1) {
+  if (!isLeftBatter) return 1;
+  return 1 - 2 * ease(Math.min(1, Math.max(0, (share - STEP_OVER) / (1 - STEP_OVER))));
+}
+
 // umpire は { call, sinceMs }。判定のない間は null
-export function drawUmpire(pen, catcherX, isLeftBatter, umpire) {
+// isBare なら、面と胴当てのない塁審
+export function drawUmpire(pen, catcherX, side, umpire, isBare = false) {
   const sign = SIGNS[umpire?.call];
   const share = sign ? raisedShare(umpire.sinceMs) : 0;
   const isLoud = Boolean(sign?.isLoud) && share > 0.5;
-  const x = catcherX + (isLeftBatter ? -SLOT_SHIFT : SLOT_SHIFT);
+  const x = catcherX + Math.round(side * SLOT_SHIFT);
   const neck = UMPIRE_NECK - (sign?.isLoud ? Math.round(share * 3) : 0);
   pen.dyed(UMPIRE, (blit) => {
     pen.shadow(x, UMPIRE_FOOT - 1, 26);
     blit('foot_left_rival', x - 11, UMPIRE_FOOT - 1);
     blit('foot_right_rival', x + 11, UMPIRE_FOOT - 1);
-    pen.rect(x - 11, neck + 18, x + 11, UMPIRE_FOOT - 4, UMPIRE_LEGS); // 立っている分の足
+    pen.rect(x - 11, neck + (isBare ? 12 : 18), x + 11, UMPIRE_FOOT - 4, UMPIRE_LEGS); // 立っている分の足
     blit('core_front_rival', x, neck);
-    drawPad(pen, x, neck + 1, { width: 30, height: 27, color: UMPIRE_PAD, ribs: 5 });
+    if (!isBare) drawPad(pen, x, neck + 1, { width: 30, height: 27, color: UMPIRE_PAD, ribs: 5 });
     blit(isLoud ? 'head_kiai_rival' : 'head_base_rival', x, neck);
-    drawMask(pen, x, neck);
+    if (!isBare) drawMask(pen, x, neck);
     for (const side of ['left', 'right']) {
       const [fromX, fromY] = REST[side];
       const [toX, toY] = sign?.[side] ?? REST[side];

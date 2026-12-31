@@ -327,6 +327,8 @@ export function upgradeHero(state, statKey) {
 // 「不死身」の隊員は負傷しにくい
 const injuryRate = ({ abilities }) => (abilities ?? []).reduce((rate, ability) => rate * (ability?.warEffect?.injuryRateMul ?? 1), 1);
 
+const UNTRAINED_PITCHER = 30; // 制球か持久力の数字がない投手の、始まりの値
+
 export function doMission(state, riskId, rng = Math.random) {
   const m = MISSIONS[riskId] || MISSIONS.normal;
   const isCurse = state.front === 'curse';
@@ -377,7 +379,9 @@ export function doMission(state, riskId, rng = Math.random) {
     if (rng() < m.statGainChance) {
       if (member.pos === '投') {
         member.speedKmh = clamp((member.speedKmh || 132) + 1, 120, 165);
-        logs.push(`${member.name} の球速が +1km/h 上がった！`);
+        const isGrown = member.id !== 'hero' && state.team[0].pos !== '投'; // 主人公が野手なら、仲間の投手（控えも）は制球と持久力も育つ
+        if (isGrown) for (const key of ['control', 'staminaStat']) member[key] = clamp((member[key] ?? UNTRAINED_PITCHER) + randInt(rng, 1, 2), 1, 100);
+        logs.push(`${member.name} の球速が +1km/h${isGrown ? '、制球と持久力も少し' : ''} 上がった！`);
       } else {
         const up = randInt(rng, 1, 2);
         member.power = clamp((member.power || 40) + up, 1, 100);

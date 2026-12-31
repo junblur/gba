@@ -1,6 +1,7 @@
 // 打ったあとの、上から見たグラウンドの絵。動きは fielding.js が決める
 import { barePatch, filledHole, parkOf, puddle } from './ballparks.js';
 import { drawRing } from './duel_view.js';
+import { drawStands } from './field_stands.js';
 import { fieldPose } from './fielding.js';
 import { teamStyle } from './team_colors.js';
 
@@ -151,14 +152,22 @@ const PATCH_EVERY = 5; // 柵の板の、何枚に1枚が継ぎ板か
 
 const MOWN_WIDTH = 16; // 縦の縞に刈った芝の、縞の幅
 
+const enemyColors = (enemyTeam) => {
+  const { cap, capShade, brim, cloth, clothShade, shoe } = teamStyle(enemyTeam).colors;
+  return { c: hex(cap), s: hex(capShade), r: hex(brim), b: hex(cloth), d: hex(clothShade), h: hex(shoe) };
+};
+const BEAT_MS = 260; // 観客の動きが入れかわる間隔
 const backgrounds = new Map();
-function background(width, park) {
-  const key = `${park.name}/${width}`;
-  if (!backgrounds.has(key)) backgrounds.set(key, paintBackground(width, park));
+// 観客の色は対戦相手ごとに違うので、チームごとに分けて覚えておく
+function background(width, enemyTeam, isHome, ms) {
+  const beat = Math.floor(ms / BEAT_MS) % 3;
+  const key = `${enemyTeam}/${width}/${isHome}/${beat}`;
+  const [left, right] = isHome ? [enemyColors(enemyTeam), OWN_COLORS] : [OWN_COLORS, enemyColors(enemyTeam)]; // 応援席は、先攻が左、後攻が右
+  if (!backgrounds.has(key)) backgrounds.set(key, paintBackground(width, parkOf(enemyTeam), { left, right }, beat));
   return backgrounds.get(key);
 }
 
-function paintBackground(width, { name, field: colors, snow, puddle: water, filled, isMown }) {
+function paintBackground(width, { name, field: colors, snow, puddle: water, filled, isMown }, fans, beat) {
   const img = { w: width, h: FIELD_H, data: new Uint8ClampedArray(width * FIELD_H * 4) };
   const home = project(width, [56, 87]);
   if (WOODS[name]) drawWoods(img, WOODS[name], colors.tree, snow ?? colors.ground);
@@ -170,6 +179,8 @@ function paintBackground(width, { name, field: colors, snow, puddle: water, fill
     const t = (x / width) * 1.04 - 0.02;
     return Math.round(TOP_Y - 7 + (2 * t - 1) ** 2 * 58);
   });
+  const fanColors = ({ c, s: capShade, b, d }) => ({ cap: c, capShade, cloth: b, clothShade: d });
+  drawStands((x, y, color) => put(img, x, y, color), width, edges.map((edge) => edge - FENCE_H), { wood: colors.fence, isSnowy: Boolean(snow) }, { left: fanColors(fans.left), right: fanColors(fans.right) }, beat);
   edges.forEach((edge, x) => {
     for (let y = edge; y < FIELD_H; y++) {
       const radius = Math.hypot((x - home[0]) * 0.8, (y - home[1]) * 1.25);
@@ -296,11 +307,10 @@ function drawBeam(img, { from, to, q, fade }) {
   }
 }
 
-export function composeField({ plan, ms, isOwnBatting, ring, beam }, width, enemyTeam) {
-  const base = background(width, parkOf(enemyTeam));
+export function composeField({ plan, ms, isOwnBatting, isHome = false, ring, beam }, width, enemyTeam) {
+  const base = background(width, enemyTeam, isHome, ms);
   const img = { w: base.w, h: base.h, data: base.data.slice() };
-  const { cap, capShade, brim, cloth, clothShade, shoe } = teamStyle(enemyTeam).colors;
-  const enemy = { c: hex(cap), s: hex(capShade), r: hex(brim), b: hex(cloth), d: hex(clothShade), h: hex(shoe) };
+  const enemy = enemyColors(enemyTeam);
   const [batting, fielding] = isOwnBatting ? [OWN_COLORS, enemy] : [enemy, OWN_COLORS];
   const { people, runners, ball, marks } = fieldPose(plan, ms);
   const umpires = UMPIRES.map((one) => ({ ...one }));

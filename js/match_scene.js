@@ -77,7 +77,7 @@ export function createPlayTimeline(play, holdMs = 0) {
   const clashMs = plan?.clashMs ?? null; // 本塁の勝負の大写しも、映像を止めてはさむ
   const atOf = (ms) => fieldMs + ms + (cut && ms >= cut.endMs ? lateMs : 0) + (clashMs !== null && ms > clashMs ? HOME_MS : 0);
   const fieldPose = (ms) => {
-    const base = { plan, isOwnBatting: play.isOwnBatting };
+    const base = { plan, isOwnBatting: play.isOwnBatting, isHome: play.isHome };
     if (clashMs !== null && ms >= clashMs) return ms < clashMs + HOME_MS ? { clash: { ...play.home, ms: ms - clashMs, runnerLook: play.isOwnBatting ? lookOf(play.home.runnerId) : null, catcherLook: play.isOwnBatting ? null : lookOf(play.ownCatcherId) } } : { field: { ...base, ms: ms - HOME_MS } };
     if (!cut || ms < cut.startMs) return { field: { ...base, ms } };
     const sinceMs = ms - cut.startMs - throwMs;
@@ -126,6 +126,7 @@ export function paintDuel(root, pose) {
     // 風は構えと打席をまたいで続くので、画面を開いてからの時刻で動かす
     const { enemyTeam } = wrapper.dataset;
     const image = upscale(pose.clash ? composeHomePlay({ ...pose.clash, enemyTeam }, pose.clash.ms, width) : pose.thrown ? composeThrow(pose.thrown, width, enemyTeam) : pose.field ? composeField(pose.field, width, enemyTeam) : composeDuel(pose, width, enemyTeam, performance.now()), scale);
+    wrapper.classList?.toggle('is-field', Boolean(pose.field)); // 外野席が見えるよう、上の札をかくす
     const canvas = wrapper.querySelector('canvas');
     if (canvas.width !== image.w || canvas.height !== image.h) {
       canvas.width = image.w;
