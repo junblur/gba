@@ -28,10 +28,10 @@ export const wallCues = ({ result }, isOwnBatting) => [
   ...(result === 'catch' ? [['mitt', 1, T.freeze - 40], ['dash', 0.4, T.land], [isOwnBatting ? 'groan' : 'bigcheer', 0.8, T.show - 60]] : [['dash', 0.4, T.land]]),
 ];
 
-function drawFence(pen, W, { fence, fenceTop, fencePatch }, wall) {
+function drawFence(pen, W, { fence, fenceTop, fencePatch, trim }, wall) {
   if (wall !== 'plank') { // 土嚢や雪の壁
     const high = FENCE.bottom - FENCE.top;
-    for (let x = 0; x < W; x++) for (let down = 0; down <= high; down++) pen.rect(x, FENCE.top + down, x + 1, FENCE.top + down + 1, fenceColor(wall, x, down, high, null, 4));
+    for (let x = 0; x < W; x++) for (let down = 0; down <= high; down++) pen.rect(x, FENCE.top + down, x + 1, FENCE.top + down + 1, fenceColor(wall, x, down, high, { fence, fenceTop, trim }, 4));
     return;
   }
   const dark = fence.map((one) => Math.round(one * 0.78));

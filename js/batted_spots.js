@@ -17,6 +17,7 @@ const ODD = { // 雪の球場の、変わった安打（park_traits.js の GROUN
   slick: { style: 'slick', far: [50, 58], angles: [-26, 0, 26], ms: 520, arc: 0, share: 1, isGround: true, roll: 1.3 }, // 氷の上（snow_ground.js の ICES）をすべって、速いまま抜けるゴロ
   lost: { style: 'lost', far: [58, 68], wide: 34, ms: 1350, arc: 40, share: 1, roll: 1.04 }, // 高いフライが、ぽとりと落ちる
 };
+ODD.sway = { style: 'sway', far: [50, 58], wide: 34, ms: 900, arc: 0, share: 1, isGround: true, roll: 1.1 }; // 船の揺れで曲がって、野手の間を抜けるゴロ（park_traits.js の sway）
 const DOUBLES = [
   { style: 'gap', far: [70, 80], wide: 30, edge: 9, ms: 900, arc: 16, share: 4 }, // 外野の間を割る
   { style: 'lane', far: [64, 74], wide: 42, edge: 36, ms: 850, arc: 12, share: 3 }, // 線ぎわを抜ける
@@ -28,6 +29,7 @@ const HOMERS = [
   { style: 'high', ms: 1500, arc: 56, over: [5, 9], share: 2 }, // 高く上がる
 ];
 const HOMER_SIDES = [[-41, -16], [-15, 15], [16, 41]]; // 左・中・右の、向きの広さ（度）
+const SEA_SIDES = [[-31, -20], [14, 18], [20, 31]]; // 海まで飛ばすとき。画面の外や、中堅の得点板の裏には落とさない。中堅は、左右どちらかへ寄せる
 
 const LEAP_ANGLES = [-17, 0, 17];
 
@@ -69,7 +71,8 @@ export function hitSpot(isLong, players, weights, r, odd = null) {
 }
 
 // 柵に当たる長打。side は 0（左）・1（中）・2（右）。当たる所と、柵までの時間・高さ
-export function offWallSpot(side, r, fenceAt) {
+export function offWallSpot(side, r, fenceAt, at = null) {
+  if (at) return { style: 'wall', ms: 1250, arc: 34, at }; // 柵の手前に立つ帆柱
   const angle = between(HOMER_SIDES[side], 0.12 + 0.76 * r);
   return { style: 'wall', ms: 1100, arc: 26, at: spotAt(angle, fenceAt(angle)) };
 }
@@ -77,11 +80,12 @@ export function offWallSpot(side, r, fenceAt) {
 export const leapSpot = (side, fenceAt) => ({ ms: 1500, arc: 42, at: spotAt(LEAP_ANGLES[side], fenceAt(LEAP_ANGLES[side]) + 8) });
 
 // 本塁打の落ちる所。side は 0（左）・1（中）・2（右）。fenceAt は、その向きの柵までの距離
-export function homerSpot(side, r, fenceAt) {
+// overSea は、観客席を越えて海まで飛ばす分
+export function homerSpot(side, r, fenceAt, overSea = 0) {
   const { next } = createRng(Math.floor(r * 2 ** 31) + 77);
   const style = HOMERS[pick(HOMERS.map(({ share }) => share), next())];
-  const angle = between(HOMER_SIDES[side], next());
-  return { ...style, at: spotAt(angle, fenceAt(angle) + between(style.over, next())) };
+  const angle = between((overSea ? SEA_SIDES : HOMER_SIDES)[side], next()) * (overSea && side === 1 && r < 0.5 ? -1 : 1);
+  return { ...style, at: spotAt(angle, fenceAt(angle) + overSea + between(style.over, next())) };
 }
 
 // 柵のふちの一点。向きごとの、柵までの距離（球場ごとに形が違う。park_traits.js）

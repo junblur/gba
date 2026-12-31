@@ -3,6 +3,7 @@ import { addCheers, drawPerson, GROUND, REST } from './cheer.js';
 import { drawPlace } from './cheer_ground.js';
 import { BLUNDER_WORDS } from './comic.js';
 import { idlePose } from './duel_motion.js';
+import { paintDeck } from './deck_view.js';
 import { batterHead, composeDuel, composePark, drawBat, drawPitcher, drawSide, layoutFor, partName, penOf } from './duel_view.js';
 import { parkOf } from './ballparks.js';
 import { readyForm } from './pitching_form.js';
@@ -235,7 +236,7 @@ function flightOf(mid, ms, landMs) {
 const flyY = (ms, landMs) => flightOf(0, ms, landMs).y;
 function drawFlyShadow(pen, mid, ms, landMs) {
   const { x, ground, size } = flightOf(mid, ms, landMs);
-  pen.ellipse(Math.round(x), Math.round(ground) + 1, Math.round(size + 2), 2, [50, 110, 44]);
+  pen.shadow(Math.round(x), Math.round(ground) + 1, Math.round(size + 2));
 }
 function drawFlyBall(pen, mid, ms, landMs) {
   const { x, y, size } = flightOf(mid, ms, landMs);
@@ -409,8 +410,9 @@ export function composeBlunder({ kind, at, who, mate, enemyTeam }, ms, W = 210) 
   const mid = Math.round(W / 2);
   if (kind === 'wild') drawPlace(pen, 'first', enemyTeam, { width: W, height: img.h, ground: GROUND, bagX: mid });
   else {
-    const { duel } = parkOf(enemyTeam);
-    for (let y = 90; y < img.h; y++) pen.rect(0, y, W, y + 1, duel.grass[Math.floor((y - 90) / 9) % 2]);
+    const { duel, isDeck } = parkOf(enemyTeam);
+    if (isDeck) paintDeck((x, y, color) => pen.rect(x, y, x + 1, y + 1, color), { w: W, h: img.h, plate: mid, top: 84 }, duel);
+    else for (let y = 90; y < img.h; y++) pen.rect(0, y, W, y + 1, duel.grass[Math.floor((y - 90) / 9) % 2]);
     if (kind === 'tunnel') drawInfield(pen, at, duel, W, img.h);
   }
   if (kind !== 'bump' && kind !== 'gap') {

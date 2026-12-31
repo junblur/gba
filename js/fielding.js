@@ -13,7 +13,7 @@ const FENCE_GAP = 4; // 深く守るときの、柵とのすき間
 const REBOUND = 11; // 柵に当たって、跳ね返る長さ
 const HOLES = [[38, 50], [74, 49]]; // 内野の、埋めた爆弾の穴（fielding_view.js の FILLED）
 const LOST_LEAD_MS = 350;
-const GROUND_STYLES = { ice: 'slick', lost: 'lost', dust: 'lost' }; // 地面や雪のせいで安打になった球の飛び方（batted_spots.js）
+const GROUND_STYLES = { ice: 'slick', lost: 'lost', dust: 'lost', sway: 'sway' }; // 地面や雪のせいで安打になった球の飛び方（batted_spots.js）
 const HOP = { ms: 480, arc: 20 }; // 穴ではねてから、外野に落ちるまで
 const OUTFIELD = ['左', '中', '右'];
 
@@ -203,19 +203,21 @@ export function planField(play) {
     marks.push({ atMs, isOut: true, at: BASES[base] });
   };
   let resultMs = 0;
+  let splash = null; // 海へ落ちた本塁打の、水しぶき
   let askMs = BASE_MS * 0.96; // 自分で選ぶ時刻。ふつうは、2塁の走者が三塁を回るころ
   let pivot = null; // 併殺の大写し（dp_view.js）。{ from（捕った人）, at（2塁に入る人）, first（1塁で受ける人）, startMs, skipMs（大写しで見せた分、とばす時間） }
 
   if (type === 'homer') {
     const { wall } = field; // 柵ぎわで跳ぶ外野手（wall_catch.js）
-    const far = wall ? leapSpot(OUTFIELD.indexOf(wall.at), fenceAt) : homerSpot(pick(by(traits.homer), r2), r3, fenceAt);
+    const far = wall ? leapSpot(OUTFIELD.indexOf(wall.at), fenceAt) : homerSpot(pick(by(traits.homer), r2), r3, fenceAt, traits.overSea);
+    if (traits.overSea && !wall) splash = { at: far.at, atMs: far.ms };
     const to = far.at;
     const isCaught = wall?.result === 'catch';
     const edge = insideFence(to);
     hit(isCaught ? edge : to, far.ms, far.arc);
     const chaser = wall?.at ?? nearest(OUTFIELD, to);
     move(chaser, edge, 0, wall ? 1150 : Math.max(1200, runTime(chaser, to)));
-    resultMs = isCaught ? 1500 : 1450;
+    resultMs = isCaught ? 1500 : splash ? far.ms + SPLASH_MS : 1450;
     if (isCaught) {
       batter.outMs = 1500;
       marks.push({ atMs: 1500, isOut: true, at: edge });
@@ -232,10 +234,10 @@ export function planField(play) {
     const isDouble = ['double', 'triple'].includes(dive?.from ?? kind); // 三塁打も、外野の奥まで飛ぶ
     const free = Object.entries(spots).filter(([name]) => name !== '捕');
     const isOffWall = field.offWall != null && isDouble && !dive; // 柵に当たって、跳ね返る
-    const shot = isOffWall ? offWallSpot(field.offWall, r2, fenceAt) : hitSpot(isDouble, free, isDouble ? by(traits.long) : weights, r2, GROUND_STYLES[field.ground]);
+    const shot = isOffWall ? offWallSpot(field.offWall, r2, fenceAt, traits.offWall?.at) : hitSpot(isDouble, free, isDouble ? by(traits.long) : weights, r2, GROUND_STYLES[field.ground]);
     const land = insideFence(shot.at);
     const reach = isDouble ? 1.05 : shot.roll ?? 1.18;
-    const stop = isOffWall ? (traits.offWall?.isStuck ? land : [0, 1].map((i) => land[i] + ((HOME[i] - land[i]) / distance(HOME, land)) * REBOUND)) : insideFence([HOME[0] + (land[0] - HOME[0]) * reach, HOME[1] + (land[1] - HOME[1]) * reach]);
+    const stop = isOffWall ? (traits.offWall?.isStuck ? land : traits.offWall?.at ? [land[0] + (r3 - 0.5) * 34, land[1] + 13] : [0, 1].map((i) => land[i] + ((HOME[i] - land[i]) / distance(HOME, land)) * REBOUND)) : insideFence([HOME[0] + (land[0] - HOME[0]) * reach, HOME[1] + (land[1] - HOME[1]) * reach]);
     const outfielders = field.shift === 'five' ? ['左', '右'] : OUTFIELD;
     const chaser = nearest(outfielders, stop);
     const hole = field.ground === 'hole' ? HOLES[Number(land[0] > HOME[0])] : null; // 埋めた穴で、急にはねる
@@ -251,6 +253,11 @@ export function planField(play) {
     if (hole) {
       hit(hole, holeMs, 0, true);
       ball.push({ t0: holeMs, t1: landMs, from: hole, to: land, arc: HOP.arc });
+    } else if (field.ground === 'sway') { // 船が揺れて、途中から曲がるゴロ
+      const turn = Math.sign(land[0] - HOME[0] || 1) * -9;
+      const mid = [HOME[0] + (land[0] - HOME[0]) * 0.5 + turn, HOME[1] + (land[1] - HOME[1]) * 0.5];
+      hit(mid, landMs * 0.5, 0, true);
+      ball.push({ t0: landMs * 0.5, t1: landMs, from: mid, to: land, arc: 0, isGround: true });
     } else hit(land, landMs, dive ? (isDouble ? 22 : 9) : shot.arc, shot.isGround && !dive);
     if (['lost', 'dust'].includes(field.ground)) markMiss(landMs - LOST_LEAD_MS, spots[chaser]); // 見上げたまま、球を見失う
     if (type === 'dive') {
@@ -422,7 +429,7 @@ export function planField(play) {
   const cut = field.isCutHome && !field.home ? ball.findLast(({ thrower }) => thrower) : null; // 曳光弾の返球。まっすぐ飛ぶ
   if (cut) cut.arc = 1;
   return {
-    fielders, ball, marks, catches, dives, resultMs, park: field.park,
+    fielders, ball, marks, catches, dives, resultMs, splash, park: field.park,
     diveMs: dives[0]?.atMs ?? null,
     missMs: field.errorAt ? marks.find(({ isMiss }) => isMiss)?.atMs ?? null : null, // 失策した時刻。笑いの場面（comic_view.js）をはさむ
     homeAskMs: askMs,
@@ -435,6 +442,7 @@ export function planField(play) {
   };
 }
 
+const SPLASH_MS = 800; // 海へ落ちた水しぶきを見せてから、結果の札を出す
 const FAR_MS = 1300; // 本塁打は、飛距離（homer_far.js）を読む分だけ、長く見せる
 const CALL_MS = 720; // 内野へ高く上がったのを見て、審判が宣告する時刻
 // 邪飛の落ちる所。[始まり, 終わり] のあいだ。捕手は、本塁の左右どちらか

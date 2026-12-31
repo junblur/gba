@@ -605,7 +605,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   const home = race?.isGoing || race?.isAsked ? { ...race, rivalFace: rivalFaceOf(m, nineOf(m).find(({ name, pos }) => (isOwnBatting ? pos === '捕' : name === race.name)) ?? enemyBatterOf(m)), runnerId: team.find(({ name }) => name === race.name)?.id ?? null } : null;
   const isCutHome = (hit?.label ?? out?.label) === '本塁憤死';
   const wall = hit?.wall ?? out?.wall; // 塀ぎわで跳んだ人
-  const parkNote = ground?.gloss ?? out?.gloss ?? (hit?.offWall != null ? traitsOf(m.enemyTeam).offWall.word : null);
+  const parkNote = ground?.gloss ?? out?.gloss ?? (hit?.offWall != null ? traitsOf(m.enemyTeam).offWall.word : hit?.kind === 'homerun' && !hit.wall && traitsOf(m.enemyTeam).overSea ? '海へ、ドボン' : null);
   // 打ったあとの映像（fielding.js）の材料。before・after は、塁に走者がいるか
   const field = ['strikeout', 'walk'].includes(kind) ? null : {
     shift: (isOwnBatting ? m.enemyShift : m.ownShift) ?? 'normal',

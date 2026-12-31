@@ -5,7 +5,8 @@ import { fenceColor } from './fence_art.js';
 import { drawDrifts, drawInfieldIce, drawInfieldSnow } from './snow_ground.js';
 import { drawStands } from './field_stands.js';
 import { fieldPose } from './fielding.js';
-import { fenceY, highAt, nearAt, wallAt } from './park_traits.js';
+import { deckColor, paintMast, paintSea, paintSplash } from './deck_view.js';
+import { fenceY, highAt, MAST_AT, nearAt, wallAt } from './park_traits.js';
 import { teamStyle } from './team_colors.js';
 
 export const FIELD_H = 200; // 打席の絵（duel_view.js の VIEW_H）と同じ高さ
@@ -170,10 +171,11 @@ function background(width, enemyTeam, isHome, ms) {
   return backgrounds.get(key);
 }
 
-function paintBackground(width, team, { name, field: colors, snow, puddle: water, filled, isMown }, fans, beat) {
+function paintBackground(width, team, { name, field: colors, snow, puddle: water, filled, isMown, isDeck }, fans, beat) {
   const img = { w: width, h: FIELD_H, data: new Uint8ClampedArray(width * FIELD_H * 4) };
   const home = project(width, [56, 87]);
-  if (WOODS[name]) drawWoods(img, WOODS[name], colors.tree, snow ?? colors.ground);
+  if (isDeck) paintSea((x, y, color) => put(img, x, y, color), width, FIELD_H, colors.sea);
+  else if (WOODS[name]) drawWoods(img, WOODS[name], colors.tree, snow ?? colors.ground);
   else for (let y = 0; y < FIELD_H; y++) for (let x = 0; x < width; x++) {
     put(img, x, y, colors.woods[((x * 7 + y * 13) % 11 < 4) ^ ((x >> 2) + (y >> 2)) % 3 === 0 ? 1 : 0]);
   }
@@ -188,7 +190,7 @@ function paintBackground(width, team, { name, field: colors, snow, puddle: water
   edges.forEach((edge, x) => {
     for (let y = edge; y < FIELD_H; y++) {
       const radius = Math.hypot((x - home[0]) * 0.8, (y - home[1]) * 1.25);
-      put(img, x, y, colors.grass[Math.floor(isMown ? Math.abs(x - home[0] + MOWN_WIDTH / 2) / MOWN_WIDTH : radius / 15) % 2]);
+      put(img, x, y, isDeck ? deckColor(x, y, Math.round(home[0]), colors) : colors.grass[Math.floor(isMown ? Math.abs(x - home[0] + MOWN_WIDTH / 2) / MOWN_WIDTH : radius / 15) % 2]);
     }
     for (let down = 0; down <= highs[x]; down++) put(img, x, edge - highs[x] + down, fenceColor(wallAt(team, spotX(x)), x, down, highs[x], colors));
   });
@@ -211,7 +213,10 @@ function paintBackground(width, team, { name, field: colors, snow, puddle: water
   }
   ellipse(img, cx, cy, 39 * wide, 34 * SCALE_Y, colors.dirtEdge);
   ellipse(img, cx, cy, 38 * wide, 33 * SCALE_Y, colors.dirt);
-  drawDiamond(img, [56, 62], 20, colors.infield ?? colors.grass[0]);
+  if (isDeck) { // 内野の四角だけは、砂をまかずに板を見せる
+    const [mx, my] = project(width, [56, 62]);
+    for (let y = -20 * SCALE_Y; y <= 20 * SCALE_Y; y++) { const half = 20 * wide * (1 - Math.abs(y) / (20 * SCALE_Y)); for (let x = Math.round(mx - half); x <= mx + half; x++) put(img, x, Math.round(my + y), deckColor(x, Math.round(my + y), Math.round(home[0]), colors)); }
+  } else drawDiamond(img, [56, 62], 20, colors.infield ?? colors.grass[0]);
   ellipse(img, home[0], home[1], 13 * wide, 9, colors.dirt);
   if (filled) for (const [x, y, rx, ry] of FILLED.slice(3)) filledHole((px, py, color) => put(img, px, py, color), Math.round(width * x), y, rx, ry, INFIELD_HOLE); // 内野の土の穴
   const mound = project(width, [56, 63]);
@@ -228,6 +233,7 @@ function paintBackground(width, team, { name, field: colors, snow, puddle: water
   drawFoulLines(FOUL_LENGTH, colors.groove ?? COLORS.chalk);
   if (colors.groove) drawFoulLines(DIRT_FOUL_LENGTH, COLORS.chalk); // 雪の上は溝の線、土の上だけ白線にする
   for (const base of [[82, 61], [56, 37], [30, 61], [56, 87]]) drawBase(img, base);
+  if (isDeck) paintMast((x, y, color) => put(img, x, y, color), project(width, MAST_AT).map(Math.round));
   return img;
 }
 
@@ -341,9 +347,12 @@ export function composeField({ plan, ms, isOwnBatting, isHome = false, lefties =
   const [x, y] = project(img.w, ball.at).map(Math.round);
   const lift = Math.round(ball.height * SCALE_Y);
   const size = 2 + (ball.height > 18 ? 1 : 0);
-  darken(img, x, y, 3, 1);
-  ellipse(img, x, y - lift - 2, size + 1, size + 1, INK);
-  ellipse(img, x, y - lift - 2, size, size, COLORS.ball);
+  if (plan.splash && ms >= plan.splash.atMs) paintSplash((px, py, color) => put(img, px, py, color), [x, y], ms - plan.splash.atMs);
+  else {
+    darken(img, x, y, 3, 1);
+    ellipse(img, x, y - lift - 2, size + 1, size + 1, INK);
+    ellipse(img, x, y - lift - 2, size, size, COLORS.ball);
+  }
   marks.forEach((mark) => drawMark(img, mark));
   if (ring) {
     const [ringX, ringY] = project(img.w, ring.at);

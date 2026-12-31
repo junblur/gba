@@ -15,6 +15,7 @@ import { fitOfSpot } from './pitch_plan.js';
 import { lookOf } from './player_looks.js';
 import { composeRundown } from './rundown_view.js';
 import { renderParkCard } from './ui_park.js';
+import { EXTRA_MATCHES } from './extra_matches.js';
 import { PARK_TEAMS } from './park_traits.js';
 import { renderWeatherTag } from './ui_weather.js';
 import { composeWall, wallMs } from './wall_view.js';
@@ -147,7 +148,7 @@ const WINDS = [{ sky: 'clear', from: 8, speed: 7 }, { sky: 'cloud', from: 0, spe
 export const PICTURES = {
   winds: `<div class="hb-winds">${[['追い風', '本塁打が増える'], ['向かい風', '本塁打が減る'], ['横風', 'ほぼ変わらない']].map(([name, note], i) => `<div>${renderWeatherTag({ ...WINDS[i], facing: 0 })}<b>${name}</b><small>${note}</small></div>`).join('')}</div>`,
   parks: `<ul class="hb-parks">${PARK_LIST.map(({ name, gloss, note }) => `<li><b>${name}</b><small>${gloss}</small><span>${note}</span></li>`).join('')}</ul>`,
-  grounds: `<div class="hb-grounds">${PARK_TEAMS.map((team) => `<div><small>${team}</small>${renderParkCard(team)}</div>`).join('')}</div>`,
+  grounds: `<div class="hb-grounds">${PARK_TEAMS.filter((team) => !EXTRA_MATCHES.some(({ enemyTeam }) => enemyTeam === team)).map((team) => `<div><small>${team}</small>${renderParkCard(team)}</div>`).join('')}</div>`,
   spots: `<div class="hb-spots">${[['直球', null], ['落ちる球', 'フォーク'], ['横に曲がる球', 'スライダー']].map(([name, ball]) => `<div><b>${name}</b><div>${spotsOf(ball)}</div></div>`).join('')}</div><p class="hb-sides">右打ちの打者のとき　←外角　内角→</p>`,
 };
 
