@@ -1,4 +1,5 @@
 // 重盗の場面。1塁の走者が走り、捕手が投げると、3塁の走者が本塁を突く。2つの塁の勝負は、画面を上下に分けて同時に見せる。決まりは double_steal.js
+import { showBaseTag } from './base_ground.js';
 import { createCallPaper } from './call_paper.js';
 import { composeHomePlay } from './home_play.js';
 import { stack } from './split_view.js';
@@ -16,6 +17,15 @@ const LAST_MS = 1500; // 紙と一行を読む時間
 const close = (img) => cut(img, Math.round((W - ZOOM.w) / 2), VIEW_H - ZOOM.h);
 
 // 見せる順番。[場面, 長さ] の並び
+// 敵の重盗（foe_double_view.js）で、守る側が選んだあとの場面。'free' は、だれも投げてこない二塁へ入る
+export function resultPhases({ kind, isSecondSafe, isHomeSafe }) {
+  const slide = SLIDE.call - SLIDE.skip + SLIDE.stay;
+  if (kind === 'hold' || (kind === 'cut' && isHomeSafe === null)) return [['free', slide]];
+  const thrown = ['throw', THROW_END_MS - THROW_HOLD_MS];
+  if (kind === 'cut') return [thrown, ['home', slide]];
+  if (isSecondSafe && isHomeSafe) return [thrown, ['both', slide]];
+  return isHomeSafe === null ? [thrown, ['second', slide]] : [thrown, ['second', slide], ['home', slide]];
+}
 export function doublePhases({ kind, isSecondSafe, isHomeSafe }) {
   const slide = SLIDE.call - SLIDE.skip + SLIDE.stay;
   const start = ['start', START_MS];
@@ -48,22 +58,31 @@ export function doubleCues(scene) {
   return [...cues, [isGood(scene) ? (scene.isHomeSafe ? 'bigcheer' : 'cheer') : 'groan', 0.75, callMs(scene) + 200]];
 }
 
-// scene は { kind, isSecondSafe, isHomeSafe, firstLook, thirdLook, catcherFace, coverFace, isCoverLeft, enemyTeam }
-export function composeDouble(scene, ms) {
+// scene は { kind, isSecondSafe, isHomeSafe, firstLook, thirdLook, catcherFace, coverFace, isCoverLeft, enemyTeam }。敵の重盗では、firstFace・thirdFace・catcherLook・coverLook を渡す
+export function composeDouble(scene, ms, phases = doublePhases(scene)) {
   const { firstLook, thirdLook, catcherFace, coverFace, isCoverLeft, isSecondSafe, isHomeSafe, enemyTeam } = scene;
-  const phases = doublePhases(scene);
+  const { firstFace, thirdFace, catcherLook, coverLook } = scene;
   let since = ms;
   let index = 0;
   while (index < phases.length - 1 && since >= phases[index][1]) since -= phases[index++][1];
   const [name] = phases[index];
   if (name === 'start') return close(composeStart({ look: firstLook, enemyTeam }, since, W));
   if (name === 'go') return close(composeStart({ look: thirdLook, enemyTeam }, since + GO_SKIP, W));
-  if (name === 'throw' || name === 'hold') return composeCatcherThrow({ rivalFace: catcherFace, enemyTeam }, name === 'hold' ? Math.min(since, THROW_HOLD_MS) : since, W);
+  if (name === 'throw' || name === 'hold') return composeCatcherThrow({ catcherLook, rivalFace: catcherFace, enemyTeam }, phases[0][0] === 'throw' ? since + THROW_HOLD_MS : name === 'hold' ? Math.min(since, THROW_HOLD_MS) : since, W);
   const at = since + SLIDE.skip;
-  const second = () => composeHomePlay({ runnerLook: firstLook, rivalFace: coverFace, isSafe: isSecondSafe, enemyTeam, isBag: true, isCoverLeft }, at, W);
-  const home = (isFree) => composeHomePlay({ runnerLook: thirdLook, rivalFace: catcherFace, isSafe: isHomeSafe, enemyTeam, isFree }, at, W);
+  const second = (isFree = false) => composeHomePlay({ runnerLook: firstLook, catcherLook: coverLook, rivalFace: coverFace ?? firstFace, isFree, isSafe: isSecondSafe, enemyTeam, isBag: true, isCoverLeft }, at, W);
+  const home = (isFree) => composeHomePlay({ runnerLook: thirdLook, catcherLook, rivalFace: catcherFace ?? thirdFace, isSafe: isHomeSafe, enemyTeam, isFree }, at, W);
   if (name === 'both') return stack(second(), home(true));
+  if (name === 'free') return second(true);
   return name === 'second' ? second() : home(false);
+}
+
+// いま見せている塁の名前
+const BASE_TAGS = { start: '一塁', go: '三塁', throw: '本塁', hold: '本塁', both: '二塁と本塁', second: '二塁', free: '二塁', home: '本塁' };
+export function baseAt(phases, ms) {
+  let since = ms;
+  const [name] = phases.find(([, length]) => (since -= length) < 0) ?? phases[phases.length - 1];
+  return BASE_TAGS[name];
 }
 
 export function doubleWords(scene) {
@@ -103,6 +122,7 @@ export function showDouble(stage, scene, onEnd) {
     if (ms >= doubleMs(scene)) return void finish();
     const image = composeDouble(scene, ms);
     if (canvas.width !== image.w) Object.assign(canvas, { width: image.w, height: image.h });
+    showBaseTag(layer, ms >= callMs(scene) ? '' : baseAt(doublePhases(scene), ms));
     context.putImageData(new ImageData(image.data, image.w, image.h), 0, 0);
     frameId = requestAnimationFrame(tick);
   };

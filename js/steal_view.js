@@ -2,6 +2,7 @@
 import { parkOf } from './ballparks.js';
 import { createCallPaper } from './call_paper.js';
 import { batterHead, composePark, partName, penOf, VIEW_H } from './duel_view.js';
+import { drawHomeGround, showBaseTag } from './base_ground.js';
 import { composeHomePlay } from './home_play.js';
 import { drawCatcherGear, drawCatcherMask, drawUmpire } from './plate_gear.js';
 import { BASE_NAMES } from './steal_play.js';
@@ -100,7 +101,7 @@ export function composeCatcherThrow({ catcherLook, rivalFace, enemyTeam }, ms, W
   pen.ellipse(x, 178, W / 2 + 11, 42, dirtEdge);
   pen.ellipse(x, 178, W / 2 + 7, 39, dirt);
   drawUmpire(pen, x, 1, null);
-  pen.ellipse(x, 191, 12, 3, [250, 250, 244]);
+  drawHomeGround(pen, x, 190, W);
   let spot;
   pen.dyed(teamStyle(enemyTeam), (blit) => { spot = drawThrower(pen, blit, { look: catcherLook ?? 'rival', rivalFace, x }, ms); });
   if (ms < T.catch) { // 投球が届く
@@ -170,6 +171,7 @@ export function showSteal(stage, scene, onEnd) {
     if (ms >= (scene.isCaught ? START_MS + T.end : STEAL_MS)) return void finish(); // 挟まれたときは、続きを rundown_view.js が見せる
     const image = composeSteal(scene, ms);
     if (canvas.width !== image.w) Object.assign(canvas, { width: image.w, height: image.h });
+    showBaseTag(layer, ms >= CALL_MS ? '' : ms < START_MS ? BASES[scene.from] : ms < START_MS + T.end ? '本塁' : BASES[scene.from + 1]);
     context.putImageData(new ImageData(image.data, image.w, image.h), 0, 0);
     frameId = requestAnimationFrame(tick);
   };

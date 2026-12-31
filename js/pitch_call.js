@@ -49,6 +49,16 @@ export function showPitchTag(root, pitch) {
   scene.append(tag);
 }
 
+// 内野飛球（インフィールドフライ）の宣告。フライが上がっているうちに出す
+export function showFlyCall(root) {
+  const scene = root.querySelector('.rm-scene');
+  if (!scene) return;
+  const call = root.createElement('p');
+  call.className = 'fy-call';
+  call.innerHTML = '<b>内野飛球！</b><span>捕る前に、打者アウト</span>';
+  scene.append(call);
+}
+
 // number は、この打席の何球目か。basePitches は、この打席の前までの球数
 export function showPitchCall(root, pitch, number, basePitches) {
   const stage = root.querySelector('.rm-field-stage');

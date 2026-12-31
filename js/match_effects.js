@@ -3,6 +3,7 @@
 import { takeNotices } from './rival_staff.js';
 import { createCallPaper } from './call_paper.js';
 import { ERROR_KINDS } from './fielding_skill.js';
+import { TRIPLE } from './out_play.js';
 
 const LATE_INNING = 7;
 // 打った瞬間に止める時間
@@ -25,7 +26,7 @@ export function isDecisivePlay({ runs, inningNum, leadBefore }) {
 }
 
 export function classifyPlay(play) {
-  if (play.kind === 'homerun' || isDecisivePlay(play)) return 'large';
+  if (play.kind === 'homerun' || play.label === TRIPLE || isDecisivePlay(play)) return 'large';
   if (play.cutter || play.home?.isShown || play.wall || ['double', 'triple'].includes(play.kind) || play.runs > 0) return 'medium';
   return 'small';
 }

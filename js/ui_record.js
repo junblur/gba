@@ -1,5 +1,6 @@
 // 選手の成績を出す所。打席に入ったときの帯・隊員の詳しい画面の「戦績」・試合のあとの「戦闘詳報」
 import { FEATS } from './feats.js';
+import { metersText } from './homer_far.js';
 import { kanji } from './match_report.js';
 import { averageText, eraText, totalOf } from './player_record.js';
 
@@ -37,7 +38,7 @@ function featText({ feats = {} }) {
 
 // 隊員の詳しい画面。投げたことがあれば、投手の欄も出す
 export function renderRecordBox(member) {
-  const { games, batting, pitching } = totalOf(member);
+  const { games, batting, pitching, far } = totalOf(member);
   const rows = [
     ...(member.pos !== '投' || batting.atBats + batting.walks > 0 ? [[['打率', averageText(batting)], ['本塁打', batting.homers], ['打点', batting.runs], ['安打', batting.hits]]] : []),
     ...(member.pos === '投' || pitching.outs > 0 ? [[['防御率', eraText(pitching)], ['投球回', inningsText(pitching.outs)], ['三振', pitching.strikeouts], ['失点', pitching.lost]]] : []),
@@ -47,7 +48,7 @@ export function renderRecordBox(member) {
     <div class="rc-box">
       <h4><span>戦績（これまでの試合の合計）</span><span>${kanji(games)}試合</span></h4>
       ${games > 0 ? rows.map((row) => `<div class="rc-row">${row.map(cell).join('')}</div>`).join('') : '<p>まだ試合に出ていない。</p>'}
-      ${featText(member)}
+      ${far ? `<p class="rc-feats"><b>最長</b>本塁打の飛距離　${metersText(far)}米</p>` : ''}${featText(member)}
     </div>`;
 }
 

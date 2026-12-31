@@ -56,8 +56,9 @@ export const DIVE_TRADE = 1.25; // 飛びついて捕れる分だけ、安打性
 
 // 飛びつける打球か。r は 0〜1 の乱数
 export const isClosePlay = (play, r) => Boolean(play?.field?.isDivable) && !play.isOwnBatting && r < (CLOSE_SHARE[play.kind] ?? 0);
-// skill は、飛ビ込ミの能力の分
-export const diveWide = (defense = 40, skill = 0) => clamp(1 + (defense - 50) * 0.009, 0.75, 1.45) * (1 + skill);
+// 捕りやすさ。守備力 50 で 1。skill は、飛ビ込ミの能力の分
+export const diveWide = (defense = 40, skill = 0) => clamp(1 + (defense - 50) * 0.015, 0.6, 1.8) * (1 + skill);
+export const diveWord = (wide) => (wide >= 1.25 ? '名手。輪が大きく、捕りやすい' : wide >= 0.9 ? 'ふつうの捕りやすさ' : '守りは苦手。輪が小さい');
 export function diveOf(gapMs, wide) {
   if (gapMs === null) return 'miss';
   const gap = Math.abs(gapMs) / wide;

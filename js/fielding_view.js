@@ -329,7 +329,8 @@ export function composeField({ plan, ms, isOwnBatting, isHome = false, lefties =
   const [batting, fielding] = isOwnBatting ? [OWN_COLORS, enemy] : [enemy, OWN_COLORS];
   const { people, runners, ball, marks } = fieldPose(plan, ms);
   const umpires = UMPIRES.map((one) => ({ ...one }));
-  marks.filter(({ isMiss }) => !isMiss).forEach(({ at, isOut }) => { // いちばん近い審判が、判定する
+  marks.filter(({ isMiss }) => !isMiss).forEach(({ at, isOut, isCall }) => { // いちばん近い審判が、判定する
+    if (isCall) return void umpires.forEach((one) => { one.sign = 'signOut'; }); // 内野飛球。審判が全員、手を上げて知らせる
     const near = umpires.reduce((best, one) => (Math.hypot(one.at[0] - at[0], one.at[1] - at[1]) < Math.hypot(best.at[0] - at[0], best.at[1] - at[1]) ? one : best));
     near.sign = isOut ? 'signOut' : 'signSafe';
   });
