@@ -2,6 +2,7 @@
 // 邪飛と内野飛球は、ふつうの凡退の一部を置きかえるだけなので、勝ちやすさは変わらない
 import { memberAt } from './fielding_skill.js';
 import { BROKEN_LABEL, resolveOut } from './shift.js';
+import { playFly, rollChoice, SAC_LABEL, THIRD } from './third_runner.js';
 
 export const [FOUL, INFIELD_FLY, HOME_DOUBLE, TRIPLE] = ['邪飛', '内野飛球', '本塁併殺', '三重殺'];
 export const DOUBLES = ['併殺打', HOME_DOUBLE, TRIPLE]; // 一度に2つ以上の死をとられた打球
@@ -49,10 +50,14 @@ function rollDouble(result, bases, outs, { names, shift }, random) {
 // scene は { names, shift, fielders（守っている9人）, tendency（打球の傾向） }。
 // 返り値は resolveOut に、gloss（やさしい言葉）・text（記録の文）・outAt（アウトになった走者の塁）・names・field（fielding.js の材料）・wall を足したもの
 export function rollOut(bases, outs, odds, scene, random = Math.random) {
-  const result = resolveOut(bases, outs, odds, random);
+  const { third } = scene; // 3塁の走者の材料（third_runner.js）
+  const result = resolveOut(bases, outs, third ? { ...odds, sac: odds.sac * THIRD.fly.tries } : odds, random);
+  if (third && result.label === SAC_LABEL) return playFly(bases, outs, scene, random);
   if (result.label === '併殺打') return rollDouble(result, bases, outs, scene, random);
   if (result.label === BROKEN_LABEL) return { ...result, outAt: 0, names: [null, null, null], field: { forced: scene.names[0] } };
   if (result.label) return result;
+  const choice = rollChoice(bases, outs, scene, random);
+  if (choice) return choice;
   const share = scene.tendency === 'ground' ? OUTS.ground : 1;
   if (random() < OUTS.foul * share) return rollFoul(result, scene, random);
   return canCallInfieldFly(bases, outs) && random() < OUTS.infield * share ? rollInfieldFly(result, random) : result;

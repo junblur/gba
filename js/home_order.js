@@ -1,5 +1,6 @@
 // 作戦を選んでから、打席を進めるまで。2塁の走者を本塁へ走らせるかを自分で決める場面では、先に結果をのぞいて、きく
 import { isAskedHome } from './home_rules.js';
+import { isAskedThrow } from './third_runner.js';
 import { getRunnerList } from './runners.js';
 import { applyMatchTactic, getMatchTeam, getOwnMemberOnField, getRunnerNames, previewPlay } from './royal_match.js';
 
@@ -14,9 +15,11 @@ function playOrder(state, { tacticId, side = null, skill = null, dress = keep })
 function orderToAsk(state, order) {
   const { tacticId, side = null, skill = null, dress = keep } = order;
   const m = state.royalMatch;
-  if (m.half !== 'top' || !getRunnerList(m.runners)[1]) return null;
-  const runnerId = getMatchTeam(state, m).find(({ name }) => name === getRunnerNames(m)[1])?.id;
-  if (!isAskedHome(m, [getOwnMemberOnField(state, m)?.id, runnerId])) return null;
+  const [, second, third] = getRunnerList(m.runners);
+  if (!(second && m.half === 'top') && !(third && m.outs < 2)) return null;
+  const member = getOwnMemberOnField(state, m)?.id; // 攻撃なら打者、守備なら投手
+  const runners = getRunnerNames(m).slice(1).filter(Boolean).map((name) => getMatchTeam(state, m).find((one) => one.name === name)?.id);
+  if (!isAskedHome(m, [member, ...runners]) && !isAskedThrow(m, member)) return null;
   const seeded = { ...skill, seed: skill?.seed ?? Math.floor(Math.random() * 2 ** 31) };
   const play = previewPlay(state, m, tacticId, seeded, side);
   return play?.home?.isAsked ? { ...order, skill: seeded, preview: dress(play) } : null;

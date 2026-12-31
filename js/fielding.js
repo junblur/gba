@@ -66,6 +66,8 @@ function chooseType(play, r) {
   if (kind === 'homerun' || field.wall) return 'homer';
   if (field.foul) return 'foul';
   if (field.infieldFly) return 'popup';
+  if (field.fly) return 'fly'; // 3塁の走者の勝負（third_runner.js）
+  if (field.choice) return 'grounder';
   if (bunt) return 'bunt';
   if (kind === 'error') return isOutfieldError(field) ? 'fly' : 'grounder';
   if (label === '内野安打') return 'grounder';
@@ -201,6 +203,7 @@ export function planField(play) {
     marks.push({ atMs, isOut: true, at: BASES[base] });
   };
   let resultMs = 0;
+  let askMs = BASE_MS * 0.96; // 自分で選ぶ時刻。ふつうは、2塁の走者が三塁を回るころ
   let pivot = null; // 併殺の大写し（dp_view.js）。{ from（捕った人）, at（2塁に入る人）, first（1塁で受ける人）, startMs, skipMs（大写しで見せた分、とばす時間） }
 
   if (type === 'homer') {
@@ -291,7 +294,8 @@ export function planField(play) {
   } else if (type === 'fly' || type === 'popup') {
     const names = type === 'popup' ? ['三', '遊', '二', '一'] : field.shift === 'five' ? ['左', '右'] : OUTFIELD;
     const name = field.errorAt ?? names[Math.min(names.length - 1, Math.floor((type === 'popup' || names.length < 3 ? r2 : pick(weights, r2) / 3 + 0.01) * names.length))];
-    const to = insideFence([spots[name][0] + (r3 - 0.5) * (type === 'popup' ? 14 : 24), spots[name][1] + (((r3 * 7) % 1) - 0.6) * (type === 'popup' ? 10 : 18)]);
+    const deep = field.fly ? (0.5 - field.fly.depth) * 22 - 2 : (((r3 * 7) % 1) - 0.6) * (type === 'popup' ? 10 : 18); // 深いフライほど、走者は返りやすい
+    const to = insideFence([spots[name][0] + (r3 - 0.5) * (type === 'popup' ? 14 : 24), spots[name][1] + deep]);
     const caughtMs = type === 'popup' ? 1350 : 1500;
     hit(to, caughtMs, type === 'popup' ? 34 : 40);
     move(name, to, 150, caughtMs - 150);
@@ -318,7 +322,15 @@ export function planField(play) {
       resultMs = caughtMs + BASE_MS;
       throwTo(name, 4, caughtMs, resultMs + MARGIN_MS);
       marks.push({ atMs: resultMs, isOut: false, at: HOME });
+    } else if (field.fly) {
+      if (field.isCutHome) { // 返球が先に着く
+        setRun(outRunner, caughtMs, caughtMs + BASE_MS);
+        const thrown = throwTo(name, 4, caughtMs, caughtMs + BASE_MS - CUT_LEAD_MS, true);
+        outOn(outRunner, thrown, 4);
+        resultMs = thrown.atMs;
+      } else throwTo(name, 4, caughtMs, caughtMs + BASE_MS); // 走者は止まった
     }
+    if (field.fly) askMs = caughtMs - ASK_LEAD_MS;
   } else if (type === 'liner') {
     const name = ['三', '遊', '二', '一'][Math.floor(r2 * 4)];
     const to = [spots[name][0] + (r3 - 0.5) * 6, spots[name][1]];
@@ -350,6 +362,7 @@ export function planField(play) {
     hit(to, reachedMs, isPop ? 16 : 0, !isPop);
     move(name, to, 0, reachedMs);
     const grabbedMs = reachedMs;
+    if (field.choice) askMs = grabbedMs - 40;
     if (field.errorAt) {
       const last = field.errorKind === 'wild' ? throwAway(name, to, grabbedMs) : letThrough(name, to, grabbedMs);
       marks.push({ atMs: arrivals.get(batter), isOut: false, at: BASES[batter.to] });
@@ -383,6 +396,10 @@ export function planField(play) {
       if (batter.isOut) {
         last = throwTo(last.name, 1, last.atMs);
         outOn(batter, last, 1);
+      } else if (field.choice > 1 && !outRunner) { // 野選。前の走者をねらったが、間に合わない
+        const aimed = runners.find(({ from }) => from === field.choice - 1);
+        last = throwTo(name, field.choice, grabbedMs, arrivals.get(aimed) + MARGIN_MS);
+        marks.push({ atMs: arrivals.get(aimed), isOut: false, at: BASES[field.choice] });
       } else if (!outRunner) {
         last = throwTo(name, 1, grabbedMs, arrivals.get(batter) + MARGIN_MS);
         marks.push({ atMs: arrivals.get(batter), isOut: false, at: BASES[1] });
@@ -407,10 +424,10 @@ export function planField(play) {
   return {
     fielders, ball, marks, catches, dives, resultMs, park: field.park,
     diveMs: dives[0]?.atMs ?? null,
-    homeAskMs: BASE_MS * 0.96, // 2塁の走者が、三塁を回るころ
+    homeAskMs: askMs,
     pivot,
     callMs: field.infieldFly ? CALL_MS : null, // 内野飛球の宣告
-    clashMs: pivot ? pivot.startMs : field.wall || field.foul?.isWall ? WALL_CLASH_MS : field.home?.isShown ? (field.home.isSafe ? arrivals.get(runners.find(({ from }) => from === 2)) : outRunner.outMs) - CLASH_LEAD_MS : null, // 本塁の勝負（home_play.js）の大写しが始まる時刻
+    clashMs: pivot ? pivot.startMs : field.wall || field.foul?.isWall ? WALL_CLASH_MS : field.home?.isShown ? (field.home.isSafe ? arrivals.get(runners.find(({ from }) => from === (field.home.from ?? 2))) : outRunner.outMs) - CLASH_LEAD_MS : null, // 本塁の勝負（home_play.js）の大写しが始まる時刻
     cut: cut && { startMs: cut.t0, endMs: cut.t1, from: cut.from, to: cut.to },
     runners: runners.map((runner) => ({ ...runner, startMs: leaveMs.get(runner), endMs: arrivals.get(runner) })),
     endMs: Math.max(resultMs + AFTER_RESULT_MS + (kind === 'homerun' ? FAR_MS : 0), lastBallMs + 250),
@@ -423,6 +440,7 @@ const CALL_MS = 720; // 内野へ高く上がったのを見て、審判が宣�
 const FOUL_SPOTS = { 捕: [[[30, 88], [41, 92]], [[71, 92], [82, 88]]], 一: [[[95, 72], [104, 62]]], 三: [[[17, 72], [8, 62]]] };
 const FOUL_WALLS = { 一: [109, 63], 三: [3, 63] };
 const CLASH_LEAD_MS = 330;
+const ASK_LEAD_MS = 120; // フライを捕る少し前に、走らせるかをきく
 const PIVOT_LEAD_MS = 220; // 2塁へ球が届く、少し前から大写しにする
 const WALL_CLASH_MS = 1180; // 外野手が柵に着いて、跳ぶ大写し（wall_view.js）に変わる時刻
 const CUT_LEAD_MS = 260; // 本塁で刺すとき、走者が着くはずの時刻より、これだけ早く球が届く

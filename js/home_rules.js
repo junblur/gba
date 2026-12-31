@@ -32,6 +32,9 @@ export function homeRate({ speed, fielders, outs, score, depth }) {
   );
 }
 
+// 送球のうまさの合計
+export const homeAim = (members) => members.reduce((sum, member) => sum + aimOf(member), 0);
+
 // 自分で決める場面か。7回からの接戦と、主人公が打者か走者のとき
 export const isAskedHome = ({ half, inningNum, score }, ids) => half === 'top'
   && ((inningNum >= LATE_INNING && Math.abs(score.team - score.enemy) <= CLOSE_GAP) || ids.includes(HERO));
