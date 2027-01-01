@@ -1,4 +1,9 @@
 // 手引書の動く絵。試合と同じ絵を使い、決まった動きをくり返す
+import { BULLPEN_MS, composeBullpen } from './bullpen_view.js';
+import { composeHomePlay, HOME_MS } from './home_play.js';
+import { composeHomeSteal, homeStealMsOf } from './home_steal_view.js';
+import { composeSilence, SILENCE_MS } from './record_watch_view.js';
+import { sitWord } from './sit_on.js';
 import { idlePose, MITT_SPOTS, pitchPose, playPose, TIMING } from './duel_motion.js';
 import { composeDive } from './dive_view.js';
 import { composeDouble as composeSteals, doubleMs } from './double_view.js';
@@ -130,7 +135,17 @@ const catcherFigure = (style, durationMs) => ({
   compose: (ms) => composeLoose({ style, course: 'inner', isOwnBatting: false, forms: FORMS, ids: { ownLook: 'unique_pitcher', catcherLook: 'kuroda' }, enemyTeam: TEAM }, ms + 500),
 });
 
+// 欲張り走塁と返球の選択は本塁の勝負、本盗・肩慣ラシ・ベンチの沈黙は、試合の場面をそのまま見せる
+const HOME_STEAL_SCENE = { isSafe: true, name: '', thirdLook: FIRST_MAN, batterLook: 'own', pitcher: { arm: 'over', isLeft: false }, catcherFace: 0, isLeftBatter: false, enemyTeam: TEAM };
+const LAST_LOOK_MS = 500; // 終わりの姿を見せてから、くり返す
+const WARM_FROM_MS = 900; // 走る場面の、終わりのほうから見せる
+
 export const FIGURES = {
+  extra: closeFigure(HOME_MS - LAST_LOOK_MS, (ms) => composeHomePlay({ runnerLook: 'own', rivalFace: 2, isSafe: true, isBag: true, enemyTeam: TEAM }, ms)),
+  throwhome: closeFigure(HOME_MS - LAST_LOOK_MS, (ms) => composeHomePlay({ catcherLook: CATCHER_LOOK, rivalFace: 1, isSafe: false, enemyTeam: TEAM }, ms)),
+  homesteal: closeFigure(homeStealMsOf(HOME_STEAL_SCENE) - LAST_LOOK_MS, (ms) => composeHomeSteal(HOME_STEAL_SCENE, ms)),
+  bullpen: closeFigure(BULLPEN_MS - WARM_FROM_MS, (ms) => composeBullpen({ look: PITCHER, isLeft: false, enemyTeam: TEAM }, ms + WARM_FROM_MS)),
+  hush: closeFigure(SILENCE_MS, (ms) => composeSilence({ look: PITCHER, mates: HUDDLE_LOOKS.slice(0, 3) }, ms)),
   huddle: huddleFigure, block: catcherFigure('block', 2100), wild: catcherFigure('low', 2900),
   pickoff: closeFigure(PICKOFF_MS - 600, (ms) => composePickoff({ kind: 'out', base: 0, isLeft: false, isOwnBatting: false, pitcherLook: PITCHER, coverLook: FIRST_MAN, runnerFace: 1, enemyTeam: TEAM }, ms)),
   hidden: closeFigure(hiddenMs({ kind: 'out' }) - 700, (ms) => composeHidden({ kind: 'out', base: 0, coverLook: FIRST_MAN, pitcherLook: PITCHER, runnerFace: 1, enemyTeam: TEAM }, ms)),
@@ -146,6 +161,7 @@ const spotsOf = (ball) => Array.from({ length: 9 }, (_, cell) => `<span>${MARKS[
 // 風の札の見本。外野が北の球場で、南・北・西の風
 const WINDS = [{ sky: 'clear', from: 8, speed: 7 }, { sky: 'cloud', from: 0, speed: 5 }, { sky: 'rain', from: 12, speed: 3 }];
 export const PICTURES = {
+  sit: `<div class="hb-sit">${[['直球が来た', true], ['変化球が来た', false]].map(([ball, isRight]) => `<div><small>直球を待つ</small><span>${ball}</span><b class="${isRight ? 'is-right' : ''}">${sitWord({ kind: 'fast', isRight, isOwn: true })[0]}</b></div>`).join('')}</div>`,
   winds: `<div class="hb-winds">${[['追い風', '本塁打が増える'], ['向かい風', '本塁打が減る'], ['横風', 'ほぼ変わらない']].map(([name, note], i) => `<div>${renderWeatherTag({ ...WINDS[i], facing: 0 })}<b>${name}</b><small>${note}</small></div>`).join('')}</div>`,
   parks: `<ul class="hb-parks">${PARK_LIST.map(({ name, gloss, note }) => `<li><b>${name}</b><small>${gloss}</small><span>${note}</span></li>`).join('')}</ul>`,
   grounds: `<div class="hb-grounds">${PARK_TEAMS.filter((team) => !EXTRA_MATCHES.some(({ enemyTeam }) => enemyTeam === team)).map((team) => `<div><small>${team}</small>${renderParkCard(team)}</div>`).join('')}</div>`,

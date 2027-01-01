@@ -3,7 +3,7 @@ import { FIGURES, PICTURES, startFigure } from './handbook_figures.js';
 import { renderList } from './handbook_lists.js';
 import { PAGES } from './handbook_pages.js';
 
-const DIGITS = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三', '十四', '十五', '十六', '十七'];
+const DIGITS = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三', '十四', '十五', '十六', '十七', '十八'];
 const SCROLL_PX = 160;
 const KEYS = { Escape: 'b', ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down' };
 const chapterName = (index) => `第${DIGITS[index]}章`;
