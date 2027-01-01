@@ -1,5 +1,6 @@
 // 物語の6試合の、相手の采配（継投・伝令・宿敵の固有戦術・奪塁と走打）。数字はすべてここで調整する。
 // 対戦（versus.js）の相手は、ほかの人の部隊なので使わない
+import { awakenRival } from './rival_legends.js';
 import { enemyBatterOf, enemyPitcherOf, rivalTeam } from './rivals.js';
 import { isTacticUsable } from './small_ball.js';
 
@@ -65,6 +66,8 @@ export function manageRival(m, isWatched, random = Math.random) {
   if (m.staffKey === key) return;
   m.staffKey = key;
   if (changePitcher(m) || !isWatched) return;
+  const legend = awakenRival(m, m.half === 'top' ? enemyPitcherOf(m) : enemyBatterOf(m));
+  if (legend) withNotice(m, legend);
   if (!useUnique(m, random)) sendDenrei(m, random);
 }
 

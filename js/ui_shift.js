@@ -4,6 +4,7 @@ import { seenShift } from './tactic_quirks.js';
 import { movesOf, SPOTS } from './field_positions.js';
 import { battingLabel, isLeftBatter, pitchingLabel } from './player_forms.js';
 import { aimBonus, BUNTS, rateAim, shiftName, SHIFTS, SIDES, suggestShifts } from './shift.js';
+import { legendInUse } from './rival_legends.js';
 import { enemyBatterOf, enemyPitcherOf } from './rivals.js';
 import { SHIFT_GLOSS, SIDE_GLOSS } from './words.js';
 
@@ -48,6 +49,12 @@ function renderArsenal(m, pitcher) {
   return `<div class="sh-balls" aria-label="相手投手の持ち球"><em>直球${speedKmh ? `<b>${speedKmh}粁</b>` : ''}</em>${balls.join('')}</div>`;
 }
 
+// 敵が伝説ノ型を使っているあいだ、得意と苦手を出す
+const renderLegend = (rival) => {
+  const legend = legendInUse(rival);
+  return legend ? `<span class="sh-legend"><b>${legend.name}ノ型</b><em>得意：${legend.good}</em> <i>苦手：${legend.bad}</i></span>` : '';
+};
+
 // own は、画面に出ている自軍の隊員（攻撃中は打者、守備中は投手）
 export function renderShiftPanel(m, own) {
   if (m.half === 'top') {
@@ -57,7 +64,7 @@ export function renderShiftPanel(m, own) {
     return `
       <div class="sh-panel">
         ${renderField(shiftId, m.aim?.side, false, isLeft)}
-        <div class="sh-text"><span>投手は<strong>${pitchingLabel(pitcher)}投げ</strong></span><b>${shiftName(shiftId, isLeft)}${gloss(SHIFT_GLOSS[shiftId])}</b><small>${NOTES[shiftId].attack}</small>${renderArsenal(m, pitcher)}</div>
+        <div class="sh-text"><span>投手は<strong>${pitchingLabel(pitcher)}投げ</strong></span>${renderLegend(pitcher)}<b>${shiftName(shiftId, isLeft)}${gloss(SHIFT_GLOSS[shiftId])}</b><small>${NOTES[shiftId].attack}</small>${renderArsenal(m, pitcher)}</div>
       </div>
     `;
   }
@@ -69,7 +76,8 @@ export function renderShiftPanel(m, own) {
       ${renderField(shiftId, null, true, isLeft)}
       <div class="sh-text">
         <span>${batter.spot}番 <strong>${batter.name}</strong>（${batter.typeName}）</span>
-        <span class="sh-form">${isLeft ? '左' : '右'}打ち・${battingLabel(batter)}</span>
+        <span class="sh-form">${isLeft ? '左' : '右'}打ち${legendInUse(batter) ? '' : `・${battingLabel(batter)}`}</span>
+        ${renderLegend(batter)}
         ${m.enemyPlan?.hasSign ? '<span class="is-alert">打棒を短く持った…！</span>' : ''}
         ${m.enemyPlan?.hasRunSign ? '<span class="is-alert">走者が離塁！ 外角が有利</span>' : ''}
         <b>${shiftName(shiftId, isLeft)}${gloss(SHIFT_GLOSS[shiftId])}</b><small>${NOTES[shiftId].defend}</small>
