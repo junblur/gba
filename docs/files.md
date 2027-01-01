@@ -329,6 +329,11 @@
    ├─ ui_double.js # 重盗のボタンと、確かめる欄
    ├─ foe_double.js # 敵の重盗の決まり
    ├─ foe_double_view.js # 敵の重盗の場面と、守る側のボタン
+   ├─ home_steal.js # 本盗（三塁、二・三塁）の決まり
+   ├─ home_steal_view.js # 本盗の場面。敵の本盗でも使う
+   ├─ ui_home_steal.js # 本盗のボタンと、確かめる欄
+   ├─ foe_home.js   # 敵の本盗の決まり
+   ├─ foe_home_view.js # 敵の本盗で、守る側が選ぶ画面
    ├─ pixels.js     # 絵のデータを画素に直し、場面を合成する
    ├─ art.js        # 試合画面の共通の絵（自動生成。手で直さない）
    ├─ duel_motion.js # 打席の流れ（結果と時刻 → 球・表情）

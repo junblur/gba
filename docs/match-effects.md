@@ -56,7 +56,7 @@
 - 結果が出たあとは、演出中でもボタンを押せるようにし、試合の計算や乱数には影響させない。
 - **暴投・捕逸・死守**（`js/loose_view.js`、動きは `js/loose_motion.js`。共同作業者の演出）: いま指示を待っている打席の前に起きたときだけ出る（飛ばした打席の分は出ない）。それた球を、捕手が面を外してうしろ向きに追いかけて拾う（3.4秒）。死守は、膝をついて体で止める（2.7秒）。押せば飛ばせる。球がそれる向きは、外角か内角かと、打者の左右で決まる。振り逃げも、三振のあとに同じ動きで見せる。
 - **会心ノ一撃**（`js/grand_view.js`。共同作業者の演出。約5秒。押すと飛ばせる）: 味方の本塁打だけ。自操作式で芯に当てれば必ず、作戦式では `50%`（`js/hit_play.js` の `PERFECT_SHARE`）で出る。点や確率は変わらず、飛距離の表示が9米のびる。
-- **塁の大写し**（共同作業者の演出）: 奪塁（`js/steal_view.js`。約5秒。敵も味方も）・牽制（`js/pickoff_view.js`。約4秒）・隠し球（`js/hidden_view.js`）・挟殺（`js/rundown_view.js`）・重盗（`js/double_view.js`・`js/foe_double_view.js`。上下に分けて同時に見せる）・併殺（`js/dp_view.js`）・塀際の美技（`js/wall_view.js`）。どの塁の場面かは、左上の札で示す（`js/base_ground.js`）。グラブは、守る人の利き手に合わせる（`js/fielder_hands.js`）。
+- **塁の大写し**（共同作業者の演出）: 奪塁（`js/steal_view.js`。約5秒。敵も味方も）・牽制（`js/pickoff_view.js`。約4秒）・隠し球（`js/hidden_view.js`）・挟殺（`js/rundown_view.js`）・重盗（`js/double_view.js`・`js/foe_double_view.js`。上下に分けて同時に見せる）・本盗（`js/home_steal_view.js`。敵の本盗でも使い、守る側が選ぶ画面は `js/foe_home_view.js`）・併殺（`js/dp_view.js`）・塀際の美技（`js/wall_view.js`）。どの塁の場面かは、左上の札で示す（`js/base_ground.js`）。グラブは、守る人の利き手に合わせる（`js/fielder_hands.js`）。
 - **夕暮れと、延長の明かり**（`js/weather.js` の `duskOf`・`js/night_light.js`）: 7回から夕方、9回は夕焼け。延長は、かがり火と投光器で照らす。見た目だけ。
 - **外野席**（`js/field_stands.js`）: 打球を追う映像に、観客と得点板を描く。応援席は、先攻が左、後攻が右。柵の絵は、球場の材料ごとに変わる（`js/fence_art.js`）。
 - **笑いの場面**（`js/comic.js`、絵は `js/comic_view.js`。共同作業者の演出）: 見た目だけで、試合の強さには影響しない。押すと飛ばせる。割合と回数は `js/comic.js` の `COMIC` で決める。
