@@ -16,7 +16,7 @@ function startMatch(half) {
   ensureBench(ensureNineMembers(state));
   state.matchPrep = createStoryPrep(state);
   const match = createRoyalMatchState(state, { ...ROYAL_MATCH_SCHEDULE[0] }, state.matchPrep);
-  Object.assign(match, { half, inningNum: 5, inning: half === 'top' ? '5回表' : '5回裏', outs: 0 });
+  Object.assign(match, { half, inningNum: 5, inning: half === 'top' ? '5回表' : '5回裏', outs: 0, rundown: null, foeDouble: null, foeHome: null }); // 始まりの場面で起きた塁の駆け引きは、残さない
   state.royalMatch = match;
   return { state, match };
 }
