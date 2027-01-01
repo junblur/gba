@@ -64,7 +64,7 @@ test('本塁で憤死すれば1つアウトが増え、止まれば三塁に残�
   assert.deepEqual([out.kind, out.label, out.runs, out.outs, out.runners], ['single', '本塁憤死', 0, 1, '1塁']);
   const safe = hit({ m: { homeChoice: true } }, [0.9, 0.9, 0.5, 0]);
   assert.deepEqual([safe.label, safe.runs, safe.outs, safe.runners], ['', 1, 0, '1塁']);
-  const held = hit({ m: { homeChoice: false } }, [0.9, 0.9, 0.5, 0]);
+  const held = hit({ m: { homeChoice: false, inningNum: 8 } }, [0.9, 0.9, 0.5, 0]);
   assert.deepEqual([held.runs, held.outs, held.home.isShown], [0, 0, false]);
   assert.match(held.runners, /1.*3/);
 });
@@ -112,7 +112,7 @@ test('本当の試合で、きかれてから答えると、同じ打席の続�
     const player = createTacticPlay({ getState: () => state, ask: (play) => { preview = play; } });
     const before = JSON.stringify(m);
     const first = player.start({ tacticId: 'swing' });
-    if (first) continue;
+    if (first || preview.home.guard) continue; // 打者の欲張リ走塁は、extra-base.test.js で確かめる
     asked += 1;
     assert.equal(JSON.stringify(m), before); // 答えるまで、試合は進まない
     const isGoing = asked % 2 === 0;
