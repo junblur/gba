@@ -35,13 +35,13 @@ test('外野の落球は、となりの人とぶつかることも、ゆずり�
   assert.deepEqual([...kinds].sort(), ['bump', 'drop', 'gap']);
 });
 
-test('同じ側の打者に2度当てると、にらみ合いになる', () => {
+test('同じ側の打者に2度当てると、いつも乱闘寸前になる', () => {
   const hit = (isOwnBatting) => out({ kind: 'walk', isHitByPitch: true, isOwnBatting, field: null });
   const first = pickComic(hit(true), createComicCounts());
-  assert.ok(['sorry', 'glare', 'agony'].includes(first.sorry));
-  assert.notEqual(pickComic(hit(false), first.counts).sorry, 'stare');
-  assert.equal(new Set([0, 1, 2].map((pitchesBefore) => pickComic({ ...hit(true), pitchesBefore }, createComicCounts()).sorry)).size, 3);
-  assert.equal(pickComic(hit(true), first.counts).sorry, 'stare');
+  assert.ok(['sorry', 'glare', 'agony', 'brawl'].includes(first.sorry));
+  assert.equal(pickComic(hit(false), first.counts).sorry, pickComic(hit(false), createComicCounts()).sorry); // 相手の側は、別に数える
+  assert.equal(new Set([0, 1, 2, 3].map((pitchesBefore) => pickComic({ ...hit(true), pitchesBefore }, createComicCounts()).sorry)).size, 4);
+  assert.equal(pickComic(hit(true), first.counts).sorry, 'brawl');
 });
 
 test('場面をはさむと、その長さだけ、結果が後ろへずれる', () => {

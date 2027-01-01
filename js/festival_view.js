@@ -41,9 +41,8 @@ const fill = (img, colorAt) => { for (let y = 0; y < img.h; y++) for (let x = 0;
 // ---- 7回の帽子投げ ----
 // 回りながら飛ぶ帽子。turn は 0〜3 の向き
 const CAPS = [['.ccc.', 'ccccc', 'rrrrr'], ['.cr', 'ccr', 'ccr', 'ccr', '.cr'], ['rrrrr', 'ccccc', '.ccc.'], ['rc.', 'rcc', 'rcc', 'rcc', 'rc.']];
-function drawCap(pen, x, y, turn, { cap, capShade }) {
+export function drawCap(pen, x, y, turn, { cap, capShade }, size = 3) {
   const rows = CAPS[turn];
-  const size = 3;
   const [left, top] = [Math.round(x - (rows[0].length * size) / 2), Math.round(y - (rows.length * size) / 2)];
   const each = (paint) => rows.forEach((row, j) => [...row].forEach((code, i) => { if (code !== '.') paint(left + i * size, top + j * size, code === 'c' ? cap : capShade); }));
   each((px, py) => pen.rect(px - 1, py - 1, px + size + 1, py + size + 1, INK));

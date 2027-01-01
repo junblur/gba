@@ -200,10 +200,11 @@ export function pitchPose(pitch, isOwnBatting, ms, bunt = null, forms = {}) {
 // 死球。球が体に当たって足元へ落ち、打者はとび上がって痛がる
 const DROP_MS = 420;
 function hitPose(pose, play, ms) {
+  const spot = play.isHeadHit ? 'head' : 'body'; // 頭に当たると、乱闘寸前になる（brawl_view.js）
   const sinceMs = ms - TIMING.contact;
   const ball = ms < TIMING.release ? null
-    : sinceMs < 0 ? { from: 'pitcher', to: 'body', q: (ms - TIMING.release) / (TIMING.contact - TIMING.release), size: 2 }
-      : sinceMs < DROP_MS ? { from: 'body', to: 'feet', q: sinceMs / DROP_MS, arc: 12, size: 2 } : null;
+    : sinceMs < 0 ? { from: 'pitcher', to: spot, q: (ms - TIMING.release) / (TIMING.contact - TIMING.release), size: 2 }
+      : sinceMs < DROP_MS ? { from: spot, to: 'feet', q: sinceMs / DROP_MS, arc: play.isHeadHit ? 34 : 12, size: 2 } : null;
   const shake = sinceMs > 0 && sinceMs < 900 ? Math.round(Math.sin(sinceMs / 28) * 2) : 0;
   return {
     ...pose, ball, mitt: { x: 0, y: 0 }, dust: dustAt(ms, null), umpire: null,

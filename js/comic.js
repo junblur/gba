@@ -26,17 +26,17 @@ export function countFor(counts, { inningNum }) {
 
 const canBreak = ({ kind, label = '', bunt, field, wall, home }) => kind === 'out' && !bunt && field && !wall && !home && !field.foul && !field.dive && WEAK_LABELS.includes(label);
 
-// 1度目の死球への、打者の反応。許して一塁へ・投手をにらむ・ひざをついて悶絶する。同じくらいの割合で出て、同じ打席なら、いつも同じ
-const REACTIONS = ['sorry', 'glare', 'agony'];
+// 1度目の死球への、打者の反応。許して一塁へ・投手をにらむ・ひざをついて悶絶する・頭に当たって乱闘寸前になる。同じくらいの割合で出て、同じ打席なら、いつも同じ
+const REACTIONS = ['sorry', 'glare', 'agony', 'brawl'];
 const reactionOf = ({ batterName = '', inningNum, pitchesBefore = 0 }) => REACTIONS[([...batterName].reduce((sum, letter) => sum + letter.codePointAt(0), 0) + inningNum + pitchesBefore) % REACTIONS.length];
 
-// 打席の記録から、足す場面を決める。{ counts, bat（折れる）, blunder: { kind, at, mate }, sorry: 死球のあと } を返す。sorry は 'sorry'（許して一塁へ）・'glare'（投手をにらむ）・'agony'（悶絶する）・'stare'（2度目のにらみ合い）
+// 打席の記録から、足す場面を決める。{ counts, bat（折れる）, blunder: { kind, at, mate }, sorry: 死球のあと } を返す。sorry は 'sorry'（許して一塁へ）・'glare'（投手をにらむ）・'agony'（悶絶する）・'brawl'（頭に当たって、乱闘寸前。2度目はいつもこれ。絵は brawl_view.js）
 export function pickComic(play, before) {
   const counts = countFor(before, play);
   const [, r2 = 0.5, r3 = 0.5] = play.field?.roll ?? [];
   if (play.isHitByPitch) { // 同じ側の打者に2度目を当てると、あやまるだけでは済まない
     counts.hit[play.isOwnBatting] += 1;
-    return { counts, sorry: counts.hit[play.isOwnBatting] > 1 ? 'stare' : reactionOf(play) };
+    return { counts, sorry: counts.hit[play.isOwnBatting] > 1 ? 'brawl' : reactionOf(play) };
   }
   const quirk = play.field && !play.field.dive && ['single', 'double', 'triple'].includes(play.kind) ? planField(play).quirk : null; // 球場の地面のくせ
   if (quirk && (counts.quirk ?? 0) < COMIC.quirk.max) {

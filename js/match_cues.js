@@ -62,7 +62,7 @@ function judgeCues({ kind, isOwnBatting, field, dropped, cast }, { contactMs, pl
 export function cuesOf(play, timeline, turn = null, resultMs = timeline.resultMs) {
   const { contactMs } = timeline;
   const cues = timeline.calls.flatMap((call) => pitchCues(call, play.bunt));
-  if (play.isHitByPitch) cues.push(cue(contactMs, 'donlow', 0.6), cue(contactMs + 120, 'murmur', 0.5));
+  if (play.isHitByPitch) cues.push(cue(contactMs, play.isHeadHit ? 'bunt' : 'donlow', play.isHeadHit ? 1 : 0.6), cue(contactMs + 120, 'murmur', 0.5));
   else if (play.kind === 'walk') cues.push(cue(contactMs + 60, 'mitt', 0.7));
   else if (play.kind === 'strikeout') cues.push(...(play.judge ? [] : [cue(contactMs + 75 - SWING_LEAD_MS, 'swing', 0.6)]), cue(contactMs + CATCH_MS, play.dropped?.kind === 'wild' ? 'bunt' : 'mitt', play.dropped ? 0.5 : 0.8));
   else cues.push(batCue(play, contactMs));

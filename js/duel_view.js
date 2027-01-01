@@ -612,6 +612,7 @@ function ballPoint(spot, at, width) {
   if (spot === 'mitt') return at.mitt;
   if (spot === 'crouch') return { x: at.catcher + MITT.x, y: CATCHER_FOOT + MITT.y };
   if (spot === 'body') return { x: at.batter - (at.batter > at.plate ? 6 : -6), y: BATTER_FOOT - 26 };
+  if (spot === 'head') return { x: at.batter - (at.batter > at.plate ? 9 : -9), y: BATTER_FOOT - 70 }; // 帽子の、投手に向いた側
   if (spot === 'feet') return { x: at.batter + (at.batter > at.plate ? -22 : 22), y: BATTER_FOOT + 4 };
   return { x: spot.x * width, y: spot.y };
 }
@@ -754,7 +755,7 @@ export function composeDuel(pose, width, enemyTeam, windMs = 0) {
   if (pose.catcher) drawMovingCatcher(movingPen(img), catcher, CATCHER_FOOT - (pose.catcher.up ?? 0), at.catcher + pose.catcher.shift, at.mitt, catcherParts(catcher, pose.catcher.face, rivalFace), { ...pose.catcher, ...(pose.catcher.mask ? { mask: { ...pose.catcher.mask, x: at.catcher + pose.catcher.mask.shift, y: CATCHER_FOOT - 29 } } : {}) });
   else drawCatcher(img, catcher, at.catcher, at.mitt, rivalFace);
   if (pose.zone) drawZone(img, ballPoint('plate', { ...at, course: { x: 0, y: 0 } }, img.w), pose.zone.aim);
-  const isOnBody = pose.ball?.to === 'body' || pose.ball?.from === 'body';
+  const isOnBody = [pose.ball?.to, pose.ball?.from].some((spot) => spot === 'body' || spot === 'head');
   if (pose.ball && !isHit && !isOnBody) drawBall(img, pose.ball, at);
   if (pose.dust) drawDust(img, 'mitt', at.mitt.x, at.mitt.y, pose.dust.mittMs);
   if (walk && !isBehind) drawWalker();
