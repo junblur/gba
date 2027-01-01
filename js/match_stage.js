@@ -15,6 +15,7 @@ import { boardCues } from './match_cues.js';
 import { classifyPlay, HOLD_MS, NEWS_GAP_MS, showChange, showMatchEffect, showNews } from './match_effects.js';
 import { showWalkIn, takeWalkIn, WALK_IN_CUES, walkInMs } from './mound_walk.js';
 import { rollWait } from './pitch_plan.js';
+import { heldForms } from './player_forms.js';
 import { lookOf } from './player_looks.js';
 import { enemyBatterOf, enemyPitcherOf, nineOf } from './rivals.js';
 import { createPlayTimeline, looksOf, startDuel, startIdle } from './match_scene.js';
@@ -358,7 +359,7 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
       ownCatcherId: getOwnCatcherOnField(getState(), match)?.id,
       rivalFace: rivalFaceOnField(match),
       heat: (heat = heatOf(match)),
-      forms: entry.skill === 'trump' ? standing(getFormsOnField(getState(), match)) : getFormsOnField(getState(), match),
+      forms: (getControl().isManual ? heldForms : (one) => one)(entry.skill === 'trump' ? standing(getFormsOnField(getState(), match)) : getFormsOnField(getState(), match)),
     }, startMs);
     if (entry.walkIn && startMs > performance.now()) {
       showMoundWalk(match, isNew);
@@ -421,7 +422,7 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     }
     const match = getState().royalMatch;
     const own = getOwnMemberOnField(getState(), match);
-    const ids = { ownMemberId: own?.id ?? null, ownCatcherId: getOwnCatcherOnField(getState(), match)?.id ?? null, rivalFace: rivalFaceOnField(match), heat, forms: standing(getFormsOnField(getState(), match, tacticId)) }; // 好機でも、もう打席に着いている
+    const ids = { ownMemberId: own?.id ?? null, ownCatcherId: getOwnCatcherOnField(getState(), match)?.id ?? null, rivalFace: rivalFaceOnField(match), heat, forms: heldForms(standing(getFormsOnField(getState(), match, tacticId))) }; // 好機でも、もう打席に着いている
     const finish = (skill) => {
       manual = null;
       act('match-manual', { dataset: { tacticId }, skill });
@@ -461,7 +462,7 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
       finish(seeded);
       return;
     }
-    const caught = { ...withHands(play, getMatchTeam(getState(), match)), pitches: [], kind: 'out', label: '好捕', runs: 0, field: { ...play.field, after: play.field.before, outs: 1, dive: { result: 'catch', from: play.kind } }, manual: 'course' in skill ? { course: skill.course } : null };
+    const caught = { ...withHands(play, getMatchTeam(getState(), match)), pitches: [], isHeld: true, kind: 'out', label: '好捕', runs: 0, field: { ...play.field, after: play.field.before, outs: 1, dive: { result: 'catch', from: play.kind } }, manual: 'course' in skill ? { course: skill.course } : null };
     const at = createPlayTimeline(caught).plan.dives[0].name;
     const fielder = memberAt(getMatchTeam(getState(), match), at);
     manual = startDive({

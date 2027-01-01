@@ -406,8 +406,8 @@ export function renderRosterScreen(state, canVersus = false) {
   `;
 }
 
-export const renderHeroFormScreen = (state, view) =>
-  renderFormScreen(state.team[0], view, renderStatusHeader(state), renderMessageBox('フォームを選べ。下の青い字が、得意と不得意だ。'));
+export const renderHeroFormScreen = (state, view, tab) =>
+  renderFormScreen(state.team[0], view, renderStatusHeader(state), renderMessageBox('動きを見て、フォームを選べ。青い字が得意、赤い字が苦手だ。'), tab);
 
 export function renderMemberDetailScreen(state) {
   const idx = state.selectedMemberIndex ?? 0;

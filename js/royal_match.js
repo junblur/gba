@@ -4,7 +4,7 @@
 
 import { withSeed } from './rng.js';
 import { rollPitchCalls } from './pitch_sequence.js';
-import { formEffects, formsFor, formsInScene, isLeftBatter } from './player_forms.js';
+import { courseOf, formEffects, formsFor, formsInScene, isLeftBatter } from './player_forms.js';
 import { ballEffect, rivalPitches, stuffBonus, throwChosen, throwPitch } from './pitch_types.js';
 import { STATUS_DEFAULT } from './config.js';
 import { abilitiesOf, battingBonus, LINEUP_SIZE, pitchingBonus, rollConditions, stealSpeedOf } from './match_abilities.js';
@@ -447,8 +447,8 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   const rolls = [...(m.pitchRoll ?? [0.1, 0.5])];
   const nextRoll = () => rolls.shift() ?? 0.5;
   const lastPitch = chosenTactic?.id === PASS.id ? passPitch() : skill && 'ball' in skill ? throwChosen(thrower, skill.ball, throwing, nextRoll) : throwPitch(thrower, throwing, nextRoll);
-  const forms = formsFor(hitter, thrower, isOwnAttack ? chosenTactic?.id : null);
-  const edge = formEffects({ batter: hitter, pitcher: thrower, pitch: lastPitch, tacticId: isOwnAttack ? chosenTactic?.id : null, course: isOwnAttack ? null : chosenTactic?.id });
+  const forms = formsFor(hitter, thrower, isOwnAttack ? chosenTactic?.id : null, m.runners);
+  const edge = formEffects({ batter: hitter, pitcher: thrower, pitch: lastPitch, tacticId: isOwnAttack ? chosenTactic?.id : null, course: isOwnAttack ? courseOf(m.pitchRoll?.[1]) : chosenTactic?.id });
   const ball = ballEffect(lastPitch);
   const high = highBallEdge(hitter, lastPitch, forms, skill?.course, isOwnAttack && suppressRed);
   const pitchSkill = pitchEdge(thrower, lastPitch);

@@ -7,7 +7,9 @@ import { planField } from './fielding.js';
 import { cuesOf } from './match_cues.js';
 import { composeField } from './fielding_view.js';
 import { bendOf, extraFlightMs } from './pitch_types.js';
+import { leadMsOf } from './pitching_form.js';
 import { upscale } from './pixels.js';
+import { heldForms } from './player_forms.js';
 import { lookOf } from './player_looks.js';
 import { composeHomePlay, HOME_MS } from './home_play.js';
 import { composeThrow, THROW_MS } from './skill_show.js';
@@ -59,22 +61,24 @@ function addBend(pose, pitch, sinceCatchMs = -1) {
   return { ...pose, ball: { from: 'pitcher', to: 'mitt', q: 1, bend, fade: 1 - sinceCatchMs / TRAIL_MS } };
 }
 
-// 決着しなかった球を、時間の順に並べる。2球目からは、構えに戻る時間が頭に付く
-function layPitches(pitches) {
+// 決着しなかった球を、時間の順に並べる。2球目からは、構えに戻る時間が頭に付く。leadMs は、振りかぶる時間
+function layPitches(pitches, leadMs) {
   return pitches.reduce((laid, pitch, i) => {
     const startMs = i === 0 ? 0 : laid[i - 1].endMs;
-    const offsetMs = i === 0 ? startMs : startMs + PITCH_TIMING.reset - PITCH_TIMING.skip;
+    const offsetMs = leadMs + (i === 0 ? startMs : startMs + PITCH_TIMING.reset - (leadMs ? 0 : PITCH_TIMING.skip));
     const extraMs = extraFlightMs(pitch.kmh);
     return [...laid, { pitch, extraMs, before: pitches[i - 1], startMs, offsetMs, callMs: offsetMs + PITCH_TIMING.call + extraMs, endMs: offsetMs + PITCH_TIMING.end + extraMs }];
   }, []);
 }
 
 // 時刻（ミリ秒）から姿勢を決める。最後の1球の前に play.pitches の球が並ぶ。holdMs は、打った瞬間に止める時間
-export function createPlayTimeline(play, holdMs = 0) {
-  const laid = layPitches(play.pitches ?? []);
+export function createPlayTimeline(shown, holdMs = 0) {
+  const play = shown.manual || shown.word || shown.isHeld ? { ...shown, forms: heldForms(shown.forms) } : shown;
+  const leadMs = leadMsOf(play.forms?.pitcher?.setup);
+  const laid = layPitches(play.pitches ?? [], leadMs);
   const last = laid[laid.length - 1];
   const lastStartMs = last?.endMs ?? 0;
-  const lastOffsetMs = last ? lastStartMs + PITCH_TIMING.reset - PITCH_TIMING.skip : 0;
+  const lastOffsetMs = leadMs + (last ? lastStartMs + PITCH_TIMING.reset - (leadMs ? 0 : PITCH_TIMING.skip) : 0);
   const lastExtraMs = extraFlightMs(play.lastPitch?.kmh);
   const contactMs = lastOffsetMs + TIMING.contact + lastExtraMs;
 

@@ -22,6 +22,8 @@ export const FORM_GROWTH = {
     flamingo: { easy: ['power', 'trajectory'], hard: ['meet'] },
     pendulum: { easy: ['meet', 'speed'], hard: ['power'] },
     slide: { easy: ['meet', 'defense'], hard: ['trajectory'] },
+    nostep: { easy: ['meet', 'errorAvoid'], hard: ['power'] },
+    hitch: { easy: ['power', 'arm'], hard: ['meet'] },
   },
 };
 const GROUPS = Object.keys(FORM_GROWTH);

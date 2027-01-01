@@ -58,6 +58,35 @@ export const BAT_ROUTINES = {
     ],
     front: [[300, 1800]], off: [[150, 1950]],
   },
+  hop: {
+    name: '跳ね', gloss: 'その場で軽く2回跳ねる', endMs: 1900,
+    keys: [300, 900].flatMap((at) => [{ at }, { at: at + 90, hipY: 7, headY: 8, handY: -24 }, { at: at + 260, hipY: -12, headY: -12, handY: -44, frontY: -7, backY: -17 }, { at: at + 430, hipY: 6, headY: 7, handY: -25 }]),
+    dust: [730, 1330],
+  },
+  core: {
+    name: '芯たたき', gloss: '手のひらで、バットの芯をたたく', endMs: 2300,
+    keys: [
+      { at: 450, turn: 92, lift: 24, handX: -8, handY: -16, handZ: 1, headX: -5, headY: 4, offX: -42, offY: -52 },
+      ...[650, 1000, 1350].flatMap((at) => [{ at, turn: 92, lift: 20, handX: -8, handY: -16, handZ: 1, headX: -5, headY: 5, offX: -40, offY: -34 }, { at: at + 170, turn: 92, lift: 25, handX: -8, handY: -16, handZ: 1, headX: -5, headY: 4, offX: -42, offY: -52 }]),
+    ],
+    front: [[300, 1900]], off: [[250, 1950]],
+  },
+  stretch: {
+    name: '背のばし', gloss: 'バットを頭の上に上げ、左右へ伸びる', endMs: 2600,
+    keys: [
+      { at: 500, turn: 90, lift: 0, handX: 24, handY: -88, handZ: 1, offX: -20, offY: -88, headY: 1, hipY: -2 }, { at: 950, turn: 90, lift: -14, handX: 14, handY: -90, handZ: 1, offX: -29, offY: -80, headX: -8, headY: 3, lean: 0.2 },
+      { at: 1500, turn: 90, lift: 14, handX: 32, handY: -80, handZ: 1, offX: -11, offY: -91, headX: 6, headY: 3, lean: -0.2 }, { at: 1950, turn: 90, lift: 0, handX: 24, handY: -88, handZ: 1, offX: -20, offY: -88, headY: 1, hipY: -2 },
+    ],
+    front: [[250, 2250]], off: [[330, 2180]],
+  },
+  pat: {
+    name: '帽子たたき', gloss: '帽子の上をたたいて、気合を入れる', endMs: 2000,
+    keys: [
+      { at: 400, turn: 60, lift: -40, handX: -20, handY: -17, handZ: 1, offX: 2, offY: -92, headY: 2 },
+      ...[560, 860, 1160].flatMap((at) => [{ at, turn: 60, lift: -40, handX: -20, handY: -16, handZ: 1, offX: 2, offY: -72, headY: 7 }, { at: at + 150, turn: 60, lift: -40, handX: -20, handY: -17, handZ: 1, offX: 2, offY: -92, headY: 2 }]),
+    ],
+    front: [[250, 1700]], off: [[150, 1800]],
+  },
 };
 
 // isBare は、球をグラブに入れたままの所作。toss は、球を放っている時間と高さ
@@ -98,6 +127,23 @@ export const PITCH_ROUTINES = {
       { at: 700, headY: -4, hipY: -2, throwY: -29, gloveY: -28 }, { at: 1000, headY: -4, hipY: -2, throwY: -29, gloveY: -28 },
       { at: 1700, headY: 6, hipY: 4, throwY: -17, gloveY: -16 }, { at: 1950, headY: 6, hipY: 4, throwY: -17, gloveY: -16 },
     ],
+  },
+  pound: {
+    name: '球たたき', gloss: '球をグラブに、2回たたきこむ', endMs: 1900,
+    keys: [350, 850].flatMap((at) => [{ at, throwX: 46, throwY: -34, wrist: 60 }, { at: at + 170, throwX: 24, throwY: -23, wrist: 80, gloveX: 20, headY: 4 }, { at: at + 300, throwX: 26, throwY: -24, wrist: 80 }]),
+  },
+  blow: {
+    name: '粉吹き', gloss: '指先の粉を、ふっと吹く', endMs: 2100, isBare: true,
+    keys: [{ at: 500, throwX: 29, throwY: -38, wrist: 10, headX: 3, headY: 3 }, { at: 850, throwX: 29, throwY: -38, wrist: 10, headX: 4, headY: 1 }, { at: 1000, throwX: 29, throwY: -38, wrist: 10, headX: 7, headY: 4 }, { at: 1450, throwX: 29, throwY: -38, wrist: 10, headX: 7, headY: 4 }],
+    puff: [1020],
+  },
+  hide: {
+    name: '面かくし', gloss: 'グラブで顔をかくし、合図を見る', endMs: 2500,
+    keys: [{ at: 550, throwX: 24, throwY: -47, throwZ: -1, gloveX: 33, gloveY: -48, gloveZ: -1, headX: 5, headY: 7, hipY: 3, lean: 0.04 }, { at: 1900, throwX: 24, throwY: -47, throwZ: -1, gloveX: 33, gloveY: -48, gloveZ: -1, headX: 5, headY: 7, hipY: 3, lean: 0.04 }],
+  },
+  nod: {
+    name: 'うなずき', gloss: '捕手の合図に、2回うなずく', endMs: 1800,
+    keys: [{ at: 300, headY: 0 }, { at: 500, headY: 10, headX: 3 }, { at: 750, headY: 0 }, { at: 950, headY: 10, headX: 3 }, { at: 1250, headY: 1 }],
   },
 };
 
