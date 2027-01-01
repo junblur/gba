@@ -32,14 +32,19 @@ export function extraRate(base, { speed, guard, depth }) {
   return clamp(RATE[base] + ((speed ?? AVERAGE) - AVERAGE) * RATE.speed - (guard.arm - AVERAGE) * RATE.arm - (guard.defense - AVERAGE) * RATE.defense + (depth - 0.5) * RATE.spread, RATE.min, RATE.max);
 }
 
+// 球を追う外野手を選ぶ。sides は左・中・右への行きやすさ、roll は乱数。5人内野では、中堅は内野にいる
+export function pickGuard(fielders, sides, shift, isFoe, roll) {
+  const weights = (sides ?? [1, 1, 1]).map((one, i) => (shift === 'five' && OUTFIELD[i] === '中' ? 0 : one));
+  return outfielderOf(fielders, OUTFIELD[pick(weights, roll)], isFoe);
+}
+
 // もう1つ先の塁をねらえるか。play は { kind, next（打ったあとの塁。打者も入っている）, speed, fielders, sides（左・中・右への行きやすさ）, shift, batterName, isFree（本塁へ送球した） }。
 // dice は、振っておいた4つの乱数（球の向き・落ちた所・走者の運・敵の気持ち）。ねらえなければ null。返り値は { base, isGoing, isSafe, isFree, home }。home は、本塁の勝負（home_play.js）と同じ形で、画面がそのまま使う
 export function tryExtra(m, { kind, next, speed, fielders, sides, shift, batterName, isFree }, [side, depth, luck, will]) {
   const base = { single: 2, double: 3 }[kind];
   if (!base || next[base - 1] || (isFree && base !== 2)) return null;
   const isOwn = m.half === 'top';
-  const weights = (sides ?? [1, 1, 1]).map((one, i) => (shift === 'five' && OUTFIELD[i] === '中' ? 0 : one));
-  const guard = outfielderOf(fielders, OUTFIELD[pick(weights, side)], isOwn && !m.isGuest);
+  const guard = pickGuard(fielders, sides, shift, isOwn && !m.isGuest, side);
   if (!guard) return null;
   const rate = extraRate(base, { speed, guard, depth });
   if (isFree) return rate >= FREE ? { base, isGoing: true, isSafe: true, isFree: true, home: null } : null;
