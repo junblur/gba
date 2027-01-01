@@ -7,7 +7,7 @@ import { composePark, penOf } from './duel_view.js';
 import { drawDust } from './fine_parts.js';
 import { paintFlame } from './heat_view.js';
 import { drawUmpire } from './plate_gear.js';
-import { PROTEST_LINES, resultTitle } from './protest.js';
+import { protestLine, resultTitle } from './protest.js';
 
 const [W, H] = [210, 200];
 const ARRIVE = 620; // 球審のもとに着く時刻
@@ -153,12 +153,12 @@ function composeCalm(img, pen, { look, mates }, ms) {
 }
 
 // 場面を重ねる。選んだら onPick（結果の id を返す）、見せ終わったら onEnd。pick は、下のA・Bボタン用
-export function showProtest(stage, { kind, name, look, mates, enemyTeam }, { onPick, onEnd }) {
+export function showProtest(stage, { kind, name, place, look, mates, enemyTeam }, { onPick, onEnd }) {
   const doc = stage.ownerDocument;
   const layer = doc.createElement('div');
   layer.className = 'ch-layer';
   layer.innerHTML = `<canvas></canvas><div class="hm-ask"><p><span></span><br>球審に、抗議するか？</p><div><button type="button" data-action="home-pick">抗議スル！<small>六割で燃え、一割で怒られる</small></button><button type="button" data-action="home-pick">コラエル<small>必ず、少し落ち着く</small></button></div></div>`;
-  layer.querySelector('span').textContent = `${name}${PROTEST_LINES[kind]}！`; // 名前は、選手が自由に付けられる
+  layer.querySelector('span').textContent = protestLine({ kind, name, place }); // 名前は、選手が自由に付けられる
   const canvas = layer.querySelector('canvas');
   const context = canvas.getContext('2d');
   let startMs = performance.now();

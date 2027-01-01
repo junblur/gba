@@ -12,7 +12,7 @@ export function renderWarmBar(m) {
   const { label } = armEdge(m);
   const lines = [
     m.warm && `<p class="bp-bar"><span>肩慣ラシ</span>${warmLine(m.warm)}</p>`,
-    isAttack && m.foeWarm && `<p class="bp-bar is-foe"><span>敵の肩慣ラシ</span>${warmLine(m.foeWarm)}<small>仕上がる前に攻めろ</small></p>`,
+    isAttack && m.foeWarm && `<p class="bp-bar is-foe"><span>敵の肩慣ラシ</span>${warmLine(m.foeWarm)}${warmStateOf(m.foeWarm.count) === 'cold' || warmStateOf(m.foeWarm.count) === 'half' ? '<small>仕上がる前に攻めろ</small>' : ''}</p>`,
     left > 0 && `<p class="bp-bar ${isAttack === (label === '肩、万全') ? 'is-bad' : 'is-good'}"><span>${isAttack ? '敵投手' : '投手'}</span><b>${label}</b><small>あと${left}人</small></p>`,
   ];
   return lines.filter(Boolean).join('');

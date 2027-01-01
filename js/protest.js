@@ -9,9 +9,10 @@ export function protestOf(m, { play = null, steal = null }) {
   if (!play) return null;
   const { isOwnBatting, judge, home } = play;
   if (judge) return (judge === 'strikeout') === Boolean(isOwnBatting) ? { kind: judge, name: play.batterName } : null; // 見逃し三振・きわどい四球
-  return home?.isShown && home.isSafe !== Boolean(isOwnBatting) ? { kind: isOwnBatting ? 'out' : 'safe', name: home.name ?? '走者' } : null;
+  return home?.isShown && home.isSafe !== Boolean(isOwnBatting) ? { kind: isOwnBatting ? 'out' : 'safe', name: home.name ?? '走者', ...(home.place ? { place: home.place } : {}) } : null;
 }
 export const PROTEST_LINES = { strikeout: 'が、見逃し三振', walk: 'に、きわどい四球', out: 'が、本塁でアウト', safe: 'が、本塁でセーフ', steal: 'が、奪塁でアウト' };
+export const protestLine = ({ kind, name, place = '本塁' }) => `${name}${PROTEST_LINES[kind].replace('本塁', place)}！`;
 
 const RESULTS = {
   stirred: { title: '熱意、伝ワル！', news: '士気高揚', text: '隊長の熱意に、みんなが燃えた！', isOwn: true },

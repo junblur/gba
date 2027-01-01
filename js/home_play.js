@@ -6,6 +6,7 @@ import { drawHomeGround } from './base_ground.js';
 import { drawUmpire } from './plate_gear.js';
 import { teamStyle } from './team_colors.js';
 import { rateText } from './home_rules.js';
+import { toRank } from './flow.js';
 import { SKILL_WORDS } from './skill_words.js';
 
 export const HOME_MS = 3300;
@@ -92,14 +93,14 @@ export function drawBag(pen, x, y) {
 }
 
 // 大写しのあいだ、筆文字と走者の名前を重ねる
-export function showHomeWord(root, { name, isSafe }, isGood) {
+export function showHomeWord(root, { name, isSafe, place = null }, isGood) {
   const scene = root.querySelector('.rm-scene');
   if (!scene) return;
   const layer = scene.ownerDocument.createElement('div');
   layer.className = `sk-throw hm-layer${isGood ? '' : ' is-bad'}`;
-  const { src, width, height, text } = SKILL_WORDS[isSafe ? 'safe' : 'tagged'];
+  const { src, width, height, text } = SKILL_WORDS[isSafe ? (place ? 'seized' : 'safe') : 'tagged'];
   layer.innerHTML = `<img class="sk-word" src="${src}" width="${width * 2}" height="${height * 2}" alt="${text}"><b></b>`;
-  layer.querySelector('b').textContent = isSafe ? `${name}、本塁へ生還！` : `${name}、本塁で憤死！`; // 名前は、選手が自由に付けられる
+  layer.querySelector('b').textContent = place ? `${name}、${place}${isSafe ? 'を陥れた！' : 'で憤死！'}` : isSafe ? `${name}、本塁へ生還！` : `${name}、本塁で憤死！`; // 名前は、選手が自由に付けられる
   layer.style.setProperty('--sk-slam', `${WORD_MS}ms`);
   scene.append(layer);
 }
@@ -107,19 +108,28 @@ export const closeHomeWord = (root) => root.querySelector('.hm-layer')?.remove()
 
 // 三塁を回った走者を、突っこませるか。onPick には、突入なら true を渡す。返り値は、下のボタンから答えるときに使う
 // kind は、third_runner.js の勝負（fly は外野フライ、ground は守る側の選択）
+const STAYS = { second: '一塁', third: '二塁' };
 const ASKS = {
   run: { lead: '三塁を回る', text: '本塁へ突っこませるか？', yes: '突入！', no: '止まれ' },
   fly: { lead: '外野フライ！ 三塁の', text: '捕ったら、本塁へ走らせるか？', yes: '突入！', no: '止まれ' },
   ground: { lead: '三塁から本塁へ走る', text: '内野ゴロ！ どこへ投げる？', yes: '本塁へ！', no: '一塁へ' },
+  second: { lead: '一塁を回る', text: '二塁まで行くか？', yes: '二塁へ！', no: '止まれ' },
+  third: { lead: '二塁を回る', text: '三塁まで行くか？', yes: '三塁へ！', no: '止まれ' },
 };
-export function askHome(root, { name, rate, kind = 'run' }, onPick) {
+// 球を追う外野手の、肩と守備。走るかを決める手がかり（extra_base.js）
+const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+const escapeText = (text) => String(text).replace(/[&<>"']/g, (letter) => ESCAPES[letter]);
+const renderGrade = (value) => `<b class="rank-badge rank-${toRank(value)}">${toRank(value)}</b>`;
+const FIELD_NAMES = { 左: '左翼', 中: '中堅', 右: '右翼' };
+const renderGuard = ({ name, at, arm, defense }) => `<div class="hm-guard"><span>球を追う${FIELD_NAMES[at]}<em>${escapeText(name)}</em></span><i>肩${renderGrade(arm)}</i><i>守${renderGrade(defense)}</i></div>`;
+export function askHome(root, { name, rate, kind = 'run', guard = null }, onPick) {
   const { lead, text, yes, no } = ASKS[kind];
   const isDefense = kind === 'ground';
   const scene = root.querySelector('.rm-scene');
   const layer = scene.ownerDocument.createElement('div');
   layer.className = 'hm-ask';
-  layer.innerHTML = `<p>${lead}<b></b>！<br>${text}</p><div><button type="button" data-action="home-pick">${yes}<small>${rateText(isDefense ? 1 - rate : rate)}</small></button><button type="button" data-action="home-pick">${no}<small>${isDefense ? '1点やって、1死を取る' : '三塁に残る'}</small></button></div>`;
-  layer.querySelector('b').textContent = name;
+  layer.innerHTML = `<p>${lead}<b></b>！<br>${text}</p>${guard ? renderGuard(guard) : ''}<div><button type="button" data-action="home-pick">${yes}<small>${rateText(isDefense ? 1 - rate : rate)}</small></button><button type="button" data-action="home-pick">${no}<small>${isDefense ? '1点やって、1死を取る' : `${STAYS[kind] ?? '三塁'}に残る`}</small></button></div>`;
+  layer.querySelector('p b').textContent = name;
   const pick = (isGoing) => {
     layer.remove();
     onPick(isGoing);

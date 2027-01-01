@@ -2842,7 +2842,7 @@ body {
 @media (prefers-reduced-motion: reduce) { .wx-dust .rm-scene::after, .wx-dust .ch-layer::after, .wx-rain .rm-scene::after, .wx-snow .rm-scene::after, .wx-rain .ch-layer::after, .wx-snow .ch-layer::after { animation: none; } }
 
 /* 円陣（js/huddle_view.js・js/ui_confirm.js） */
-.bp-bar { display: flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; margin: 0 0 5px; padding: 5px 8px; border: 2px solid #8fb36a; border-radius: 4px; background: #26381f; color: #f4f2dc; font-size: 12px; font-weight: 800; } .bp-bar > span { color: #cfe8a8; } .bp-bar b { font-size: 14px; font-weight: 900; } .bp-bar small { font-size: 11px; }
+.bp-bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; margin: 0 0 5px; padding: 5px 8px; border: 2px solid #8fb36a; border-radius: 4px; background: #26381f; color: #f4f2dc; font-size: 12px; font-weight: 800; } .bp-bar > span { color: #cfe8a8; } .bp-bar b { font-size: 14px; font-weight: 900; } .bp-bar small { font-size: 11px; }
 .bp-bar em, .bp-now em { font-style: normal; font-weight: 900; color: #9fd8ff; } .bp-bar em.is-half, .bp-now em.is-half { color: #ffd27a; } .bp-bar em.is-ready, .bp-now em.is-ready { color: #ff9a5c; } .bp-bar em.is-stale, .bp-now em.is-stale { color: #c9b8d8; }
 .bp-bar.is-foe { border-color: #d98a7a; background: #3d1f1a; } .bp-bar.is-foe > span { color: #ffc2b0; } .bp-bar.is-bad { border-color: #7fb4dd; background: #1c2f42; } .bp-bar.is-good { border-color: #ffb15c; background: #4a2c12; }
 .bp-pips { display: inline-flex; gap: 3px; } .bp-pips u { width: 9px; height: 9px; border: 1px solid #f4f2dc; border-radius: 50%; } .bp-pips u.is-on { background: #ff8a3c; }
@@ -3445,3 +3445,8 @@ button.hd-bar.is-pass { padding: 4px 8px; border-color: #b9c4d6; background: #1f
 .tk-actor[data-who="ghost"] .tk-figure { opacity: 0.5; filter: brightness(1.25) saturate(0.45) drop-shadow(0 0 4px #dff2ff); animation: tkGhost 2.4s steps(6) infinite alternate; }
 @keyframes tkGhost { from { opacity: 0.38; translate: 0 1px; } to { opacity: 0.6; translate: 0 -2px; } }
 @media (prefers-reduced-motion: reduce) { .tk-actor[data-who="ghost"] { transition: none; } .tk-actor[data-who="ghost"] .tk-figure { animation: none; } }
+/* 欲張り走塁。球を追う外野手の、肩と守備 */
+.hm-guard { display: flex !important; align-items: center; justify-content: center; gap: 8px !important; padding: 4px 6px; border: 2px solid #c9a24a; background: #1a140ee8; color: #fff6d6; font-size: 12px; }
+.hm-guard em { margin-left: 5px; font-size: 16px; font-weight: 900; font-style: normal; }
+.hm-guard i { display: inline-flex; align-items: center; gap: 2px; font-size: 13px; font-style: normal; font-weight: 900; }
+.hm-guard .rank-badge { min-width: 20px; color: #fff; font-size: 15px; line-height: 18px; }
