@@ -4,16 +4,21 @@ import { PARTY } from './bowl_members.js';
 
 export const RULES = {
   // 一面は赤井男を取り込んだ審判擬キ、二面は真の姿。two は必殺の痛手（0なら、二の目が出ても何も起きない）
-  stages: { one: { boss: 60, attack: 4, two: 0 }, two: { boss: 290, attack: 7, two: 23 } },
+  stages: { one: { boss: 60, attack: 4, two: 0 }, two: { boss: 330, attack: 7, two: 23 } },
   windupChance: 0.4, windupTwo: 1.6, // 必殺の予告が出る割合と、予告のあとの必殺の倍率
   twins: 5, // 二面で、こちらの目が二と二のときに、前衛が受ける痛手。倒れはしない
   assistChance: 0.125, maxTimes: 6, // 二面で、控えの能力が倍率に乗る割合と、乗せたあとの上限
   foxBack: 10, guard: 0.5, sideLow: 3, jamLess: 1, meal: 10, luckPer: 3, maxCard: 9,
+  seven: 7, // 七の目の倍率
+  gap: 2, // 必殺の予告の次の番は、敵に隙ができ、倍率に足す数（控えの助けの上限とは別）
+  guestChance: 0.25, // 札を替えたときに、控えの札が来る割合
 };
 const LADDER = [0, 1, 2, 3, 5]; // 倍率の段
 const SEVEN = 7;
+const HAND = 3;
+const GUEST_KEY = 99;
 const KEEN = 2; // 敵の必殺の目
-export const timesOf = (sum) => (sum === SEVEN ? 5 : sum === 2 ? 0 : sum <= 5 ? 1 : sum <= 9 ? 2 : 3);
+export const timesOf = (sum) => (sum === SEVEN ? RULES.seven : sum === 2 ? 0 : sum <= 5 ? 1 : sum <= 9 ? 2 : 3);
 export const sumOf = ([a, b]) => a + b;
 const die = (random) => 1 + Math.floor(random() * 6);
 export const hasKeen = (dice) => sumOf(dice) !== SEVEN && dice.includes(KEEN);
@@ -27,19 +32,56 @@ const withoutOn = (fight, ...keys) => ({ ...fight, on: fight.on.filter((key) => 
 const sumSpells = (fight, kind) => fight.spells.filter((spell) => spell.kind === kind).reduce((total, { num }) => total + num, 0);
 const healed = (fight, index, num) => { const { hp, max } = fight.team[index]; return hp > 0 ? patchMate(fight, index, { hp: Math.min(max, hp + num) }) : fight; };
 
-// 前衛の札から3枚を配る。add は、引き直したときに足す数。役割（守り・並・一撃）は、数字が増えても変わらない
+// ---- 札の山。1人4枚（bowl_members.js の deckOf）。使った札は、4枚とも使うまで戻らない
+const shuffle = (cards, random) => cards.map((card) => ({ card, key: random() })).sort((a, b) => a.key - b.key).map(({ card }) => card);
+const plain = ({ base, ...card }) => (base ? { ...card, num: base } : card); // 技で足した数字を、もとに戻す
+const raised = (card, add) => (add ? { ...card, base: card.base ?? card.num, num: Math.min(RULES.maxCard, card.num + add) } : card);
+const byNum = (cards) => [...cards].sort((a, b) => a.num - b.num || a.key - b.key);
+const fresh = (mate, random) => ({ ...mate, pile: shuffle(mate.deck, random), own: [], used: [] });
+// 手札は、前衛の札と、借りた札（guest）を、数字の順に並べたもの
+const withHand = (fight) => ({ ...fight, hand: byNum([...frontOf(fight).own, ...(fight.guest ? [fight.guest] : [])]) });
+// 3枚になるまで、山から足す。手札も山もなくなったら、一巡。add は、引き直したときに足す数
 function deal(fight, random, add = 0) {
-  const shuffled = frontOf(fight).deck.map((card) => ({ card, key: random() })).sort((a, b) => a.key - b.key);
-  const hand = shuffled.slice(0, 3).map(({ card }) => ({ ...card, num: Math.min(RULES.maxCard, card.num + add) })).sort((a, b) => a.num - b.num);
-  return { ...fight, hand };
+  const now = frontOf(fight);
+  const isRound = !now.own.length && !now.pile.length;
+  const mate = isRound ? fresh(now, random) : add ? { ...now, pile: shuffle([...now.pile, ...now.own.map(plain)], random), own: [] } : now;
+  const need = HAND - mate.own.length - (fight.guest ? 1 : 0);
+  const own = [...mate.own, ...mate.pile.slice(0, need).map((card) => raised(card, add))];
+  return withHand({ ...patchMate(fight, fight.front, { ...mate, own, pile: mate.pile.slice(need) }), isRound });
+}
+// 1ターンに1回、札を1枚だけ替える。山の次の札が来て、まれに控えの札になる。山が空なら、控えから借りる（借りられるのは、1人につき1回）
+const helpersOf = (fight) => fight.team.map((mate, index) => ({ mate, index })).filter(({ mate, index }) => index !== fight.front && mate.hp > 0);
+export const lendersOf = (fight) => helpersOf(fight).filter(({ mate }) => !mate.hasLent);
+export const tradeKind = (fight) => (fight.hasTraded || !frontOf(fight).own.length ? null : frontOf(fight).pile.length ? 'pile' : lendersOf(fight).length ? 'lend' : null);
+export function trade(fight, index, random) {
+  const kind = tradeKind(fight);
+  const mate = frontOf(fight);
+  const out = fight.hand[index];
+  const own = mate.own.filter(({ key }) => key !== out.key);
+  const pile = [...mate.pile, plain(out)];
+  const done = { ...fight, hasTraded: true };
+  const helpers = kind === 'lend' ? lendersOf(fight) : helpersOf(fight);
+  if (kind === 'lend' || (helpers.length && random() < RULES.guestChance)) {
+    const { mate: { deck }, index: from } = helpers[Math.floor(random() * helpers.length)];
+    const card = { ...deck[Math.floor(random() * deck.length)], key: GUEST_KEY, from };
+    const paid = kind === 'lend' ? patchMate(done, from, { hasLent: true }) : done;
+    return withHand({ ...patchMate(paid, fight.front, { own, pile }), guest: card });
+  }
+  return withHand(patchMate(done, fight.front, { own: [...own, pile[0]], pile: pile.slice(1) }));
+}
+// 使った札を、手札から外す。借りた札は、もとから自分の札ではないので、数えない
+function spend(fight, card) {
+  if (card.from !== undefined) return { ...fight, guest: null };
+  const { own, used } = frontOf(fight);
+  return patchMate(fight, fight.front, { own: own.filter(({ key }) => key !== card.key), used: [...used, plain(card)] });
 }
 // team は [主人公, 仲間3人]（bowl_members.js の fighterOf）。振り直しは、ツキ3につき1回
 export const newFight = ({ team, tools = [], luck = 0 }, random) => deal({
-  stage: 'one', team: team.slice(0, PARTY + 1), front: 0, boss: RULES.stages.one.boss, rerolls: Math.floor(luck / RULES.luckPer), tools: tools.map((id) => ({ id, isUsed: false })),
-  next: 0, spells: [], on: [], peek: null, hasActed: false, isWindup: false, turn: 1, hand: [],
+  stage: 'one', team: team.slice(0, PARTY + 1).map((mate) => fresh(mate, random)), front: 0, boss: RULES.stages.one.boss, rerolls: Math.floor(luck / RULES.luckPer), tools: tools.map((id) => ({ id, isUsed: false })),
+  next: 0, spells: [], on: [], peek: null, hasActed: false, hasTraded: false, isWindup: false, isGap: false, guest: null, turn: 1, hand: [],
 }, random);
 // 二面へ。体力・使った技・道具・効いている技は引き継ぎ、飯盒の男の飯で、前衛の体力が戻る
-export const toStageTwo = (fight, random) => deal({ ...healed(fight, fight.front, RULES.meal), stage: 'two', boss: RULES.stages.two.boss, peek: null, hasActed: false, isWindup: false, turn: 1 }, random);
+export const toStageTwo = (fight, random) => deal({ ...healed({ ...fight, team: fight.team.map((mate) => ({ ...fresh(mate, random), hasLent: false })) }, fight.front, RULES.meal), stage: 'two', boss: RULES.stages.two.boss, peek: null, hasActed: false, hasTraded: false, isWindup: false, isGap: false, guest: null, turn: 1 }, random);
 
 // 敵の目を先に決める。予告の番は3つ振るので、二の目が出やすい
 function rollFoe(isWindup, random) {
@@ -74,7 +116,7 @@ export const useMessage = (fight, index, random) => applyEffect(patchMate(fight,
 export const useTool = (fight, index, random) => applyEffect({ ...fight, tools: fight.tools.map((tool, n) => (n === index ? { ...tool, isUsed: true } : tool)) }, BOWL_TOOLS[fight.tools[index].id].effect, random);
 // 前衛を替える。自分から替えた番は、次に受ける痛手が半分。倒れたあとの交代（isForced）は、1手に数えず、半分にもならない
 export function swap(fight, index, random, isForced = false) {
-  const next = deal({ ...fight, front: index }, random);
+  const next = deal({ ...fight, front: index, guest: null }, random);
   return isForced ? next : withOn({ ...next, hasActed: true }, ['halve']);
 }
 
@@ -105,9 +147,9 @@ function throwOwn(fight, random) {
   return [2, 1, 0].map((spareAt) => ({ dice: faces.filter((_, n) => n !== spareAt), faces, spareAt })).reduce((best, set) => (rankOf(set.dice) > rankOf(best.dice) ? set : best));
 }
 // まれに、立っている控えの能力が1つ、倍率に乗る。足す数は、能力のランクで決まる（bowl_members.js の cardOf）
-function callAssist(fight, times, random) {
+function callAssist(fight, times, random, from) {
   if (foeOf(fight).two === 0 || random() >= RULES.assistChance) return null;
-  const helpers = fight.team.map((mate, index) => ({ index, hp: mate.hp, cards: mate.deck.filter(({ lift }) => lift) })).filter(({ index, hp, cards }) => index !== fight.front && hp > 0 && cards.length);
+  const helpers = fight.team.map((mate, index) => ({ index, hp: mate.hp, cards: mate.deck.filter(({ lift }) => lift) })).filter(({ index, hp, cards }) => index !== fight.front && index !== from && hp > 0 && cards.length);
   if (!helpers.length) return null;
   const { index, cards } = helpers[Math.floor(random() * helpers.length)];
   const { icon, name, lift } = cards[Math.floor(random() * cards.length)];
@@ -119,8 +161,8 @@ const liftOf = (times) => LADDER[Math.min(LADDER.length - 1, LADDER.indexOf(time
 
 // こちらの攻撃。first は振り直す前の振り（throwOwn の形）、isSaved は深呼吸や不時着で当たりに変えたとき
 export function strike(fight, index, random) {
-  const { arm } = frontOf(fight);
   const card = fight.hand[index];
+  const { arm } = fight.team[card.from ?? fight.front]; // 借りた札は、持ち主の球で撃つ
   const [isSure, isSafe] = ['sure', 'safe'].map((key) => fight.on.includes(key));
   const thrown = throwOwn(fight, random);
   const isAgain = !isSure && !isCurse(fight, thrown.dice) && isMiss(card, sumOf(thrown.dice), arm.way) && fight.rerolls > 0;
@@ -132,19 +174,20 @@ export function strike(fight, index, random) {
   const isSaved = !isCursed && wouldMiss && (isSure || isSafe);
   const missed = wouldMiss && !isSaved;
   const base = missed ? 0 : Math.max(1, timesOf(sum));
-  const isLifted = fight.on.includes('lift') && base > 0 && base < 5;
+  const isLifted = fight.on.includes('lift') && base > 0 && sum !== SEVEN;
   const own = isLifted ? liftOf(base) : base;
-  const assist = missed || sum === SEVEN ? null : callAssist(fight, own, random);
-  const times = own + (assist?.add ?? 0);
+  const assist = missed || sum === SEVEN ? null : callAssist(fight, own, random, card.from);
+  const opened = fight.isGap && !missed ? RULES.gap : 0;
+  const times = own + (assist?.add ?? 0) + opened;
   const bonus = arm.lv + (arm.way === 'side' && timesOf(sum) === 1 ? RULES.sideLow : 0);
   const boost = fight.next + sumSpells(fight, 'plus');
   const damage = missed ? 0 : card.num * times + bonus + boost;
   const curse = isCursed ? Math.min(RULES.twins, frontOf(fight).hp - 1) : 0;
   const spent = withoutOn(
-    { ...patchMate(fight, fight.front, { hp: frontOf(fight).hp - curse }), boss: Math.max(0, fight.boss - damage), rerolls: fight.rerolls - (isAgain ? 1 : 0), next: missed ? fight.next : 0 },
+    { ...spend(patchMate(fight, fight.front, { hp: frontOf(fight).hp - curse }), card), boss: Math.max(0, fight.boss - damage), rerolls: fight.rerolls - (isAgain ? 1 : 0), next: missed ? fight.next : 0 },
     'three', ...(missed ? [] : ['sure']), ...(isLifted ? ['lift'] : []), ...(isSaved && !isSure ? ['safe'] : []),
   );
-  return { fight: spent, card, first: isAgain ? thrown : null, last, dice, sum, own, times, assist, missed, isCursed, curse, isSaved, isLifted, damage, arm, bonus, boost };
+  return { fight: spent, card, first: isAgain ? thrown : null, last, dice, sum, own, times, assist, opened, missed, isCursed, curse, isSaved, isLifted, damage, arm, bonus, boost };
 }
 
 // 必殺の痛手。画面にも出す
@@ -185,6 +228,6 @@ export function counter(fight, act, random) {
 
 const canWindup = (fight) => foeOf(fight).two > 0 && !fight.isWindup;
 export const nextTurn = (fight, random) => deal({
-  ...fight, turn: fight.turn + 1, hasActed: false, isWindup: canWindup(fight) && random() < RULES.windupChance,
+  ...patchMate(fight, fight.front, { own: frontOf(fight).own.map(plain) }), turn: fight.turn + 1, hasActed: false, hasTraded: false, guest: null, isGap: fight.isWindup, isWindup: canWindup(fight) && random() < RULES.windupChance,
   spells: fight.spells.map((spell) => ({ ...spell, left: spell.left - 1 })).filter(({ left }) => left > 0),
 }, random);

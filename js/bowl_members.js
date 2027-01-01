@@ -36,12 +36,15 @@ function cardOf(id) {
 // 能力が足りない隊員の札。絵は、近い能力のもの
 const basic = (name, num, like) => ({ icon: ABILITY_IDS.indexOf(like), name, num, role: roleOf(num), isBasic: true });
 const BASICS = [basic('踏ン張リ', 2, 'fujimi'), basic('体当タリ', 4, 'desperate'), basic('破レカブレ', 7, 'rough_warrior')];
-const HAND = 3;
+const DECK = 4; // 1人の札の数
 
 const isWeak = ({ type }) => type === 'red';
 export function deckOf({ abilities = [] }) {
   const own = [...new Set(abilities.filter((ability) => !isWeak(ability)).map(({ id }) => id))].filter((id) => ABILITY_IDS.includes(id)).map(cardOf);
-  return own.length >= HAND ? own : [...own, ...BASICS];
+  const strong = [...own].sort((a, b) => b.num - a.num);
+  const guard = strong.find(({ role }) => role === 'guard') ?? BASICS[0]; // 守りは、必ず1枚
+  const rest = [...strong.filter((card) => card !== guard).slice(0, DECK - 1), ...[...BASICS.slice(1), BASICS[0]]];
+  return [guard, ...rest].slice(0, DECK).map((card, key) => ({ ...card, key }));
 }
 
 // 曲がり方。特別な球は、もとの球と同じ
@@ -70,5 +73,5 @@ export function fighterOf(member) {
 }
 export const candidatesOf = ({ team = [] }) => team.filter(({ id }) => id !== 'hero'); // 仲間に選ぶ人の一覧（赤井男も並ぶ）
 export const canJoin = ({ id }) => id !== 'hero' && id !== ABSENT;
-const strengthOf = ({ max, deck, arm }) => max + arm.lv + deck.map(({ num }) => num).sort((a, b) => b - a).slice(0, HAND).reduce((sum, num) => sum + num, 0);
+const strengthOf = ({ max, deck, arm }) => max + arm.lv + deck.map(({ num }) => num).sort((a, b) => b - a).slice(0, DECK).reduce((sum, num) => sum + num, 0);
 export const pickStrong = (state) => candidatesOf(state).filter(canJoin).map(fighterOf).sort((a, b) => strengthOf(b) - strengthOf(a)).slice(0, PARTY).map(({ id }) => id);

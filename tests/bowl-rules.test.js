@@ -1,10 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BOWL_MESSAGES, BOWL_MOVES } from '../js/bowl_skills.js';
-import { canMessage, canTool, counter, frontOf, newFight, nextTurn, patchMate, RULES, specialHit, strike, swap, timesOf, toStageTwo, useMessage, useMove, useTool } from '../js/bowl_rules.js';
+import { canMessage, canTool, counter, frontOf, newFight, nextTurn, patchMate, RULES, specialHit, strike, swap, timesOf, toStageTwo, trade, tradeKind, useMessage, useMove, useTool } from '../js/bowl_rules.js';
 
 const dice = (...faces) => { let n = 0; return () => (faces[n++ % faces.length] - 0.5) / 6; }; // 決めた目を、順に出す
-const CARDS = [{ name: '守', num: 2, role: 'guard' }, { name: '並', num: 5, role: 'plain' }, { name: '撃', num: 8, role: 'heavy' }];
+const CARDS = [{ name: '守', num: 2, role: 'guard' }, { name: '並', num: 5, role: 'plain' }, { name: '撃', num: 8, role: 'heavy' }, { name: '山', num: 6, role: 'plain' }].map((card, key) => ({ ...card, key })); // 乱数がいつも同じ値なら、この順に配られ、「山」が1枚残る
 const [GUARD, PLAIN, HEAVY] = [0, 1, 2];
 const mate = (id, over = {}) => ({
   id, name: id, max: 30, hp: 30, arm: { name: '長打', way: null, lv: 3, isBall: false }, sharp: 0, deck: CARDS, lines: [], move: 'resolve', msg: 'shout', hasMove: true, hasMsg: true, ...over,
@@ -14,12 +14,12 @@ const stageTwo = (over) => ({ ...fightOf(over), stage: 'two', boss: RULES.stages
 const waited = { card: CARDS[PLAIN], missed: false, times: 1 };
 
 test('二つの合計で、倍率が決まる', () => {
-  assert.deepEqual([2, 3, 5, 6, 7, 8, 9, 10, 12].map(timesOf), [0, 1, 1, 2, 5, 2, 2, 3, 3]);
+  assert.deepEqual([2, 3, 5, 6, 7, 8, 9, 10, 12].map(timesOf), [0, 1, 1, 2, 7, 2, 2, 3, 3]);
 });
 
 test('痛手は「札 × 倍率 ＋ 球か打の強さ」。一撃の札は、三〜五で空振り、落ちる球なら当たる', () => {
   assert.equal(strike(fightOf(), PLAIN, dice(4, 4)).damage, 5 * 2 + 3);
-  assert.equal(strike(fightOf(), HEAVY, dice(3, 4)).damage, 8 * 5 + 3);
+  assert.equal(strike(fightOf(), HEAVY, dice(3, 4)).damage, 8 * 7 + 3);
   assert.deepEqual([strike(fightOf(), HEAVY, dice(1, 3)).missed, strike(fightOf(), HEAVY, dice(1, 3)).damage], [true, 0]);
   assert.equal(strike(fightOf({ front: { arm: { name: '沈む球', way: 'drop', lv: 4, isBall: true } } }), HEAVY, dice(1, 3)).damage, 8 + 4);
   assert.equal(strike(fightOf(), PLAIN, dice(1, 1)).missed, true);
@@ -124,4 +124,82 @@ test('二面へは、体力・使った技・道具を引き継ぎ、前衛だ�
   const one = useTool(patchMate(patchMate(fightOf({ tools: ['tobacco'] }), 0, { hp: 5, hasMove: false }), 1, { hp: 7 }), 0, dice(3));
   const two = toStageTwo(one, dice(3));
   assert.deepEqual([two.stage, two.boss, two.team[0].hp, two.team[1].hp, two.team[0].hasMove, two.tools[0].isUsed], ['two', RULES.stages.two.boss, 15, 7, false, true]);
+});
+
+// ---- 札の山・替える・敵の隙
+const OWN_ONLY = () => 0.99; // 控えの札が来ない乱数
+const numsOf = (cards) => cards.map(({ num }) => num);
+const played = (fight, index) => nextTurn(strike(fight, index, dice(4, 4)).fight, OWN_ONLY);
+
+test('使った札は、4枚とも使うまで戻らない。手札は3・3・2・1枚と減り、一巡で3枚に戻る', () => {
+  const second = played(fightOf(), HEAVY);
+  assert.deepEqual([numsOf(second.hand), frontOf(second).pile.length, numsOf(frontOf(second).used)], [[2, 5, 6], 0, [8]]);
+  const third = played(second, 0);
+  const fourth = played(third, 0);
+  assert.deepEqual([numsOf(third.hand), numsOf(fourth.hand)], [[5, 6], [6]]);
+  const round = played(fourth, 0);
+  assert.deepEqual([round.isRound, round.hand.length, frontOf(round).pile.length, frontOf(round).used.length], [true, 3, 1, 0]);
+});
+
+test('札は1ターンに1枚だけ、山の一枚と替えられる。山は1人ずつ別で、交代しても残る', () => {
+  const traded = trade(fightOf(), GUARD, OWN_ONLY);
+  assert.deepEqual([numsOf(traded.hand), numsOf(frontOf(traded).pile), tradeKind(traded)], [[5, 6, 8], [2], null]);
+  assert.equal(tradeKind(nextTurn(traded, OWN_ONLY)), 'pile');
+  const away = swap(played(fightOf(), HEAVY), 1, OWN_ONLY);
+  assert.deepEqual([numsOf(away.hand), numsOf(swap(away, 0, OWN_ONLY).hand)].map((list) => list.length), [3, 3]);
+  assert.deepEqual(numsOf(frontOf(swap(away, 0, OWN_ONLY)).used), [8]);
+});
+
+test('替えると、まれに控えの札が来る。持ち主の球で撃ち、前衛の札は減らず、使わなければその番で消える', () => {
+  const ball = { name: '曲がる球', way: 'side', lv: 9, isBall: true };
+  const fight = patchMate(fightOf(), 1, { arm: ball, deck: [{ name: '貸', num: 9, role: 'heavy', key: 0 }] });
+  const lent = trade(fight, GUARD, () => 0);
+  const at = lent.hand.findIndex(({ from }) => from === 1);
+  assert.deepEqual([lent.hand.length, lent.hand[at].name, frontOf(lent).own.length], [3, '貸', 2]);
+  const hit = strike(lent, at, dice(4, 4));
+  assert.deepEqual([hit.arm, hit.damage, frontOf(hit.fight).used.length], [ball, 9 * 2 + 9, 0]);
+  const left = nextTurn(lent, OWN_ONLY);
+  assert.deepEqual([left.guest, left.hand.length, left.hand.some(({ from }) => from !== undefined)], [null, 3, false]);
+});
+
+test('山が空なら、必ず控えから借りる。貸せるのは1人1回で、二面に入ると戻る', () => {
+  const borrow = (fight) => { const empty = patchMate(fight, 0, { pile: [], used: [CARDS[3]] }); return tradeKind(empty) === 'lend' ? nextTurn(trade(empty, 0, OWN_ONLY), OWN_ONLY) : null; };
+  const all = borrow(borrow(borrow(fightOf())));
+  assert.deepEqual(all.team.map(({ hasLent }) => Boolean(hasLent)), [false, true, true, true]);
+  assert.equal(borrow(all), null);
+  assert.ok(toStageTwo(all, OWN_ONLY).team.every(({ hasLent }) => !hasLent));
+  assert.equal(borrow({ ...fightOf(), team: fightOf().team.map((one, n) => (n ? { ...one, hp: 0 } : one)) }), null);
+});
+
+test('何をどの順に使っても、札は1人4枚のまま。手札は1〜3枚', () => {
+  let seed = 7;
+  const random = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  let fight = patchMate(stageTwo({ front: { move: 'yes' } }), 2, { msg: 'yesyes' });
+  for (let turn = 0; turn < 400; turn += 1) {
+    if (random() < 0.3) fight = swap(fight, (fight.front + 1) % 4, random);
+    else if (random() < 0.3) fight = useMessage(fight, 2, random);
+    else if (random() < 0.3) fight = useMove(fight, random);
+    if (tradeKind(fight) && random() < 0.6) fight = trade(fight, 0, random);
+    assert.ok(fight.hand.length >= 1 && fight.hand.length <= 3);
+    fight = nextTurn(strike({ ...fight, boss: 999 }, Math.floor(random() * fight.hand.length), random).fight, random);
+    fight = { ...fight, team: fight.team.map((one) => ({ ...one, hp: one.max })) };
+    fight.team.forEach(({ own, pile, used }) => assert.deepEqual([...own, ...pile, ...used].map(({ key }) => key).sort(), [0, 1, 2, 3]));
+  }
+});
+
+test('引き直しで増えた数字は、次の番には戻る', () => {
+  const raised = useMove(fightOf({ front: { move: 'yes' } }), OWN_ONLY);
+  assert.equal(frontOf(raised).own.every(({ num, base }) => num === base + 1), true);
+  const next = nextTurn(raised, OWN_ONLY);
+  next.hand.forEach(({ key, num }) => assert.equal(num, CARDS[key].num));
+});
+
+test('必殺の予告の次の番は、敵に隙ができて倍率＋2。七なら9倍。外れには効かず、次の番で消える', () => {
+  const open = nextTurn({ ...stageTwo(), isWindup: true }, OWN_ONLY);
+  assert.deepEqual([open.isGap, open.isWindup], [true, false]);
+  const fresh = { ...open, hand: CARDS.slice(0, 3) };
+  const act = (...faces) => { const { times, opened } = strike(fresh, HEAVY, dice(...faces)); return [times, opened]; };
+  assert.deepEqual([act(4, 4)[0] >= 4, act(3, 4), act(1, 3)], [true, [9, 2], [0, 0]]);
+  assert.equal(nextTurn(open, OWN_ONLY).isGap, false);
+  assert.equal(nextTurn(fightOf(), OWN_ONLY).isGap, false);
 });

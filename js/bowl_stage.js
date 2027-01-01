@@ -14,7 +14,7 @@ export function createStage(canvas, art, level, play) {
   const spot = SPOTS[level];
   const g = canvas.getContext('2d'); g.imageSmoothingEnabled = false;
   const drawPlain = createBoss(art.umpire, { isPlain: true, foot: PLAIN_FOOT }); const drawTrue = createBoss(art.boss); const shadow = paintOver(art.boss, '#12040a'); const drawArcs = createArcs(); const cache = new Map(); const tinted = (img, color) => { if (!cache.has(img)) cache.set(img, {}); const kept = cache.get(img); kept[color] ??= paintOver(img, color); return kept[color]; }; const goldSeven = paintOver(art.seven, '#fff0b4'); const darkSeven = paintOver(art.seven, '#40040a'); const redTwo = paintOver(art.two, '#e81e22'); const darkTwo = paintOver(art.two, '#120004');
-  const look = { moon: 0, rage: 0, rise: isFirst ? 0 : null, calm: false, dim: 0, shake: 0, boss: {}, mate: {}, isOver: false, mates: [], front: 0 }; const feet = [259, 259, 259, 259]; const frontX = () => SLOT(look.front);
+  const look = { moon: 0, rage: 0, rise: isFirst ? 0 : null, calm: false, gap: false, lead: null, dim: 0, shake: 0, boss: {}, mate: {}, isOver: false, mates: [], front: 0 }; const feet = [259, 259, 259, 259]; const leadOf = () => look.lead ?? look.front; const LEAP_X = 137; const leaps = [0, 0, 0, 0]; const frontX = () => (look.lead === null ? SLOT(look.front) : LEAP_X); // lead は、札を貸して前に飛び出した控え
   let [clock, last, speed, tasks, isLive] = [0, 0, 1, [], true];
 
   // ms の間、毎コマ draw(0→1) を呼ぶ。終わると約束がかなう
@@ -23,10 +23,23 @@ export function createStage(canvas, art, level, play) {
   const big = (img, edge, x, y, size) => { const s = Math.round(size); const at = [Math.round(x - s / 2), Math.round(y - s / 2)]; [[-4, 0], [4, 0], [0, -4], [0, 4], [4, 4], [6, 6]].forEach(([dx, dy]) => g.drawImage(edge, at[0] + dx, at[1] + dy, s, s)); g.drawImage(img, ...at, s, s); };
   const seam = (x, y, r, k) => { const n = 44; for (let m = 0; m < n * k; m += 1) { const a = m / n * Math.PI * 2 - Math.PI / 2; const [px, py] = [x + Math.cos(a) * r, y + Math.sin(a) * r]; [0.7, -0.7].forEach((e) => dotLine(g, px, py, px + Math.cos(a + e) * 8, py + Math.sin(a + e) * 8, 2, '#ec4636')); } };
 
+  // 隙。胸の縫い目が縦に裂けて、中から金色の光がもれる。切れた糸が、両側に残る
+  function drawTear(x, y, open) {
+    const half = 24;
+    for (let dy = -half; dy <= half; dy += 2) {
+      const bend = Math.round(Math.sin(dy / 9) * 3); const w = Math.round(open * (1 - (dy / half) ** 2)); if (w < 1) continue;
+      [[w + 3, '#2a0208'], [w, '#ff9a2a'], [Math.max(0, w - 3), '#ffe27a']].forEach(([r, color]) => { if (r) { g.fillStyle = color; g.fillRect(x + bend - r, y + dy, r * 2, 2); } });
+      if (dy % 10 === 0) [-1, 1].forEach((side) => dotLine(g, x + bend + side * (w + 2), y + dy, x + bend + side * (w + 10), y + dy - 5, 2, '#ff4a3c'));
+    }
+  }
   // 背景と敵。look.rise は変形の進み具合（0 は通常の審判、0→1 で影が伸びる、null は真の姿）
   function drawFoe(now, draw) {
     const mood = { ...look.boss, calm: look.calm, rage: look.rage };
-    if (look.rise === null) { g.drawImage(art.bg[look.moon], 0, 0); draw('behind'); drawTrue(g, now, mood); if (!look.isOver) drawArcs(g, now, look); return; }
+    if (look.rise === null) { g.drawImage(art.bg[look.moon], 0, 0); draw('behind');
+      if (!look.gap) { drawTrue(g, now, mood); if (!look.isOver) drawArcs(g, now, look); return; }
+      const sway = isStill ? 0 : Math.round(Math.sin(now / 420) * 5); // 隙。体が沈んでふらつき、胸の縫い目が金色に開く
+      drawTrue(g, now, { ...mood, calm: true, isClean: true, scale: 0.94 * (mood.scale ?? 1), dx: (mood.dx ?? 0) + sway, dy: (mood.dy ?? 0) + 10 });
+      if (look.dim < 0.3) drawTear(spot.chest.x + sway, spot.chest.y + 18, isStill ? 7 : 7 + Math.round(Math.sin(now / 180))); return; }
     g.drawImage(art.night, 0, 0); g.globalAlpha = look.rise; g.drawImage(art.bg[0], 0, 0); g.globalAlpha = 1; draw('behind');
     if (look.rise === 0) { drawPlain(g, now, mood); return; }
     const high = 0.48 + 0.52 * look.rise; const wide = 0.6 + 0.4 * look.rise; const [w, h] = [Math.round(shadow.width * wide), Math.round(shadow.height * high)]; const sway = isStill ? 0 : Math.round(Math.sin(now / 60) * 3 * (1 - look.rise));
@@ -40,12 +53,12 @@ export function createStage(canvas, art, level, play) {
     if (look.shake > 0 && !isStill) g.translate(Math.round(rand(-look.shake, look.shake)), Math.round(rand(-look.shake, look.shake) * 0.6));
     drawFoe(now, draw);
     // 味方4人。控えは手前で少し暗く、倒れた人は影になる。前衛を最後に描く
-    const order = look.mates.map((_, n) => n).sort((a, b) => (a === look.front) - (b === look.front));
+    const order = look.mates.map((_, n) => n).sort((a, b) => (a === leadOf()) - (b === leadOf()));
     order.forEach((n) => {
-      const { img, rate: hp, isDown, pace, lag } = look.mates[n]; const isFront = n === look.front; const act = isFront ? look.mate : {}; const goal = isFront && !isDown ? 246 : 259; feet[n] += (goal - feet[n]) * (isStill ? 1 : Math.min(1, dt * speed * 0.009));
+      const { img, rate: hp, isDown, pace, lag } = look.mates[n]; const isLead = n === look.lead; const isFront = isLead || (n === look.front && look.lead === null); leaps[n] += ((isLead ? 1 : 0) - leaps[n]) * (isStill ? 1 : Math.min(1, dt * speed * 0.008)); const slotX = SLOT(n) + (LEAP_X - SLOT(n)) * leaps[n]; const hop = Math.sin(leaps[n] * Math.PI) * 34; const act = n === leadOf() ? look.mate : {}; const goal = isLead ? 240 : isFront && !isDown ? 246 : 259; feet[n] += (goal - feet[n]) * (isStill ? 1 : Math.min(1, dt * speed * 0.009));
       const breath = (hp > 0.5 ? 2600 : hp > 0.2 ? 1700 : 950) * pace; const tint = act.red ? { img: tinted(img, '#ff3c32'), a: act.red } : isDown ? { img: tinted(img, '#16060c'), a: 0.86 } : isFront ? null : { img: tinted(img, '#16060c'), a: 0.34 };
-      drawMate(g, img, SLOT(n) + (act.dx ?? 0), Math.round(feet[n]) + (isDown ? 3 : 0), now + lag + n * 640, { rate: breath, hold: look.calm || isDown, dy: act.dy ?? 0, tint });
-      if (isFront && !isDown) { const y = Math.round(feet[n]); g.fillStyle = '#ffcc5c'; [[-20, 1], [14, 1]].forEach(([dx, dy]) => { g.fillRect(SLOT(n) + dx, y + dy, 6, 2); }); }
+      drawMate(g, img, Math.round(slotX) + (act.dx ?? 0), Math.round(feet[n] - hop) + (isDown ? 3 : 0), now + lag + n * 640, { rate: breath, hold: look.calm || isDown, dy: act.dy ?? 0, tint });
+      if (isFront && !isDown) { const y = Math.round(feet[n]); g.fillStyle = '#ffcc5c'; [[-20, 1], [14, 1]].forEach(([dx, dy]) => { g.fillRect(Math.round(slotX) + dx, y + dy, 6, 2); }); }
     });
     draw('middle'); if (look.dim > 0) { g.fillStyle = `rgba(8,2,8,${look.dim})`; g.fillRect(-9, -9, W + 18, H + 18); } draw('front');
     const ended = live.filter(({ from, ms }) => clock - from >= ms); tasks = tasks.filter((task) => !ended.includes(task)); ended.forEach(({ done }) => done());
@@ -85,14 +98,14 @@ export function createStage(canvas, art, level, play) {
 
   // ---- 出目 → 札の数字 → 倍率 → 足す分 を、1つずつ打ち込んで見せる
   async function calc({ dice, icon = null, num, times, extra = 0, isFoe = false }) {
-    const beats = [0, 220, 480, 860]; const total = extra ? 1560 : 1240; const heard = new Set(); const kind = `x${times}`; const look2 = isFoe ? 'hurt' : 2;
+    const beats = [0, 220, 480, 860]; const isSeven = times === 7 && !isFoe; const total = (extra ? 1560 : 1240) + (isSeven ? 520 : 0); const rays = makeStreaks(60, 62); const dust = makeSparks(142, 130, 70, 150, ['#ffffff', '#ffe27a', '#ff8a1e']); const heard = new Set(); const kind = `x${times}`; const look2 = isFoe ? 'hurt' : 2;
     fade(Math.max(look.dim, 0.68), 120);
-    const beat = (n, ms, paint) => { const t = ms - beats[n]; if (t < 0) return; if (!heard.has(n)) { heard.add(n); play(`beat${n}`); if (n === 2 && times > 1) shake(times, 160); } paint(Math.min(1, t / 520)); };
+    const beat = (n, ms, paint) => { const t = ms - beats[n]; if (t < 0) return; if (!heard.has(n)) { heard.add(n); play(`beat${n}`); if (n === 2 && times > 1) shake(isSeven ? 8 : times, isSeven ? 420 : 160); if (n === 2 && isSeven) play('crush'); } paint(Math.min(1, t / 520)); };
     return run(total, (k) => {
       const ms = k * total;
       beat(0, ms, (t) => { dice.forEach((face, n) => drawDie(g, art, face, 84 + n * 40, 66, isFoe ? 'black' : '')); drawNumber(g, `=${dice[0] + dice[1]}`, 184, 66, look2, t); });
       beat(1, ms, (t) => { if (icon !== null) g.drawImage(art.abilities, icon * 24, 0, 24, 24, 22, 118, 24, 24); drawNumber(g, String(num), 66, 130, look2, t); });
-      beat(2, ms, (t) => { if (times > 1 && t < 0.35) { g.globalAlpha = 0.8 * (1 - t / 0.35); burst(g, 142, 130, 20 + times * 9); g.globalAlpha = 1; } drawNumber(g, `×${times}`, 142, 130, kind, t); });
+      beat(2, ms, (t) => { if (times > 1 && t < 0.35) { g.globalAlpha = 0.8 * (1 - t / 0.35); burst(g, 142, 130, 20 + times * 9); g.globalAlpha = 1; } if (isSeven) { const q = Math.min(1, (ms - beats[2]) / (total - beats[2])); drawStreaks(g, 142, 130, rays, 1 + q * 0.25); drawSparks(g, dust, q); } drawNumber(g, `×${times}`, 142, 130, kind, t); });
       if (extra) beat(3, ms, (t) => drawNumber(g, `${extra < 0 ? '-' : '+'}${Math.abs(extra)}`, 230, 134, 1, t));
     });
   }
@@ -107,6 +120,17 @@ export function createStage(canvas, art, level, play) {
       if (!isIn) { const q = ease(fly); g.drawImage(art.abilities, icon * 24, 0, 24, 24, Math.round(start[0] + (142 - start[0]) * q - 24), Math.round(start[1] - 60 * Math.min(1, k / 0.2) + (130 - start[1] + 60) * q - 24), 48, 48); }
     });
   }
+  // ---- 敵の隙。倍率の数字に金色のひびが走り、割れて、2段上の数字が飛び出す
+  function breakOpen({ num, from, to }) {
+    let isBroken = false; const shards = makeSparks(142, 130, 46, 130, ['#ffd65a', '#ffffff', '#ec4032']); const crack = [[30, -34], [14, -12], [28, 2], [10, 14], [22, 36]]; play('beat1');
+    return run(1250, (k) => {
+      const isOut = k > 0.34; if (isOut && !isBroken) { isBroken = true; play('crush'); shake(to, 300); }
+      drawNumber(g, String(num), 66, 130, 2); drawNumber(g, `×${isOut ? to : from}`, 142, 130, `x${isOut ? to : from}`, isOut ? Math.min(1, (k - 0.34) / 0.3) : 1);
+      if (!isOut) crack.slice(1).forEach(([x, y], n) => { if (k / 0.3 > n / 4) dotLine(g, 142 + crack[n][0], 130 + crack[n][1], 142 + x, 130 + y, 5, '#2a0208'); }); else drawSparks(g, shards, Math.min(1, (k - 0.34) / 0.5));
+    });
+  }
+  // 大技のあと、敵がよろける
+  const stagger = () => { look.gap = true; play('drum'); shake(3, 380); sparks(139, 236, 26, 70, ['#8a5c68', '#4a2830', '#ffd65a']); return run(420, (k) => { look.boss = k < 1 ? { dy: Math.round(-12 * (1 - ease(k))) } : {}; }); };
   // 一撃の空振り。「スカ」が、へろっと落ちる
   const slip = () => run(620, (k) => { g.globalAlpha = k > 0.7 ? (1 - k) / 0.3 : 1; drawWord(g, 'スカ', 137 + (isStill ? 0 : Math.round(Math.sin(k * 9) * 12)), 84 + (isStill ? 0 : Math.round(46 * k * k)), 5, FAIL_COLORS.slip); g.globalAlpha = 1; });
 
@@ -141,10 +165,10 @@ export function createStage(canvas, art, level, play) {
     return run(isBat ? 260 : 460, (k) => { const tail = isBat ? 0.5 : 0.34; for (let m = 0; m <= 26; m += 1) { const at = k - tail * (1 - m / 26); if (at < 0) continue; const [x, y] = path(at); const s = Math.max(1, Math.round((m / 26) * (isHeavy ? 7 : 5) * (1.25 - at * 0.5))); g.fillStyle = m > 22 ? colors[0] : colors[1]; g.globalAlpha = 0.25 + 0.75 * m / 26; g.fillRect(Math.round(x - s / 2), Math.round(y - s / 2), s, s); } g.globalAlpha = 1; }, 'middle');
   }
   async function hitBoss(damage, kind, isHeavy) {
-    const power = { 1: 1, 2: 1.4, 3: 1.9, 4: 2.3, 5: 3.2, 6: 3.2 }[kind]; const isHuge = kind >= 5; const { x, y } = spot.chest; play(isHuge ? 'crush' : 'hit'); shake((isHeavy ? 3 : 1.5) * power, 220 + 90 * power); sparks(x, y, Math.round(26 * power), 70 + 34 * power, ['#ffffff', '#ffd65a', '#ec4032']);
+    const power = { 1: 1, 2: 1.4, 3: 1.9, 4: 2.3, 5: 3.2, 6: 3.2, 7: 4.2, 8: 4.2, 9: 5 }[kind]; const isHuge = kind >= 5; const { x, y } = spot.chest; play(isHuge ? 'crush' : 'hit'); shake((isHeavy ? 3 : 1.5) * power, 220 + 90 * power); sparks(x, y, Math.round(26 * power), 70 + 34 * power, ['#ffffff', '#ffd65a', '#ec4032']);
     run(240, (k) => burst(g, x, y, (18 + 14 * power) * Math.min(1, k * 3)), 'middle'); if (isHuge) { const s = makeStreaks(70, 96); run(620, (k) => { g.globalAlpha = 1 - k; drawStreaks(g, x, y - 8, s, 1 + k * 0.3); g.globalAlpha = 1; }, 'behind'); }
     run(420, (k) => { look.boss = isStill ? { flash: Math.max(0, 0.2 - k) } : { ...look.boss, flash: Math.max(0, Math.min(0.6, 0.2 + 0.13 * power) - k * 1.4), scale: 1 - 0.022 * power * Math.sin(k * Math.PI), dx: Math.sin(k * 20) * power * (1 - k) }; if (k === 1) look.boss = {}; });
-    return number(damage, isHuge ? 194 : 204, isHuge ? 62 : 92, isHuge ? 5 : Math.min(3, kind), isHuge ? 1500 : 1050);
+    return number(damage, isHuge ? 194 : 204, isHuge ? 62 : 92, kind >= 7 ? 7 : isHuge ? 5 : Math.min(3, kind), isHuge ? 1500 : 1050);
   }
 
   // ---- 敵の攻撃。守りの札なら、盾が出て「半減」
@@ -167,5 +191,5 @@ export function createStage(canvas, art, level, play) {
   const melt = () => { play('bell'); look.isOver = true; return run(1800, (k) => { look.boss = { fade: 1 - 0.72 * k, dx: Math.round(Math.sin(k * 34) * 3), dy: Math.round(k * 7) }; }); };
   const fall = () => run(900, (k) => { look.dim = 0.66 * k; });
   const kneel = () => { play('drum'); return run(700, (k) => { look.mate = k < 1 ? { dy: Math.round(6 * k) } : {}; }); };
-  return { look, run, fade, bowl, calc, assist, slip, transform, seven, fly, hitBoss, hitMate, two, parry, glow, melt, fall, kneel, clear, hurry: (isOn) => { speed = isOn ? HURRY : 1; }, stop: () => { isLive = false; tasks = []; } };
+  return { look, run, fade, bowl, calc, assist, breakOpen, stagger, slip, transform, seven, fly, hitBoss, hitMate, two, parry, glow, melt, fall, kneel, clear, hurry: (isOn) => { speed = isOn ? HURRY : 1; }, stop: () => { isLive = false; tasks = []; } };
 }

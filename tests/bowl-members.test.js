@@ -15,17 +15,25 @@ test('試合の固有の技と伝令には、どれも丼勝負の効き目が�
   assert.deepEqual(Object.keys(MESSAGES).filter((id) => !BOWL_MESSAGES[id]), ['misreport']);
 });
 
-test('どの能力も札になり、弱点は札にならない。3枚に足りなければ、体ひとつの札が入る', () => {
+test('札は1人4枚。守りを1枚は入れ、残りは強い順に選ぶ。足りなければ、体ひとつの札が入る', () => {
   const all = Object.values(ABILITY_DEFS);
-  const deck = deckOf({ abilities: all });
-  assert.equal(deck.length, all.filter(({ type }) => type !== 'red').length);
-  assert.ok(deck.every(({ num, role, icon }) => num >= 2 && num <= 9 && role && icon >= 0));
-  assert.ok(deckOf({}).length === 3 && deckOf({}).every(({ isBasic }) => isBasic));
+  const sets = [all, [], ...all.map((ability) => [ability])];
+  sets.map((abilities) => deckOf({ abilities })).forEach((deck) => {
+    assert.deepEqual(deck.map(({ key }) => key), [0, 1, 2, 3]);
+    assert.ok(deck.some(({ role }) => role === 'guard') && deck.every(({ num, role, icon }) => num >= 2 && num <= 9 && role && icon >= 0));
+  });
+  assert.deepEqual(deckOf({ abilities: all }).slice(1).map(({ num }) => num), [9, 9, 9]);
+  assert.ok(deckOf({}).every(({ isBasic }) => isBasic));
+});
+
+test('弱点は、札にならない', () => {
+  const weak = Object.values(ABILITY_DEFS).filter(({ type }) => type === 'red');
+  assert.ok(weak.length && deckOf({ abilities: weak }).every(({ isBasic }) => isBasic));
 });
 
 test('どの隊員も勝負に出られ、絵がある。主人公と赤井男は、仲間に選べない', () => {
   ['遊', '投'].forEach((pos) => teamOf(pos).map(fighterOf).forEach(({ look, max, arm, lines, deck }) => {
-    assert.ok(LOOKS.includes(look) && max >= 23 && max <= 36 && Number.isInteger(arm.lv) && lines.length === 6 && deck.length >= 3);
+    assert.ok(LOOKS.includes(look) && max >= 23 && max <= 36 && Number.isInteger(arm.lv) && lines.length === 6 && deck.length === 4);
   }));
   LOOKS.filter((look) => look !== ABSENT).forEach((look) => assert.ok(existsSync(new URL(`../img/bowl/back_${look}.png`, import.meta.url)), look));
   const state = { team: teamOf() };

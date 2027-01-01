@@ -1,10 +1,10 @@
 // 四人の丼勝負の画面と、1ターンの流れ。決まりは bowl_rules.js、演出は bowl_stage.js
 import { cutOut, loadImage } from './bowl_art.js';
 import { LINE_AT, POSSESSED_LINES, SHOUTS } from './bowl_lines.js';
-import { canSwap, counter, foeOf, frontOf, hasKeen, isTwins, nextTurn, standing, strike, sumOf, swap, timesOf, useMessage, useMove, useTool } from './bowl_rules.js';
+import { canSwap, counter, foeOf, frontOf, hasKeen, isTwins, nextTurn, standing, strike, sumOf, swap, timesOf, trade, tradeKind, RULES, useMessage, useMove, useTool } from './bowl_rules.js';
 import { BOWL_MESSAGES, BOWL_MOVES, BOWL_TOOLS } from './bowl_skills.js';
 import { createStage, SLOT } from './bowl_stage.js';
-import { FIRST_GUIDE, FOES, KANJI, kanji, nameOf, paintGuide, quote, renderCards, renderChips, renderFight, renderSeam, renderSheet, renderStrip, renderTags, renderTools, TIMES, windupText } from './ui_bowl_parts.js';
+import { FIRST_GUIDE, FOES, KANJI, kanji, nameOf, paintGuide, quote, renderCards, renderChips, renderFight, renderSeam, renderSheet, renderStrip, renderTags, renderTools, TIMES, tradeText, windupText } from './ui_bowl_parts.js';
 
 const LOCK_MS = 350; // 連打が、次のボタンに当たらないように
 const END_LOCK_MS = 900;
@@ -38,7 +38,7 @@ export async function createFight({ root, fight: start, play, onEnd }) {
   const random = Math.random;
   let fight = start;
   let [pick, isBusy, isLive, lockedUntil, onSheet, attacks] = [null, false, true, 0, null, 0];
-  let [seen, shouted] = [[], []];
+  let [seen, shouted, fresh] = [[], [], []]; // fresh は、いま手に入った札（裏から返る動きを付ける）
 
   const lock = (ms = LOCK_MS) => { lockedUntil = performance.now() + ms; };
   const isLocked = () => performance.now() < lockedUntil;
@@ -70,8 +70,12 @@ export async function createFight({ root, fight: start, play, onEnd }) {
     $('chips').innerHTML = renderChips(fight);
     $('chips').hidden = isBusy;
     $('strip').innerHTML = renderStrip(fight);
-    $('cards').innerHTML = renderCards(fight, pick);
+    $('cards').innerHTML = renderCards(fight, pick, fresh);
+    fresh = [];
     $('tools').innerHTML = renderTools(fight, isBusy);
+    $('trade').innerHTML = tradeText(fight);
+    $('trade').disabled = pick === null || isBusy || !tradeKind(fight);
+    $('cards').classList.toggle('is-open', fight.isGap && !isBusy);
     $('throw').disabled = pick === null;
     $('throw').textContent = pick === null ? 'どの札で、いく？' : '丼に、投げ込む';
     $('panel').classList.toggle('is-busy', isBusy);
@@ -137,9 +141,31 @@ export async function createFight({ root, fight: start, play, onEnd }) {
     $('cards').firstElementChild.focus({ preventScroll: true });
   }
 
+  // 札を1枚だけ替える。控えの札が来たら、その人が光って、ひとこと言う
+  function tradeCard() {
+    const before = fight.hand.map(({ key }) => key);
+    fight = trade(fight, pick, random);
+    pick = fight.hand.findIndex(({ key }) => !before.includes(key));
+    const card = fight.hand[pick];
+    fresh = [card.key];
+    lock();
+    paint();
+    if (card.from === undefined) { play('tap'); hint(fight.isWindup ? windupText(fight) : fight.isGap ? gapText() : ''); }
+    else {
+      const mate = fight.team[card.from];
+      play('heal');
+      stage.glow(KIND_COLORS.skill, card.from);
+      hint(`${fight.isWindup ? `${windupText(fight)}<hr>` : ''}${quote(mate, LINE_AT.assist)}<small>${nameOf(mate)}の札<em>「${card.name}」</em>が来た。<br>この番だけ使える。${mate.arm.isBall ? '球も' : '打つのも、'}${nameOf(mate)}${mate.arm.isBall ? 'のもの' : ''}</small>`);
+    }
+    $('cards').children[pick].focus({ preventScroll: true });
+  }
+
+  const gapText = () => `審判擬キが、<em>よろけた</em>。……<em>隙</em>だ！<small>この番だけ、<em>倍率＋${KANJI[RULES.gap]}</em>（空振りは、空振りのまま）</small>`;
+
   // ---- 札を選ぶところ
   function ready() {
     [pick, isBusy] = [null, false];
+    if (fight.isRound && fight.turn > 1) fresh = fight.hand.map(({ key }) => key);
     stage.look.calm = fight.isWindup;
     stage.hurry(false);
     lock();
@@ -147,9 +173,11 @@ export async function createFight({ root, fight: start, play, onEnd }) {
     $('dice').hidden = true;
     $('eye').hidden = false;
     if (fight.isWindup) { warn(); return; }
+    if (fight.isGap) { stage.stagger(); hint(gapText()); return; }
+    if (fight.isRound && fight.turn > 1) { hint('札が、<em>一巡</em>した。……四枚とも、<em>戻ってきた</em>。'); return; }
     if (isFirst && once('guide')) { hint(FIRST_GUIDE); return; }
-    const isShort = frontOf(fight).deck.some(({ isBasic }) => isBasic);
-    hint(isShort && once(`short-${fight.front}`) ? '札が足りない。<em>体ひとつ</em>で、いく。' : '');
+    const isBare = frontOf(fight).deck.some(({ isBasic }) => isBasic);
+    hint(isBare && once(`short-${fight.front}`) ? '札が足りない。<em>体ひとつ</em>で、いく。' : '');
   }
   function warn() {
     const scout = fight.team.find(({ id, hp }) => id === 'hirata' && hp > 0) ?? frontOf(fight);
@@ -198,36 +226,48 @@ export async function createFight({ root, fight: start, play, onEnd }) {
     stage.hurry(false);
     say('<em>二が、並んだ</em>。……<em>あれの目</em>だ。');
     await stage.fade(0, 300);
+    stage.look.lead = null; // 痛手を受けるのは、札を借りた前衛
     await wait(700);
     paint();
     if (curse) await stage.hitMate({ damage: curse, isGuarded: false, isSpecial: false });
     await sayFor(curse ? `${nameOf(frontOf(fight))}が、<em>痛手${kanji(curse)}</em>を受けた。` : `${nameOf(frontOf(fight))}は、<em>踏みとどまった</em>。`, 800);
   }
-  async function callAssist({ card, own, times, assist }) {
+  async function callAssist({ card, own, assist }) {
     const mate = fight.team[assist.index];
     say(`${quote(mate, LINE_AT.assist)}<br><small>控えの<em>${assist.name}</em>が、倍率に<em>＋${kanji(assist.add)}</em></small>`);
-    await stage.assist({ index: assist.index, icon: assist.icon, num: card.num, from: own, to: times });
+    await stage.assist({ index: assist.index, icon: assist.icon, num: card.num, from: own, to: own + assist.add });
     await wait(500);
   }
+  // 敵の隙。倍率が割れて、2段上がる
+  async function breakOpen({ card, times, opened }) {
+    say('開いた<em>縫い目</em>を、狙う。');
+    await stage.breakOpen({ num: card.num, from: times - opened, to: times });
+    await wait(300);
+  }
   function hitText({ card, sum, times, arm, bonus, boost, damage }) {
-    const main = sum === 7 ? `${card.name}が、<em>ど真ん中</em>を撃ち抜く！` : `${arm.isBall ? `<em>${arm.name}</em>が、` : '打球が、'}${foeName}を捉えた。`;
+    const owner = card.from === undefined ? '' : `${nameOf(fight.team[card.from])}の`;
+    const main = sum === 7 ? `${owner}${card.name}が、<em>ど真ん中</em>を撃ち抜く！` : `${owner}${arm.isBall ? `<em>${arm.name}</em>が、` : '打球が、'}${foeName}を捉えた。`;
     return `${main}<br><small>${kanji(card.num)} × <em>${TIMES[times]}</em>＋${arm.name}${kanji(bonus)}${boost ? `＋技${kanji(boost)}` : ''}＝<em>${damage}</em></small>`;
   }
   async function ownTurn(index) {
     const me = frontOf(fight);
     const before = fight.boss;
     const result = strike(fight, index, random);
-    const { card, dice, sum, own, times, arm, assist } = result;
-    say(`${nameOf(me)}は、<em>${card.name}</em>で勝負に出た。`);
+    const { card, dice, sum, own, times, arm, assist, opened } = result;
+    const isLent = card.from !== undefined;
+    if (isLent) { stage.look.lead = card.from; play('heal'); }
+    say(isLent ? `${quote(fight.team[card.from], LINE_AT.enter)}<br><small>${nameOf(fight.team[card.from])}が飛び出して、<em>${card.name}</em>を放つ</small>` : `${nameOf(me)}は、<em>${card.name}</em>で勝負に出た。`);
+    if (isLent) await wait(900);
     await throwBowl(result);
     fight = result.fight;
-    if (sum === 7) { say(quote(me, LINE_AT.seven)); stage.hurry(false); await stage.seven(); }
+    if (sum === 7) { say(quote(isLent ? fight.team[card.from] : me, LINE_AT.seven)); stage.hurry(false); await stage.seven(); }
     if (result.isSaved) await sayFor('目は、<em>届かなかった</em>。……それでも、<em>当てる</em>。', 700);
     if (result.isLifted) await sayFor('倍率が、<em>一段上がる</em>。', 500);
     if (result.missed) { await miss(result); return result; }
     if (isFirst && isTwins(dice)) await sayFor('<em>二が、並んだ</em>。……まだ、<em>何も起きない</em>。', 1100);
-    await stage.calc({ dice, icon: card.icon, num: card.num, times: own, extra: assist ? 0 : result.bonus + result.boost });
+    await stage.calc({ dice, icon: card.icon, num: card.num, times: own, extra: assist || opened ? 0 : result.bonus + result.boost });
     if (assist) await callAssist(result);
+    if (opened) await breakOpen(result);
     await stage.fade(0, 160);
     say(hitText(result));
     await stage.fly(arm.way ?? 'line', card.role === 'heavy', arm.isBall ? 'ball' : 'bat');
@@ -258,6 +298,8 @@ export async function createFight({ root, fight: start, play, onEnd }) {
 
   // ---- 敵の番
   async function foeTurn(own) {
+    stage.look.lead = null;
+    stage.look.gap = false;
     stage.hurry(false);
     hint('');
     $('dice').hidden = true;
@@ -339,6 +381,7 @@ export async function createFight({ root, fight: start, play, onEnd }) {
     await wait(1900);
   }
   async function win() {
+    Object.assign(stage.look, { gap: false, lead: null });
     $('panel').classList.add('is-over');
     if (isFirst) { say('赤い輪郭が、<em>ふるえている</em>。'); await stage.clear(); finish({ isWin: true }); return; }
     say('最後の<em>縫い目</em>が、ほどけた。');
@@ -404,6 +447,7 @@ export async function createFight({ root, fight: start, play, onEnd }) {
     const tool = target.closest('[data-tool]');
     if (card) { pick = Number(card.dataset.card); play('tap'); paint(); $('cards').children[pick].focus({ preventScroll: true }); }
     else if (tool && !tool.disabled) { play('tap'); openSheet(tool.dataset.tool, (index) => act(tool.dataset.tool, index)); }
+    else if (target.closest('.bw-trade') && !target.closest('.bw-trade').disabled) tradeCard();
     else if (target.closest('.bw-throw') && pick !== null) turn();
   }
   root.onclick = ({ target }) => {

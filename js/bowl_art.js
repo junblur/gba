@@ -41,8 +41,8 @@ const LOOKS = {
   2: { p: 4, hi: '#fff08c', mid: '#f8c858', lo: '#f0a032', edge: '#461810' }, 3: { p: 5, hi: '#ffd47a', mid: '#f88a3c', lo: '#e65428', edge: '#420a0e' },
   5: { p: 7, hi: '#fffac8', mid: '#ff9a6a', lo: '#ff3c28', edge: '#5c040a', rim: '#ffd65a' }, hurt: { p: 4, hi: '#ffc4b4', mid: '#ff6a58', lo: '#e02c2c', edge: '#2a0408' }, two: { p: 6, hi: '#ff9c86', mid: '#f03434', lo: '#a80c1c', edge: '#120004', rim: '#5a0610' },
 };
-Object.assign(LOOKS, { x0: { ...LOOKS.weak, p: 5 }, x1: { ...LOOKS[1], p: 4 }, x2: { ...LOOKS[2], p: 6 }, x3: { ...LOOKS[3], p: 7 }, x4: { ...LOOKS[3], p: 7 }, x5: { ...LOOKS[5], p: 8 }, x6: { ...LOOKS[5], p: 8 } }); // 倍率だけは、ひと回り大きく
-[0, 1, 2, 3, 5].forEach((n) => { LOOKS[`t${n}`] = { ...LOOKS[`x${n}`], p: 2, rim: undefined }; }); // 早見表の小さな倍率
+Object.assign(LOOKS, { x0: { ...LOOKS.weak, p: 5 }, x1: { ...LOOKS[1], p: 4 }, x2: { ...LOOKS[2], p: 6 }, x3: { ...LOOKS[3], p: 7 }, x4: { ...LOOKS[3], p: 7 }, x5: { ...LOOKS[5], p: 8 }, x6: { ...LOOKS[5], p: 8 }, x7: { ...LOOKS[5], p: 10, hi: '#ffffff', mid: '#ffe27a', lo: '#ff8a1e', edge: '#6a0410' }, x8: { ...LOOKS[5], p: 9 }, x9: { ...LOOKS[5], p: 11, hi: '#ffffff', mid: '#ffd23c', lo: '#ff2a1e', edge: '#3c0008' }, 7: { ...LOOKS[5], p: 9, hi: '#ffffff', mid: '#ffe27a', lo: '#ff6a1e' } }); // 倍率だけは、ひと回り大きく
+[0, 1, 2, 3, 5, 7].forEach((n) => { LOOKS[`t${n}`] = { ...LOOKS[`x${n}`], p: 2, rim: undefined }; }); // 早見表の小さな倍率
 export function drawNumber(g, text, cx, cy, look, k = 1) { // k は 0→1。1桁ずつ落ちて、2回跳ねる
   const { p, hi, mid, lo, edge, rim } = LOOKS[look]; const w = text.length * 6 * p - p; const x0 = Math.max(4, Math.min(W - 4 - w, Math.round(cx - w / 2)));
   const cells = [...text].flatMap((ch, n) => {
