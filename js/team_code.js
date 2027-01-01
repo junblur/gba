@@ -39,13 +39,25 @@ const STATS = [
 // 主人公が選んだ利き手とフォーム。0 は「選んでいない」
 const HEAD_FORMS = [
   ['throws', ['R', 'L']], ['bats', ['R', 'L', 'S']], ['pitchArm', ['over', 'three', 'side', 'under']],
-  ['stance', ['square', 'open', 'closed']], ['method', ['normal', 'kannushi', 'flamingo', 'pendulum', 'slide']],
+  ['stance', ['square', 'open', 'closed', 'wide', 'narrow']], ['method', ['normal', 'kannushi', 'flamingo', 'pendulum', 'slide', 'nostep', 'hitch']],
 ];
 // 所作は、あとから足したので、中身のいちばん後ろに置く。前の版の合言葉には無い。選んでいなければ書かない
 const TAIL_FORMS = [
-  ['batRoutine', ['none', 'swing', 'plate', 'point', 'feet', 'bow']], ['pitchRoutine', ['none', 'salute', 'toss', 'arm', 'powder', 'breath']],
+  ['batRoutine', ['none', 'swing', 'plate', 'point', 'feet', 'bow', 'hop', 'core', 'stretch', 'pat', 'gaze', 'line', 'breath', 'sleeve', 'whirl', 'far', 'trace']],
+  ['pitchRoutine', ['none', 'salute', 'toss', 'arm', 'powder', 'breath', 'pound', 'blow', 'hide', 'nod', 'peer', 'dig', 'neck', 'brim', 'sweat', 'vow']],
 ];
-export const FORMS = [...HEAD_FORMS, ...TAIL_FORMS];
+// 構えや軌道は、さらにあとから足した。所作のうしろに置く。どれも選んでいなければ書かない
+const LAST_FORMS = [
+  ['setup', ['windup', 'relaxed', 'chest', 'face', 'low', 'tornado']], ['kick', ['normal', 'high', 'pause', 'quick']], ['hold', ['plain', 'flat', 'carry', 'crouch', 'loose', 'front']],
+  ['swingPath', ['level', 'upper', 'down', 'inside', 'door', 'golf', 'chop']], ['follow', ['both', 'high', 'sweep', 'whip', 'stop']],
+];
+// 伝説ノ型（legends.js）。いちばんあとから足した
+const LEGEND_FORMS = [
+  ['batLegend', ['none', 'ippon', 'furiko', 'gani', 'kannushi', 'open', 'closed', 'level', 'tenbin', 'konnyaku', 'sori']],
+  ['pitchLegend', ['none', 'tornado', 'masakari', 'submarine', 'nidan', 'nolook', 'quick', 'ufo']],
+];
+const LATER_FORMS = [TAIL_FORMS, LAST_FORMS, LEGEND_FORMS]; // 足した順。うしろの組を書くときは、前の組も書く
+export const FORMS = [...HEAD_FORMS, ...LATER_FORMS.flat()];
 const MAX_BALL_LEVEL = 7;
 const BALL_BASE = 8; // 変化球は、種類 × 8 + レベルの1バイト
 
@@ -101,7 +113,7 @@ export function encodeTeam({ team, savedLineup }) {
     name.length, ...name,
     ...formBytes(HEAD_FORMS, hero),
     members.length, ...members.flatMap((member, i) => memberBytes(member, lineup.positions[member.id], i)),
-    ...(TAIL_FORMS.some(([key]) => hero?.[key]) ? formBytes(TAIL_FORMS, hero) : []),
+    ...LATER_FORMS.flatMap((forms, i) => (LATER_FORMS.slice(i).flat().some(([key]) => hero?.[key]) ? formBytes(forms, hero) : [])),
   ]);
   const check = crc32(bytes);
   return PREFIX + bytesToB64Url(Uint8Array.from([...bytes, check >>> 24, (check >>> 16) & 255, (check >>> 8) & 255, check & 255]));
@@ -170,7 +182,7 @@ function readTeam(bytes) {
   const forms = readForms(HEAD_FORMS, reader);
   const count = reader.next(TEAM_SIZE.max);
   const rows = Array.from({ length: count }, () => readMember(reader, heroName));
-  if (!reader.isDone()) Object.assign(forms, readForms(TAIL_FORMS, reader));
+  for (const more of LATER_FORMS) if (!reader.isDone()) Object.assign(forms, readForms(more, reader));
   requireThat(reader.isDone() && count >= TEAM_SIZE.min);
   const members = rows.map(({ member }) => (member.id === 'hero' ? { ...member, ...forms } : member));
   requireThat(['id', 'name'].every((key) => new Set(members.map((member) => member[key])).size === count));

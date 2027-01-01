@@ -42,7 +42,8 @@ import { settleMatch } from './match_settle.js';
 import { renderFeatScreen } from './ui_feats.js';
 import { renderCitationScreen } from './ui_medal.js';
 import { startFormPreview } from './form_preview.js';
-import { FORM_CHOICES } from './player_forms.js';
+import { changeForm, FORM_CHOICES } from './player_forms.js';
+import { firstTab } from './ui_forms.js';
 import {
   closeCitation,
   closeMissionResult,
@@ -122,6 +123,7 @@ let ambienceName = null; // いまの場面の環境音
 const enlistment = createEnlistment({ submit: enlistHero });
 const THROWN_KEPT = 2; // 「読まれる」かを決めるために覚えておく球の数
 let formView = 'bat'; // フォームの見本に出す動き
+let formTab = 'stance'; // 開いている欄
 let lastForm = ''; // フォームの画面で、最後に変えた項目
 let stopPreview = () => {};
 let cursorIndex = 0;
@@ -194,7 +196,7 @@ function render() {
       body = renderSmokeScreen(state);
       break;
     case 'forms':
-      body = renderHeroFormScreen(state, formView);
+      body = renderHeroFormScreen(state, formView, formTab);
       break;
     case 'member_detail':
       body = renderMemberDetailScreen(state);
@@ -251,7 +253,8 @@ function render() {
   matchSound.setBomb({ bomb: {}, bomb_fall: state.bomb }[state.screen] ?? null);
   preloadFor(state, matchSound);
   stopPreview();
-  stopPreview = state.screen === 'forms' ? startFormPreview(document, state.team[0], lastForm.endsWith('Routine')) : () => {};
+  const drilled = state.screen === 'forms' ? state.team[0] : state.screen === 'create_hero' ? enlistment.drilled() : null; // 入隊届の2枚目でも、動きを見せる
+  stopPreview = drilled ? startFormPreview(document, drilled, (state.screen === 'forms' ? lastForm : enlistment.draft().tab).endsWith('Routine')) : () => {};
 }
 
 const isMatchOver = () => state.screen === 'royal_match' && Boolean(state.royalMatch?.done);
@@ -293,10 +296,11 @@ function finishRoyalMatch() {
 
 // 音の入／切。打席や得点ボードの途中でも、画面を描き直さずに切り替える
 // 入隊届が受理されたら、部隊をそろえて話を始める
-function enlistHero({ name, pos, hands, strength, ball, plan }) {
+function enlistHero({ name, pos, hands, strength, ball, plan, forms }) {
   const honors = keptHonors(state);
   const recruits = createHeroAndTeam(name, pos, hands, applyStrength(rollTalent(pos), strength, ball));
   state = { ...createBlankState(honors), team: withHonors(recruits, honors) };
+  Object.assign(state.team.find(({ id }) => id === 'hero'), forms);
   state = inherit(state, plan); // 勝ち抜き戦でためた武勲（merit.js）
   startStory(state);
   cursorIndex = 0;
@@ -459,13 +463,27 @@ function handleAction(action, target) {
       state.screen = 'forms';
       lastForm = '';
       formView = state.team[0].pos === '投' ? 'pitch' : 'bat';
+      formTab = firstTab(formView);
+      break;
+    case 'form-tab':
+      if (state.screen === 'create_hero') enlistment.openTab(target.dataset.form);
+      else formTab = lastForm = target.dataset.form;
+      break;
+    case 'open-drill': case 'close-drill':
+      enlistment.turnPage(action === 'open-drill');
+      break;
+    case 'random-forms':
+      enlistment.shuffle();
       break;
     case 'form-view':
       formView = target.dataset.value;
+      formTab = lastForm = firstTab(formView);
       break;
     case 'set-form': {
       const { form, value } = target.dataset;
-      if (Object.hasOwn(FORM_CHOICES[form] ?? {}, value)) state.team[0][form] = value;
+      if (!Object.hasOwn(FORM_CHOICES[form] ?? {}, value)) break;
+      if (state.screen === 'create_hero') enlistment.setForm(form, value);
+      else Object.assign(state.team[0], changeForm(form, value));
       lastForm = form;
       break;
     }

@@ -66,7 +66,8 @@ test('結果に合わせて、打者の表情が変わる', () => {
     const timeline = createPlayTimeline(result);
     return timeline.poseAt(timeline.durationMs);
   };
-  assert.equal(resultPose(play()).batter.face, 'smirk');
+  assert.equal(resultPose(play({ kind: 'single' })).batter.face, 'smirk');
+  assert.equal(resultPose(play({ kind: 'homerun', batterName: 'あ', forms: { batter: { swing: 'power' } } })).batter.face, 'smirk');
   assert.equal(resultPose(play({ kind: 'strikeout' })).batter.face, 'cry');
 });
 

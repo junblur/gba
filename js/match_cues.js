@@ -1,6 +1,8 @@
 // 試合の、どの瞬間に、どの音を、どの大きさで鳴らすか。鳴らす部品は match_sound.js
 import { homeCues } from './home_play.js';
 import { blunderCues, BREAK_CUES } from './comic_view.js';
+import { judgeShowCues } from './festival_view.js';
+import { fineCues } from './fine_view.js';
 import { grandCues } from './grand_view.js';
 import { doubleCues } from './dp_view.js';
 import { FOUL, INFIELD_FLY, TRIPLE } from './out_play.js';
@@ -60,9 +62,9 @@ function judgeCues({ kind, isOwnBatting, field, dropped, cast }, { contactMs, pl
 export function cuesOf(play, timeline, turn = null, resultMs = timeline.resultMs) {
   const { contactMs } = timeline;
   const cues = timeline.calls.flatMap((call) => pitchCues(call, play.bunt));
-  if (play.isHitByPitch) cues.push(cue(contactMs, 'donlow', 0.6), cue(contactMs + 120, 'murmur', 0.5));
+  if (play.isHitByPitch) cues.push(cue(contactMs, play.isHeadHit ? 'bunt' : 'donlow', play.isHeadHit ? 1 : 0.6), cue(contactMs + 120, 'murmur', 0.5));
   else if (play.kind === 'walk') cues.push(cue(contactMs + 60, 'mitt', 0.7));
-  else if (play.kind === 'strikeout') cues.push(cue(contactMs + 75 - SWING_LEAD_MS, 'swing', 0.6), cue(contactMs + CATCH_MS, play.dropped?.kind === 'wild' ? 'bunt' : 'mitt', play.dropped ? 0.5 : 0.8));
+  else if (play.kind === 'strikeout') cues.push(...(play.judge ? [] : [cue(contactMs + 75 - SWING_LEAD_MS, 'swing', 0.6)]), cue(contactMs + CATCH_MS, play.dropped?.kind === 'wild' ? 'bunt' : 'mitt', play.dropped ? 0.5 : 0.8));
   else cues.push(batCue(play, contactMs));
   if (play.kind === 'out' && play.field) cues.push(cue(resultMs, 'mitt', 0.3)); // 野手が捕る音は、遠いので小さく
 
@@ -70,10 +72,10 @@ export function cuesOf(play, timeline, turn = null, resultMs = timeline.resultMs
   if (timeline.throwAtMs != null) cues.push(...THROW_CUES.map(([name, volume, ms]) => cue(timeline.throwAtMs + ms, name, volume)));
   if (timeline.plan?.cut) cues.push(cue(timeline.atOf(timeline.plan.cut.endMs), 'mitt', 1), cue(timeline.atOf(timeline.plan.cut.endMs) + 20, 'don', 0.8));
   if (play.isBatBroken) cues.push(...BREAK_CUES.map(([name, volume, ms]) => cue(contactMs + ms, name, volume)));
-  if (timeline.clashAtMs != null) cues.push(...(play.grand ? grandCues : play.blunder ? blunderCues(play.blunder.kind, play.isOwnBatting) : play.wall ? wallCues(play.wall, play.isOwnBatting) : timeline.plan.pivot ? doubleCues(play.label === BROKEN_LABEL, play.isOwnBatting, timeline.plan.pivot.isHome) : homeCues(play.home.isSafe === play.isOwnBatting, play.home.isSafe)).map(([name, volume, ms]) => cue(timeline.clashAtMs + ms, name, volume)));
-  if (!turn) cues.push(...judgeCues(play, timeline));
+  if (timeline.clashAtMs != null) cues.push(...(play.fine ? fineCues(play.fine.kind, play.isOwnBatting) : play.judge ? judgeShowCues((play.judge === 'walk') === play.isOwnBatting) : play.grand ? grandCues : play.blunder ? blunderCues(play.blunder.kind, play.isOwnBatting) : play.wall ? wallCues(play.wall, play.isOwnBatting) : timeline.plan.pivot ? doubleCues(play.label === BROKEN_LABEL, play.isOwnBatting, timeline.plan.pivot.isHome) : homeCues(play.home.isSafe === play.isOwnBatting, play.home.isSafe)).map(([name, volume, ms]) => cue(timeline.clashAtMs + ms, name, volume)));
+  if (!turn && !play.judge) cues.push(...judgeCues(play, timeline));
 
-  const crowd = crowdOf(play);
+  const crowd = play.judge ? null : crowdOf(play); // 球審の溜めでは、叫んだときに、もうわいている
   if (turn) {
     const isGood = turn.tone === 'good';
     cues.push(cue(resultMs + SLAM_MS, isGood ? 'don' : 'donlow', 0.95), cue(resultMs + SLAM_MS + 160, isGood ? 'bigcheer' : 'groan', 0.75));

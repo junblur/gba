@@ -41,8 +41,18 @@ export function noteSteals(m, names) {
   for (const name of names.filter(Boolean)) m.box = withLine(m.box ?? { batting: {}, pitching: {} }, 'batting', name, BATTING, { steals: 1 });
 }
 
-export function notePlay(m, { isOwnBatting, keepsBatter = false, kind, label = '', runs = 0, outs = 0, batter, pitcher }) {
-  const box = m.box ?? { batting: {}, pitching: {} };
+// この試合の、打者と投手の組ごとの対戦（fated.js）
+const DUEL = { atBats: 0, hits: 0, homers: 0, strikeouts: 0 };
+const duelKey = (batter, pitcher) => `${batter}/${pitcher}`;
+export const duelLineOf = (box, batter, pitcher) => addTo(DUEL, box?.duels?.[duelKey(batter, pitcher)]);
+
+// foe は、相手の投手（味方の攻撃）か、相手の打者（味方の守り）の名前
+export function notePlay(m, { isOwnBatting, keepsBatter = false, kind, label = '', runs = 0, outs = 0, batter, pitcher, foe }) {
+  let box = m.box ?? { batting: {}, pitching: {} };
+  const pair = isOwnBatting ? [batter, foe] : [foe, pitcher];
+  if (pair.every(Boolean) && !keepsBatter) {
+    box = withLine(box, 'duels', duelKey(...pair), DUEL, { atBats: Number(kind !== 'walk' && !NO_AT_BAT.includes(label)), hits: Number(HIT_KINDS.includes(kind)), homers: Number(kind === 'homerun'), strikeouts: Number(kind === 'strikeout') });
+  }
   if (m.score) box.flow = followLead(m, box.flow);
   if (!isOwnBatting) {
     m.box = pitcher ? withLine(box, 'pitching', pitcher, PITCHING, {

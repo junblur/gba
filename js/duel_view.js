@@ -1,6 +1,7 @@
 // 投手の後ろから打者を見る画面を、1枚の画像（RGBA）に組み立てる。
 // 人物は自作キャラの部品（soldier_art.js、専用の絵がある人は gaspar_art.js・unique_shortstop_art.js・unique_pitcher_art.js・hirata_art.js・kuroda_art.js・saeki_art.js・washio_art.js・teim_art.js・touji_art.js・akai_art.js、補充兵は recruit_art.js、対戦相手は rival_art.js、早瀬は相手でも自軍でも hayase_art.js、相手の雪村は yukimura_art.js、相手の轟と鬼頭は tanker_art.js、相手の御影は mikage_art.js、相手の氷室は himuro_art.js、相手の獅子堂は shishidou_art.js、相手の天城は amagi_art.js）、木は art.js の球場を使い、ほかは下の関数で描く。
 import { CIRCLE_SHIFT } from './clutch_routines.js';
+import { drawBehind, drawProfile, drawTwisted, isTwisted, twistedView } from './twist_view.js';
 import { drawMovingCatcher } from './standing_catcher.js';
 import { drawCatcherGear, drawCatcherMask, drawUmpire, UMPIRE_FOOT, umpireSide } from './plate_gear.js';
 import { ART } from './art.js';
@@ -35,10 +36,14 @@ import { OWN_LOOK } from './player_looks.js';
 import { UNIQUE_SHORTSTOP_ART } from './unique_shortstop_art.js';
 import { WASHIO_ART } from './washio_art.js';
 import { BRIDGE_PARK_ART } from './bridge_park_art.js';
+import { DECK_PARK_ART } from './deck_park_art.js';
+import { bobSea, paintDeck, paintRail } from './deck_view.js';
+import { drawFencePatches, drawMownGrass, drawRakeMarks } from './park_ground.js';
 import { HQ_PARK_ART } from './hq_park_art.js';
 import { WEST_PARK_ART } from './west_park_art.js';
 import { YUKIMURA_ART } from './yukimura_art.js';
 import { enemyPitcherOf } from './rivals.js';
+import { paintFlame, paintSweat } from './heat_view.js';
 import { hazeColor, swayTrees } from './scene_air.js';
 import { drawDirtSnow, drawFieldSnow, drawNearIce } from './snow_ground.js';
 import { SNOW_PARK_ART } from './snow_park_art.js';
@@ -63,6 +68,7 @@ const PARK_ART = {
   west: { art: WEST_PARK_ART, sway: 1.8, lift: 0 },
   hq: { art: HQ_PARK_ART, sway: 1.8, lift: 0 },
   bridge: { art: BRIDGE_PARK_ART, sway: 1.8, lift: 0 },
+  deck: { art: DECK_PARK_ART, sway: 1.2, lift: 0 },
 };
 // 影は外から順に重ね、足が触れる中心ほど濃くする。光は左上なので、右へ少しずらす
 const SHADOW_RINGS = [{ size: 1, ry: 4 }, { size: 0.8, ry: 3 }, { size: 0.55, ry: 2 }];
@@ -211,27 +217,15 @@ function drawStrip(img, asset) {
   }
 }
 
-// 継ぎ板で直した所（横の割合・幅・上の板か下の板か）
-const FENCE_PATCHES = [[0.04, 19, 0], [0.24, 24, 1], [0.47, 15, 0], [0.71, 26, 1], [0.86, 17, 0]];
-function drawFencePatches(img, color) {
-  for (const [x, w, row] of FENCE_PATCHES) {
-    const left = Math.round(img.w * x);
-    const top = row ? FENCE_Y + 8 : FENCE_Y;
-    const bottom = row ? GRASS_Y : FENCE_Y + 9;
-    rect(img, left, top, left + w, bottom, INK);
-    rect(img, left + 1, top + 1, left + w - 1, bottom - 1, color);
-    for (const nail of [left + 3, left + w - 4]) rect(img, nail, top + 3, nail + 1, top + 4, INK);
-  }
-}
-
-function drawFence(img, { duel: colors, snow }) {
+function drawFence(img, { duel: colors, snow, isDeck }) {
+  if (isDeck) return paintRail((x, y, color) => put(img, x, y, color), { w: img.w, top: FENCE_Y, bottom: GRASS_Y }, colors);
   rect(img, 0, FENCE_Y, img.w, GRASS_Y, colors.fence);
   for (const y of [FENCE_Y, FENCE_Y + 8, GRASS_Y - 1]) rect(img, 0, y, img.w, y + 1, INK);
   for (let x = 6; x < img.w; x += 26) {
     rect(img, x, FENCE_Y - 3, x + 4, GRASS_Y, colors.fenceDark);
     rect(img, x, POST_TOP, x + 4, FENCE_Y - 3, INK);
   }
-  if (colors.fencePatch) drawFencePatches(img, colors.fencePatch);
+  if (colors.fencePatch) drawFencePatches(rect, img, { top: FENCE_Y, bottom: GRASS_Y }, colors.fencePatch);
   if (snow) drawFenceSnow(img, snow);
 }
 
@@ -254,31 +248,12 @@ const FILLED = [[0.07, 103, 17, 3], [0.36, 94, 11, 2], [0.93, 101, 16, 3]];
 // 草の上に残った水たまり（横の割合・縦・大きさ）
 const PUDDLES = [[0.04, 101, 13, 2], [0.31, 93, 12, 2], [0.95, 112, 13, 2]];
 
-// 本塁から外野へ広がる、刈りそろえた芝の縞
-const MOWN = { width: 22, spread: 0.035 };
-function drawMownGrass(img, plate, [light, dark]) {
-  for (let y = GRASS_Y; y < img.h; y++) {
-    const width = MOWN.width * (1 + (y - GRASS_Y) * MOWN.spread);
-    for (let x = 0; x < img.w; x++) put(img, x, y, Math.floor((x - plate) / width) % 2 ? dark : light);
-  }
-}
-
-// 土のふちに沿って、箒で掃いた筋。ところどころで切る
-const RAKED = { from: 8, step: 7, gap: 9 };
-function drawRakeMarks(img, plate, dirtY, color) {
-  for (let inset = RAKED.from; inset < 60; inset += RAKED.step) {
-    for (let x = 0; x < img.w; x++) {
-      const y = Math.round(dirtY - (94 - inset) * Math.sqrt(Math.max(0, 1 - ((x - plate) / (258 - inset)) ** 2)));
-      if ((x + inset * 5) % (RAKED.gap * 4) >= RAKED.gap) put(img, x, y, color);
-    }
-  }
-}
-
-function drawGround(img, at, { duel: colors, snow, puddle: water, filled, isMown, isRaked }) {
+function drawGround(img, at, { duel: colors, snow, puddle: water, filled, isMown, isRaked, isDeck }) {
   for (let y = GRASS_Y; y < img.h; y++) {
     rect(img, 0, y, img.w, y + 1, colors.grass[Math.floor((y - GRASS_Y) / 9) % 2]);
   }
-  if (isMown) drawMownGrass(img, at.plate, colors.grass);
+  if (isMown) drawMownGrass(put, img, { plate: at.plate, top: GRASS_Y }, colors.grass);
+  if (isDeck) paintDeck((x, y, color) => put(img, x, y, color), { w: img.w, h: img.h, plate: at.plate, top: GRASS_Y }, colors);
   // 本塁のまわりから手前の投手まで続く土
   const dirtY = 214;
   if (snow) drawFieldSnow({ put: (x, y, color) => put(img, x, y, color), oval: (...shape) => ellipse(img, ...shape) }, img.w, at, dirtY, colors.bare, snow);
@@ -286,7 +261,7 @@ function drawGround(img, at, { duel: colors, snow, puddle: water, filled, isMown
   if (filled) for (const [x, y, rx, ry] of FILLED) filledHole((px, py, color) => put(img, px, py, color), Math.round(img.w * x), y, rx, ry, filled);
   ellipse(img, at.plate, dirtY, 262, 97, colors.dirtEdge);
   ellipse(img, at.plate, dirtY, 258, 94, colors.dirt);
-  if (isRaked) drawRakeMarks(img, at.plate, dirtY, colors.dirtMark);
+  if (isRaked) drawRakeMarks(put, img, at.plate, dirtY, colors.dirtMark);
   else for (let i = 0; i < 70; i++) {
     const x = (i * 67) % img.w;
     const y = 126 + ((i * 37) % 70);
@@ -446,6 +421,7 @@ function drawBatter(img, team, x, { face, hop, form, walk }, rivalFace) {
   const chest = { x: x + form.hipX, y: foot - WAIST + form.hipY };
   const waistY = chest.y + 15;
   const grip = { x: x + form.handX, y: foot + form.handY };
+  const { tossed } = form; // 放り投げたバット（after_swing.js）
   const areHandsBehind = form.handZ < 0; // 引いた手は捕手側にあるので、頭のうしろに隠れる
   const isBatBehind = areHandsBehind || batLine(form).depth < -0.15;
 
@@ -467,15 +443,19 @@ function drawBatter(img, team, x, { face, hop, form, walk }, rivalFace) {
   shadow(img, x, ground - 1, 28);
   if (isFrontBehind) drawFrontFoot();
   blit(img, `foot_left_${team}`, x + form.backX, foot + form.backY - 1);
-  if (isBatBehind) drawBat(img, grip, form);
+  if (isBatBehind && !tossed) drawBat(img, grip, form);
   if (areHandsBehind) drawHands();
-  blit(img, partName(`core_${form.chest}`, team), chest.x, chest.y, form.lean, waistY);
+  const isBack = form.chest.startsWith('back'); // うしろ姿（一回転や、伝説ノ型）
+  if (isBack) drawBehind(movingPen(img), partName(`near_core_${form.chest}`, team), chest.x, chest.y, form.lean, waistY);
+  else blit(img, partName(`core_${form.chest}`, team), chest.x, chest.y, form.lean, waistY);
   // 投手へ正対したときは、左足のつま先が外（右）を向く
   if (!isFrontBehind) drawFrontFoot();
-  blit(img, batterHead(team, face, form.isHeadSide, rivalFace), x + form.headX, foot - WAIST + form.headY, form.lean, waistY);
+  if (form.isHeadBack) drawBehind(movingPen(img), partName('near_head_back', team), x + form.headX, foot - WAIST + form.headY, form.lean, waistY);
+  else blit(img, batterHead(team, face, form.isHeadSide, rivalFace), x + form.headX, foot - WAIST + form.headY, form.lean, waistY);
   if (form.dustMs >= 0) drawDust(img, 'mitt', x + form.frontX, foot + form.frontY, form.dustMs);
   drawTrail(img, x, foot, form.trail);
-  if (!isBatBehind) drawBat(img, grip, form);
+  if (!isBatBehind && !tossed) drawBat(img, grip, form);
+  if (tossed) drawBat(img, { x: x + tossed.x, y: ground + tossed.y }, tossed);
   if (!areHandsBehind) drawHands();
 }
 
@@ -605,15 +585,25 @@ export function drawPitcher(img, team, x, { form }, dust, rivalLook) {
     drawFingers(img, nearPoint(x, form.throwX, form.throwY), form.wrist, skinOf(img, pitcherPart('hand_right', team, rivalLook)), form.hasBall);
     place('hand_right', form.throwX, form.throwY);
   };
-  const isPivotUp = form.pivotY < -5; // 浮いた軸足は、体より手前に見える
+  const isPivotUp = form.pivotY + (form.forward ?? 0) < -5; // 浮いた軸足は、体より手前に見える
 
   if (dust) {
     const landing = nearPoint(x, form.frontX, form.frontY);
     drawDust(img, 'stride', landing.x, landing.y, dust.strideMs);
   }
+  if (form.pivotDustMs >= 0) { // 振りかぶって、軸足を踏みかえたとき
+    const heel = nearPoint(x, form.pivotX, form.pivotY);
+    drawDust(img, 'mitt', heel.x - 4, heel.y, form.pivotDustMs);
+  }
   if (form.dustMs >= 0) { // 所作で、土をならしたとき
     const toe = nearPoint(x, form.frontX, form.frontY);
     drawDust(img, 'stride', toe.x, toe.y, form.dustMs);
+  }
+  if (isTwisted(form)) { // 竜巻。胸と顔がこちらを向く
+    const { core, head } = twistedView(form);
+    const names = { core: partName(`core_${core}`, team), head: batterHead(team, 'base', head === 'side', rivalLook ?? undefined) };
+    drawTwisted(movingPen(img), names, form, { at: (dx, dy) => nearPoint(x, dx, dy), place, drawThrowHand, waist, neck: WAIST });
+    return;
   }
   if (form.gloveZ < 0) place('glove', form.gloveX, form.gloveY); // 体の前にあるグラブは、体に隠れる
   place('foot_right', form.frontX, form.frontY - 1);
@@ -622,6 +612,7 @@ export function drawPitcher(img, team, x, { form }, dust, rivalLook) {
   placeBody(`core_back_${form.back}`, form.hipX, form.hipY - WAIST);
   if (isPivotUp) place('foot_sole', form.pivotX, form.pivotY - 1);
   placeBody('head_back', form.headX, form.headY - WAIST);
+  if (form.isLookingAway) drawProfile(movingPen(img), batterHead(team, 'base', true, rivalLook ?? undefined), nearPoint(x, form.headX, form.headY - WAIST), form.lean, waist);
   if (form.throwZ > 0) drawThrowHand();
   if (form.gloveZ >= 0) place('glove', form.gloveX, form.gloveY);
 }
@@ -638,6 +629,7 @@ function ballPoint(spot, at, width) {
   if (spot === 'mitt') return at.mitt;
   if (spot === 'crouch') return { x: at.catcher + MITT.x, y: CATCHER_FOOT + MITT.y };
   if (spot === 'body') return { x: at.batter - (at.batter > at.plate ? 6 : -6), y: BATTER_FOOT - 26 };
+  if (spot === 'head') return { x: at.batter - (at.batter > at.plate ? 9 : -9), y: BATTER_FOOT - 70 }; // 帽子の、投手に向いた側
   if (spot === 'feet') return { x: at.batter + (at.batter > at.plate ? -22 : 22), y: BATTER_FOOT + 4 };
   return { x: spot.x * width, y: spot.y };
 }
@@ -747,6 +739,7 @@ export function composeDuel(pose, width, enemyTeam, windMs = 0) {
   const base = isPan ? wideBackground(width, park) : background(width, park);
   const img = { w: base.w, h: base.h, data: base.data.slice(), rival: teamStyle(enemyTeam) };
   const { sway, lift = 0 } = PARK_ART[park.name] ?? {};
+  if (park.isDeck) bobSea(img, base, POST_TOP + 1, windMs);
   swayTrees(img, base.trees, POST_TOP - lift, windMs, sway);
   if (pose.isNight) drawDuelFires(img, width, windMs);
   const spots = layoutFor(width);
@@ -768,6 +761,7 @@ export function composeDuel(pose, width, enemyTeam, windMs = 0) {
   const { ownLook = OWN_LOOK, catcherLook = OWN_LOOK, rivalFace } = pose;
   const [batter, pitcher, catcher] = pose.isOwnBatting ? [ownLook, RIVAL_LOOK, RIVAL_LOOK] : [RIVAL_LOOK, ownLook, catcherLook];
   const isHit = pose.ball?.from === 'plate';
+  const heat = walk ? null : pose.heat; // 終盤の汗と炎（heat.js）
   if (isPan) drawCircle(img, spots.batter + CIRCLE_SHIFT, park.duel.dirt);
   const drawWalker = () => drawBatter(img, batter, Math.round(walkX), pose.batter, rivalFace);
   const walkerFoot = walk ? BATTER_FOOT - walk.up : VIEW_H; // 左打者は、捕手と審判のうしろを回る
@@ -778,12 +772,18 @@ export function composeDuel(pose, width, enemyTeam, windMs = 0) {
   if (pose.catcher) drawMovingCatcher(movingPen(img), catcher, CATCHER_FOOT - (pose.catcher.up ?? 0), at.catcher + pose.catcher.shift, at.mitt, catcherParts(catcher, pose.catcher.face, rivalFace), { ...pose.catcher, ...(pose.catcher.mask ? { mask: { ...pose.catcher.mask, x: at.catcher + pose.catcher.mask.shift, y: CATCHER_FOOT - 29 } } : {}) });
   else drawCatcher(img, catcher, at.catcher, at.mitt, rivalFace);
   if (pose.zone) drawZone(img, ballPoint('plate', { ...at, course: { x: 0, y: 0 } }, img.w), pose.zone.aim);
-  const isOnBody = pose.ball?.to === 'body' || pose.ball?.from === 'body';
+  const isOnBody = [pose.ball?.to, pose.ball?.from].some((spot) => spot === 'body' || spot === 'head');
   if (pose.ball && !isHit && !isOnBody) drawBall(img, pose.ball, at);
   if (pose.dust) drawDust(img, 'mitt', at.mitt.x, at.mitt.y, pose.dust.mittMs);
   if (walk && !isBehind) drawWalker();
+  if (heat) paintFlame(img, { x: at.batter, foot: BATTER_FOOT, wide: 37, tall: 122 }, { ...heat.batter, isOwn: pose.isOwnBatting, ms: windMs });
   if (!walk) drawSide(img, at.batter + (pose.batter.shake ?? 0), isLeftBatter, (x) => drawBatter(img, batter, x, pose.batter, rivalFace));
+  if (heat) {
+    paintSweat(img, { head: [at.batter, BATTER_FOOT - 78, BATTER_FOOT - 30, 23], foot: BATTER_FOOT }, { ...heat.batter, ms: windMs });
+    paintFlame(img, { x: at.pitcher, foot: PITCHER_FOOT, wide: 47, tall: 138 }, { ...heat.pitcher, isOwn: !pose.isOwnBatting, ms: windMs + 400 });
+  }
   drawSide(img, at.pitcher, isLeftPitcher, (x) => drawPitcher(img, pitcher, x, pose.pitcher, pose.dust, enemyPitcherOf({ enemyTeam })?.look));
+  if (heat) paintSweat(img, { head: [at.pitcher, PITCHER_FOOT - 86, PITCHER_FOOT - 32, 28], foot: PITCHER_FOOT }, { ...heat.pitcher, ms: windMs });
   if (isHit || isOnBody) drawBall(img, pose.ball, at);
   if (pose.ring) drawRing(img, ballPoint('plate', at, img.w).x, ballPoint('plate', at, img.w).y, pose.ring);
   return isPan ? cropImage(img, Math.round(walkX - (width * CAMERA_AT + (at.batter - width * CAMERA_AT) * walk.share)), width) : img;

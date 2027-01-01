@@ -33,6 +33,8 @@ export function boardScenes(m) {
     push(play.runs > 0 ? 'run' : 'play', { scoredSide: play.runs > 0 ? side : null });
   });
   // 最後の打席でその回が終わったら、次の回の札まで進める
+  // 敵の重盗でサヨナラになると、その1点は打席の記録に残らない。終わりの札は、試合の本当の点数に合わせる
+  if (m.done) Object.assign(now, structuredClone({ score: m.score, line: m.line ?? now.line }));
   if (m.done) push('end', { done: true, resultText: m.resultText, scoredSide: winnerOf(m.score) });
   else if (m.half !== now.half || m.inningNum !== now.inningNum) {
     Object.assign(now, { half: m.half, inningNum: m.inningNum, outs: 0, bases: [false, false, false], log: [] });

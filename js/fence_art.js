@@ -25,6 +25,12 @@ const PAINT = {
     if (along < size || deep < size * 0.8) return SAND[2];
     return deep > h - size * 1.5 ? SAND[0] : SAND[1];
   },
+  // 船べりの手すり。青緑の線を1本通す
+  rail(x, down, high, { fence, fenceTop, trim }, size = 1) {
+    if (down <= 2 * size) return fenceTop;
+    if (down > high - 3 * size) return trim;
+    return ((x % (6 * size)) + 6 * size) % (6 * size) < size ? INK : fence;
+  },
   // 雪かきした雪を積み上げた壁。てっぺんは波打ち、下ほど青い影になる
   snow(x, down, high, _colors, size = 1) {
     const share = (down + wave(x / size) * size) / high;

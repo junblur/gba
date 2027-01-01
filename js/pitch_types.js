@@ -72,18 +72,18 @@ const TIRED_LOSS = 0.08; // 疲れ切ったときに落ちる速さの割合
 const topSpeedOf = (speedKmh, freshness) => speedKmh * (1 - TIRED_LOSS * (1 - freshness));
 
 // 1球の球種と速さ。freshness は残りの元気（1 が満タン）
-export function throwPitch(pitcher, { tacticId, freshness = 1 } = {}, random = Math.random) {
+export function throwPitch(pitcher, { tacticId, freshness = 1, boost = 0 } = {}, random = Math.random) {
   const balls = pitcher?.breakingBalls ?? [];
   const share = tacticId === 'changeup' ? CHANGEUP_TACTIC : 1;
   const choices = [[null, STRAIGHT_WEIGHT], ...balls.map((ball) => [ball, (2 + levelOf(ball) * 0.4) * share])];
   let rest = random() * choices.reduce((sum, [, weight]) => sum + weight, 0);
   const [ball] = choices.find(([, weight]) => (rest -= weight) < 0) ?? choices[0];
-  return pitchWith(pitcher, ball, freshness, random);
+  return pitchWith(pitcher, ball, freshness, random, boost);
 }
 
-function pitchWith(pitcher, ball, freshness, random) {
+function pitchWith(pitcher, ball, freshness, random, boost = 0) {
   const top = topSpeedOf(pitcher?.speedKmh ?? UNTRAINED.speedKmh, freshness);
-  const kmh = Math.round(top * pitchTypeOf(ball?.name).speed - random() * KMH_SPREAD);
+  const kmh = Math.round(top * pitchTypeOf(ball?.name).speed - random() * KMH_SPREAD) + boost;
   return { type: ball?.name ?? null, lv: ball ? levelOf(ball) : 0, kmh };
 }
 

@@ -5,6 +5,7 @@
 // lift は水平からの上向きの角度。奥や手前を向くと短く見えるのは、batLine が計算する。
 
 import { createCurve } from './form_curve.js';
+import { BAT_LEGENDS, legendForm } from './legends.js';
 import { ARRIVE, CLUTCH_BAT, enterMs, walkPose } from './clutch_routines.js';
 import { BAT_ROUTINES, routineMs, routinePose } from './routines.js';
 
@@ -38,6 +39,8 @@ export const STANCES = {
   square: { name: '並行', gloss: 'スクエア' },
   open: { name: '開き', gloss: 'オープン', set: { frontX: 13, backX: -4, headX: -3, hipX: 2 }, lift: { frontX: 8 } },
   closed: { name: '閉じ', gloss: 'クローズド', set: { frontX: -14, backX: 6, headX: 3, hipX: -2, handX: 2 }, lift: { frontX: -10, handX: 1 }, step: { frontX: -9, handX: 1 }, lateMs: 25 },
+  wide: { name: '広め', gloss: 'ワイド', set: { frontX: 6, frontY: 2, backX: -7, backY: -2, hipY: 8, headY: 9, handY: 9 }, lift: { frontX: 5, frontY: 5, backX: -6, backY: -2, hipY: 6, headY: 6, handY: 4 }, step: { backX: -4, backY: -2, hipY: 2, headY: 2 } },
+  narrow: { name: '狭め', gloss: 'ナロー', set: { frontY: -6, backY: 4, hipY: -5, headY: -8, handY: -8 }, lift: { hipY: -3, headY: -5, handY: -4 } },
 };
 
 // 打法（間の取り方）。値は、その場面での姿そのもの。lean は、足を上げる前に入る動き
@@ -70,6 +73,27 @@ export const METHODS = {
     set: { handX: -27, handY: -32, hipY: 3 },
     lift: { frontX: 0, frontY: 3, frontTilt: 0.6, hipX: 4, hipY: 3, headX: 0, headY: 4, lean: 0.05, handY: -36 }, step: { frontY: 8, headX: 0 },
   },
+  // 足をまったく動かさない。腰の回転だけで振る
+  nostep: {
+    name: '足上げず', gloss: 'ノーステップ', staysDown: true, sway: 0.5, tap: { y: 0, x: 0, tilt: 0 },
+    set: { frontY: 8, hipY: 4, headY: 4 },
+    lift: { frontX: 1, frontY: 8, hipX: 5, hipY: 5, headX: 1, headY: 5, lean: 0.05, turn: -28 }, step: { frontY: 8, hipY: 5 },
+  },
+  // 手を一度下げて、その反動で引き上げる
+  hitch: {
+    name: '反動打法', gloss: 'ヒッチ', sway: 1.2, tap: { y: -2, x: 0, tilt: 0.2 },
+    lean: { before: 250, handX: -27, handY: -13, turn: 40, lift: 66, hipY: 4, headY: 5 }, lift: { handY: -42, turn: -15, lift: 66 },
+  },
+};
+
+// バットの構え。足の構え・打法と組み合わせる。足を上げるときには、どの構えからも、いつもの引いた形になる
+export const HOLDS = {
+  plain: { name: '普通', gloss: '' },
+  flat: { name: '寝かせ', gloss: 'バットを寝かせる', circle: 0.12, set: { handX: -27, handY: -37, handZ: 1, turn: 82, lift: 8 } },
+  carry: { name: '担ぎ', gloss: '肩に担いで待つ', circle: 0.08, set: { handX: -12, handY: -21, handZ: 1, turn: -72, lift: 34 } },
+  crouch: { name: '低め', gloss: '身をかがめる', circle: 0.7, set: { handX: -29, handY: -19, hipX: 4, hipY: 10, headX: -6, headY: 14, lean: -0.06 } },
+  loose: { name: '脱力', gloss: 'だらりと下げる', circle: 0.25, set: { handX: -21, handY: -13, handZ: 1, turn: 78, lift: 14, hipY: 4, headX: -3, headY: 7 } },
+  front: { name: '突き出し', gloss: '体の前へ出す', circle: 0.3, set: { handX: -39, handY: -27, handZ: 1, turn: 128, lift: 62 } },
 };
 
 // 振り方の違い。set=構え、raise=足を上げたとき、back=ためるとき、step=踏み込んだとき、path=球をとらえる前後（打つ瞬間からのミリ秒ごと）、finish=振り抜いたとき、の足し引き。
@@ -93,6 +117,50 @@ export const SWINGS = {
     finish: { handX: -19, handY: 9, turn: -50, lift: -14, hipX: 2, headX: 1, lean: -0.05 }, finishMs: -40, length: 39,
   },
 };
+
+// バットの軌道。path は、球をとらえる前後の、いつもの道からのちがい。body は、球をとらえる間の体
+export const PATHS = {
+  level: { name: '水平', gloss: 'レベル' },
+  upper: {
+    name: 'すくい上げ', gloss: 'アッパー', body: { hipX: 2, lean: -0.04 },
+    path: { [-75]: { handY: 5, lift: -14 }, [-48]: { handY: 4, lift: -20 }, [-24]: { handY: 1, lift: -24 }, 0: { handY: -6, lift: -13 }, 38: { handY: -13, lift: 14 }, 80: { handY: -20, lift: 34 }, 122: { handY: -22, lift: 34 }, 172: { handY: -18, lift: 26 }, 300: { handY: -14, lift: 18 } },
+  },
+  down: {
+    name: 'たたきつけ', gloss: 'ダウン',
+    path: { [-75]: { handY: -13, lift: 24 }, [-48]: { handY: -15, lift: 36 }, [-24]: { handY: -11, lift: 24 }, 0: { handY: 0, lift: 4 }, 38: { handY: 5, lift: -14 }, 80: { handY: 7, lift: -24 }, 122: { handY: 7, lift: -24 }, 172: { handY: 9, lift: -24 }, 300: { handY: 11, lift: -26 } },
+  },
+  inside: {
+    name: '内から', gloss: 'インサイドアウト',
+    path: { [-75]: { handX: 7, turn: -14 }, [-48]: { handX: 9, turn: -30, lift: 8 }, [-24]: { handX: 6, turn: -32, lift: 6 }, 0: { handX: -2, turn: -16 }, 38: { handX: -12, turn: -24 }, 80: { handX: -14, turn: -30 }, 122: { handX: -8, turn: -22 } },
+  },
+  door: {
+    name: '遠回り', gloss: 'ドアスイング', body: { hipX: 2, lean: 0.03 },
+    path: { [-75]: { handX: -10, turn: 34, lift: -24 }, [-48]: { handX: -15, turn: 40, lift: -12 }, [-24]: { handX: -14, turn: 26 }, 0: { handX: -4, turn: 6 }, 38: { handX: -12, turn: 6 }, 80: { handX: -12, turn: 4 }, 122: { handX: 2 }, 172: { handX: 7 }, 300: { handX: 8 } },
+  },
+  golf: {
+    name: 'かち上げ', gloss: 'ゴルフ打ち', body: { hipY: 5, headY: 5, lean: -0.08 },
+    path: { [-75]: { handY: 11, lift: -34 }, [-48]: { handY: 9, lift: -42 }, [-24]: { handY: 4, lift: -42 }, 0: { handY: -5, lift: -18 }, 38: { handY: -18, lift: 28 }, 80: { handY: -34, lift: 60 }, 122: { handY: -40, lift: 62 }, 172: { handY: -32, lift: 44 }, 300: { handY: -24, lift: 30 } },
+  },
+  chop: {
+    name: '大根切り', gloss: '真上から打ち下ろす', body: { hipY: -2, headY: -3 },
+    path: { [-75]: { handY: -28, lift: 34 }, [-48]: { handY: -36, lift: 64 }, [-24]: { handY: -28, lift: 56 }, 0: { handY: -4, lift: 12 }, 38: { handY: 5, lift: -24 }, 80: { handY: 7, lift: -42 }, 122: { handY: 7, lift: -44 }, 172: { handY: 12, lift: -48 }, 300: { handY: 15, lift: -50 } },
+  },
+};
+
+// 振り抜き（フォロースルー）。keys は、打ったあとの姿そのもの。off は、バットから離した手の場所
+export const FINISHES = {
+  both: { name: '両手', gloss: '最後まで両手で振り抜く' },
+  high: { name: '片手高々', gloss: '片手で、高くかかげる', off: { x: -17, y: -19 }, keys: { 172: { handX: 21, handY: -44, turn: 268, lift: 46 }, 300: { handX: 20, handY: -66, turn: 290, lift: 74, headX: -3, headY: -1, hipY: 0 } } },
+  sweep: { name: '払い', gloss: '片手で、横へ払う', off: { x: -18, y: -17 }, keys: { 122: { handX: 12, handY: -18, turn: 214, lift: 2 }, 172: { handX: 25, handY: -20, turn: 250, lift: 4 }, 300: { handX: 31, handY: -22, turn: 272, lift: 8, lean: 0.12 } } },
+  whip: { name: '鞭', gloss: '片手で、背中まで巻きつける', off: { x: -19, y: -23 }, keys: { 172: { handX: 26, handY: -34, turn: 290, lift: 26 }, 300: { handX: 10, handY: -27, turn: 428, lift: 14, lean: 0.14, hipX: -5 } } },
+  stop: { name: '止め', gloss: '当てたところで止める', keys: { 122: { handX: -7, handY: -14, turn: 158, lift: 4, lean: 0.06 }, 172: { handX: -8, handY: -15, turn: 152, lift: 8, lean: 0.05 }, 300: { handX: -10, handY: -17, turn: 146, lift: 14, lean: 0.03 } } },
+};
+const OFF_FROM = 60; // 打ってから、片手を離すまで
+const OFF_MS = 110;
+
+// 打席の線（白い枠）から足が出ないように、前とうしろの端で止める
+const BOX = { front: 8, back: -7 };
+const inBox = (key) => ({ ...key, frontY: Math.min(BOX.front, key.frontY), backY: Math.max(BOX.back, key.backY) });
 
 const BASE_FORM = [
   { at: 0, ...STANCE },
@@ -119,40 +187,49 @@ const BASE_FORM = [
 const smooth = (q) => q * q * (3 - 2 * q);
 const add = (key, change = {}) => ({ ...key, ...Object.fromEntries(Object.entries(change).map(([name, value]) => [name, key[name] + value])) });
 
-function buildForm(stanceId, methodId, swingId) {
+function buildForm(stanceId, methodId, swingId, holdId, pathId, finishId, legendId) {
+  const legend = legendForm(BAT_LEGENDS, legendId); // 伝説ノ型だけの姿
+  const route = PATHS[pathId] ?? PATHS.level;
+  const finish = FINISHES[finishId] ?? FINISHES.both;
+  const hold = HOLDS[holdId] ?? HOLDS.plain;
   const stance = STANCES[stanceId] ?? STANCES.square;
   const method = METHODS[methodId] ?? METHODS.normal;
   const swing = SWINGS[swingId] ?? SWINGS.normal;
-  const set = add(add({ ...STANCE, ...method.set }, stance.set), swing.set);
+  const set = { ...add(add({ ...STANCE, ...method.set, ...hold.set }, stance.set), swing.set), ...legend.set };
   const [first, ready, lifted, stepped, ...sweep] = BASE_FORM;
   // 振り子打法で引いた足は、どの構えでも、うしろの足の横に来る
   const liftChange = method.swingThrough ? { ...stance.lift, frontX: 0 } : stance.lift;
   const lift = add(add(add({ ...lifted, ...method.lift }, liftChange), swing.back), method.staysDown ? {} : swing.raise);
+  Object.assign(lift, legend.lift);
   const step = add(add(add({ ...stepped, ...method.step }, stance.step), swing.back), swing.step);
+  Object.assign(step, legend.step);
   const feet = { frontX: step.frontX, frontY: step.frontY };
   const liftStart = LIFT_MS - (method.holdLift ?? 0);
-  const { before, ...leanChange } = method.lean ?? {};
+  const { before, ...leanChange } = legend.lean ?? method.lean ?? {};
   const through = method.swingThrough && { ...lift, ...add(method.swingThrough, { frontX: (stance.lift?.frontX ?? 0) / 2 }), hipX: (lift.hipX + step.hipX) / 2, headX: (lift.headX + step.headX) / 2, at: THROUGH_MS };
   const keys = [
     { ...first, ...set },
     { ...ready, ...set, at: Math.min(ready.at, LIFT_MS - 320 - (before ? 90 : method.holdLift ?? 0)) },
-    ...(before ? [{ ...add(add({ ...STANCE, ...method.set, ...leanChange }, stance.set), swing.set), at: LIFT_MS - before }] : []),
+    ...(before ? [{ ...add(add({ ...STANCE, ...method.set, ...hold.set, ...leanChange }, stance.set), swing.set), at: LIFT_MS - before }] : []),
     ...(method.holdLift ? [{ ...lift, at: liftStart }] : []),
     lift, ...(through ? [through] : []), step,
     ...sweep.map((key) => {
       const isFinish = key.at > CONTACT_MS + 100;
       const turned = isFinish ? add({ ...key, ...feet }, swing.finish) : add(add({ ...key, ...feet }, swing.contact), swing.path?.[key.at - CONTACT_MS]);
-      return key.at === FINISH_MS ? { ...turned, at: FINISH_MS + (swing.finishMs ?? 0) } : turned;
+      const since = key.at - CONTACT_MS;
+      const routed = add(since <= 80 ? add(turned, route.body) : turned, route.path?.[since]);
+      const ended = { ...routed, ...finish.keys?.[since], ...legend.low, ...legend.end?.[since] };
+      return key.at === FINISH_MS ? { ...ended, at: FINISH_MS + (swing.finishMs ?? 0) } : ended;
     }),
-  ];
-  return { set, keys, tap: method.tap, curve: createCurve(keys, Object.keys(STANCE)), length: swing.length ?? BAT_LENGTH, isStill: method.isStill, sway: method.sway ?? 1, lateMs: stance.lateMs ?? 0 };
+  ].map(inBox);
+  return { set: inBox(set), keys, off: finish.off, tap: method.tap, curve: createCurve(keys, Object.keys(STANCE)), length: swing.length ?? BAT_LENGTH, circle: legend.circle ?? hold.circle ?? (method.isStill ? 0.25 : 1), view: legend.view, wave: legend.wave, sway: method.sway ?? 1, lateMs: stance.lateMs ?? 0 };
 }
 
 // style は { stance, method, swing }
 const forms = new Map();
-function formOf({ stance = 'square', method = 'normal', swing = 'normal' } = {}) {
-  const id = `${stance}/${method}/${swing}`;
-  if (!forms.has(id)) forms.set(id, buildForm(stance, method, swing));
+function formOf({ stance = 'square', method = 'normal', swing = 'normal', hold = 'plain', path = 'level', finish = 'both', legend = '' } = {}) {
+  const id = [stance, method, swing, hold, path, finish, legend].join('/');
+  if (!forms.has(id)) forms.set(id, buildForm(stance, method, swing, hold, path, finish, legend));
   return forms.get(id);
 }
 
@@ -165,12 +242,20 @@ function chestView(ms, lateMs) {
   return ms < CONTACT_MS + 90 ? 'front' : 'open';
 }
 
+// 片手を離した姿。q は、手がバットから離れていく割合
+const withOff = (form, off, q) => (off && q > 0
+  ? { ...form, isOff: true, offX: form.handX + (off.x - form.handX) * Math.min(1, q), offY: form.handY + (off.y - form.handY) * Math.min(1, q) } : form);
+
+// 伝説ノ型で、構えのあいだだけ体の向きが違うもの。足を上げるころに、いつもの向きへ戻る
+const VIEW_TO_MS = LIFT_MS - 60;
+const standView = ({ view }) => (view ? { chest: view, isHeadSide: view !== 'front' } : {});
+
 // 振るフォーム。trail は、直前にバットが通った場所（残像）
 export function swingForm(ms, style) {
   const form = formOf(style);
   const isSweeping = ms > LAUNCH_MS + 10 && ms < FINISH_MS - 60;
   const trail = isSweeping ? [64, 56, 48, 40, 32, 24, 16, 8, 0].map((before) => sampleForm(Math.max(LAUNCH_MS, ms - before), form)) : [];
-  return { ...sampleForm(ms, form), chest: chestView(ms, form.lateMs), isHeadSide: ms < CONTACT_MS + 60, trail };
+  return { ...withOff(sampleForm(ms, form), form.off, (ms - CONTACT_MS - OFF_FROM) / OFF_MS), chest: chestView(ms, form.lateMs), isHeadSide: ms < CONTACT_MS + 60, trail, ...(ms < VIEW_TO_MS ? standView(form) : {}) };
 }
 
 const mixForm = (from, to, q) => Object.fromEntries(
@@ -234,27 +319,29 @@ export function resetStance(q, style) {
 
 // 構え。体重を小さく左右へ移しながら、バットの先で円を描く
 export function stanceForm(ms = 0, style = undefined) {
-  const { set, length, isStill, sway: rhythm, tap = { x: 0, y: 0, tilt: 0 } } = formOf(style);
-  const circle = isStill ? 0.25 : 1; // 神主打法は、バットをほとんど動かさない
+  const { set, length, circle, view, wave = 0, sway: rhythm, tap = { x: 0, y: 0, tilt: 0 } } = formOf(style);
   const phase = (ms / SWAY_MS) * Math.PI * 2;
   const sway = Math.sin(phase) * rhythm;
   const beat = Math.max(0, Math.sin(phase * 2)); // 前の足で、軽く拍子を取る
+  const curl = (late) => wave * Math.sin(phase * 2.5 - late); // コンニャク。下から上へ、波が伝わる
   return {
     ...set,
     length,
     frontX: set.frontX + tap.x * beat,
     frontY: set.frontY + tap.y * beat,
     frontTilt: tap.tilt * beat,
-    hipX: set.hipX + sway * 1.5,
+    hipX: set.hipX + sway * 1.5 + curl(0) * 5,
     hipY: set.hipY + Math.cos(phase * 2) * 0.7,
-    headX: set.headX + sway * 0.8,
-    handX: set.handX + sway * 0.8,
+    headX: set.headX + sway * 0.8 + curl(1.1) * 7,
+    lean: set.lean + curl(0.6) * 0.12,
+    handX: set.handX + sway * 0.8 + curl(1.8) * 7,
     handY: set.handY + Math.cos(phase * 2) * 0.8,
     turn: set.turn + Math.sin(phase) * 50 * circle,
-    lift: set.lift - (3 - Math.cos(phase) * 3) * circle,
+    lift: set.lift - (3 - Math.cos(phase) * 3) * circle + curl(2.4) * 24,
     chest: 'side',
     isHeadSide: true,
     trail: [],
+    ...standView({ view }),
   };
 }
 

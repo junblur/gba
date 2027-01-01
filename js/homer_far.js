@@ -1,6 +1,7 @@
 // 本塁打の飛距離。打球の映像（fielding.js）と同じ落ちる所から、何米飛んだかを出す。隊員ごとの自己最長は、成績（player_record.js）に残る
 import { fenceFar } from './batted_spots.js';
 import { planField } from './fielding.js';
+import { traitsOf } from './park_traits.js';
 
 const HOME = [56, 87];
 const REAL = { pole: 98, center: 120 }; // 柵までの本当の長さ（米）。両翼と中堅
@@ -14,7 +15,7 @@ export function metersOf(play, power = POWER.average) {
   const [x, y] = planField(play).ball[0].to;
   const angle = Math.atan2(x - HOME[0], HOME[1] - y) * (180 / Math.PI);
   const fence = REAL.center - (REAL.center - REAL.pole) * Math.min(1, Math.abs(angle) / POLE_ANGLE);
-  const flown = fence * (Math.hypot(x - HOME[0], y - HOME[1]) / fenceFar(angle, play.field.park));
+  const flown = fence * ((Math.hypot(x - HOME[0], y - HOME[1]) - (play.field.wall ? 0 : traitsOf(play.field.park).overSea)) / fenceFar(angle, play.field.park));
   return Math.round(Math.max(fence + 1, flown + (power - POWER.average) * POWER.rate + (play.isPerfect ? PERFECT : 0)));
 }
 

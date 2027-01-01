@@ -3,6 +3,7 @@
 
 import { loosePose } from './loose_motion.js';
 import { walkAt } from './clutch_routines.js';
+import { afterPose, leanFoul } from './after_swing.js';
 import { buntForm, CONTACT_MS, entryForm, resetBunt, resetStance, swingForm, takeForm } from './batting_form.js';
 import { RELEASE_MS, readyForm, resetSet, STRIDE_MS, throwForm } from './pitching_form.js';
 
@@ -61,12 +62,12 @@ export function idlePose(isOwnBatting, ms = 0, forms = {}) {
   return {
     isOwnBatting,
     batter: { ...forms.batter, face: 'base', hop: 0, walk: forms.batter?.entrance ? walkAt(batterMs, forms.batter.entrance, forms.batter.isLeft) : null, form: entryForm(batterMs, forms.batter) },
-    pitcher: { ...forms.pitcher, form: readyForm(isOwnBatting ? rivalMs : ms, forms.pitcher?.routine) },
+    pitcher: { ...forms.pitcher, form: readyForm(isOwnBatting ? rivalMs : ms, forms.pitcher?.routine, forms.pitcher) },
     ball: null,
   };
 }
 
-const pitcherPose = (forms, ms) => ({ ...forms?.pitcher, form: throwForm(ms, forms?.pitcher?.arm) });
+const pitcherPose = (forms, ms) => ({ ...forms?.pitcher, form: throwForm(ms, forms?.pitcher) });
 
 // aim は、打球の向き（batted_spots.js の aimOf）。なければ、いつもの向き
 function ballAt(kind, ms, aim = null) {
@@ -97,9 +98,10 @@ function buntBallAt(path, ms) {
 // play.bunt は { style, ball }。結果の表情は、作戦が決まったかどうかで決める
 function buntPose(play, ms) {
   const isResultShown = ms >= TIMING.contact + TIMING.react;
+  const after = play.after && afterPose(play.after, ms - TIMING.contact, play.forms?.batter);
   return {
     isOwnBatting: play.isOwnBatting,
-    batter: { ...play.forms?.batter, face: isResultShown ? (play.isGood ? 'smirk' : 'shock') : 'base', hop: 0, form: buntForm(ms, play.bunt.style, play.forms?.batter) },
+    batter: { ...play.forms?.batter, face: isResultShown ? (play.isGood ? 'smirk' : 'shock') : 'base', hop: 0, form: buntForm(ms, play.bunt.style, play.forms?.batter), ...after },
     pitcher: pitcherPose(play.forms, ms),
     ball: buntBallAt(BUNT_PATHS[play.bunt.ball], ms),
     dust: dustAt(ms, null),
@@ -113,7 +115,8 @@ function batterFace(kind, ms) {
 }
 
 // play.manual は、自操作式のとき（manual_view.js）。gapMs は打つ側が押した時のずれで、null は振らなかった。投げる側では gapMs がなく、打者は作戦式と同じに振る
-function swingOf({ kind, manual, forms }, ms) {
+function swingOf({ kind, manual, forms, judge }, ms) {
+  if (judge === 'strikeout') return takeForm(ms, forms?.batter); // 見逃し三振（festival.js）
   if (manual && 'gapMs' in manual) return manual.gapMs === null ? takeForm(ms, forms?.batter) : swingForm(ms - manual.gapMs, forms?.batter);
   return swingForm(kind === 'strikeout' ? ms - LATE_SWING_MS : ms, forms?.batter);
 }
@@ -124,7 +127,8 @@ const umpireAt = (call, ms) => (ms >= PITCH_TIMING.call ? { call, sinceMs: ms - 
 export function playPose(play, ms) {
   if (play.bunt) return buntPose(play, ms);
   if (play.kind === 'walk') return walkPose(play, ms);
-  const isJumping = play.kind === 'homerun' && ms >= TIMING.contact + TIMING.react;
+  const after = play.after && afterPose(play.after, ms - TIMING.contact - (play.kind === 'strikeout' ? LATE_SWING_MS : 0), play.forms?.batter); // 打ったあとの動き
+  const isJumping = !play.after && play.kind === 'homerun' && ms >= TIMING.contact + TIMING.react;
   return {
     isOwnBatting: play.isOwnBatting,
     batter: {
@@ -132,6 +136,7 @@ export function playPose(play, ms) {
       face: play.dropped && ms >= TIMING.contact ? 'shock' : batterFace(play.kind, ms),
       hop: isJumping ? Math.round(Math.abs(Math.sin((ms - TIMING.contact - TIMING.react) / 110)) * 7) : 0,
       form: swingOf(play, ms),
+      ...after,
     },
     pitcher: pitcherPose(play.forms, ms),
     ball: ballAt(play.kind, ms, play.aim),
@@ -180,13 +185,14 @@ function pitchBatterForm(call, ms, bunt, style) {
   if (!HAS_SWING[call]) return takeForm(ms, style);
   return swingForm(call === 'swinging' ? ms - LATE_SWING_MS : ms, style);
 }
+const foulForm = (pitch, form, ms) => (pitch.call === 'foul' ? leanFoul(form, pitch, ms - TIMING.contact) : form);
 
 // 決着しなかった1球の姿勢。bunt は、バントの作戦のときだけ渡す
 export function pitchPose(pitch, isOwnBatting, ms, bunt = null, forms = {}) {
   const isSwinging = !bunt && HAS_SWING[pitch.call] && ms >= TIMING.contact && ms < TIMING.contact + TIMING.react;
   return {
     isOwnBatting,
-    batter: { ...forms.batter, face: isSwinging ? 'kiai' : 'base', hop: 0, form: pitchBatterForm(pitch.call, ms, bunt, forms.batter) },
+    batter: { ...forms.batter, face: isSwinging ? 'kiai' : 'base', hop: 0, form: foulForm(pitch, pitchBatterForm(pitch.call, ms, bunt, forms.batter), ms) },
     pitcher: pitcherPose(forms, ms),
     ball: pitchedBall(pitch.call, ms, bunt),
     mitt: mittAt(pitch, ms),
@@ -199,10 +205,11 @@ export function pitchPose(pitch, isOwnBatting, ms, bunt = null, forms = {}) {
 // 死球。球が体に当たって足元へ落ち、打者はとび上がって痛がる
 const DROP_MS = 420;
 function hitPose(pose, play, ms) {
+  const spot = play.isHeadHit ? 'head' : 'body'; // 頭に当たると、乱闘寸前になる（brawl_view.js）
   const sinceMs = ms - TIMING.contact;
   const ball = ms < TIMING.release ? null
-    : sinceMs < 0 ? { from: 'pitcher', to: 'body', q: (ms - TIMING.release) / (TIMING.contact - TIMING.release), size: 2 }
-      : sinceMs < DROP_MS ? { from: 'body', to: 'feet', q: sinceMs / DROP_MS, arc: 12, size: 2 } : null;
+    : sinceMs < 0 ? { from: 'pitcher', to: spot, q: (ms - TIMING.release) / (TIMING.contact - TIMING.release), size: 2 }
+      : sinceMs < DROP_MS ? { from: spot, to: 'feet', q: sinceMs / DROP_MS, arc: play.isHeadHit ? 34 : 12, size: 2 } : null;
   const shake = sinceMs > 0 && sinceMs < 900 ? Math.round(Math.sin(sinceMs / 28) * 2) : 0;
   return {
     ...pose, ball, mitt: { x: 0, y: 0 }, dust: dustAt(ms, null), umpire: null,
@@ -214,7 +221,7 @@ function hitPose(pose, play, ms) {
 function walkPose(play, ms) {
   const pose = pitchPose({ call: 'ball', spot: 0, isWide: play.isPass }, play.isOwnBatting, ms, null, play.forms);
   if (play.isHitByPitch) return hitPose(pose, play, ms);
-  return { ...pose, batter: { ...pose.batter, face: batterFace('walk', ms) } };
+  return { ...pose, batter: { ...pose.batter, face: batterFace('walk', ms), ...(play.after && afterPose(play.after, ms - TIMING.contact, play.forms?.batter)) } };
 }
 
 // 前の1球を終えて、構えに戻る途中の姿勢。q は 0〜1
@@ -224,7 +231,7 @@ export function resetPose(pitch, isOwnBatting, q, bunt = null, forms = {}) {
   return {
     isOwnBatting,
     batter: { ...forms.batter, face: 'base', hop: 0, form: showsBunt(pitch.call, bunt) ? resetBunt(q, forms.batter) : swingBack() },
-    pitcher: { ...forms.pitcher, form: resetSet(q) },
+    pitcher: { ...forms.pitcher, form: resetSet(q, forms.pitcher) },
     ball: null,
     mitt: { x: mitt.x * (1 - q), y: mitt.y * (1 - q) },
     ...wideOf(pitch, forms, 1 - q),

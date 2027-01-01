@@ -35,13 +35,13 @@ test('外野の落球は、となりの人とぶつかることも、ゆずり�
   assert.deepEqual([...kinds].sort(), ['bump', 'drop', 'gap']);
 });
 
-test('同じ側の打者に2度当てると、にらみ合いになる', () => {
+test('同じ側の打者に2度当てると、いつも乱闘寸前になる', () => {
   const hit = (isOwnBatting) => out({ kind: 'walk', isHitByPitch: true, isOwnBatting, field: null });
   const first = pickComic(hit(true), createComicCounts());
-  assert.ok(['sorry', 'glare', 'agony'].includes(first.sorry));
-  assert.notEqual(pickComic(hit(false), first.counts).sorry, 'stare');
-  assert.equal(new Set([0, 1, 2].map((pitchesBefore) => pickComic({ ...hit(true), pitchesBefore }, createComicCounts()).sorry)).size, 3);
-  assert.equal(pickComic(hit(true), first.counts).sorry, 'stare');
+  assert.ok(['sorry', 'glare', 'agony', 'brawl'].includes(first.sorry));
+  assert.equal(pickComic(hit(false), first.counts).sorry, pickComic(hit(false), createComicCounts()).sorry); // 相手の側は、別に数える
+  assert.equal(new Set([0, 1, 2, 3].map((pitchesBefore) => pickComic({ ...hit(true), pitchesBefore }, createComicCounts()).sorry)).size, 4);
+  assert.equal(pickComic(hit(true), first.counts).sorry, 'brawl');
 });
 
 test('場面をはさむと、その長さだけ、結果が後ろへずれる', () => {
@@ -60,5 +60,20 @@ test('どの場面も、左投げでも右投げでも、敵でも味方でも�
   }
   for (const kind of Object.keys(SORRY_TITLES)) for (const isLeft of [true, false]) for (let ms = 0; ms < 3200; ms += 190) {
     composeCheer({ kind, place: 'mound', enemyTeam: '北嶺守備隊', main: { ...who, isLeft }, foe: { look: null, rivalFace: 'sleepy' } }, ms);
+  }
+});
+
+test('甲板の球場で、船の揺れで曲がったゴロは、1試合に決まった回数だけ大写しにする', () => {
+  const play = { kind: 'single', inningNum: 3, isOwnBatting: true, runs: 0, field: { park: '海王団', shift: 'normal', tendency: 'normal', trajectory: 2, before: [false, false, false], after: [true, false, false], outsBefore: 0, outs: 0, outAt: null, roll: [0.2, 0.4, 0.5], ground: 'sway' } };
+  let counts = createComicCounts();
+  for (let i = 0; i <= COMIC.quirk.max; i++) {
+    const picked = pickComic(play, counts);
+    assert.equal(picked.blunder?.kind, i < COMIC.quirk.max ? 'sway' : undefined);
+    if (picked.blunder) assert.ok(picked.blunder.at && [1, -1].includes(picked.blunder.side));
+    counts = picked.counts;
+  }
+  for (const [kind, enemyTeam] of [['sway', '海王団'], ['hop', '黒鉄大隊'], ['slip', '北嶺守備隊'], ['lost', '北嶺守備隊'], ['stuck', '鉄甲連隊'], ['crash', '第二遊撃隊']]) {
+    assert.ok(BLUNDER_WORDS[kind]);
+    for (const side of [1, -1]) for (let ms = 0; ms < blunderMs(kind); ms += 230) assert.equal(composeBlunder({ kind, at: '遊', side, isFront: side > 0, isDusty: side < 0, who: { look: null, rivalFace: 'round' }, enemyTeam }, ms).w, 210);
   }
 });

@@ -38,16 +38,16 @@ function paint(canvas, image) {
   canvas.getContext('2d').putImageData(new ImageData(image.data, image.w, image.h), 0, 0);
 }
 
-// stage に重ねて出す。batter と pitcher は { name, look, rivalFace, color, isOwn }。押すか、時間が来たら onEnd。戻り値の close は消すだけ、finish は先へ進む
-export function showClimax(stage, { batter, pitcher, line, enemyTeam }, sinceMs, onEnd) {
+// stage に重ねて出す。word と title は、因縁の対決（fated.js）で替える。batter と pitcher は { name, look, rivalFace, color, isOwn }。押すか、時間が来たら onEnd。戻り値の close は消すだけ、finish は先へ進む
+export function showClimax(stage, { batter, pitcher, line, enemyTeam, word = CLIMAX_WORD, title = '天王山' }, sinceMs, onEnd) {
   const doc = stage.ownerDocument;
   const layer = doc.createElement('button');
   layer.type = 'button';
   layer.className = 'cx-layer';
-  layer.setAttribute('aria-label', `天王山。${line}。押すと先へ進む`);
+  layer.setAttribute('aria-label', `${title}。${line}。押すと先へ進む`);
   layer.style.setProperty('--since', `${-Math.round(sinceMs)}ms`);
   const sides = [batter, pitcher].map(({ color }, i) => `<span class="cx-side is-${i ? 'pitcher' : 'batter'}" style="--team:${color}"><canvas></canvas><b></b></span>`).join('');
-  layer.innerHTML = `${sides}<i class="cx-seam"></i><i class="cx-flash"></i><img class="cx-word" src="${CLIMAX_WORD.src}" width="${CLIMAX_WORD.width * 2}" height="${CLIMAX_WORD.height * 2}" alt="天王山"><span class="cx-line">${line}</span>`;
+  layer.innerHTML = `${sides}<i class="cx-seam"></i><i class="cx-flash"></i><img class="cx-word" src="${word.src}" width="${word.width * 2}" height="${word.height * 2}" alt="${title}"><span class="cx-line">${line}</span>`;
   [batter, pitcher].forEach(({ name, look, rivalFace }, i) => {
     const side = layer.querySelectorAll('.cx-side')[i];
     side.querySelector('b').textContent = name; // 名前は、選手が自由に付けられる

@@ -128,5 +128,5 @@ export function spendMoves(m, half) {
   if (!m.moves?.length) return;
   m.moves = m.moves
     .map((move) => (move.half === half ? { ...move, left: move.left - 1 } : move))
-    .filter(({ left, half: side, who, isMessage, inning = m.inningNum }) => left > 0 && inning === m.inningNum && (side === 'top' || isMessage || who === m.activePitcherName));
+    .filter(({ left, half: side, who, isMessage, inning = m.inningNum }) => left > 0 && !(inning < m.inningNum) && (side === 'top' || isMessage || who === m.activePitcherName));
 }

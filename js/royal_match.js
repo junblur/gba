@@ -4,7 +4,7 @@
 
 import { withSeed } from './rng.js';
 import { rollPitchCalls } from './pitch_sequence.js';
-import { formEffects, formsFor, formsInScene, isLeftBatter } from './player_forms.js';
+import { courseOf, formEffects, formsFor, formsInScene, isHeldScene, isLeftBatter, setupBoost, setupDrain } from './player_forms.js';
 import { ballEffect, rivalPitches, stuffBonus, throwChosen, throwPitch } from './pitch_types.js';
 import { STATUS_DEFAULT } from './config.js';
 import { abilitiesOf, battingBonus, isCutOff, LINEUP_SIZE, pitchingBonus, rollConditions, stealSpeedOf } from './match_abilities.js';
@@ -30,6 +30,7 @@ import { addRecap, startRecap } from './recap.js';
 import { parkOdds, rollGround, traitsOf } from './park_traits.js';
 import { homerWind, isDusty, rollWeather, shiftWind, skyEffect } from './weather.js';
 import { announceFeats } from './feats.js';
+import { playFated } from './fated.js';
 import { startHuddle } from './huddle.js';
 import { addRevenge, blamedOf, droppedText, isHitBatter, LOOSE, noteLoose, playLoose, rollDropped, rollLoose, rollWildPass, WORDS } from './loose_ball.js';
 import { addAfterPass, canPass, PASS, passNotice, passPitch, passPitches, playPass, rivalPasses } from './pass_play.js';
@@ -420,7 +421,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     const stuff = stuffBonus(activePitcher, stamFactor);
     kProb = clamp(kProb + stuff.strikeout, 0.04, 0.5);
     hitProb = clamp(hitProb + stuff.hit, 0.08, 0.62);
-    m.stamina.team = tire(m.stamina.team, pitchingStatsOf(activePitcher).stamina + staminaSupport(team, activePitcher, { suppressRed }) + getBuffBonus(m, 'team', 'staminaStat'), enemyBat.bonus.drain);
+    m.stamina.team = tire(m.stamina.team, pitchingStatsOf(activePitcher).stamina + staminaSupport(team, activePitcher, { suppressRed }) + getBuffBonus(m, 'team', 'staminaStat'), (enemyBat.bonus.drain ?? 0) + setupDrain(activePitcher));
   } else {
     const guest = guestTeamOf(m);
     if (guest) {
@@ -436,18 +437,18 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
       kProb = clamp(0.18 - (teamMeet - defense.control) * 0.002 + (chosenTactic?.kMod || 0) + defense.strikeout, 0.04, 0.5);
     }
     m.batterIndex += 1;
-    m.stamina.enemy = tire(m.stamina.enemy, enemyPit.pitcher.staminaStat + (guest ? staminaSupport(guest.nine, enemyPit.pitcher, {}) : 0), batAbBonus.drain);
+    m.stamina.enemy = tire(m.stamina.enemy, enemyPit.pitcher.staminaStat + (guest ? staminaSupport(guest.nine, enemyPit.pitcher, {}) : 0), (batAbBonus.drain ?? 0) + setupDrain(enemyPit.pitcher));
   }
 
   // 決め球と、利き手・フォームの得意不得意
   const isOwnAttack = m.half === 'top';
   const [hitter, thrower] = isOwnAttack ? [activeBatter, rivalThrower(m, enemyPit.pitcher)] : [enemyBatter, activePitcher];
-  const throwing = { tacticId: chosenTactic?.id, freshness: (isOwnAttack ? enemyFatigue : ownFatigue).rate };
+  const isHeld = isHeldScene(m.runners, skill), throwing = { boost: setupBoost(thrower, isHeld), tacticId: chosenTactic?.id, freshness: (isOwnAttack ? enemyFatigue : ownFatigue).rate };
   const rolls = [...(m.pitchRoll ?? [0.1, 0.5])];
   const nextRoll = () => rolls.shift() ?? 0.5;
   const lastPitch = chosenTactic?.id === PASS.id ? passPitch() : skill && 'ball' in skill ? throwChosen(thrower, skill.ball, throwing, nextRoll) : throwPitch(thrower, throwing, nextRoll);
-  const forms = formsFor(hitter, thrower, isOwnAttack ? chosenTactic?.id : null);
-  const edge = formEffects({ batter: hitter, pitcher: thrower, pitch: lastPitch, tacticId: isOwnAttack ? chosenTactic?.id : null, course: isOwnAttack ? null : chosenTactic?.id });
+  const forms = formsFor(hitter, thrower, isOwnAttack ? chosenTactic?.id : null, m.runners);
+  const edge = formEffects({ batter: hitter, pitcher: thrower, pitch: lastPitch, tacticId: isOwnAttack ? chosenTactic?.id : null, course: isOwnAttack ? courseOf(m.pitchRoll?.[1]) : chosenTactic?.id, isHeld });
   const ball = ballEffect(lastPitch);
   const high = highBallEdge(hitter, lastPitch, forms, skill?.course, isOwnAttack && suppressRed);
   const pitchSkill = pitchEdge(thrower, lastPitch);
@@ -579,7 +580,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   }
   recordPlay(m, runsScored, kind);
   m.deeds = countDeed(m.deeds, { isOwnBatting, kind, runs: runsScored, outs: m.outs - outsBefore, batter: activeBatter?.name, pitcher: activePitcher?.name }); // 能力のごほうび（ability_awards.js）で使う
-  notePlay(m, { isOwnBatting, keepsBatter: special?.keepsBatter, kind, label: special?.label ?? label, runs: runsScored, outs: m.outs - outsBefore, batter: activeBatter?.name, pitcher: activePitcher?.name }); // 成績（player_record.js）
+  notePlay(m, { isOwnBatting, keepsBatter: special?.keepsBatter, kind, label: special?.label ?? label, runs: runsScored, outs: m.outs - outsBefore, batter: activeBatter?.name, pitcher: activePitcher?.name, foe: (isOwnBatting ? enemyPitcherOf(m) : enemyBatter)?.name }); // 成績（player_record.js）
   m.tally = tallyPlay(m.tally, isOwnBatting, kind); // 勲章（medals.js）で使う
   if (isOwnBatting && kind === 'homerun' && activeBatter?.id === 'hero') m.heroHomers = (m.heroHomers ?? 0) + 1; // ごほうび（match_reward.js）で使う
 
@@ -606,7 +607,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   const home = race?.isGoing || race?.isAsked ? { ...race, rivalFace: rivalFaceOf(m, nineOf(m).find(({ name, pos }) => (isOwnBatting ? pos === '捕' : name === race.name)) ?? enemyBatterOf(m)), runnerId: team.find(({ name }) => name === race.name)?.id ?? null } : null;
   const isCutHome = (hit?.label ?? out?.label) === '本塁憤死';
   const wall = hit?.wall ?? out?.wall; // 塀ぎわで跳んだ人
-  const parkNote = ground?.gloss ?? out?.gloss ?? (hit?.offWall != null ? traitsOf(m.enemyTeam).offWall.word : null);
+  const parkNote = ground?.gloss ?? out?.gloss ?? (hit?.offWall != null ? traitsOf(m.enemyTeam).offWall.word : hit?.kind === 'homerun' && !hit.wall && traitsOf(m.enemyTeam).overSea ? '海へ、ドボン' : null);
   // 打ったあとの映像（fielding.js）の材料。before・after は、塁に走者がいるか
   const field = ['strikeout', 'walk'].includes(kind) ? null : {
     shift: (isOwnBatting ? m.enemyShift : m.ownShift) ?? 'normal',
@@ -767,11 +768,10 @@ export function applyMatchTactic(state, m, tacticId, side = null, skill = null) 
   Object.assign(m, { aim: null, isShowingAll: false, notices, quirks: null, boldId: null });
   const { inningNum } = m;
   const wild = tactic.id === PASS.id ? rollWildPass(m) : null; // 敬遠の球も、まれにそれる
-  m.instructedPlay = simulateOnePlateAppearance(state, m, wild ? looseTactic(wild, batteryOf(state, m)) : tactic, power, meet, side, skill);
+  m.instructedPlay = playFated(m, member, () => simulateOnePlateAppearance(state, m, wild ? looseTactic(wild, batteryOf(state, m)) : tactic, power, meet, side, skill));
   delete m.homeChoice;
   return advanceUntilInterventionOrEnd(state, m, inningNum);
 }
-
 // 自操作式の守備で、打球が飛ぶ前に、その打席の結果を先に見る。試合は変えない。同じ種で applyMatchTactic を呼べば、同じ打球になる
 export function previewPlay(state, m, tacticId, skill, side = null) {
   const copy = structuredClone({ ...state, royalMatch: null });

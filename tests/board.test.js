@@ -16,8 +16,9 @@ function playMatch(check) {
   check(match, match.inningNum);
   for (let i = 0; i < 300 && !match.done; i++) {
     const { inningNum } = match;
+    const isSettling = Boolean(match.rundown || match.foeDouble); // 挟殺や重盗の決着。場面をもう見せたので、記録は決着のあとの回から始まる
     applyMatchTactic(state, match, match.tactics[0]?.id ?? 'auto_atk');
-    check(match, inningNum);
+    check(match, isSettling ? match.recap.sinceInning : inningNum);
   }
   assert.equal(match.done, true);
 }
@@ -34,6 +35,13 @@ test('ボードを最後まで進めると、点・安打・回ごとの得点�
     });
   }
   assert.ok(count > 40);
+});
+
+test('打席の記録にない点（敵の重盗でのサヨナラ）で終わっても、終わりの札は本当の点数になる', () => {
+  const line = { team: { runs: [2], hits: 5 }, enemy: { runs: [3], hits: 4 } };
+  const match = { enemyTeam: '第二遊撃隊', half: 'bottom', inningNum: 10, outs: 1, done: true, resultText: '', score: { team: 2, enemy: 3 }, line, recap: { sinceInning: 10, view: { half: 'bottom', inningNum: 10, outs: 1, score: { team: 2, enemy: 2 }, line: { team: { runs: [2], hits: 5 }, enemy: { runs: [2], hits: 4 } } }, plays: [] } };
+  const last = boardScenes(match).at(-1);
+  assert.deepEqual([last.kind, last.score, last.line, last.scoredSide], ['end', match.score, line, 'enemy']);
 });
 
 test('ボードは、点が入ったか、回が進んだか、試合が終わったときだけ出る', () => {
