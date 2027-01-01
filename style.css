@@ -3474,3 +3474,4 @@ button.hd-bar.is-pass { padding: 4px 8px; border-color: #b9c4d6; background: #1f
 @keyframes rwDark { 0%, 30%, 100% { opacity: 0.8; } 12% { opacity: 1; } }
 @keyframes rwWord { 0% { opacity: 0; transform: scale(1.12); } 12%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .rw-bar strong, .rw-3 .rm-scene::after { animation: none; } }
+.hm-guard .is-runner { padding-left: 7px; border-left: 2px solid #c9a24a; }
