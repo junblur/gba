@@ -148,9 +148,25 @@ test('甲板の球場は、船の揺れで、ゴロが途中から曲がって�
   const angle = ({ from, to }) => Math.atan2(to[0] - from[0], from[1] - to[1]);
   assert.ok(Math.abs(angle(first) - angle(second)) > 0.2);
   for (let i = 0; i < 40; i++) { // 内野手の正面へ転がり、目の前で曲がる
-    const { sway, missMs, ball } = planOf('single', '海王団', { ground: 'sway' });
-    assert.ok(['一', '二', '三', '遊'].includes(sway.by) && missMs === sway.atMs);
-    assert.deepEqual(ball[0].to, sway.at);
-    assert.equal(Math.sign(angle(ball[1]) - angle(ball[0])), sway.side);
+    const { quirk, missMs, ball } = planOf('single', '海王団', { ground: 'sway' });
+    assert.ok(['一', '二', '三', '遊'].includes(quirk.by) && missMs === quirk.atMs);
+    assert.deepEqual(ball[0].to, quirk.at);
+    assert.equal(Math.sign(angle(ball[1]) - angle(ball[0])), quirk.side);
   }
+});
+
+test('地面のくせで打球が変わる場面は、上からの画面の動きに合わせて決まる', () => {
+  const cases = [['黒鉄大隊', { ground: 'hole' }, 'hop'], ['北嶺守備隊', { ground: 'ice' }, 'slip'], ['北嶺守備隊', { ground: 'lost' }, 'lost'], ['第二遊撃隊', { ground: 'dust' }, 'lost'], ['鉄甲連隊', { ground: 'mud', label: '内野安打' }, 'stuck']];
+  for (const [park, more, kind] of cases) for (let i = 0; i < 40; i++) {
+    const plan = planOf('single', park, more);
+    const { quirk, ball, fielders, missMs } = plan;
+    assert.equal(quirk.kind, kind);
+    assert.ok(fielders[quirk.by] && missMs === quirk.atMs && missMs > 0 && missMs < plan.resultMs, kind);
+    if (kind === 'hop') assert.equal(Math.sign(ball[1].to[0] - quirk.at[0]), quirk.side); // はねて、それる向き
+    if (kind === 'stuck') assert.ok(ball[1].from === quirk.at && ball[1].to === quirk.at); // 野手が来るまで、動かない
+  }
+  let crashed = 0;
+  for (let i = 0; i < 200; i++) crashed += planOf('double', '第二遊撃隊').quirk?.kind === 'crash';
+  assert.ok(crashed > 20 && crashed < 180, `${crashed}`);
+  for (let i = 0; i < 60; i++) assert.equal(planOf('double', '近衛独立隊').quirk, null); // よく手入れされた球場では、何も起きない
 });

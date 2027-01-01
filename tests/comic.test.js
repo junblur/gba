@@ -66,11 +66,14 @@ test('どの場面も、左投げでも右投げでも、敵でも味方でも�
 test('甲板の球場で、船の揺れで曲がったゴロは、1試合に決まった回数だけ大写しにする', () => {
   const play = { kind: 'single', inningNum: 3, isOwnBatting: true, runs: 0, field: { park: '海王団', shift: 'normal', tendency: 'normal', trajectory: 2, before: [false, false, false], after: [true, false, false], outsBefore: 0, outs: 0, outAt: null, roll: [0.2, 0.4, 0.5], ground: 'sway' } };
   let counts = createComicCounts();
-  for (let i = 0; i <= COMIC.sway.max; i++) {
+  for (let i = 0; i <= COMIC.quirk.max; i++) {
     const picked = pickComic(play, counts);
-    assert.equal(picked.blunder?.kind, i < COMIC.sway.max ? 'sway' : undefined);
+    assert.equal(picked.blunder?.kind, i < COMIC.quirk.max ? 'sway' : undefined);
     if (picked.blunder) assert.ok(picked.blunder.at && [1, -1].includes(picked.blunder.side));
     counts = picked.counts;
   }
-  for (let ms = 0; ms < blunderMs('sway'); ms += 200) assert.equal(composeBlunder({ kind: 'sway', at: '遊', side: 1, who: { look: null, rivalFace: 'round' }, enemyTeam: '海王団' }, ms).w, 210);
+  for (const [kind, enemyTeam] of [['sway', '海王団'], ['hop', '黒鉄大隊'], ['slip', '北嶺守備隊'], ['lost', '北嶺守備隊'], ['stuck', '鉄甲連隊'], ['crash', '第二遊撃隊']]) {
+    assert.ok(BLUNDER_WORDS[kind]);
+    for (const side of [1, -1]) for (let ms = 0; ms < blunderMs(kind); ms += 230) assert.equal(composeBlunder({ kind, at: '遊', side, isFront: side > 0, isDusty: side < 0, who: { look: null, rivalFace: 'round' }, enemyTeam }, ms).w, 210);
+  }
 });
