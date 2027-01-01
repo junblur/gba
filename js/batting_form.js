@@ -5,6 +5,7 @@
 // lift は水平からの上向きの角度。奥や手前を向くと短く見えるのは、batLine が計算する。
 
 import { createCurve } from './form_curve.js';
+import { BAT_LEGENDS, legendForm } from './legends.js';
 import { ARRIVE, CLUTCH_BAT, enterMs, walkPose } from './clutch_routines.js';
 import { BAT_ROUTINES, routineMs, routinePose } from './routines.js';
 
@@ -186,22 +187,25 @@ const BASE_FORM = [
 const smooth = (q) => q * q * (3 - 2 * q);
 const add = (key, change = {}) => ({ ...key, ...Object.fromEntries(Object.entries(change).map(([name, value]) => [name, key[name] + value])) });
 
-function buildForm(stanceId, methodId, swingId, holdId, pathId, finishId) {
+function buildForm(stanceId, methodId, swingId, holdId, pathId, finishId, legendId) {
+  const legend = legendForm(BAT_LEGENDS, legendId); // 伝説ノ型だけの姿
   const route = PATHS[pathId] ?? PATHS.level;
   const finish = FINISHES[finishId] ?? FINISHES.both;
   const hold = HOLDS[holdId] ?? HOLDS.plain;
   const stance = STANCES[stanceId] ?? STANCES.square;
   const method = METHODS[methodId] ?? METHODS.normal;
   const swing = SWINGS[swingId] ?? SWINGS.normal;
-  const set = add(add({ ...STANCE, ...method.set, ...hold.set }, stance.set), swing.set);
+  const set = { ...add(add({ ...STANCE, ...method.set, ...hold.set }, stance.set), swing.set), ...legend.set };
   const [first, ready, lifted, stepped, ...sweep] = BASE_FORM;
   // 振り子打法で引いた足は、どの構えでも、うしろの足の横に来る
   const liftChange = method.swingThrough ? { ...stance.lift, frontX: 0 } : stance.lift;
   const lift = add(add(add({ ...lifted, ...method.lift }, liftChange), swing.back), method.staysDown ? {} : swing.raise);
+  Object.assign(lift, legend.lift);
   const step = add(add(add({ ...stepped, ...method.step }, stance.step), swing.back), swing.step);
+  Object.assign(step, legend.step);
   const feet = { frontX: step.frontX, frontY: step.frontY };
   const liftStart = LIFT_MS - (method.holdLift ?? 0);
-  const { before, ...leanChange } = method.lean ?? {};
+  const { before, ...leanChange } = legend.lean ?? method.lean ?? {};
   const through = method.swingThrough && { ...lift, ...add(method.swingThrough, { frontX: (stance.lift?.frontX ?? 0) / 2 }), hipX: (lift.hipX + step.hipX) / 2, headX: (lift.headX + step.headX) / 2, at: THROUGH_MS };
   const keys = [
     { ...first, ...set },
@@ -214,18 +218,18 @@ function buildForm(stanceId, methodId, swingId, holdId, pathId, finishId) {
       const turned = isFinish ? add({ ...key, ...feet }, swing.finish) : add(add({ ...key, ...feet }, swing.contact), swing.path?.[key.at - CONTACT_MS]);
       const since = key.at - CONTACT_MS;
       const routed = add(since <= 80 ? add(turned, route.body) : turned, route.path?.[since]);
-      const ended = { ...routed, ...finish.keys?.[since] };
+      const ended = { ...routed, ...finish.keys?.[since], ...legend.low, ...legend.end?.[since] };
       return key.at === FINISH_MS ? { ...ended, at: FINISH_MS + (swing.finishMs ?? 0) } : ended;
     }),
   ].map(inBox);
-  return { set: inBox(set), keys, off: finish.off, tap: method.tap, curve: createCurve(keys, Object.keys(STANCE)), length: swing.length ?? BAT_LENGTH, circle: hold.circle ?? (method.isStill ? 0.25 : 1), sway: method.sway ?? 1, lateMs: stance.lateMs ?? 0 };
+  return { set: inBox(set), keys, off: finish.off, tap: method.tap, curve: createCurve(keys, Object.keys(STANCE)), length: swing.length ?? BAT_LENGTH, circle: legend.circle ?? hold.circle ?? (method.isStill ? 0.25 : 1), view: legend.view, wave: legend.wave, sway: method.sway ?? 1, lateMs: stance.lateMs ?? 0 };
 }
 
 // style は { stance, method, swing }
 const forms = new Map();
-function formOf({ stance = 'square', method = 'normal', swing = 'normal', hold = 'plain', path = 'level', finish = 'both' } = {}) {
-  const id = [stance, method, swing, hold, path, finish].join('/');
-  if (!forms.has(id)) forms.set(id, buildForm(stance, method, swing, hold, path, finish));
+function formOf({ stance = 'square', method = 'normal', swing = 'normal', hold = 'plain', path = 'level', finish = 'both', legend = '' } = {}) {
+  const id = [stance, method, swing, hold, path, finish, legend].join('/');
+  if (!forms.has(id)) forms.set(id, buildForm(stance, method, swing, hold, path, finish, legend));
   return forms.get(id);
 }
 
@@ -242,12 +246,16 @@ function chestView(ms, lateMs) {
 const withOff = (form, off, q) => (off && q > 0
   ? { ...form, isOff: true, offX: form.handX + (off.x - form.handX) * Math.min(1, q), offY: form.handY + (off.y - form.handY) * Math.min(1, q) } : form);
 
+// 伝説ノ型で、構えのあいだだけ体の向きが違うもの。足を上げるころに、いつもの向きへ戻る
+const VIEW_TO_MS = LIFT_MS - 60;
+const standView = ({ view }) => (view ? { chest: view, isHeadSide: view !== 'front' } : {});
+
 // 振るフォーム。trail は、直前にバットが通った場所（残像）
 export function swingForm(ms, style) {
   const form = formOf(style);
   const isSweeping = ms > LAUNCH_MS + 10 && ms < FINISH_MS - 60;
   const trail = isSweeping ? [64, 56, 48, 40, 32, 24, 16, 8, 0].map((before) => sampleForm(Math.max(LAUNCH_MS, ms - before), form)) : [];
-  return { ...withOff(sampleForm(ms, form), form.off, (ms - CONTACT_MS - OFF_FROM) / OFF_MS), chest: chestView(ms, form.lateMs), isHeadSide: ms < CONTACT_MS + 60, trail };
+  return { ...withOff(sampleForm(ms, form), form.off, (ms - CONTACT_MS - OFF_FROM) / OFF_MS), chest: chestView(ms, form.lateMs), isHeadSide: ms < CONTACT_MS + 60, trail, ...(ms < VIEW_TO_MS ? standView(form) : {}) };
 }
 
 const mixForm = (from, to, q) => Object.fromEntries(
@@ -311,26 +319,29 @@ export function resetStance(q, style) {
 
 // 構え。体重を小さく左右へ移しながら、バットの先で円を描く
 export function stanceForm(ms = 0, style = undefined) {
-  const { set, length, circle, sway: rhythm, tap = { x: 0, y: 0, tilt: 0 } } = formOf(style);
+  const { set, length, circle, view, wave = 0, sway: rhythm, tap = { x: 0, y: 0, tilt: 0 } } = formOf(style);
   const phase = (ms / SWAY_MS) * Math.PI * 2;
   const sway = Math.sin(phase) * rhythm;
   const beat = Math.max(0, Math.sin(phase * 2)); // 前の足で、軽く拍子を取る
+  const curl = (late) => wave * Math.sin(phase * 2.5 - late); // コンニャク。下から上へ、波が伝わる
   return {
     ...set,
     length,
     frontX: set.frontX + tap.x * beat,
     frontY: set.frontY + tap.y * beat,
     frontTilt: tap.tilt * beat,
-    hipX: set.hipX + sway * 1.5,
+    hipX: set.hipX + sway * 1.5 + curl(0) * 5,
     hipY: set.hipY + Math.cos(phase * 2) * 0.7,
-    headX: set.headX + sway * 0.8,
-    handX: set.handX + sway * 0.8,
+    headX: set.headX + sway * 0.8 + curl(1.1) * 7,
+    lean: set.lean + curl(0.6) * 0.12,
+    handX: set.handX + sway * 0.8 + curl(1.8) * 7,
     handY: set.handY + Math.cos(phase * 2) * 0.8,
     turn: set.turn + Math.sin(phase) * 50 * circle,
-    lift: set.lift - (3 - Math.cos(phase) * 3) * circle,
+    lift: set.lift - (3 - Math.cos(phase) * 3) * circle + curl(2.4) * 24,
     chest: 'side',
     isHeadSide: true,
     trail: [],
+    ...standView({ view }),
   };
 }
 

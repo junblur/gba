@@ -1,7 +1,7 @@
 // 投手の後ろから打者を見る画面を、1枚の画像（RGBA）に組み立てる。
 // 人物は自作キャラの部品（soldier_art.js、専用の絵がある人は gaspar_art.js・unique_shortstop_art.js・unique_pitcher_art.js・hirata_art.js・kuroda_art.js・saeki_art.js・washio_art.js・teim_art.js・touji_art.js・akai_art.js、補充兵は recruit_art.js、対戦相手は rival_art.js、早瀬は相手でも自軍でも hayase_art.js、相手の雪村は yukimura_art.js、相手の轟と鬼頭は tanker_art.js、相手の御影は mikage_art.js、相手の氷室は himuro_art.js、相手の獅子堂は shishidou_art.js、相手の天城は amagi_art.js）、木は art.js の球場を使い、ほかは下の関数で描く。
 import { CIRCLE_SHIFT } from './clutch_routines.js';
-import { drawTwisted, isTwisted, twistedView } from './twist_view.js';
+import { drawBehind, drawProfile, drawTwisted, isTwisted, twistedView } from './twist_view.js';
 import { drawMovingCatcher } from './standing_catcher.js';
 import { drawCatcherGear, drawCatcherMask, drawUmpire, UMPIRE_FOOT, umpireSide } from './plate_gear.js';
 import { ART } from './art.js';
@@ -445,11 +445,13 @@ function drawBatter(img, team, x, { face, hop, form, walk }, rivalFace) {
   blit(img, `foot_left_${team}`, x + form.backX, foot + form.backY - 1);
   if (isBatBehind && !tossed) drawBat(img, grip, form);
   if (areHandsBehind) drawHands();
-  blit(img, partName(`core_${form.isHeadBack && !hasPart(`head_back_${team}`) ? 'open' : form.chest}`, team), chest.x, chest.y, form.lean, waistY);
+  const isBack = form.chest.startsWith('back'); // うしろ姿（一回転や、伝説ノ型）
+  if (isBack) drawBehind(movingPen(img), partName(`near_core_${form.chest}`, team), chest.x, chest.y, form.lean, waistY);
+  else blit(img, partName(`core_${form.chest}`, team), chest.x, chest.y, form.lean, waistY);
   // 投手へ正対したときは、左足のつま先が外（右）を向く
   if (!isFrontBehind) drawFrontFoot();
-  const isBack = form.isHeadBack && hasPart(`head_back_${team}`); // 一回転するあいだの、うしろ姿
-  blit(img, isBack ? `head_back_${team}` : batterHead(team, face, form.isHeadSide, rivalFace), x + form.headX, foot - WAIST + form.headY, form.lean, waistY);
+  if (form.isHeadBack) drawBehind(movingPen(img), partName('near_head_back', team), x + form.headX, foot - WAIST + form.headY, form.lean, waistY);
+  else blit(img, batterHead(team, face, form.isHeadSide, rivalFace), x + form.headX, foot - WAIST + form.headY, form.lean, waistY);
   if (form.dustMs >= 0) drawDust(img, 'mitt', x + form.frontX, foot + form.frontY, form.dustMs);
   drawTrail(img, x, foot, form.trail);
   if (!isBatBehind && !tossed) drawBat(img, grip, form);
@@ -610,6 +612,7 @@ export function drawPitcher(img, team, x, { form }, dust, rivalLook) {
   placeBody(`core_back_${form.back}`, form.hipX, form.hipY - WAIST);
   if (isPivotUp) place('foot_sole', form.pivotX, form.pivotY - 1);
   placeBody('head_back', form.headX, form.headY - WAIST);
+  if (form.isLookingAway) drawProfile(movingPen(img), batterHead(team, 'base', true, rivalLook ?? undefined), nearPoint(x, form.headX, form.headY - WAIST), form.lean, waist);
   if (form.throwZ > 0) drawThrowHand();
   if (form.gloveZ >= 0) place('glove', form.gloveX, form.gloveY);
 }

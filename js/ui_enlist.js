@@ -1,5 +1,5 @@
 // 入隊届の画面。戦功賞（js/ui_reward.js）と同じ、机に置いた紙に書き込む。2枚目の「動作検査」で、動きを見ながらフォームを選ぶ（ui_forms.js）。出すと「受理」の判が押され、話が始まる
-import { BATS, THROWS } from './player_forms.js';
+import { BATS, changeForm, THROWS } from './player_forms.js';
 import { pitchName } from './pitch_types.js';
 import { BALLS, STRENGTHS, strengthNote, strengthsOf } from './strengths.js';
 import { INHERIT, legacyAbilities, loadMerit, planCost } from './merit.js';
@@ -10,7 +10,7 @@ export const STAMP_MS = 1100; // 判が押されてから、話が始まるま�
 const TAP_GUARD_MS = 250; // 続けて2回押しても、判が見える前に飛ばさない
 const DEFAULT_NAME = '前田';
 const POSITIONS = ['投', '捕', '一', '二', '三', '遊', '外'];
-const FIRST_DRAFT = { name: DEFAULT_NAME, pos: '投', hands: { throws: 'R', bats: 'R' }, strength: 'fastball', ball: 'カーブ', forms: {}, tab: 'setup', isDrill: false };
+const FIRST_DRAFT = { name: DEFAULT_NAME, pos: '投', hands: { throws: 'R', bats: 'R' }, strength: 'fastball', ball: 'カーブ', forms: {}, tab: 'pitchLegend', isDrill: false };
 
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const escapeText = (text) => String(text ?? '').replace(/[&<>"']/g, (letter) => ESCAPES[letter]); // 名前は、選手が自由に付けられる
@@ -144,7 +144,7 @@ export function createEnlistment({ submit, root = document, now = () => performa
       if (isTabOf(viewOf(draft.pos), tab)) draft = { ...draft, tab };
     },
     setForm(key, value) {
-      draft = { ...draft, forms: { ...draft.forms, [key]: value } };
+      draft = { ...draft, forms: { ...draft.forms, ...changeForm(key, value) } };
     },
     shuffle() {
       draft = { ...draft, forms: randomForms(viewOf(draft.pos)) };

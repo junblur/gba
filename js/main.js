@@ -42,7 +42,7 @@ import { settleMatch } from './match_settle.js';
 import { renderFeatScreen } from './ui_feats.js';
 import { renderCitationScreen } from './ui_medal.js';
 import { startFormPreview } from './form_preview.js';
-import { FORM_CHOICES } from './player_forms.js';
+import { changeForm, FORM_CHOICES } from './player_forms.js';
 import { firstTab } from './ui_forms.js';
 import {
   closeCitation,
@@ -476,7 +476,7 @@ function handleAction(action, target) {
       const { form, value } = target.dataset;
       if (!Object.hasOwn(FORM_CHOICES[form] ?? {}, value)) break;
       if (state.screen === 'create_hero') enlistment.setForm(form, value);
-      else state.team[0][form] = value;
+      else Object.assign(state.team[0], changeForm(form, value));
       lastForm = form;
       break;
     }

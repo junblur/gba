@@ -2,6 +2,7 @@
 // 動きそのものは batting_form.js と pitching_form.js が持つ
 import { CLUTCH_BAT, CLUTCH_PITCH, clutchOf, withClutch } from './clutch_routines.js';
 import { FINISHES, HOLDS, METHODS, PATHS, STANCES } from './batting_form.js';
+import { BAT_LEGENDS, PITCH_LEGENDS } from './legends.js';
 import { ARMS, KICKS, SETUPS } from './pitching_form.js';
 import { getRunnerList } from './runners.js';
 import { BAT_ROUTINES, PITCH_ROUTINES } from './routines.js';
@@ -10,7 +11,7 @@ export const THROWS = { R: '右', L: '左' };
 export const BATS = { R: '右', L: '左', S: '両' };
 const DEFAULT = {
   throws: 'R', bats: 'R', pitchArm: 'three', setup: 'chest', kick: 'normal',
-  stance: 'square', hold: 'plain', method: 'normal', swingPath: 'level', follow: 'both',
+  stance: 'square', hold: 'plain', method: 'normal', swingPath: 'level', follow: 'both', batLegend: 'none', pitchLegend: 'none',
 };
 
 // 固有の隊員。キーは id
@@ -96,11 +97,11 @@ const TYPE_SWINGS = { slugger: 'power', contact: 'compact', speed: 'compact' };
 // 走者がいるときは、振りかぶる投手も、止まった姿（セット）から投げる。runners は「1塁」などの言葉（runners.js）
 const heldSetup = (setup) => (SETUPS[setup]?.isFacing ? 'chest' : setup);
 export function formsFor(batter, pitcher, tacticId = null, runners = '') {
-  const { stance, hold, method, swingPath, follow, batRoutine } = formOf(batter);
-  const { pitchArm: arm, setup, kick, throws, pitchRoutine } = formOf(pitcher);
+  const { stance, hold, method, swingPath, follow, batRoutine, batLegend } = formOf(batter);
+  const { pitchArm: arm, setup, kick, throws, pitchRoutine, pitchLegend } = formOf(pitcher);
   return {
-    batter: { stance, hold, method, path: swingPath, finish: follow, routine: batRoutine, swing: TACTIC_SWINGS[tacticId] ?? TYPE_SWINGS[batter?.type] ?? 'normal', isLeft: isLeftBatter(batter, pitcher) },
-    pitcher: { arm, setup: getRunnerList(runners).some(Boolean) ? heldSetup(setup) : setup, kick, routine: pitchRoutine, isLeft: throws === 'L' },
+    batter: { stance, hold, method, path: swingPath, finish: follow, legend: batLegend, routine: batRoutine, swing: TACTIC_SWINGS[tacticId] ?? TYPE_SWINGS[batter?.type] ?? 'normal', isLeft: isLeftBatter(batter, pitcher) },
+    pitcher: { arm, setup: getRunnerList(runners).some(Boolean) ? heldSetup(setup) : setup, kick, legend: pitchLegend, routine: pitchRoutine, isLeft: throws === 'L' },
   };
 }
 
@@ -152,9 +153,10 @@ const ARM_EFFECTS = {
 const TORNADO = { free: { k: 0.04, hit: -0.012, walk: 0.022 }, held: { walk: 0.008 }, boostKmh: 2, drain: 0.6, runGuard: -0.1 };
 const isTornado = (pitcher) => Boolean(pitcher) && formOf(pitcher).setup === 'tornado';
 export const isHeldScene = (runners, skill = null) => Boolean(skill) || getRunnerList(runners).some(Boolean);
-export const setupBoost = (pitcher, isHeld) => (isTornado(pitcher) && !isHeld ? TORNADO.boostKmh : 0); // 球速に足す
-export const setupDrain = (pitcher) => (isTornado(pitcher) ? TORNADO.drain : 0); // 打者1人ごとに、余分に疲れる
-export const setupGuard = (pitcher) => (isTornado(pitcher) ? TORNADO.runGuard : 0); // 負なら、奪塁されやすい
+const legendOf = (pitcher) => (pitcher && PITCH_LEGENDS[formOf(pitcher).pitchLegend]) || {}; // 伝説ノ型（legends.js）
+export const setupBoost = (pitcher, isHeld) => (isTornado(pitcher) && !isHeld ? TORNADO.boostKmh : 0) + (legendOf(pitcher).boostKmh ?? 0); // 球速に足す
+export const setupDrain = (pitcher) => (isTornado(pitcher) ? TORNADO.drain : 0) + (legendOf(pitcher).drain ?? 0); // 打者1人ごとに、余分に疲れる
+export const setupGuard = (pitcher) => (isTornado(pitcher) ? TORNADO.runGuard : 0) + (legendOf(pitcher).runGuard ?? 0); // 負なら、奪塁されやすい
 
 const HAND_EFFECTS = [
   { when: ({ isSameHand }) => isSameHand, hit: -0.008 },
@@ -168,10 +170,10 @@ const HOMER_LIMITS = [0.6, 1.55]; // 長打の形を重ねても、ここまで
 
 // course は、投げたコース（inside・outside）。tacticId は、打つ側の作戦
 export function formEffects({ batter, pitcher, pitch, course = null, tacticId = null, isHeld = false }) {
-  const { stance, method, swingPath, bats } = formOf(batter);
+  const { stance, method, swingPath, bats, batLegend } = formOf(batter);
   const { pitchArm: arm, throws } = formOf(pitcher);
   const scene = { pitch, course, tacticId, bats, isSameHand: isLeftBatter(batter, pitcher) === (throws === 'L') };
-  const active = [...HAND_EFFECTS, ...(STANCE_EFFECTS[stance] ?? []), ...(METHOD_EFFECTS[method] ?? []), ...(PATH_EFFECTS[swingPath] ?? []), ...(ARM_EFFECTS[arm] ?? []), ...(isTornado(pitcher) ? [isHeld ? TORNADO.held : TORNADO.free] : [])]
+  const active = [...HAND_EFFECTS, ...(STANCE_EFFECTS[stance] ?? []), ...(METHOD_EFFECTS[method] ?? []), ...(PATH_EFFECTS[swingPath] ?? []), ...(ARM_EFFECTS[arm] ?? []), ...(isTornado(pitcher) ? [isHeld ? TORNADO.held : TORNADO.free] : []), ...(BAT_LEGENDS[batLegend]?.effects ?? []), ...(legendOf(pitcher).effects ?? [])]
     .filter(({ when }) => !when || when(scene));
   const sum = (key) => active.reduce((total, effect) => total + (effect[key] ?? 0), 0);
   const product = (key) => active.reduce((total, effect) => total * (effect[key] ?? 1), 1);
@@ -184,7 +186,8 @@ export const handLabel = (member) => {
   return `${THROWS[throws]}投${BATS[bats]}打`;
 };
 export const battingLabel = (member) => {
-  const { stance, method, swingPath } = formOf(member);
+  const { stance, method, swingPath, batLegend } = formOf(member);
+  if (BAT_LEGENDS[batLegend]) return `${BAT_LEGENDS[batLegend].name}ノ型`;
   const parts = [stance === 'square' && (method !== 'normal' || swingPath !== 'level') ? '' : STANCES[stance].name, method === 'normal' ? '' : METHODS[method].name.replace('打法', ''), swingPath === 'level' ? '' : PATHS[swingPath].name];
   return parts.filter(Boolean).join('・');
 };
@@ -195,13 +198,17 @@ export const pitchingLabel = (member) => {
 // 所作は、いつものものに、好機と窮地のもの（clutch_routines.js）を足して選べる。見た目だけで、強さは変わらない
 const hiragana = (name) => name.replace(/[ァ-ヶ]/g, (letter) => String.fromCharCode(letter.charCodeAt(0) - 96));
 const withClutchKinds = (usual, clutch) => ({ ...usual, ...Object.fromEntries(Object.entries(clutch).map(([id, routine]) => [id, { ...routine, name: hiragana(routine.name) }])) });
+const withNone = (legends) => ({ none: { name: 'なし', gloss: '' }, ...legends });
 export const FORM_CHOICES = {
+  pitchLegend: withNone(PITCH_LEGENDS), batLegend: withNone(BAT_LEGENDS),
   setup: SETUPS, kick: KICKS, pitchArm: ARMS, pitchRoutine: withClutchKinds(PITCH_ROUTINES, CLUTCH_PITCH),
   stance: STANCES, hold: HOLDS, method: METHODS, swingPath: PATHS, follow: FINISHES, batRoutine: withClutchKinds(BAT_ROUTINES, CLUTCH_BAT),
 };
 const notesOf = (choices, plain) => Object.fromEntries(Object.entries(choices).map(([id, { gloss }]) => [id, gloss || plain]));
 // 得意と苦手（good・bad）。無いものは、かたよりなし
+const traitsOf = (legends) => Object.fromEntries(Object.entries(legends).map(([id, { good, bad }]) => [id, { good, bad }]));
 export const FORM_TRAITS = {
+  pitchLegend: traitsOf(PITCH_LEGENDS), batLegend: traitsOf(BAT_LEGENDS),
   setup: { tornado: { good: '三振・球の力', bad: '四球・疲れ・走者' } },
   pitchArm: { over: { good: '三振', bad: '四球がやや増える' }, side: { good: '同じ利き手の打者', bad: '逆の利き手の打者' }, under: { good: 'ゴロ・長打を防ぐ', bad: '三振が減る' } },
   stance: {
@@ -221,3 +228,12 @@ export const FORM_NOTES = {
   ...Object.fromEntries(['batRoutine', 'pitchRoutine'].map((key) => [key, notesOf(FORM_CHOICES[key], 'すぐに構える')])),
   ...Object.fromEntries(Object.entries(FORM_TRAITS).map(([key, traits]) => [key, Object.fromEntries(Object.keys(FORM_CHOICES[key]).map((id) => [id, traits[id] ? `得意：${traits[id].good}　苦手：${traits[id].bad}` : key === 'setup' ? FORM_CHOICES.setup[id].gloss : 'かたよりなし']))])),
 };
+
+// 欄を1つ変えたときに、選手に付ける設定。伝説ノ型を選ぶと部品がそろい、型を形づくる部品を変えると、型が外れる（振り抜きと所作は、型のまま変えられる）
+const LEGENDS = { batLegend: BAT_LEGENDS, pitchLegend: PITCH_LEGENDS };
+const SHAPES = { batLegend: ['stance', 'hold', 'method', 'swingPath'], pitchLegend: ['setup', 'kick', 'pitchArm'] };
+export function changeForm(key, value) {
+  if (LEGENDS[key]) return { [key]: value, ...LEGENDS[key][value]?.parts };
+  const legend = Object.keys(SHAPES).find((id) => SHAPES[id].includes(key));
+  return { [key]: value, ...(legend ? { [legend]: 'none' } : {}) };
+}
