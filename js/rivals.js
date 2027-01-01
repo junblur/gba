@@ -9,6 +9,7 @@ import { ABILITY_DEFS } from './abilities.js';
 import { matchRankOf } from './characters.js';
 import { battingBonus, pitchingBonus } from './match_abilities.js';
 import { BATTER_TYPES } from './shift.js';
+import { withLegends } from './rival_legends.js';
 
 const DEFAULT_TEAM = '第二遊撃隊';
 const DEFAULT_POWER = 50;
@@ -217,9 +218,9 @@ export function rivalTeam(name) {
 }
 
 // 試合に出ている9人。継投のあとは、控え投手が投手の打順に入る
-export function nineOf({ enemyTeam, enemyRelief }) {
+export function nineOf({ enemyTeam, enemyRelief, awakened }) {
   const { players, reliever } = rivalTeam(enemyTeam);
-  return enemyRelief && reliever ? players.map((player) => (player.pos === '投' ? reliever : player)) : players;
+  return withLegends(enemyRelief && reliever ? players.map((player) => (player.pos === '投' ? reliever : player)) : players, awakened); // 本気になった主将は、伝説ノ型になる
 }
 
 export function enemyBatterOf(m) {
