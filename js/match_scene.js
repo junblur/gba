@@ -111,7 +111,7 @@ export function createPlayTimeline(shown, holdMs = 0) {
     if (pivot && ms >= clashMs) return ms < clashMs + clashLength ? { double: { ...pivot, cast: play.cast, lefties: play.lefties, isBroken, ms: ms - clashMs } } : { field: { ...base, ms: ms - clashLength + skipMs } };
     if (play.blunder && clashMs !== null && ms >= clashMs) return ms < clashMs + clashLength ? { blunder: { ...play.blunder, ms: ms - clashMs } } : { field: { ...base, ms: ms - clashLength } };
     if (play.wall && ms >= clashMs) return ms < clashMs + clashLength ? { wall: { ...play.wall, ms: ms - clashMs, look: play.isOwnBatting ? null : lookOf(play.wall.id), isLeft: play.lefties?.includes(play.wall.at), isHome: play.isHome } } : { field: { ...base, ms: ms - clashLength } };
-    if (clashMs !== null && ms >= clashMs) return ms < clashMs + HOME_MS ? { clash: { ...play.home, ms: ms - clashMs, runnerLook: play.isOwnBatting ? lookOf(play.home.runnerId) : null, catcherLook: play.isOwnBatting ? null : lookOf(play.ownCatcherId) } } : { field: { ...base, ms: ms - HOME_MS } };
+    if (clashMs !== null && ms >= clashMs) return ms < clashMs + HOME_MS ? { clash: { ...play.home, ms: ms - clashMs, runnerLook: play.isOwnBatting ? lookOf(play.home.runnerId) : null, catcherLook: play.isOwnBatting ? null : lookOf(play.home.place ? play.home.coverId : play.ownCatcherId), isBag: Boolean(play.home.place) } } : { field: { ...base, ms: ms - HOME_MS } };
     if (!cut || ms < cut.startMs) return { field: { ...base, ms } };
     const sinceMs = ms - cut.startMs - throwMs;
     if (sinceMs < 0) return { thrown: { look: lookOf(play.cutter.id), isLeft: play.cutter.isLeft, ms: sinceMs + throwMs } };
@@ -174,7 +174,7 @@ export function paintDuel(root, pose) {
     if (pose.broken) paintBreak(picture, pose.broken);
     if (isNight && (pose.field || !Object.keys(pose).some((key) => CLOSE_UPS.includes(key)))) lightNight(picture, pose.field ? 'field' : 'duel', performance.now());
     const image = upscale(picture, scale);
-    showBaseTag(wrapper, pose.double ? doubleBase(pose.double, pose.double.ms) : pose.clash ? '本塁' : '');
+    showBaseTag(wrapper, pose.double ? doubleBase(pose.double, pose.double.ms) : pose.clash ? pose.clash.place ?? '本塁' : '');
     wrapper.classList?.toggle('is-field', Boolean(pose.fine || pose.judge || pose.field || pose.dive || pose.blunder || pose.wall || pose.double || pose.grand));
     wrapper.classList?.toggle('is-near', CLOSE_UPS.some((key) => pose[key]));
     wrapper.classList?.toggle('is-wall', Boolean(pose.fine || pose.judge || pose.dive || pose.blunder || pose.wall || pose.double || pose.grand)); // 外野席が見えるよう、上の札をかくす

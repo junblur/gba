@@ -12,7 +12,7 @@ import { getPositionFitRate } from './characters.js';
 import { cursedConditions, gearBuffs, liftedConditions, matchGearNames } from './gear.js';
 import { medalBuffs, tallyPlay } from './medals.js';
 import { toolBuffs } from './island.js';
-import { advanceOnError, ERROR_KINDS, errorHitTrade, errorText, fieldingSkill, rivalNine, rollError } from './fielding_skill.js';
+import { advanceOnError, ERROR_KINDS, errorHitTrade, errorText, fieldingSkill, memberAt, rivalNine, rollError } from './fielding_skill.js';
 import { ATK_TACTICS, DEF_TACTICS } from './tactics.js';
 import { applyQuirks, gambleCards, rollQuirks } from './tactic_quirks.js';
 import { drawTactics as drawCards, EXTRA_LEVEL, extraTactics } from './tactic_draw.js';
@@ -27,7 +27,7 @@ import { enemyBatterOf, enemyBatting, enemyPitcherOf, enemyPitching, enemyPitchi
 import { guestDefense } from './guest_defense.js';
 import { rivalFaceOf, rivalFaceOnField, rollRivalFaces } from './rival_faces.js';
 import { addRecap, startRecap } from './recap.js';
-import { parkOdds, rollGround, traitsOf } from './park_traits.js';
+import { parkOdds, rollGround, sideWeights, traitsOf } from './park_traits.js';
 import { homerWind, isDusty, rollWeather, shiftWind, skyEffect } from './weather.js';
 import { announceFeats } from './feats.js';
 import { playFated } from './fated.js';
@@ -41,7 +41,7 @@ import { autoFoe, finishFoeDouble, startFoeDouble } from './foe_double.js'; impo
 import { autoRundown, catchRunner, finishRundown } from './rundown.js';
 import { advanceHalf, endIfSettled, firstHalf, orderWord } from './innings.js'; import { armEdge, tickWarm } from './bullpen.js';
 import { countDeed } from './match_deeds.js';
-import { playHit, RUNNING_LABEL } from './hit_play.js';
+import { playHit, RUNNING_LABEL } from './hit_play.js'; import { EXTRA_OUT } from './extra_base.js';
 import { measureHomer } from './homer_far.js';
 import { rollOut } from './out_play.js';
 import { notePlay } from './player_record.js';
@@ -533,7 +533,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   } else if (r < kProb + hitProb) {
     const onSecond = isOwnBatting ? team.find(({ name }) => name === runnerNames[1]) : null;
     hit = playHit(m, {
-      bases, names: runnerNames, odds, homerRate: hrProb, dive: skill?.dive, touch: skill?.touch, fielders, batterName, ids: [activeBatter?.id, onSecond?.id], shift: isOwnBatting ? m.enemyShift : m.ownShift, advances: move.advances, isRunnerFree: isCutOff(onSecond),
+      bases, names: runnerNames, odds, homerRate: hrProb, dive: skill?.dive, touch: skill?.touch, fielders, batterName, ids: [activeBatter?.id, onSecond?.id], shift: isOwnBatting ? m.enemyShift : m.ownShift, advances: move.advances, isRunnerFree: isCutOff(onSecond), sides: sideWeights(isOwnBatting ? tendencyOf(chosenTactic?.id) : enemyBatter.tendency, forms.batter.isLeft),
       speed: isOwnBatting ? ownStats.speed + (batAbBonus.speed ?? 0) : runSpeedOf(m, batterName), runSpeed: isOwnBatting ? stealSpeedOf(onSecond, m.pinch) : runSpeedOf(m, runnerNames[1]),
     });
     ({ kind, label, dive } = hit);
@@ -606,7 +606,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   const outsAfterPlay = m.outs;
   const { cutter = null } = hit ?? {};
   const race = hit?.home ?? out?.home; // 本塁の勝負
-  const home = race?.isGoing || race?.isAsked ? { ...race, rivalFace: rivalFaceOf(m, nineOf(m).find(({ name, pos }) => (isOwnBatting ? pos === '捕' : name === race.name)) ?? enemyBatterOf(m)), runnerId: team.find(({ name }) => name === race.name)?.id ?? null } : null;
+  const home = race?.isGoing || race?.isAsked ? { ...race, rivalFace: rivalFaceOf(m, nineOf(m).find(({ name, pos }) => (isOwnBatting ? pos === ({ second: '遊', third: '三' }[race.kind] ?? '捕') : name === race.name)) ?? enemyBatterOf(m)), runnerId: team.find(({ name }) => name === race.name)?.id ?? null, coverId: memberAt(fielders, race.kind === 'second' ? '遊' : '三')?.id } : null;
   const isCutHome = (hit?.label ?? out?.label) === '本塁憤死';
   const wall = hit?.wall ?? out?.wall; // 塀ぎわで跳んだ人
   const parkNote = ground?.gloss ?? out?.gloss ?? (hit?.offWall != null ? traitsOf(m.enemyTeam).offWall.word : hit?.kind === 'homerun' && !hit.wall && traitsOf(m.enemyTeam).overSea ? '海へ、ドボン' : hit?.label === RUNNING_LABEL ? 'ランニング本塁打' : null);
@@ -619,7 +619,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     isLeft: forms.batter.isLeft, park: m.enemyTeam, ...(hit?.offWall != null ? { offWall: hit.offWall } : {}), ...(ground?.look ? { ground: ground.look } : {}),
     outAt: special?.outAt ?? out?.outAt ?? (isCutHome ? 1 : null),
     roll: [Math.random(), Math.random(), Math.random()],
-    ...(error ? { errorAt: error.at, errorKind: error.kind } : {}),
+    ...(error ? { errorAt: error.at, errorKind: error.kind } : {}), ...(hit?.extra ? { extra: hit.extra } : {}),
     ...(isCutHome ? { isCutHome } : hit?.isDivable ? { isDivable: true } : {}),
     ...(home ? { home } : {}),
     ...(dive ? { dive } : {}), ...(hit?.wall ? { wall: hit.wall } : {}), ...out?.field,
@@ -656,7 +656,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     pitchesBefore,
     field,
     ...(error ? { error } : {}),
-    ...(special ? { label: special.label, isGood: special.isGood, bunt: special.bunt, isPass: special.isPass } : label ? { label, isGood: !isCutHome && (runsScored > 0 || label === ADVANCE_LABEL || label === CHOICE_LABEL || ['error', 'single', 'double', 'walk', 'strikeout'].includes(kind)) } : {}),
+    ...(special ? { label: special.label, isGood: special.isGood, bunt: special.bunt, isPass: special.isPass } : label ? { label, isGood: !isCutHome && !Object.values(EXTRA_OUT).includes(label) && (runsScored > 0 || label === ADVANCE_LABEL || label === CHOICE_LABEL || ['error', 'single', 'double', 'walk', 'strikeout'].includes(kind)) } : {}),
     ...(dropped ? { dropped } : {}),
     ...(label === '死球' ? { isHitByPitch: true } : {}),
   }, { batter: activeBatter, power: isOwnBatting ? teamPower : enemyBat.power }), { bases: bases.map(Boolean), outs: outsBefore }, outsAfterPlay);
