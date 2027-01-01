@@ -4,6 +4,7 @@ import { DOUBLE, rateOf } from './double_steal.js';
 import { memberAt } from './fielding_skill.js';
 import { carryOn, plateOf } from './pickoff.js';
 import { notePlay } from './player_record.js';
+import { startRecap } from './recap.js';
 import { runSpeedOf, stealGuard } from './rival_staff.js';
 import { createRng } from './rng.js';
 import { rivalTeam } from './rivals.js';
@@ -83,6 +84,7 @@ export function finishFoeDouble(m, end, hands, pitcherName) {
   if (runs) recordPlay(m, runs, null);
   notePlay(m, { isOwnBatting: false, keepsBatter: true, outs, runs, pitcher: pitcherName });
   m.logs.push(`${m.inning}：敵の重盗！ ${foeLine(foe, end)}${outs ? `（${m.outs}死）` : ''}`);
+  startRecap(m); // ここまでの点は、もう場面で見せた。前の記録を残すと、得点ボードの数字がずれる
   carryOn(m, hands);
   return end;
 }
