@@ -15,6 +15,7 @@ import { boardCues } from './match_cues.js';
 import { classifyPlay, HOLD_MS, NEWS_GAP_MS, showChange, showMatchEffect, showNews } from './match_effects.js';
 import { showWalkIn, takeWalkIn, WALK_IN_CUES, walkInMs } from './mound_walk.js';
 import { rollWait } from './pitch_plan.js';
+import { homeStealCues, showHomeSteal } from './home_steal_view.js';
 import { heldForms } from './player_forms.js';
 import { lookOf } from './player_looks.js';
 import { enemyBatterOf, enemyPitcherOf, nineOf } from './rivals.js';
@@ -270,6 +271,21 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     });
   }
 
+  // 本盗。指示したときに1回だけ見せる
+  function showHomeStealPlay(match) {
+    const { homeSteal } = match;
+    match.homeSteal = null;
+    const art = artOf(match, true);
+    playCues(homeStealCues(homeSteal));
+    walkIn = showHomeSteal(document.querySelector('.rm-field-stage'), {
+      ...homeSteal, thirdLook: art({ name: homeSteal.name }, true).look, batterLook: lookOf(getOwnMemberOnField(getState(), match)?.id), pitcher: getFormsOnField(getState(), match).pitcher,
+      catcherFace: art(memberAt(nineOf(match), '捕'), false).rivalFace, enemyTeam: match.enemyTeam,
+    }, () => {
+      walkIn = null;
+      showIdle();
+    });
+  }
+
   // 隠し球。指示したときに1回だけ見せる
   function showHiddenPlay(match) {
     const { hidden } = match;
@@ -345,6 +361,7 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     if (match.pickoff && !isFresh(match)) match.pickoff = null;
     if (match.pickoff) return void showPickoffPlay(match);
     if (match.double) return void showDoublePlay(match);
+    if (match.homeSteal) return void showHomeStealPlay(match);
     if (match.hidden) return void showHiddenPlay(match);
     if (match.rundown && !match.done) return void showRundownPlay(match);
     if (match.foeDouble && !match.done) return void showFoePlay(match);

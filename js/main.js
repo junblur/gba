@@ -728,7 +728,7 @@ function handleAction(action, target) {
     case 'ab-open': case 'ab-close':
       state.royalMatch.isShowingAbilities = action === 'ab-open';
       break;
-    case 'match-unique': case 'match-huddle': case 'match-pass': case 'match-pickoff': case 'match-hidden': case 'match-double':
+    case 'match-unique': case 'match-huddle': case 'match-pass': case 'match-pickoff': case 'match-hidden': case 'match-double': case 'match-homesteal':
       // すぐには使わず、「使う／やめる」を確かめる
       Object.assign(state.royalMatch, { confirm: action.slice(6), aim: null, isChoosingShift: false });
       break;
