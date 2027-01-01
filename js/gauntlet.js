@@ -9,7 +9,7 @@ import { addRun, meritsFor } from './merit.js';
 import { rivalTeam } from './rivals.js';
 import { ROYAL_MATCH_SCHEDULE } from './royal_match.js';
 import { lineupPower } from './team_power.js';
-import { rollWeather } from './weather.js';
+import { OPEN_PARK, rollWeather } from './weather.js';
 
 const FOREVER = 9999; // 試合が終わるまで続く
 const FOE_POWER = [41, 45, 48, 47, 49, 49]; // 何人目かで決まる、相手の強さ（物語の enemyPower の代わり。選抜隊は育たないので、終盤を低くしてある）
@@ -27,6 +27,7 @@ export const MODS = {
   sick: { name: '集団食中毒', note: '敵は、全員が不調。好機だ', condition: -0.5, isLucky: true },
 };
 const LUCKY_CHANCE = 0.12;
+const OPEN_CHANCE = 0.2; // 次の試合が、柵のない飛行場（park_traits.js の OPEN）になる割合。続けては出ない
 
 const NAMES = { meet: '巧打', power: '長打', speed: '走力', defense: '守備', control: '制球', staminaStat: '持久' };
 const BOON = { one: 12, all: 3, rally: 8, cap: 99 };
@@ -53,7 +54,7 @@ function rollMods(wins, random) {
 }
 
 // 編成を終えて、1人目の相手へ
-export const startRun = (run, random = Math.random) => (isFull(run.picks) && usedCost(run.picks) <= BUDGET ? { ...run, phase: 'road', mods: rollMods(0, random), note: '' } : { ...run, note: isFull(run.picks) ? '点数が足りない。だれかを替えろ。' : '9人そろえろ。' });
+export const startRun = (run, random = Math.random) => (isFull(run.picks) && usedCost(run.picks) <= BUDGET ? { ...run, phase: 'road', mods: rollMods(0, random), isOpen: random() < OPEN_CHANCE, note: '' } : { ...run, note: isFull(run.picks) ? '点数が足りない。だれかを替えろ。' : '9人そろえろ。' });
 
 export function choosePick(run, id) {
   const picks = [...run.picks];
@@ -68,14 +69,14 @@ export function choosePick(run, id) {
 export function prepareRun(state, random = Math.random) {
   const { run } = state.versus;
   const foe = foeOf(run);
-  const match = { ...foe, title: `勝ち抜き戦　第${run.wins + 1}戦`, enemyPower: FOE_POWER[run.wins], isPractice: true, isGauntlet: true };
+  const match = { ...foe, title: `勝ち抜き戦　第${run.wins + 1}戦`, enemyPower: FOE_POWER[run.wins], isPractice: true, isGauntlet: true, isOpen: Boolean(run.isOpen) };
   readyFoe({ versus: { run, match } });
   const fresh = { ...INITIAL_STATE, ...state, morale: 50, items: [], eventFlags: {}, team: runTeam(run), savedLineup: run.lineup ?? null };
   const mods = run.mods.map((id) => MODS[id]);
   const mood = mods.find(({ condition }) => condition !== undefined)?.condition;
   const conditions = rollTeamConditions(rivalTeam(foe.enemyTeam).players, undefined, random);
   const sky = mods.find(({ weather }) => weather)?.weather;
-  const weather = rollWeather(foe.enemyTeam, random);
+  const weather = rollWeather(run.isOpen ? OPEN_PARK : foe.enemyTeam, random);
   const buffs = [...mods.filter(({ effect }) => effect).map(({ name, effect }) => ({ target: 'enemy', effect, duration: FOREVER, label: name })), ...(run.rally ? [{ target: 'team', effect: run.rally, duration: FOREVER, label: '決起' }] : [])];
   return {
     ...fresh, screen: 'match_intro',
@@ -132,7 +133,7 @@ export function takeOffer(run, index, random = Math.random) {
   if (offer.kind === 'art') next.gifts[offer.id] = [...(next.gifts[offer.id] ?? []), offer.abilityId];
   if (offer.kind === 'rally') next.rally = { meet: BOON.rally, control: BOON.rally };
   if (offer.kind === 'scout') { next.picks[offer.index] = offer.id; next.lineup = null; }
-  return { ...next, mods: rollMods(next.wins, random), note: `「${offer.title}」を受け取った。次の相手だ。` };
+  return { ...next, mods: rollMods(next.wins, random), isOpen: !run.isOpen && random() < OPEN_CHANCE, note: `「${offer.title}」を受け取った。次の相手だ。` };
 }
 
 // 試合のあと。引き分けは、同じ相手ともう一度。6人目に勝つか、負けたら終わり

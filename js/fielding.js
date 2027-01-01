@@ -64,6 +64,7 @@ const isOutfieldError = ({ errorAt, shift }) => OUTFIELD.includes(errorAt) && !(
 function chooseType(play, r) {
   const { kind, label, bunt, field } = play;
   if (field.dive?.result === 'catch') return 'dive';
+  if (kind === 'homerun' && traitsOf(field.park).isOpen) return 'hit'; // 柵のない球場。転がる球を追うあいだに、走って返る
   if (kind === 'homerun' || field.wall) return 'homer';
   if (field.foul) return 'foul';
   if (field.infieldFly) return 'popup';
@@ -107,6 +108,11 @@ function swayOf(spots, land, landMs) {
   const at = [0, 1].map((i) => HOME[i] + ((spots[by][i] - HOME[i]) * (far - SWAY_FRONT)) / far);
   return { kind: 'sway', by, at, atMs: landMs * 0.5, side: angle(land) >= angle(spots[by]) ? 1 : -1 };
 }
+
+const OPEN_WIDE = 33; // 転がった球が、天気の札に隠れない幅
+const onScreen = ([x, y]) => { const q = Math.min(1, OPEN_WIDE / (Math.abs(x - HOME[0]) || 1)); return [HOME[0] + (x - HOME[0]) * q, HOME[1] + (y - HOME[1]) * q]; };
+const OPEN_GRAB_MS = { triple: 1900, homerun: 2500 }; // 追いついて拾う時刻
+const OPEN_ROLL = { triple: 1.3, homerun: 1.5 }; // 落ちた所の、何倍の遠さまで転がるか
 
 export function planField(play) {
   const { field, kind, runs, label } = play;
@@ -262,14 +268,16 @@ export function planField(play) {
     }
   } else if (type === 'hit' || type === 'dive') {
     const { dive } = field; // 自操作式で飛びついたとき。from は、捕れなければなったはずの当たり
-    const isDouble = ['double', 'triple'].includes(dive?.from ?? kind); // 三塁打も、外野の奥まで飛ぶ
+    const isDouble = ['double', 'triple', 'homerun'].includes(dive?.from ?? kind); // 三塁打も、外野の奥まで飛ぶ
+    const isRunning = traits.isOpen && isDouble && !dive && kind !== 'double'; // 柵がないので、どこまでも転がる
     const free = Object.entries(spots).filter(([name]) => name !== '捕');
     const isOffWall = field.offWall != null && isDouble && !dive; // 柵に当たって、跳ね返る
     const shot = isOffWall ? offWallSpot(field.offWall, r2, fenceAt, traits.offWall?.at) : hitSpot(isDouble, free, isDouble ? by(traits.long) : weights, r2, GROUND_STYLES[field.ground]);
     const hole = field.ground === 'hole' ? HOLES[Number(shot.at[0] > HOME[0])] : null; // 埋めた穴で、急にはねる
     const land = insideFence(hole ? hopTo(hole, r2, r3) : shot.at);
-    const reach = isDouble ? 1.05 : shot.roll ?? 1.18;
-    const stop = isOffWall ? (traits.offWall?.isStuck ? land : traits.offWall?.at ? [land[0] + (r3 - 0.5) * 34, land[1] + 13] : [0, 1].map((i) => land[i] + ((HOME[i] - land[i]) / distance(HOME, land)) * REBOUND)) : insideFence([HOME[0] + (land[0] - HOME[0]) * reach, HOME[1] + (land[1] - HOME[1]) * reach]);
+    const reach = isRunning ? OPEN_ROLL[kind] : isDouble ? 1.05 : shot.roll ?? 1.18;
+    const stopped = isOffWall ? (traits.offWall?.isStuck ? land : traits.offWall?.at ? [land[0] + (r3 - 0.5) * 34, land[1] + 13] : [0, 1].map((i) => land[i] + ((HOME[i] - land[i]) / distance(HOME, land)) * REBOUND)) : insideFence([HOME[0] + (land[0] - HOME[0]) * reach, HOME[1] + (land[1] - HOME[1]) * reach]);
+    const stop = isRunning ? onScreen(stopped) : stopped;
     const outfielders = field.shift === 'five' ? ['左', '右'] : OUTFIELD;
     const chaser = nearest(outfielders, stop);
     const holeMs = 420;
@@ -316,8 +324,12 @@ export function planField(play) {
       ball.splice(1, 1, { ...ball[1], t0: landMs });
       resultMs = landMs;
     } else {
-      const grabbedMs = Math.max(landMs + (dive ? DIVE_STAY_MS : isDouble ? 450 : 350), (dive ? landMs + DIVE_STAY_MS / 2 : 0) + runTime(chaser, rest));
-      ball.push({ t0: landMs, t1: grabbedMs, from: land, to: rest, arc: 0, isGround: true });
+      const grabbedMs = Math.max(isRunning ? OPEN_GRAB_MS[kind] : 0, landMs + (dive ? DIVE_STAY_MS : isDouble ? 450 : 350), (dive ? landMs + DIVE_STAY_MS / 2 : 0) + runTime(chaser, rest));
+      if (isRunning) { // 速く転がり出し、草にとられて、だんだん遅くなる
+        const mid = [0, 1].map((i) => land[i] + (rest[i] - land[i]) * 0.62);
+        const midMs = landMs + (grabbedMs - landMs) * 0.36;
+        ball.push({ t0: landMs, t1: midMs, from: land, to: mid, arc: 0, isGround: true }, { t0: midMs, t1: grabbedMs, from: mid, to: rest, arc: 0, isGround: true });
+      } else ball.push({ t0: landMs, t1: grabbedMs, from: land, to: rest, arc: 0, isGround: true });
       move(chaser, rest, dive ? landMs + DIVE_STAY_MS / 2 : 0, grabbedMs);
       if (isOffWall && traits.offWall?.isStuck) { // 雪にうまった球。外野手が両手を上げて知らせ、試合が止まる。だれも投げない
         for (let ms = grabbedMs; ms < grabbedMs + 1200; ms += 150) catches.push({ name: chaser, atMs: ms, isHigh: true });
@@ -513,7 +525,7 @@ export function planField(play) {
     clashMs: show ? show.startMs : pivot ? pivot.startMs : field.wall || field.foul?.isWall ? WALL_CLASH_MS : field.home?.isShown ? (field.home.isSafe ? arrivals.get(runners.find(({ from }) => from === (field.home.from ?? 2))) : outRunner.outMs) - CLASH_LEAD_MS : null, // 本塁の勝負（home_play.js）の大写しが始まる時刻
     cut: cut && { startMs: cut.t0, endMs: cut.t1, from: cut.from, to: cut.to },
     runners: runners.map((runner) => ({ ...runner, startMs: leaveMs.get(runner), endMs: arrivals.get(runner) })),
-    endMs: Math.max(resultMs + AFTER_RESULT_MS + (kind === 'homerun' ? FAR_MS : 0), lastBallMs + 250),
+    endMs: Math.max(resultMs + AFTER_RESULT_MS + (kind === 'homerun' && type === 'homer' ? FAR_MS : 0), lastBallMs + 250),
   };
 }
 

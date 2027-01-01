@@ -1,4 +1,5 @@
 // 打ったあとの、上から見たグラウンドの絵。動きは fielding.js が決める
+import { paintAirfield } from './airfield_view.js';
 import { barePatch, filledHole, parkOf, puddle } from './ballparks.js';
 import { drawRing } from './duel_view.js';
 import { fenceColor } from './fence_art.js';
@@ -166,16 +167,17 @@ const backgrounds = new Map();
 // 観客の色は対戦相手ごとに違うので、チームごとに分けて覚えておく
 function background(width, enemyTeam, isHome, ms) {
   const beat = Math.floor(ms / BEAT_MS) % 3;
-  const key = `${enemyTeam}/${width}/${isHome}/${beat}`;
+  const key = `${parkOf(enemyTeam).name}/${enemyTeam}/${width}/${isHome}/${beat}`;
   const [left, right] = isHome ? [enemyColors(enemyTeam), OWN_COLORS] : [OWN_COLORS, enemyColors(enemyTeam)]; // 応援席は、先攻が左、後攻が右
   if (!backgrounds.has(key)) backgrounds.set(key, paintBackground(width, enemyTeam, parkOf(enemyTeam), { left, right }, beat));
   return backgrounds.get(key);
 }
 
-function paintBackground(width, team, { name, field: colors, snow, puddle: water, filled, isMown, isDeck }, fans, beat) {
+function paintBackground(width, team, { name, field: colors, snow, puddle: water, filled, isMown, isDeck, isOpen }, fans, beat) {
   const img = { w: width, h: FIELD_H, data: new Uint8ClampedArray(width * FIELD_H * 4) };
   const home = project(width, [56, 87]);
   if (isDeck) paintSea((x, y, color) => put(img, x, y, color), width, FIELD_H, colors.sea);
+  else if (isOpen) paintAirfield((x, y, color) => put(img, x, y, color), width, FIELD_H, colors, beat);
   else if (WOODS[name]) drawWoods(img, WOODS[name], colors.tree, snow ?? colors.ground);
   else for (let y = 0; y < FIELD_H; y++) for (let x = 0; x < width; x++) {
     put(img, x, y, colors.woods[((x * 7 + y * 13) % 11 < 4) ^ ((x >> 2) + (y >> 2)) % 3 === 0 ? 1 : 0]);
@@ -187,8 +189,8 @@ function paintBackground(width, team, { name, field: colors, snow, puddle: water
     const t = (x / width) * 1.04 - 0.02;
     return Math.round(TOP_Y - 7 + (2 * t - 1) ** 2 * 58 + nearAt(team, spotX(x)) * SCALE_Y);
   });
-  drawStands((x, y, color) => put(img, x, y, color), width, edges.map((edge, x) => edge - highs[x]), { wood: colors.fence, isSnowy: Boolean(snow) }, { left: fanColors(fans.left), right: fanColors(fans.right) }, beat);
-  edges.forEach((edge, x) => {
+  if (!isOpen) drawStands((x, y, color) => put(img, x, y, color), width, edges.map((edge, x) => edge - highs[x]), { wood: colors.fence, isSnowy: Boolean(snow) }, { left: fanColors(fans.left), right: fanColors(fans.right) }, beat);
+  if (!isOpen) edges.forEach((edge, x) => {
     for (let y = edge; y < FIELD_H; y++) {
       const radius = Math.hypot((x - home[0]) * 0.8, (y - home[1]) * 1.25);
       put(img, x, y, isDeck ? deckColor(x, y, Math.round(home[0]), colors) : colors.grass[Math.floor(isMown ? Math.abs(x - home[0] + MOWN_WIDTH / 2) / MOWN_WIDTH : radius / 15) % 2]);

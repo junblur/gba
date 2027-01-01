@@ -58,7 +58,8 @@ export function afterOf(play, plan = null) {
   if (play.grand || play.isBatBroken || play.dropped || play.blunder || play.isHomeChosen || play.isDiveSeen || play.isHitByPitch) return null;
   const dice = diceOf(play);
   const kind = play.bunt ? (play.bunt.ball === 'pop' ? 'hug' : null)
-    : play.kind === 'homerun' ? afterHomer(play, plan, dice)
+    : play.kind === 'homerun' && plan?.type === 'hit' ? null // 走って返る本塁打。見とれずに、すぐ走り出す
+      : play.kind === 'homerun' ? afterHomer(play, plan, dice)
       : play.kind === 'strikeout' ? afterStrikeout(play, dice)
         : play.kind === 'walk' ? (dice < 8 ? 'trot' : null)
           : play.kind === 'out' || plan?.type === 'grounder' ? afterOut(play, plan, dice)
