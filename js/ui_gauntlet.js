@@ -5,7 +5,7 @@ import { renderFace } from './face_image.js';
 import { clearFoe, swapsOf } from './gauntlet_foe.js';
 import { statsOf } from './member_stats.js';
 import { loadMerit } from './merit.js';
-import { traitsOf } from './park_traits.js';
+import { OPEN, traitsOf } from './park_traits.js';
 import { ROYAL_MATCH_SCHEDULE } from './royal_match.js';
 import { renderTeamBadge } from './team_badge.js';
 import { teamRankOf } from './team_power.js';
@@ -74,7 +74,8 @@ function renderRoad(run) {
   return {
     body: `
       <ol class="gn-road">${steps}</ol>
-      <div class="gn-foe">${renderTeamBadge(foe.enemyTeam)}<div><small>第${run.wins + 1}戦</small><b>${foe.enemyTeam}</b><span>${traitsOf(foe.enemyTeam).name}の球場</span></div></div>
+      <div class="gn-foe">${renderTeamBadge(foe.enemyTeam)}<div><small>第${run.wins + 1}戦</small><b>${foe.enemyTeam}</b><span>${run.isOpen ? '' : `${traitsOf(foe.enemyTeam).name}の球場`}</span></div></div>
+      ${run.isOpen ? `<p class="gn-open"><b>球場は、${OPEN.name}！</b><small>${OPEN.gloss}</small><span>${OPEN.note}</span></p>` : ''}
       ${swaps.length ? `<p class="gn-rally">引き抜いた${swaps.map(({ from, to }) => `<b>${from}</b>の代わりに${to}`).join('、')}が出る</p>` : ''}
       <h3 class="gn-head is-mod">敵の異変</h3>
       <ul class="gn-mods">${run.mods.map(renderMod).join('')}</ul>

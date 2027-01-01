@@ -11,7 +11,7 @@ const PERFECT = 9; // 会心の一撃は、さらにのびる
 const COUNT_MS = 700; // 数字が増えていく時間
 
 export function metersOf(play, power = POWER.average) {
-  if (play.kind !== 'homerun' || !play.field) return null;
+  if (play.kind !== 'homerun' || !play.field || traitsOf(play.field.park).isOpen) return null; // 走って返る本塁打は、飛距離を数えない
   const [x, y] = planField(play).ball[0].to;
   const angle = Math.atan2(x - HOME[0], HOME[1] - y) * (180 / Math.PI);
   const fence = REAL.center - (REAL.center - REAL.pole) * Math.min(1, Math.abs(angle) / POLE_ANGLE);
