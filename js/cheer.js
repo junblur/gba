@@ -3,7 +3,7 @@
 import { drawPlace } from './cheer_ground.js';
 import { drawCatcherGear, drawCatcherMask } from './plate_gear.js';
 import { lookOf } from './player_looks.js';
-import { batterHead, composePark, partName, penOf } from './duel_view.js';
+import { batterHead, composePark, handName, partName, penOf } from './duel_view.js';
 
 const LENGTH_MS = { hero: 2300, escape: 2300, victory: 2900, regret: 2300 };
 export const cheerMs = ({ kind, isOver }) => (isOver ? 2900 : LENGTH_MS[kind]);
@@ -38,7 +38,7 @@ export function drawPerson(pen, { look, x, ground = GROUND, face = 'base', hop =
   if (gear) drawCatcherGear(pen, x, neck, foot, { spread: 11, isRival: look === 'rival' });
   pen.blit(batterHead(look, face, false, rivalFace), x, neck + headY);
   if (gear) drawCatcherMask(pen, x, neck + headY, look === 'rival');
-  for (const side of ['left', 'right']) pen.blit(`hand_${side}_${look}`, x + hands[side][0], neck + hands[side][1]);
+  for (const side of ['left', 'right']) pen.blit(handName(side, look, rivalFace), x + hands[side][0], neck + hands[side][1]);
 }
 
 // こぶしを低くため、突き上げる

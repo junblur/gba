@@ -60,6 +60,7 @@ import { foeHomeRates, playFoeHome } from './foe_home.js';
 import { showFoeHome } from './foe_home_view.js';
 import { showRundown } from './rundown_view.js';
 import { getRunnerList } from './runners.js';
+import { RISE_CUES, showRise } from './ash_rise_view.js';
 import { endWord, takeSilence, takeWatchNews, watchOf } from './record_watch.js';
 import { showSilence, SILENCE_CUES } from './record_watch_view.js';
 import { isEndGood, newsWord, showWatchWord } from './ui_record_watch.js';
@@ -291,6 +292,15 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     });
   }
 
+  // 疲れ切った敵の投手が、立ち上がる
+  function showRisePlay(match, next = showIdle) {
+    const { riseScene: { name } } = match; match.riseScene = null;
+    playCues(RISE_CUES);
+    walkIn = showRise(document.querySelector('.rm-field-stage'), { name, rivalFace: rivalFaceOf(match, enemyPitcherOf(match)), enemyTeam: match.enemyTeam }, () => {
+      walkIn = null; document.querySelector('.bp-bar.is-waiting')?.classList.remove('is-waiting');
+      next();
+    });
+  }
   // 大記録が二ノ段に入ったとき、ベンチが静まりかえる
   function showBenchSilence(match, { name }) {
     const team = getMatchTeam(getState(), match);
@@ -422,6 +432,7 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     if (match.pickoff && !isFresh(match)) match.pickoff = null;
     if (match.pickoff) return void showPickoffPlay(match);
     if (match.warmScene) return void showWarmPlay(match);
+    if (match.riseScene && !match.done && !isBoardWaiting) return void showRisePlay(match);
     const silence = match.done ? null : takeSilence(match);
     if (silence) return void showBenchSilence(match, silence);
     if (match.double) return void showDoublePlay(match);
@@ -474,6 +485,7 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     render();
     stopIdle();
     if (getState().royalMatch.steal) return void showStealPlay(getState().royalMatch, showBoard);
+    if (getState().royalMatch.riseScene && getState().royalMatch.recap.isRiseFirst) return void showRisePlay(getState().royalMatch, showBoard);
     activeBoard = startBoard({
       screen: document.querySelector('.game-screen'),
       match: getState().royalMatch,
