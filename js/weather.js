@@ -1,3 +1,5 @@
+import { hasOpenHome } from './park_traits.js';
+
 // 試合の天気と風。試合ごとに1回決める（match.weather）。天気は変わらず、風だけが3回ごとに少し変わる。数字はすべてここで調整する。
 // 風向きは16方位（0が北で、時計回り）。球場ごとに、本塁から見た外野の向き（FACING）が違うので、同じ風でも追い風にも向かい風にもなる
 const POINTS = ['北', '北北東', '北東', '東北東', '東', '東南東', '南東', '南南東', '南', '南南西', '南西', '西南西', '西', '西北西', '北西', '北北西'];
@@ -29,13 +31,14 @@ const NUMBERS = ['〇', '一', '二', '三', '四', '五', '六', '七', '八', 
 const roll = (random, size) => Math.min(size - 1, Math.floor(random() * size));
 
 export function rollWeather(enemyTeam, random = Math.random) {
-  const { facing, usual, speed: [low, high], wet, isSnowy } = parkOf({ park: enemyTeam });
+  const park = hasOpenHome(enemyTeam) ? OPEN_PARK : enemyTeam; // 飛行場が本拠地の部隊
+  const { facing, usual, speed: [low, high], wet, isSnowy } = parkOf({ park });
   const luck = random();
   const dry = luck < (1 - wet) * CLEAR_SHARE ? 'clear' : 'cloud';
   const sky = luck < 1 - wet ? dry : isSnowy ? 'snow' : 'rain';
   const from = usual !== undefined && random() < USUAL_CHANCE ? (usual + roll(random, 3) - 1 + POINTS.length) % POINTS.length : roll(random, POINTS.length);
   // 弱い風ほど多い。その球場でいちばん強い風は、まれ
-  return { sky, from, speed: Math.round(low + ((random() + random()) / 2) ** 1.25 * (high - low)), facing, ...(PARKS[enemyTeam] ? { park: enemyTeam } : {}) };
+  return { sky, from, speed: Math.round(low + ((random() + random()) / 2) ** 1.25 * (high - low)), facing, ...(PARKS[park] ? { park } : {}) };
 }
 
 // 風の、外野へ押す分（out。向かい風なら負）と、右翼へ流す分（side）。どちらも米

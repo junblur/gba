@@ -4,7 +4,7 @@ import { OWN_TEAM_NAME, ownTeamName, TEAM_NAMES } from './team_colors.js';
 const BADGE_ORDER = [OWN_TEAM_NAME, ...TEAM_NAMES]; // tools/art/faceoff_parts.py と faceoff_small.py の BADGES と同じ順
 const GUEST_BADGE = BADGE_ORDER.length; // 他部隊との対戦の相手は、だれでも同じ部隊章
 const SHORT_NAMES = {
-  [OWN_TEAM_NAME]: '補給隊', 第二遊撃隊: '遊撃隊', 北嶺守備隊: '北嶺隊', 鉄甲連隊: '鉄甲隊', 近衛独立隊: '近衛隊', 黒鉄大隊: '黒鉄隊', 帝国選抜隊: '帝国隊', 海王団: '海王団', // 自軍の「選抜隊」（gauntlet.js）と分ける
+  [OWN_TEAM_NAME]: '補給隊', 第二遊撃隊: '遊撃隊', 北嶺守備隊: '北嶺隊', 鉄甲連隊: '鉄甲隊', 近衛独立隊: '近衛隊', 黒鉄大隊: '黒鉄隊', 帝国選抜隊: '帝国隊', 海王団: '海王団', 灰燼特攻飛行隊: '灰燼隊', // 自軍の「選抜隊」（gauntlet.js）と分ける
 };
 const SHORT_LENGTH = 3;
 

@@ -5,7 +5,7 @@ import { BAT_LEGENDS, PITCH_LEGENDS } from './legends.js';
 const LATE_INNING = 7;
 export const RIVAL_LEGENDS = {
   早瀬: { batLegend: 'furiko' }, 雪村: { batLegend: 'tenbin' }, 鬼頭: { batLegend: 'sori' }, 御影: { batLegend: 'level' }, 獅子堂: { batLegend: 'ippon' }, 黒サソリ: { batLegend: 'konnyaku' },
-  氷室: { pitchLegend: 'nidan' }, 天城: { pitchLegend: 'masakari' }, シャーク: { pitchLegend: 'submarine' },
+  氷室: { pitchLegend: 'nidan' }, 天城: { pitchLegend: 'masakari' }, シャーク: { pitchLegend: 'submarine' }, 燃エル男: { pitchLegend: 'tornado' },
 };
 const LISTS = { batLegend: BAT_LEGENDS, pitchLegend: PITCH_LEGENDS };
 

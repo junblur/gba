@@ -1,7 +1,7 @@
 // 凡退の中身を、もう一段くわしく決める。邪飛（ファウルフライ）・内野飛球（インフィールドフライ）・本塁併殺・三重殺。数字はすべてここで調整する。
 // 邪飛と内野飛球は、ふつうの凡退の一部を置きかえるだけなので、勝ちやすさは変わらない
 import { memberAt } from './fielding_skill.js';
-import { isOnOpenField } from './park_traits.js';
+import { isOpenAt } from './park_traits.js';
 import { BROKEN_LABEL, resolveOut } from './shift.js';
 import { playFly, rollChoice, SAC_LABEL, THIRD } from './third_runner.js';
 
@@ -22,11 +22,11 @@ const FRONT_SHIFTS = ['in', 'five'];
 // 宣告する条件。無死か1死で、走者が一・二塁か満塁。打球は、内野手が楽に捕れるフライ（バントやライナーは入らない）
 export const canCallInfieldFly = ([first, second], outs) => outs < 2 && Boolean(first && second);
 
-function rollFoul(result, { fielders }, random) {
+function rollFoul(result, { fielders, park }, random) {
   const roll = random();
   const [at] = FOUL_FIELDERS.find(([, sum]) => roll < sum);
   const { name = '野手', id = null } = memberAt(fielders, at) ?? {};
-  const wall = random() < OUTS.wall && at !== '捕' && !isOnOpenField() ? { at, name, id, result: 'catch', isFoul: true } : null; // 塀ぎわの大写し（wall_view.js）
+  const wall = random() < OUTS.wall && at !== '捕' && !isOpenAt(park) ? { at, name, id, result: 'catch', isFoul: true } : null; // 塀ぎわの大写し（wall_view.js）
   return { ...result, label: FOUL, gloss: wall ? '塀ぎわのファウルフライ' : 'ファウルフライ', text: `の打球は線の外へ。${name}が${wall ? '塀ぎわで' : ''}捕って、${FOUL}`, field: { foul: { at, isWall: Boolean(wall) } }, wall };
 }
 
@@ -48,7 +48,7 @@ function rollDouble(result, bases, outs, { names, shift }, random) {
   return { ...result, outAt: 0, field: { forced: names[0] } };
 }
 
-// scene は { names, shift, fielders（守っている9人）, tendency（打球の傾向） }。
+// scene は { names, park（相手の部隊の名前）, shift, fielders（守っている9人）, tendency（打球の傾向） }。
 // 返り値は resolveOut に、gloss（やさしい言葉）・text（記録の文）・outAt（アウトになった走者の塁）・names・field（fielding.js の材料）・wall を足したもの
 export function rollOut(bases, outs, odds, scene, random = Math.random) {
   const { third } = scene; // 3塁の走者の材料（third_runner.js）
