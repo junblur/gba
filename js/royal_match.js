@@ -51,7 +51,7 @@ import { needsDefense } from './substitution.js';
 import { extraMatchOf } from './extra_matches.js';
 import { bendRunning, momentsOf, noteTurn, tryPickoff } from './ability_moments.js';
 import { extraLevelOf, hasSuppressRed, highBallEdge, matchupOf, pitchEdge, withKind } from './matchup.js';
-import { placeRunners, playSmallBall, runnerToGo } from './small_ball.js';
+import { placeRunners, playSmallBall, runnerToGo } from './small_ball.js'; import { feintOf, twistPlan, useFeint, WAIT } from './feint_tactics.js';
 import { CHOICE_LABEL, thirdOf } from './third_runner.js';
 import { noteSteal } from './steal_play.js';
 import { handleMessenger } from './messengers.js';
@@ -459,8 +459,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   walkProb = Math.max(0.02, walkProb + edge.walk);
   odds = parkOdds({ ...odds, dp: odds.dp * edge.dp * ball.dp }, m.enemyTeam, { tendency: isOwnAttack ? tendencyOf(chosenTactic?.id) : enemyBatter.tendency, isLeft: forms.batter.isLeft }); // 球場の形
 
-  const wet = skyEffect(m.weather);
-  walkProb += wet.walks;
+  const wet = skyEffect(m.weather); walkProb += wet.walks;
   hrProb = Math.min(MAX_HOMER_RATE, (hrProb + high.homer) * odds.homer * edge.homer * ball.homer * homerWind(m.weather, abilitiesOf(hitter).some(({ trigger }) => trigger === 'tailwind')));
   hitProb = Math.max(0.05, hitProb - walkProb * WALK_HIT_TRADE);
   if (isOwnAttack) walkProb += batAbBonus.walkDrawn || 0; // 安打を減らしたあとに足すので、凡退だけが減る
@@ -469,6 +468,8 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   if (isRivalDefense) hitProb = Math.max(0.05, hitProb - errorHitTrade(fielders));
   if (!(chosenTactic?.id in BUNTS)) hitProb = Math.max(0.05, hitProb + odds.hit);
 
+  const feint = feintOf(m, chosenTactic); // 消耗戦と偽装軽打（feint_tactics.js）
+  if (feint) ({ strikeout: kProb, hit: hitProb, homer: hrProb, walk: walkProb } = useFeint(m, feint, { strikeout: kProb, hit: hitProb, homer: hrProb, walk: walkProb }, { tactic: chosenTactic, forms, labels: abilityLabels, stat: isOwnAttack ? enemyPit.pitcher.staminaStat : pitchingStatsOf(activePitcher).stamina }));
   ({ strikeout: kProb, hit: hitProb, homer: hrProb, walk: walkProb, odds } = bendOdds({ strikeout: kProb, hit: hitProb, homer: hrProb, walk: walkProb }, odds, move));
   if (skill) ({ strikeout: kProb, hit: hitProb, homer: hrProb, walk: walkProb } = skillOdds(skill, { strikeout: kProb, hit: hitProb, homer: hrProb, walk: walkProb })); // 自操作式の腕前
 
@@ -584,7 +585,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   m.tally = tallyPlay(m.tally, isOwnBatting, kind); // 勲章（medals.js）で使う
   if (isOwnBatting && kind === 'homerun' && activeBatter?.id === 'hero') m.heroHomers = (m.heroHomers ?? 0) + 1; // ごほうび（match_reward.js）で使う
 
-  const pitches = special?.isPass ? passPitches() : (special?.keepsBatter ? [] : dropThreeBuntFouls(rollPitchCalls(kind), special?.bunt)).map((pitch) => ({ ...pitch, ...throwPitch(thrower, throwing) }));
+  const pitches = special?.isPass ? passPitches() : (special?.keepsBatter ? [] : dropThreeBuntFouls(rollPitchCalls(kind, Math.random, feint === WAIT), special?.bunt)).map((pitch) => ({ ...pitch, ...throwPitch(thrower, throwing) }));
   const pitchingSide = isOwnBatting ? 'enemy' : 'team';
   const pitchesBefore = m.pitchCount[pitchingSide];
   m.pitchCount[pitchingSide] += pitches.length + 1;
@@ -681,7 +682,7 @@ function readyOpponent(state, m) {
   m.quirks = rollQuirks(m, getOwnMemberOnField(state, m));
   m.enemyPlan = m.half === 'bottom' ? pickEnemyPlan(scene) : null;
   if (m.enemyPlan && !m.enemyPlan.tacticId && !m.enemyPlan.hasSign) m.enemyPlan = pickRunPlan(m, scene.bases) ?? m.enemyPlan;
-  m.enemyPlan = readPlan(m, m.enemyPlan, m.activePitcherName);
+  m.enemyPlan = readPlan(m, twistPlan(m, m.enemyPlan), m.activePitcherName);
 }
 
 const drawTactics = (state, m) => gambleCards(drawCards(state, m), m, getOwnMemberOnField(state, m));

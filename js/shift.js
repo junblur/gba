@@ -42,7 +42,7 @@ const TRAJECTORIES = {
 export const trajectoryOf = (level) => TRAJECTORIES[level] ?? TRAJECTORIES[DEFAULT_TRAJECTORY];
 
 // 自軍の打者は、選んだ作戦で傾向が決まる
-const TACTIC_TENDENCIES = { pull: 'pull', opposite: 'opposite', center: 'contact', contact: 'contact', grounder: 'ground', swing: 'slugger' };
+const TACTIC_TENDENCIES = { pull: 'pull', opposite: 'opposite', center: 'contact', contact: 'contact', grounder: 'ground', swing: 'slugger', slash: 'contact', wait: 'contact' };
 export const tendencyOf = (tacticId) => TACTIC_TENDENCIES[tacticId] ?? 'normal';
 
 // 相手の打者の型。だれがどの型かは rivals.js で決める。数字は、チームの戦力への上乗せ（弾道 trajectory だけは、低い1〜高い4の値そのもの）

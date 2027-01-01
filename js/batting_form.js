@@ -250,8 +250,14 @@ const withOff = (form, off, q) => (off && q > 0
 const VIEW_TO_MS = LIFT_MS - 60;
 const standView = ({ view }) => (view ? { chest: view, isHeadSide: view !== 'front' } : {});
 
+// バントの構えから打つ作戦（feint_tactics.js の偽装軽打）。早めにバットを寝かせ、投手が投げるころに引いて、構えなおす
+const SLASH_TURN = { from: CONTACT_MS - 1120, to: CONTACT_MS - 860, hold: CONTACT_MS - 560, back: CONTACT_MS - 330 };
+const slashShare = (ms) => smooth(Math.min(1, Math.max(0, (ms - SLASH_TURN.from) / (SLASH_TURN.to - SLASH_TURN.from)))) * (1 - smooth(Math.min(1, Math.max(0, (ms - SLASH_TURN.hold) / (SLASH_TURN.back - SLASH_TURN.hold)))));
+
 // 振るフォーム。trail は、直前にバットが通った場所（残像）
 export function swingForm(ms, style) {
+  const q = style?.isSlash ? slashShare(ms) : 0;
+  if (q > 0) return { ...blendBunt(q, style), ...mixForm(sampleForm(ms, formOf(style)), BUNT, q) }; // 引くときは、踏み込みの途中へつなぐ
   const form = formOf(style);
   const isSweeping = ms > LAUNCH_MS + 10 && ms < FINISH_MS - 60;
   const trail = isSweeping ? [64, 56, 48, 40, 32, 24, 16, 8, 0].map((before) => sampleForm(Math.max(LAUNCH_MS, ms - before), form)) : [];

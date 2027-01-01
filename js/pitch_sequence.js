@@ -6,6 +6,7 @@ const MAX_STRIKES = 2; // 決着の前までに取れる数
 const MAX_CALLS = 6;
 const LONG_CALLS = 4;
 const FINISH_CHANCE = 0.38; // 決着できるカウントで、次の球が最後になる割合
+const [LONG_FINISH, LONG_MAX] = [0.2, 8]; // 粘る打席
 const SPOTS = 3; // コースの種類の数（位置は duel_motion.js）
 const CALLS = [
   { call: 'ball', weight: 42 },
@@ -38,14 +39,17 @@ function nextCount(call, { balls, strikes }) {
 }
 
 // 最後の1球を除いた判定の並び。balls・strikes は、その球のあとのカウント。
-export function rollPitchCalls(kind, random = Math.random) {
+// isLong は、打者が粘る作戦（feint_tactics.js の消耗戦）のとき
+export function rollPitchCalls(kind, random = Math.random, isLong = false) {
+  const [finish, most] = isLong ? [LONG_FINISH, LONG_MAX] : [FINISH_CHANCE, MAX_CALLS];
   const calls = [];
   let count = { balls: 0, strikes: 0 };
   for (;;) {
-    if (canFinish(kind, calls, count) && (calls.length >= MAX_CALLS || random() < FINISH_CHANCE)) return calls;
+    if (canFinish(kind, calls, count) && (calls.length >= most || random() < finish)) return calls;
     // 四球の打席が長引いたら、ボールを続けて決着へ進める
     const mustWalk = kind === 'walk' && calls.length >= LONG_CALLS && count.balls < MAX_BALLS;
-    const call = mustWalk ? 'ball' : pickCall(count, random);
+    const picked = mustWalk ? 'ball' : pickCall(count, random);
+    const call = isLong && picked === 'swinging' ? 'looking' : picked; // 粘る打者は、空振りせずに見送る
     count = nextCount(call, count);
     calls.push({ call, ...count, spot: Math.floor(random() * SPOTS) });
   }
