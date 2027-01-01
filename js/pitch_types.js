@@ -65,17 +65,18 @@ export const rivalSpecial = (enemyTeam) => RIVAL_PITCHES[enemyTeam]?.breakingBal
 
 const STRAIGHT_WEIGHT = 5;
 const CHANGEUP_TACTIC = 2.2; // 緩急重視で、変化球を増やす倍率
+const INSIDE_TACTIC = 1.8; // 内角攻めで、直球を増やす倍率
 const KMH_SPREAD = 3;
 const TIRED_LOSS = 0.08; // 疲れ切ったときに落ちる速さの割合
 
 // 疲れると、いちばん速い球も遅くなる
 const topSpeedOf = (speedKmh, freshness) => speedKmh * (1 - TIRED_LOSS * (1 - freshness));
 
-// 1球の球種と速さ。freshness は残りの元気（1 が満タン）
-export function throwPitch(pitcher, { tacticId, freshness = 1, boost = 0 } = {}, random = Math.random) {
+// 1球の球種と速さ。freshness は残りの元気（1 が満タン）、mix は直球の好み（sit_on.js）
+export function throwPitch(pitcher, { tacticId, freshness = 1, boost = 0, mix = 1 } = {}, random = Math.random) {
   const balls = pitcher?.breakingBalls ?? [];
   const share = tacticId === 'changeup' ? CHANGEUP_TACTIC : 1;
-  const choices = [[null, STRAIGHT_WEIGHT], ...balls.map((ball) => [ball, (2 + levelOf(ball) * 0.4) * share])];
+  const choices = [[null, STRAIGHT_WEIGHT * mix * (tacticId === 'inside' ? INSIDE_TACTIC : 1)], ...balls.map((ball) => [ball, (2 + levelOf(ball) * 0.4) * share])];
   let rest = random() * choices.reduce((sum, [, weight]) => sum + weight, 0);
   const [ball] = choices.find(([, weight]) => (rest -= weight) < 0) ?? choices[0];
   return pitchWith(pitcher, ball, freshness, random, boost);

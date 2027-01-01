@@ -664,6 +664,9 @@ function handleAction(action, target) {
     case 'match-aim':
       state.royalMatch.aim = { ...state.royalMatch.aim, side: target.dataset.side };
       break;
+    case 'match-sit':
+      state.royalMatch.sit = target.dataset.sit || null;
+      break;
     case 'match-aim-cancel':
       state.royalMatch.aim = null;
       break;

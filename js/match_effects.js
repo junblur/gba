@@ -1,5 +1,6 @@
 // 御前試合の演出。1打席の結果を3段階の強さに分け、試合画面に重ねる。
 // 動きと時間は style.css の .fx-* が持つ。試合の計算には影響しない。
+import { sitWord } from './sit_on.js';
 import { takeNotices } from './rival_staff.js';
 import { createCallPaper } from './call_paper.js';
 import { ERROR_KINDS } from './fielding_skill.js';
@@ -39,7 +40,7 @@ export function describeEffect(play) {
     // isGood は打つ側から見た成否。相手の成功は、こちらには悪い知らせ
     tone: (play.isGood ?? !isOut) === play.isOwnBatting ? 'good' : 'bad',
     title: isDecisivePlay(play) ? '勝ち越し！' : play.label ?? PLAY_LABELS[play.kind],
-    gloss: play.parkNote ?? (play.wall?.result === 'catch' ? '本塁打をもぎ取る' : play.dropped ? '三振でも一塁へ' : play.error ? ERROR_KINDS[play.error.kind].gloss : play.cutter || (play.home?.isShown && !play.home.isSafe) ? `${play.home?.place ?? '本塁'}でアウト` : play.home?.isShown && play.home.place ? '欲張り走塁' : ''),
+    gloss: play.parkNote ?? (play.wall?.result === 'catch' ? '本塁打をもぎ取る' : play.dropped ? '三振でも一塁へ' : play.error ? ERROR_KINDS[play.error.kind].gloss : play.cutter || (play.home?.isShown && !play.home.isSafe) ? `${play.home?.place ?? '本塁'}でアウト` : play.home?.isShown && play.home.place ? '欲張り走塁' : play.sit ? sitWord(play.sit)[0] : ''),
     detail: `${play.error?.name ?? play.diver ?? (play.wall?.result === 'catch' ? play.wall.name : null) ?? play.cutter?.name ?? (play.home?.isShown ? play.home.name : null) ?? play.batterName}${play.runs > 0 ? `　${play.runs}点` : ''}`,
     particleCount: PARTICLE_COUNT[tier],
   };
