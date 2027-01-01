@@ -2,6 +2,7 @@
 // 姿勢は duel_motion.js、絵の組み立ては duel_view.js。
 import { idlePose, PITCH_TIMING, pitchPose, playPose, resetPose, TIMING } from './duel_motion.js';
 import { composeDuel } from './duel_view.js';
+import { afterOf, afterWaitMs } from './after_swing.js';
 import { aimOf } from './batted_spots.js';
 import { planField } from './fielding.js';
 import { cuesOf } from './match_cues.js';
@@ -73,7 +74,11 @@ function layPitches(pitches, leadMs) {
 
 // 時刻（ミリ秒）から姿勢を決める。最後の1球の前に play.pitches の球が並ぶ。holdMs は、打った瞬間に止める時間
 export function createPlayTimeline(shown, holdMs = 0) {
-  const play = shown.manual || shown.word || shown.isHeld ? { ...shown, forms: heldForms(shown.forms) } : shown;
+  const held = shown.manual || shown.word || shown.isHeld ? { ...shown, forms: heldForms(shown.forms) } : shown;
+  // 打球が飛んだら、グラウンドを上から見た映像に変える（fielding.js）
+  const plan = held.field ? planField(held) : null;
+  const after = afterOf(held, plan); // 打ったあとの、打者の動き
+  const play = after ? { ...held, after } : held;
   const leadMs = leadMsOf(play.forms?.pitcher?.setup);
   const laid = layPitches(play.pitches ?? [], leadMs);
   const last = laid[laid.length - 1];
@@ -82,10 +87,8 @@ export function createPlayTimeline(shown, holdMs = 0) {
   const lastExtraMs = extraFlightMs(play.lastPitch?.kmh);
   const contactMs = lastOffsetMs + TIMING.contact + lastExtraMs;
 
-  // 打球が飛んだら、グラウンドを上から見た映像に変える（fielding.js）
-  const plan = play.field ? planField(play) : null;
   const { grand } = play; // 会心の本塁打。打った瞬間から、特別な場面に替わる
-  const fieldMs = contactMs + (grand ? 0 : holdMs + (play.isBatBroken ? BREAK_MS : FIELD_CUT_MS));
+  const fieldMs = contactMs + (grand ? 0 : holdMs + (play.isBatBroken ? BREAK_MS : FIELD_CUT_MS + afterWaitMs(after)));
 
   // 曳光弾。投げる瞬間に大写しをはさみ、光が走るあいだは、ゆっくり進める。atOf は、守りの映像の時刻が、打席の何ミリ秒目になるか
   const cut = plan?.cut ?? null;

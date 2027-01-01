@@ -31,7 +31,7 @@ const OWN_FORMS = {
 const RIVAL_FORMS = {
   早瀬: { bats: 'L', method: 'pendulum', swingPath: 'down', follow: 'stop' }, 小暮: { stance: 'closed' }, 立花: { stance: 'open' }, 熊谷: { method: 'flamingo' }, 野沢: { method: 'slide' }, 楠: { bats: 'L', method: 'slide' }, 浅井: { stance: 'closed' }, 戸倉: {}, 風間: { pitchArm: 'over', setup: 'windup' },
   笹森: { bats: 'L' }, 白戸: { bats: 'S', stance: 'closed' }, 雪村: { method: 'kannushi', swingPath: 'inside' }, 大沼: { bats: 'L', throws: 'L', stance: 'open', hold: 'carry' }, 鳴海: {}, 三上: { bats: 'L', method: 'pendulum' }, 工藤: { stance: 'closed' }, 葛西: {}, 氷見: { pitchArm: 'under', setup: 'low', kick: 'quick' },
-  鍛冶: {}, 金森: { stance: 'open' }, 岩城: { method: 'kannushi' }, 鬼頭: { method: 'flamingo', stance: 'wide', swingPath: 'golf', follow: 'high' }, 轟: { bats: 'L', throws: 'L', method: 'flamingo', follow: 'high' }, 荒巻: {}, 釜石: { bats: 'L', stance: 'open', hold: 'front' }, 石塚: { stance: 'closed' }, 火野: { pitchArm: 'over', setup: 'windup', kick: 'high' },
+  鍛冶: {}, 金森: { stance: 'open' }, 岩城: { method: 'kannushi' }, 鬼頭: { method: 'flamingo', stance: 'wide', swingPath: 'golf', follow: 'high' }, 轟: { bats: 'L', throws: 'L', method: 'flamingo', follow: 'high' }, 荒巻: {}, 釜石: { bats: 'L', stance: 'open', hold: 'front' }, 石塚: { stance: 'closed' }, 火野: { pitchArm: 'over', setup: 'tornado' },
   水無瀬: { bats: 'S' }, 桂木: { bats: 'L', stance: 'closed' }, 御影: { bats: 'L', method: 'pendulum', swingPath: 'inside', follow: 'sweep' }, 榊原: { method: 'kannushi' }, 藤代: { stance: 'open' }, 綾瀬: { stance: 'closed' }, 六条: { method: 'slide' }, 花房: { bats: 'L', throws: 'L' }, 真壁: { throws: 'L', bats: 'L', pitchArm: 'three', setup: 'relaxed' },
   影山: { bats: 'L', method: 'pendulum' }, 松下: { stance: 'closed' }, 黒部: { stance: 'open' }, 砧: { method: 'kannushi', follow: 'whip' }, 桐谷: { bats: 'L', stance: 'closed' }, 墨田: {}, 灰原: { bats: 'L' }, 夜久: { bats: 'S' }, 氷室: { throws: 'L', bats: 'L', pitchArm: 'side', setup: 'face', kick: 'quick' },
   一文字: { bats: 'L', stance: 'open', method: 'pendulum' }, 如月: { bats: 'S', stance: 'closed' }, 神代: { stance: 'closed', method: 'kannushi' }, 獅子堂: { throws: 'L', bats: 'L', method: 'flamingo', swingPath: 'upper', follow: 'high' }, 龍崎: { method: 'kannushi', hold: 'front' }, 国東: { bats: 'L', method: 'pendulum' }, 宝生: { method: 'slide' }, 八雲: { stance: 'open' }, 天城: { pitchArm: 'over', setup: 'windup', kick: 'high' },
@@ -148,6 +148,14 @@ const ARM_EFFECTS = {
   side: [{ when: ({ isSameHand }) => isSameHand, hit: -0.012 }, { when: ({ isSameHand }) => !isSameHand, hit: 0.02 }],
   under: [{ k: -0.015, dp: 1.3, homer: 0.8 }],
 };
+// 竜巻（トルネード）。走者がなければ、球の出どころが見えず、力のある球になるが、四球が増える。走者がいるときと自操作式では、セットから投げるので、強みが消える
+const TORNADO = { free: { k: 0.04, hit: -0.012, walk: 0.022 }, held: { walk: 0.008 }, boostKmh: 2, drain: 0.6, runGuard: -0.1 };
+const isTornado = (pitcher) => Boolean(pitcher) && formOf(pitcher).setup === 'tornado';
+export const isHeldScene = (runners, skill = null) => Boolean(skill) || getRunnerList(runners).some(Boolean);
+export const setupBoost = (pitcher, isHeld) => (isTornado(pitcher) && !isHeld ? TORNADO.boostKmh : 0); // 球速に足す
+export const setupDrain = (pitcher) => (isTornado(pitcher) ? TORNADO.drain : 0); // 打者1人ごとに、余分に疲れる
+export const setupGuard = (pitcher) => (isTornado(pitcher) ? TORNADO.runGuard : 0); // 負なら、奪塁されやすい
+
 const HAND_EFFECTS = [
   { when: ({ isSameHand }) => isSameHand, hit: -0.008 },
   { when: ({ isSameHand }) => !isSameHand, hit: 0.006 },
@@ -159,11 +167,11 @@ export const courseOf = (roll = 0.5) => ['inside', null, 'outside', null][Math.f
 const HOMER_LIMITS = [0.6, 1.55]; // 長打の形を重ねても、ここまで
 
 // course は、投げたコース（inside・outside）。tacticId は、打つ側の作戦
-export function formEffects({ batter, pitcher, pitch, course = null, tacticId = null }) {
+export function formEffects({ batter, pitcher, pitch, course = null, tacticId = null, isHeld = false }) {
   const { stance, method, swingPath, bats } = formOf(batter);
   const { pitchArm: arm, throws } = formOf(pitcher);
   const scene = { pitch, course, tacticId, bats, isSameHand: isLeftBatter(batter, pitcher) === (throws === 'L') };
-  const active = [...HAND_EFFECTS, ...(STANCE_EFFECTS[stance] ?? []), ...(METHOD_EFFECTS[method] ?? []), ...(PATH_EFFECTS[swingPath] ?? []), ...(ARM_EFFECTS[arm] ?? [])]
+  const active = [...HAND_EFFECTS, ...(STANCE_EFFECTS[stance] ?? []), ...(METHOD_EFFECTS[method] ?? []), ...(PATH_EFFECTS[swingPath] ?? []), ...(ARM_EFFECTS[arm] ?? []), ...(isTornado(pitcher) ? [isHeld ? TORNADO.held : TORNADO.free] : [])]
     .filter(({ when }) => !when || when(scene));
   const sum = (key) => active.reduce((total, effect) => total + (effect[key] ?? 0), 0);
   const product = (key) => active.reduce((total, effect) => total * (effect[key] ?? 1), 1);
@@ -194,6 +202,7 @@ export const FORM_CHOICES = {
 const notesOf = (choices, plain) => Object.fromEntries(Object.entries(choices).map(([id, { gloss }]) => [id, gloss || plain]));
 // 得意と苦手（good・bad）。無いものは、かたよりなし
 export const FORM_TRAITS = {
+  setup: { tornado: { good: '三振・球の力', bad: '四球・疲れ・走者' } },
   pitchArm: { over: { good: '三振', bad: '四球がやや増える' }, side: { good: '同じ利き手の打者', bad: '逆の利き手の打者' }, under: { good: 'ゴロ・長打を防ぐ', bad: '三振が減る' } },
   stance: {
     open: { good: '三振しにくい', bad: '外角' }, closed: { good: '流し打ち・長打', bad: '内角' }, wide: { good: '三振しにくい', bad: '本塁打が減る' }, narrow: { good: '内角', bad: '外角' },
@@ -208,7 +217,7 @@ export const FORM_TRAITS = {
   },
 };
 export const FORM_NOTES = {
-  ...Object.fromEntries(['setup', 'kick', 'hold', 'follow'].map((key) => [key, notesOf(FORM_CHOICES[key], 'いつもの形')])),
+  ...Object.fromEntries(['kick', 'hold', 'follow'].map((key) => [key, notesOf(FORM_CHOICES[key], 'いつもの形')])),
   ...Object.fromEntries(['batRoutine', 'pitchRoutine'].map((key) => [key, notesOf(FORM_CHOICES[key], 'すぐに構える')])),
-  ...Object.fromEntries(Object.entries(FORM_TRAITS).map(([key, traits]) => [key, Object.fromEntries(Object.keys(FORM_CHOICES[key]).map((id) => [id, traits[id] ? `得意：${traits[id].good}　苦手：${traits[id].bad}` : 'かたよりなし']))])),
+  ...Object.fromEntries(Object.entries(FORM_TRAITS).map(([key, traits]) => [key, Object.fromEntries(Object.keys(FORM_CHOICES[key]).map((id) => [id, traits[id] ? `得意：${traits[id].good}　苦手：${traits[id].bad}` : key === 'setup' ? FORM_CHOICES.setup[id].gloss : 'かたよりなし']))])),
 };

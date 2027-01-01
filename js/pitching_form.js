@@ -104,6 +104,30 @@ export const SETUPS = {
       { at: 250, throwX: 13, throwY: -36, gloveX: 20, gloveY: -36, headX: -5, headY: 0, hipX: -6, hipY: 0, frontX: 10, frontY: -7, pivotX: -11 },
     ],
   },
+  // 竜巻。振りかぶってから、打者に背中を向けるまで体をひねり（見ている側へ胸が向く）、さらに一塁のほうまで回して止め、一気にほどいて投げる。
+  // twist は、体の向きが変わる時刻（twist_view.js）。頭は、体より先に戻り始める
+  tornado: {
+    name: '竜巻', gloss: 'トルネード', isFacing: true, leadMs: 940, turnMs: -280, pivotMs: -270,
+    twist: [[110, 'twist'], [200, 'front'], [320, 'over'], [600, 'peek'], [670, 'front'], [720, 'twist'], [775, 'side']],
+    set: { ...FACING, frontX: -40, frontY: 4 }, stride: { frontX: 5, frontY: -3, groundY: -1 },
+    steps: [
+      { at: -700, throwX: -14, throwY: -58, throwZ: -1, gloveX: -23, gloveY: -59, gloveZ: -1, headX: -18, headY: 5, hipX: -18, hipY: 4, frontX: -28, frontY: 13, groundY: 3 },
+      { at: -540, throwX: -12, throwY: -84, throwZ: -1, wrist: 0, gloveX: -23, gloveY: -85, gloveZ: -1, headX: -18, headY: 5, hipX: -18, hipY: 4, lean: 0.02, frontX: -28, frontY: 15, groundY: 4 },
+      { at: -410, throwX: -9, throwY: -86, throwZ: -1, wrist: 0, gloveX: -20, gloveY: -87, gloveZ: -1, headX: -15, headY: 3, hipX: -15, hipY: 3, lean: 0.02, frontX: -27, frontY: 13, pivotY: -1, groundY: 3 },
+      { at: -270, throwX: -2, throwY: -70, throwZ: -1, gloveX: 8, gloveY: -70, gloveZ: -1, headX: -8, headY: 1, hipX: -9, hipY: 2, frontX: -17, frontY: 4, pivotX: -11, pivotY: 0, groundY: 0 },
+      { at: -50, throwX: 13, throwY: -38, gloveX: 21, gloveY: -38, headX: -5, headY: 0, hipX: -6, hipY: 0, frontX: 12, frontY: -10, pivotX: -11 },
+      { at: 140, throwX: 8, throwY: -30, gloveX: 15, gloveY: -31, headX: -7, headY: -1, hipX: -8, hipY: 0, lean: 0.03, frontX: 15, frontY: -24, pivotX: -11 },
+      { at: 260, throwX: -7, throwY: -26, wrist: 20, gloveX: 1, gloveY: -27, headX: -9, headY: -2, hipX: -9, hipY: 1, lean: 0.05, frontX: 8, frontY: -15, pivotX: -11 },
+      { at: 380, throwX: -27, throwY: -24, wrist: -20, gloveX: -19, gloveY: -26, headX: -12, headY: 0, hipX: -10, hipY: 3, lean: 0.13, frontX: -3, frontY: -14, pivotX: -11 },
+      { at: 590, throwX: -33, throwY: -21, wrist: -30, gloveX: -25, gloveY: -23, headX: -14, headY: 3, hipX: -11, hipY: 6, lean: 0.17, frontX: -7, frontY: -12, pivotX: -11 },
+      { at: 690, throwX: -8, throwY: -18, wrist: 60, gloveX: 9, gloveY: -28, headX: -8, headY: 2, hipX: -7, hipY: 5, lean: 0.07, frontX: 12, frontY: -16, pivotX: -11 },
+    ],
+    // 投げ終わると、回った勢いで、一塁のほうへ体が流れる
+    keys: {
+      770: { throwX: 14, throwY: -12, frontX: 24, frontY: -16, lean: 0.02 }, 1230: { throwX: -22, hipX: 3, headX: 1, pivotX: -20, pivotY: -15, lean: -0.16 },
+      1350: { throwX: -32, hipX: -5, headX: -7, pivotX: -30, pivotY: -8, lean: -0.14 }, 1640: { throwX: 12, gloveX: -36, hipX: -8, headX: -9, pivotX: -28, pivotY: 0, frontX: 12 },
+    },
+  },
   // イチ（軸足に体重を乗せる）・ニ（そのまま足を上げる）。前の足は、はじめから半歩うしろ。頭はうしろへ下がらず、止まらずに運ぶ
   relaxed: {
     name: '振りかぶらず', gloss: 'ノーワインドアップ', isFacing: true, leadMs: 180, turnMs: 130,
@@ -132,12 +156,12 @@ const baseOf = (setup) => plus(SET, SETUPS[setup]?.set);
 const setOf = (setup) => stand(baseOf(setup), setup);
 function buildThrow(arm, setup, kick) {
   const { keys } = ARMS[arm] ?? ARMS.over;
-  const { steps: lead = [], stride: wide, leadMs = 0 } = SETUPS[setup] ?? {};
-  const { keys: kicks = {}, first, stride } = KICKS[kick] ?? {};
+  const { steps: lead = [], stride: wide, leadMs = 0, twist, keys: own = {} } = SETUPS[setup] ?? {};
+  const { keys: kicks = {}, first, stride } = twist ? {} : KICKS[kick] ?? {}; // 竜巻は、足の上げ方が決まっている
   const set = baseOf(setup);
   const start = lead.length ? [{ ...set, at: -leadMs }] : [{ ...set, at: 0 }, { ...set, at: 150 }];
-  const main = STEPS.slice(2).map((step) => {
-    const made = { ...step, ...kicks[step.at], ...keys[step.at] };
+  const main = STEPS.slice(2).filter(({ at }) => !twist || at > 700).map((step) => {
+    const made = { ...step, ...kicks[step.at], ...keys[step.at], ...own[step.at] };
     return step.at >= 890 ? plus(plus(made, stride), wide) : made;
   });
   const extra = first ? [{ ...STEPS[2], ...lead[lead.length - 1], ...first, at: 335 }] : []; // 二段の、1回目
@@ -154,8 +178,10 @@ function formOf(style = {}) {
 }
 
 // 背中の向き。side=三塁側を向く、square=本塁に正対、open=一塁側へひねり切る
-function backView(ms, { isFacing, turnMs } = {}) {
+function backView(ms, { isFacing, turnMs, twist } = {}) {
   if (isFacing && ms < turnMs) return 'square';
+  const turned = twist?.filter(([at]) => ms >= at).pop()?.[1];
+  if (turned && turned !== 'side') return turned; // こちらに胸や顔が見える
   if (ms < 1030) return 'side';
   if (ms >= 1450) return 'square';
   return ms < 1150 ? 'square' : 'open';
@@ -176,7 +202,7 @@ export function throwForm(ms, style) {
 // 投げ終えた姿から、次の球の構えへ戻る。q は 0〜1
 export function resetSet(q, style = {}) {
   const SET = setOf(style.setup);
-  const finish = stand(LAST, style.setup);
+  const finish = stand({ ...LAST, ...SETUPS[style.setup]?.keys?.[LAST.at] }, style.setup);
   const eased = smooth(q);
   const form = Object.fromEntries(NAMES.map((name) => [name, finish[name] + (SET[name] - finish[name]) * eased]));
   // グラブは、体の前を通って戻る。胸の横に出てから、手前に描く

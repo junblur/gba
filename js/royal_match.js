@@ -4,7 +4,7 @@
 
 import { withSeed } from './rng.js';
 import { rollPitchCalls } from './pitch_sequence.js';
-import { courseOf, formEffects, formsFor, formsInScene, isLeftBatter } from './player_forms.js';
+import { courseOf, formEffects, formsFor, formsInScene, isHeldScene, isLeftBatter, setupBoost, setupDrain } from './player_forms.js';
 import { ballEffect, rivalPitches, stuffBonus, throwChosen, throwPitch } from './pitch_types.js';
 import { STATUS_DEFAULT } from './config.js';
 import { abilitiesOf, battingBonus, LINEUP_SIZE, pitchingBonus, rollConditions, stealSpeedOf } from './match_abilities.js';
@@ -421,7 +421,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     const stuff = stuffBonus(activePitcher, stamFactor);
     kProb = clamp(kProb + stuff.strikeout, 0.04, 0.5);
     hitProb = clamp(hitProb + stuff.hit, 0.08, 0.62);
-    m.stamina.team = tire(m.stamina.team, pitchingStatsOf(activePitcher).stamina + staminaSupport(team, activePitcher, { suppressRed }) + getBuffBonus(m, 'team', 'staminaStat'), enemyBat.bonus.drain);
+    m.stamina.team = tire(m.stamina.team, pitchingStatsOf(activePitcher).stamina + staminaSupport(team, activePitcher, { suppressRed }) + getBuffBonus(m, 'team', 'staminaStat'), (enemyBat.bonus.drain ?? 0) + setupDrain(activePitcher));
   } else {
     const guest = guestTeamOf(m);
     if (guest) {
@@ -437,18 +437,18 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
       kProb = clamp(0.18 - (teamMeet - defense.control) * 0.002 + (chosenTactic?.kMod || 0) + defense.strikeout, 0.04, 0.5);
     }
     m.batterIndex += 1;
-    m.stamina.enemy = tire(m.stamina.enemy, enemyPit.pitcher.staminaStat + (guest ? staminaSupport(guest.nine, enemyPit.pitcher, {}) : 0), batAbBonus.drain);
+    m.stamina.enemy = tire(m.stamina.enemy, enemyPit.pitcher.staminaStat + (guest ? staminaSupport(guest.nine, enemyPit.pitcher, {}) : 0), (batAbBonus.drain ?? 0) + setupDrain(enemyPit.pitcher));
   }
 
   // 決め球と、利き手・フォームの得意不得意
   const isOwnAttack = m.half === 'top';
   const [hitter, thrower] = isOwnAttack ? [activeBatter, rivalThrower(m, enemyPit.pitcher)] : [enemyBatter, activePitcher];
-  const throwing = { tacticId: chosenTactic?.id, freshness: (isOwnAttack ? enemyFatigue : ownFatigue).rate };
+  const isHeld = isHeldScene(m.runners, skill), throwing = { boost: setupBoost(thrower, isHeld), tacticId: chosenTactic?.id, freshness: (isOwnAttack ? enemyFatigue : ownFatigue).rate };
   const rolls = [...(m.pitchRoll ?? [0.1, 0.5])];
   const nextRoll = () => rolls.shift() ?? 0.5;
   const lastPitch = chosenTactic?.id === PASS.id ? passPitch() : skill && 'ball' in skill ? throwChosen(thrower, skill.ball, throwing, nextRoll) : throwPitch(thrower, throwing, nextRoll);
   const forms = formsFor(hitter, thrower, isOwnAttack ? chosenTactic?.id : null, m.runners);
-  const edge = formEffects({ batter: hitter, pitcher: thrower, pitch: lastPitch, tacticId: isOwnAttack ? chosenTactic?.id : null, course: isOwnAttack ? courseOf(m.pitchRoll?.[1]) : chosenTactic?.id });
+  const edge = formEffects({ batter: hitter, pitcher: thrower, pitch: lastPitch, tacticId: isOwnAttack ? chosenTactic?.id : null, course: isOwnAttack ? courseOf(m.pitchRoll?.[1]) : chosenTactic?.id, isHeld });
   const ball = ballEffect(lastPitch);
   const high = highBallEdge(hitter, lastPitch, forms, skill?.course, isOwnAttack && suppressRed);
   const pitchSkill = pitchEdge(thrower, lastPitch);

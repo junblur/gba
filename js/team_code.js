@@ -48,7 +48,7 @@ const TAIL_FORMS = [
 ];
 // 構えや軌道は、さらにあとから足した。所作のうしろに置く。どれも選んでいなければ書かない
 const LAST_FORMS = [
-  ['setup', ['windup', 'relaxed', 'chest', 'face', 'low']], ['kick', ['normal', 'high', 'pause', 'quick']], ['hold', ['plain', 'flat', 'carry', 'crouch', 'loose', 'front']],
+  ['setup', ['windup', 'relaxed', 'chest', 'face', 'low', 'tornado']], ['kick', ['normal', 'high', 'pause', 'quick']], ['hold', ['plain', 'flat', 'carry', 'crouch', 'loose', 'front']],
   ['swingPath', ['level', 'upper', 'down', 'inside', 'door', 'golf', 'chop']], ['follow', ['both', 'high', 'sweep', 'whip', 'stop']],
 ];
 export const FORMS = [...HEAD_FORMS, ...TAIL_FORMS, ...LAST_FORMS];

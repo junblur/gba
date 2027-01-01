@@ -1,6 +1,7 @@
 // 投手の後ろから打者を見る画面を、1枚の画像（RGBA）に組み立てる。
 // 人物は自作キャラの部品（soldier_art.js、専用の絵がある人は gaspar_art.js・unique_shortstop_art.js・unique_pitcher_art.js・hirata_art.js・kuroda_art.js・saeki_art.js・washio_art.js・teim_art.js・touji_art.js・akai_art.js、補充兵は recruit_art.js、対戦相手は rival_art.js、早瀬は相手でも自軍でも hayase_art.js、相手の雪村は yukimura_art.js、相手の轟と鬼頭は tanker_art.js、相手の御影は mikage_art.js、相手の氷室は himuro_art.js、相手の獅子堂は shishidou_art.js、相手の天城は amagi_art.js）、木は art.js の球場を使い、ほかは下の関数で描く。
 import { CIRCLE_SHIFT } from './clutch_routines.js';
+import { drawTwisted, isTwisted, twistedView } from './twist_view.js';
 import { drawMovingCatcher } from './standing_catcher.js';
 import { drawCatcherGear, drawCatcherMask, drawUmpire, UMPIRE_FOOT, umpireSide } from './plate_gear.js';
 import { ART } from './art.js';
@@ -420,6 +421,7 @@ function drawBatter(img, team, x, { face, hop, form, walk }, rivalFace) {
   const chest = { x: x + form.hipX, y: foot - WAIST + form.hipY };
   const waistY = chest.y + 15;
   const grip = { x: x + form.handX, y: foot + form.handY };
+  const { tossed } = form; // 放り投げたバット（after_swing.js）
   const areHandsBehind = form.handZ < 0; // 引いた手は捕手側にあるので、頭のうしろに隠れる
   const isBatBehind = areHandsBehind || batLine(form).depth < -0.15;
 
@@ -441,15 +443,17 @@ function drawBatter(img, team, x, { face, hop, form, walk }, rivalFace) {
   shadow(img, x, ground - 1, 28);
   if (isFrontBehind) drawFrontFoot();
   blit(img, `foot_left_${team}`, x + form.backX, foot + form.backY - 1);
-  if (isBatBehind) drawBat(img, grip, form);
+  if (isBatBehind && !tossed) drawBat(img, grip, form);
   if (areHandsBehind) drawHands();
-  blit(img, partName(`core_${form.chest}`, team), chest.x, chest.y, form.lean, waistY);
+  blit(img, partName(`core_${form.isHeadBack && !hasPart(`head_back_${team}`) ? 'open' : form.chest}`, team), chest.x, chest.y, form.lean, waistY);
   // 投手へ正対したときは、左足のつま先が外（右）を向く
   if (!isFrontBehind) drawFrontFoot();
-  blit(img, batterHead(team, face, form.isHeadSide, rivalFace), x + form.headX, foot - WAIST + form.headY, form.lean, waistY);
+  const isBack = form.isHeadBack && hasPart(`head_back_${team}`); // 一回転するあいだの、うしろ姿
+  blit(img, isBack ? `head_back_${team}` : batterHead(team, face, form.isHeadSide, rivalFace), x + form.headX, foot - WAIST + form.headY, form.lean, waistY);
   if (form.dustMs >= 0) drawDust(img, 'mitt', x + form.frontX, foot + form.frontY, form.dustMs);
   drawTrail(img, x, foot, form.trail);
-  if (!isBatBehind) drawBat(img, grip, form);
+  if (!isBatBehind && !tossed) drawBat(img, grip, form);
+  if (tossed) drawBat(img, { x: x + tossed.x, y: ground + tossed.y }, tossed);
   if (!areHandsBehind) drawHands();
 }
 
@@ -592,6 +596,12 @@ export function drawPitcher(img, team, x, { form }, dust, rivalLook) {
   if (form.dustMs >= 0) { // 所作で、土をならしたとき
     const toe = nearPoint(x, form.frontX, form.frontY);
     drawDust(img, 'stride', toe.x, toe.y, form.dustMs);
+  }
+  if (isTwisted(form)) { // 竜巻。胸と顔がこちらを向く
+    const { core, head } = twistedView(form);
+    const names = { core: partName(`core_${core}`, team), head: batterHead(team, 'base', head === 'side', rivalLook ?? undefined) };
+    drawTwisted(movingPen(img), names, form, { at: (dx, dy) => nearPoint(x, dx, dy), place, drawThrowHand, waist, neck: WAIST });
+    return;
   }
   if (form.gloveZ < 0) place('glove', form.gloveX, form.gloveY); // 体の前にあるグラブは、体に隠れる
   place('foot_right', form.frontX, form.frontY - 1);
