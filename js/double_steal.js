@@ -1,5 +1,6 @@
 // 重盗（一・三塁）。1塁の走者が2塁へ走り、捕手の送球を誘って、3塁の走者が本塁を突く。攻撃の打席の前に使う。数字はすべてここで調整する。
 // 一・二塁の重盗は、札の「奪塁」（small_ball.js）が、2人を同時に走らせる
+import { setupGuard } from './player_forms.js';
 import { abilitiesOf, stealSpeedOf } from './match_abilities.js';
 import { carryOn } from './pickoff.js';
 import { notePlay, noteSteals } from './player_record.js';
@@ -23,7 +24,7 @@ export const canDouble = (m) => !m.done && !m.isGuest && m.half === 'top' && m.r
 
 export function doubleRates(m, team) {
   const [first, , third] = getRunnerNames(m).map((name) => stealSpeedOf(team.find((member) => member.name === name), m.pinch) + moveEffects(m).steal);
-  const guard = abilitiesOf(enemyPitcherOf(m)).reduce((sum, { bonus }) => sum + (bonus?.runGuard ?? 0), 0);
+  const guard = abilitiesOf(enemyPitcherOf(m)).reduce((sum, { bonus }) => sum + (bonus?.runGuard ?? 0), setupGuard(enemyPitcherOf(m)));
   return { second: rateOf(DOUBLE.second, first, guard), home: rateOf(DOUBLE.home, third, guard) };
 }
 

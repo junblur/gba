@@ -1,6 +1,6 @@
 // 御前試合で、特殊能力がどの場面で効くかを決めて、補正を合計する
 import { ABILITY_DEFS, calcAbilityBonus, facesOf } from './abilities.js';
-import { formOf, isLeftBatter } from './player_forms.js';
+import { formOf, isLeftBatter, setupGuard } from './player_forms.js';
 
 const EARLY_INNINGS = 2;
 const LATE_INNING = 7;
@@ -225,7 +225,7 @@ export function pitchingBonus({ team, pitcher, scene }) {
       calcAbilityBonus(pitcher, triggers, { ...options, scales: scalesOf(scene, 'batter') }),
       calcAbilityBonus(calling, 'catcher', options),
       ...closing.map(({ bonus }) => bonus),
-      { control: conditionOf(pitcher, scene) * CONDITION_SWING },
+      { control: conditionOf(pitcher, scene) * CONDITION_SWING, runGuard: setupGuard(pitcher) },
       fielding.bonus,
     ]),
     labels: [...activeLabels(pitcher, triggers, scene, 'batter'), ...closing.map(({ name }) => name), ...fielding.labels],

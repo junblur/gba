@@ -29,7 +29,7 @@ function renderGrowth(key, form) {
 
 // 得意は青、苦手は赤。強さの変わらないものは、そう書く
 function renderNote(key, form) {
-  if (!FORM_TRAITS[key]) return `<p class="dr-note">${FORM_NOTES[key][form]}<small>見た目だけ。強さは同じ</small></p>`;
+  if (!FORM_TRAITS[key] || (key === 'setup' && !FORM_TRAITS[key][form])) return `<p class="dr-note">${FORM_NOTES[key][form]}<small>見た目だけ。強さは同じ</small></p>`;
   const trait = FORM_TRAITS[key][form];
   return `<p class="dr-note">${trait ? `<b>得意：${trait.good}</b> <i>苦手：${trait.bad}</i>` : 'かたよりなし'}</p>`;
 }
