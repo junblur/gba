@@ -625,7 +625,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     isLeft: forms.batter.isLeft, park: m.enemyTeam, ...(hit?.offWall != null ? { offWall: hit.offWall } : {}), ...(ground?.look ? { ground: ground.look } : {}),
     outAt: special?.outAt ?? out?.outAt ?? (isCutHome ? 1 : null),
     roll: [Math.random(), Math.random(), Math.random()],
-    ...(error ? { errorAt: error.at, errorKind: error.kind } : {}), ...(hit?.extra ? { extra: hit.extra } : {}),
+    ...(error ? { errorAt: error.at, errorKind: error.kind } : {}), ...(hit?.extra ? { extra: hit.extra } : {}), ...(hit?.chaseAt ? { chaseAt: hit.chaseAt } : {}),
     ...(isCutHome ? { isCutHome } : hit?.isDivable ? { isDivable: true } : {}),
     ...(home ? { home } : {}),
     ...(dive ? { dive } : {}), ...(hit?.wall ? { wall: hit.wall } : {}), ...out?.field,

@@ -17,10 +17,12 @@ function orderToAsk(state, order) {
   const m = state.royalMatch;
   const [first, second, third] = getRunnerList(m.runners);
   const canExtra = m.half === 'top' && !first; // 欲張リ走塁（extra_base.js）。先の塁が空いていれば、いつでもありうる
-  if (!canExtra && !(second && m.half === 'top') && !(third && m.outs < 2)) return null;
+  const canThrow = m.half === 'bottom' && Boolean(second); // 返球ノ選択（throw_choice.js）
+  const canAlways = canExtra || canThrow;
+  if (!canAlways && !(second && m.half === 'top') && !(third && m.outs < 2)) return null;
   const member = getOwnMemberOnField(state, m)?.id; // 攻撃なら打者、守備なら投手
   const runners = getRunnerNames(m).slice(1).filter(Boolean).map((name) => getMatchTeam(state, m).find((one) => one.name === name)?.id);
-  if (!canExtra && !isAskedHome(m, [member, ...runners]) && !isAskedThrow(m, member)) return null;
+  if (!canAlways && !isAskedHome(m, [member, ...runners]) && !isAskedThrow(m, member)) return null;
   const seeded = { ...skill, seed: skill?.seed ?? Math.floor(Math.random() * 2 ** 31) };
   const play = previewPlay(state, m, tacticId, seeded, side);
   return { ...order, skill: seeded, preview: play?.home?.isAsked ? dress(play) : null };

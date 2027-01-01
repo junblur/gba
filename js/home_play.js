@@ -113,6 +113,7 @@ const ASKS = {
   run: { lead: '三塁を回る', text: '本塁へ突っこませるか？', yes: '突入！', no: '止まれ' },
   fly: { lead: '外野フライ！ 三塁の', text: '捕ったら、本塁へ走らせるか？', yes: '突入！', no: '止まれ' },
   ground: { lead: '三塁から本塁へ走る', text: '内野ゴロ！ どこへ投げる？', yes: '本塁へ！', no: '一塁へ' },
+  throw: { lead: '三塁を回る', text: 'どこへ投げる？', yes: '本塁へ！', no: '二塁へ！' },
   second: { lead: '一塁を回る', text: '二塁まで行くか？', yes: '二塁へ！', no: '止まれ' },
   third: { lead: '二塁を回る', text: '三塁まで行くか？', yes: '三塁へ！', no: '止まれ' },
 };
@@ -121,14 +122,14 @@ const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&
 const escapeText = (text) => String(text).replace(/[&<>"']/g, (letter) => ESCAPES[letter]);
 const renderGrade = (value) => `<b class="rank-badge rank-${toRank(value)}">${toRank(value)}</b>`;
 const FIELD_NAMES = { 左: '左翼', 中: '中堅', 右: '右翼' };
-const renderGuard = ({ name, at, arm, defense }) => `<div class="hm-guard"><span>球を追う${FIELD_NAMES[at]}<em>${escapeText(name)}</em></span><i>肩${renderGrade(arm)}</i><i>守${renderGrade(defense)}</i></div>`;
-export function askHome(root, { name, rate, kind = 'run', guard = null }, onPick) {
+const renderGuard = ({ name, at, arm, defense }, runSpeed) => `<div class="hm-guard"><span>球を追う${FIELD_NAMES[at]}<em>${escapeText(name)}</em></span><i>肩${renderGrade(arm)}</i><i>守${renderGrade(defense)}</i>${runSpeed == null ? '' : `<i class="is-runner">走者の足${renderGrade(runSpeed)}</i>`}</div>`;
+export function askHome(root, { name, rate, kind = 'run', guard = null, runSpeed = null }, onPick) {
   const { lead, text, yes, no } = ASKS[kind];
-  const isDefense = kind === 'ground';
+  const isDefense = ['ground', 'throw'].includes(kind);
   const scene = root.querySelector('.rm-scene');
   const layer = scene.ownerDocument.createElement('div');
   layer.className = 'hm-ask';
-  layer.innerHTML = `<p>${lead}<b></b>！<br>${text}</p>${guard ? renderGuard(guard) : ''}<div><button type="button" data-action="home-pick">${yes}<small>${rateText(isDefense ? 1 - rate : rate)}</small></button><button type="button" data-action="home-pick">${no}<small>${isDefense ? '1点やって、1死を取る' : `${STAYS[kind] ?? '三塁'}に残る`}</small></button></div>`;
+  layer.innerHTML = `<p>${lead}<b></b>！<br>${text}</p>${guard ? renderGuard(guard, runSpeed) : ''}<div><button type="button" data-action="home-pick">${yes}<small>${kind === 'throw' ? rateText(1 - rate).replace('成功は', '刺せるのは').replace('ほど', '') : rateText(isDefense ? 1 - rate : rate)}</small></button><button type="button" data-action="home-pick">${no}<small>${kind === 'throw' ? '1点はあきらめる' : isDefense ? '1点やって、1死を取る' : `${STAYS[kind] ?? '三塁'}に残る`}</small></button></div>`;
   layer.querySelector('p b').textContent = name;
   const pick = (isGoing) => {
     layer.remove();
