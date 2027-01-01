@@ -24,7 +24,7 @@ const VISIBLE_TOP = 48;
 const BACK = [[27, 149], [79, 149], [131, 149], [183, 149]];
 const FRONT = [[27, 195], [79, 195], [131, 195], [183, 195]];
 
-function paintDugout(pen) {
+export function paintDugout(pen) {
   for (let x = 0; x < W; x += 15) { // うしろの板壁
     pen.rect(x, 20, x + 15, 172, WOOD[(x / 15) % 2]);
     pen.rect(x, 20, x + 1, 172, WOOD[2]);
@@ -36,7 +36,7 @@ function paintDugout(pen) {
   pen.rect(0, 172, W, H, SOIL); // 土間
   for (let i = 0; i < 34; i++) pen.rect((i * 53) % W, 174 + ((i * 29) % 25), ((i * 53) % W) + 3, 175 + ((i * 29) % 25), SOIL_DARK);
 }
-function paintRoof(pen) {
+export function paintRoof(pen) {
   const eaves = VISIBLE_TOP + 9;
   pen.rect(0, 0, W, eaves + 2, INK);
   for (let x = 0; x < W; x += 9) { // 丸太の屋根

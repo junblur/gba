@@ -20,6 +20,7 @@ import { statsOf } from './member_stats.js';
 import { battingStatsOf, extraTactics, getMatchTeam, isLeftOnField, getRunnerNames, pitchingStatsOf, scheduledMatchOf, getFormsOnField } from './royal_match.js';
 import { canSubstitute, needsDefense } from './substitution.js';
 import { renderSitBar } from './ui_sit_on.js';
+import { renderWatchBar, watchClass } from './ui_record_watch.js';
 import { aimConfirm, aimPrompt, pitchesOf, renderAimCards, renderShiftCards, renderShiftPanel, SHIFT_PROMPT } from './ui_shift.js';
 import {
   getUpgradeCost,
@@ -652,7 +653,7 @@ export function renderRoyalMatchScreen(state) {
   return `
     <section class="game-screen">
       ${renderScoreboard(m)}
-      <div class="rm-field-stage${stageClassOf(m.enemyTeam)}${weatherClass(m.weather, m)}" style="${weatherStyle(m.weather)}">
+      <div class="rm-field-stage${stageClassOf(m.enemyTeam)}${weatherClass(m.weather, m)}${watchClass(m, currentBatter?.name)}" style="${weatherStyle(m.weather)}">
         <div class="rm-hud-top">
           <div class="rm-score-board">
             <div class="rm-inning-box">
@@ -676,7 +677,7 @@ export function renderRoyalMatchScreen(state) {
           ${renderPitcherPlate(isWaitingDefense ? null : activePitcher, (isAtk ? m.pitchCount?.enemy : m.pitchCount?.team) ?? 0, isAtk ? enemyPitchingStats(m) : pitchingStatsOf(activePitcher), isAtk ? m.stamina.enemy : m.stamina.team)}
         </div>
 
-        ${cards.length ? renderShiftPanel(m, ownMember) : ''}${cards.length && !isConfirming && !isAiming && !isChoosingShift && !isRushAsked ? renderSitBar(m, activePitcher, isAtk ? pitchesOf(m, activePitcher) : activePitcher?.breakingBalls) : ''}
+        ${renderWatchBar(m, currentBatter?.name)}${cards.length ? renderShiftPanel(m, ownMember) : ''}${cards.length && !isConfirming && !isAiming && !isChoosingShift && !isRushAsked ? renderSitBar(m, activePitcher, isAtk ? pitchesOf(m, activePitcher) : activePitcher?.breakingBalls) : ''}
         <div class="rm-deck-panel">
           ${renderWarmBar(m)}${cards.length ? renderHuddleBar(m) + renderPassBar(m) + renderPickoffBar(m) + renderHiddenBar(m) + renderDoubleBar(m) + renderHomeStealBar(m) : ''}${renderCommandButtons({ isDone: Boolean(m.done), denreiLeft: messagesLeft(m), canSend: canSendMessenger(state.team, m), move: moveOnField(m, ownMember), canChange: canSubstitute(m) })}
           ${cardsHtml}
