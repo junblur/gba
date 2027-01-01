@@ -1,12 +1,13 @@
-// 怪異ルートの4段目の進み方。終戦の夜 → 夜の鬼哭島 → 幕の向こう → 最後の勝負 → 生還か、異界還リ
-// 会話は kaii_end_scenes.js、夜の島の画面は ui_night.js、結末のページは homeward.js
+// 怪異ルートの4・5段目の進み方。終戦の夜 → 夜の鬼哭島 → 幕の向こう → みんなが来る → 仲間を選ぶ → 一面 → 分離 → 二面 → 生還か、異界還リ
+// 会話は kaii_end_scenes.js と kaii_bowl_scenes.js、勝負の画面は ui_bowl.js、夜の島の画面は ui_night.js、結末のページは homeward.js
+import { spendTools } from './bowl_skills.js';
 import { grow, openEvent } from './events.js';
 import { homePageOf, homePages, nextHomePage } from './homeward.js';
-import { BEYOND, ENDINGS, endingOf, FUTAE, LAST_NIGHT, nightOf, RETURN, SENSE_LIMIT, senseOf, VANISH, withKaii, YEARS_LATER } from './kaii.js';
+import { BEYOND, ENDINGS, endingOf, FUTAE, GATHER, LAST_NIGHT, nightOf, RETURN, SEATED, SENSE_LIMIT, senseOf, SPLIT, VANISH, withKaii, YEARS_LATER } from './kaii.js';
 import { TO_ISLAND } from './kaii_end_scenes.js';
 
 export const NIGHT_MESSAGE = '霧の鬼哭島。<em>風が、止んでいる</em>。';
-const LAST_TALES = [LAST_NIGHT, BEYOND, RETURN, VANISH, YEARS_LATER];
+const LAST_TALES = [LAST_NIGHT, BEYOND, GATHER, SEATED, SPLIT, RETURN, VANISH, YEARS_LATER];
 const GROWN_STATS = ['meet', 'power', 'speed', 'arm', 'defense', 'errorAvoid', 'control', 'staminaStat'];
 const STAT_UP = 5;
 const SPEED_UP = 2; // 球速（km/h）
@@ -32,10 +33,25 @@ export const leaveIsland = (state) => openEnding(setKaii(state, { night: null })
 // 幕をくぐる。札は、棚に置いていても、懐に入れていく
 export const goBeyond = (state) => openEvent(setKaii(state, { night: null, isPlaced: false }), BEYOND);
 
-// 最後の勝負の結果。勝っても、「気配」が強すぎると帰れない
-export function settleBattle(state, hasWon) {
+// 四人の丼勝負の途中。{ step: 'pick'（仲間選び）・'one'（一面）・'two'（二面）, mates: 仲間の id, tools: 持っていく道具, fight: 二面へ引き継ぐ一面の終わりの様子 }
+const NEW_BOWL = { step: 'pick', mates: [], tools: [], fight: null };
+export const bowlOf = (state) => ({ ...NEW_BOWL, ...state.kaii?.bowl });
+const setBowl = (state, changes) => setKaii(state, { bowl: { ...bowlOf(state), ...changes } });
+
+// 仲間と道具を決めたら、赤井男が座らされ、一面へ
+export const startBowl = (state, { mates, tools }) => openEvent(setKaii(setBowl(state, { step: 'one', mates, tools }), { night: null }), SEATED);
+
+// 一面か二面が終わったとき。一面に勝てば分離へ、ほかは結末へ。使った道具は、ここで持ち物から減らす
+export function closeStage(state, { isWin, lostBy = null, fight }) {
+  if (isWin && bowlOf(state).step === 'one') return openEvent(setKaii(setBowl(state, { step: 'two', fight }), { night: null }), SPLIT);
+  const used = fight.tools.filter(({ isUsed }) => isUsed).map(({ id }) => id);
+  return settleBattle(Object.assign(state, { items: spendTools(state, used) }), isWin, lostBy);
+}
+
+// 最後の勝負の結果。勝っても、「気配」が強すぎると帰れない。lostBy は負けたわけ（VANISH の始めの文が変わる）
+export function settleBattle(state, hasWon, lostBy = null) {
   if (nightOf(state) !== 'battle') return state;
-  setKaii(state, { night: null, hasWon });
+  setKaii(state, { night: null, hasWon, lostBy, bowl: null });
   return openEvent(state, hasWon && senseOf(state) < SENSE_LIMIT ? RETURN : VANISH);
 }
 
@@ -56,7 +72,8 @@ function openKaiiEnding(state, ending) {
 // 4段目の会話が終わったあと。answer は、終戦の夜に選んだ答え
 export function closeLastTale(state, id, answer) {
   if (id === LAST_NIGHT) return answer === TO_ISLAND ? landAtNight(state) : openEnding(state);
-  if (id === BEYOND) return lookAtNight(state, 'battle');
+  if (id === BEYOND) return openEvent(setKaii(state, { bowl: NEW_BOWL }), GATHER);
+  if ([GATHER, SEATED, SPLIT].includes(id)) return lookAtNight(state, 'battle');
   if (id === RETURN) return openKaiiEnding(state, ENDINGS.back);
   if (id === VANISH) return openKaiiEnding(state, ENDINGS.lost);
   return Object.assign(openEnding(state), { homePage: homePages(state).length }); // 数十年後のあとは、名簿へ

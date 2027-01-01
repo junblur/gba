@@ -9,6 +9,7 @@ export const TALK_VERSIONS = {
   bonfire: '81fe6bf5',
   boot: 'cf3df311',
   boot_up: '6ed6c3ec',
+  bowl: '3806c79a',
   cat: '46fc64a9',
   doll: 'd937c872',
   fox: 'ce6eb3c7',

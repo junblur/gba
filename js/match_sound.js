@@ -4,6 +4,7 @@ import { createAmbience } from './ambience.js';
 import { createBgm, createJingle } from './bgm.js';
 import { createBombSound } from './bomb_sound.js';
 import { createBugle } from './bugle.js';
+import { createBowlSound } from './bowl_sound.js';
 import { createDiceSound } from './dice_sound.js';
 import { createStoreSound } from './store_sound.js';
 import { createLizardSound } from './lizard_sound.js';
@@ -35,6 +36,7 @@ export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ??
   let smoke = null;
   let talk = null;
   let lizard = null; // 闇競蜥蜴の音
+  let bowl = null; // 四人の丼勝負の音
   let wantedTalk = null; // いまの会話のページの音（js/talk_sound.js の talkSoundOf）
   let wantsSmoke = false; // 道具袋を開いた（先に読んでおく）
   let wantsStore = false; // 交換所にいる（先に読んでおく）
@@ -108,6 +110,7 @@ export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ??
           smoke = createSmokeSound({ context, output: master, load: loadSmoke });
           talk = createTalkSound({ context, output: master, load: loadTalk });
           lizard = createLizardSound({ context, output: master });
+          bowl = createBowlSound({ context, output: master });
         }
         const resumed = context.resume();
         ambience.play(wantedAmbience);
@@ -235,6 +238,11 @@ export function createMatchSound({ AudioContextCtor = globalThis.AudioContext ??
 
     stopLizard() {
       lizard?.stop();
+    },
+
+    // 四人の丼勝負の音。サイコロの音は playDice で鳴らす
+    playBowl(name) {
+      if (isOn) bowl?.play(name);
     },
 
     stopDice() {

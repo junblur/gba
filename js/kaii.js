@@ -1,7 +1,7 @@
-// 怪異ルートの決まり（いまは4段目まで。最後のサイコロ勝負は、まだ仮のもの）。南方で拾う「三〇七札」を、鬼哭島の九つ目の棚に置くと、おかしなことが起き始める
-// 会話は kaii_scenes.js（1段目）と kaii_omen_scenes.js（2段目「兆しの話」）と kaii_deep_scenes.js（3段目）と kaii_end_scenes.js（4段目）、棚の見せ方は ui_kaii.js。4段目の進む順は kaii_end.js
+// 怪異ルートの決まり。南方で拾う「三〇七札」を、鬼哭島の九つ目の棚に置くと、おかしなことが起き始める
+// 会話は kaii_scenes.js（1段目）と kaii_omen_scenes.js（2段目「兆しの話」）と kaii_deep_scenes.js（3段目）と kaii_end_scenes.js（4段目）と kaii_bowl_scenes.js（5段目）、棚の見せ方は ui_kaii.js。4・5段目の進む順は kaii_end.js
 // state.kaii は { isPlaced: 札が九つ目の棚にあるか, sense: 「気配」（0〜100。0の間は見えない）, leftWeek: 札を置いて島を出た週,
-//   night: 夜の鬼哭島で見ている所（NIGHT_VIEWS。夜でなければ null）, hasWon: 最後の勝負に勝ったか, ending: 結末（ENDINGS。怪異の結末でなければ null） }。前の版のセーブにはない
+//   night: 夜の鬼哭島で見ている所（NIGHT_VIEWS。夜でなければ null）, hasWon: 最後の勝負に勝ったか, lostBy: 負けたわけ（one・two・other）, bowl: 四人の丼勝負の段と、選んだ人と道具（勝負の外では null）, ending: 結末（ENDINGS。怪異の結末でなければ null） }。前の版のセーブにはない
 import { hasItem } from './items.js';
 import { isAtShelf, isShelfKnown } from './island.js';
 
@@ -43,6 +43,9 @@ export const DEEP_AWAY_CHANCE = 0.1; // 呼ぶ密林で、札を取っている�
 // 4段目「終戦の夜」と、2つの結末。最後の点呼のあとに起きる
 export const LAST_NIGHT = 'last_night'; // 終戦の夜。島へ寄るかを選ぶ
 export const BEYOND = 'beyond'; // 幕の向こう
+export const GATHER = 'gather'; // みんなが来る。仲間を選ぶ前
+export const SEATED = 'seated'; // 赤井男が、座らされる。一面の前
+export const SPLIT = 'split'; // 分離。二面の前
 export const RETURN = 'return'; // 生還
 export const VANISH = 'vanish'; // 異界還リの、密林の場面
 export const YEARS_LATER = 'years_later'; // 数十年後
@@ -67,7 +70,7 @@ const ELDEST_TALES = [
   { id: OMEN_NAME, fromSense: 40, cast: ['hirata', 'kuroda', 'akai_1', 'akai_2', 'akai_3'] },
 ];
 
-const NO_KAII = { isPlaced: false, sense: 0, leftWeek: null, night: null, hasWon: false, ending: null };
+const NO_KAII = { isPlaced: false, sense: 0, leftWeek: null, night: null, hasWon: false, lostBy: null, ending: null, bowl: null };
 const kaiiOf = (state) => ({ ...NO_KAII, ...state.kaii });
 const countOf = ({ eventCounts }, id) => eventCounts?.[id] ?? 0;
 const areHere = ({ team = [] }, ids) => ids.every((id) => team.some((member) => member.id === id));
@@ -166,3 +169,7 @@ export function dueKaii(state, rng) {
   const omen = nextOmen(state);
   return omen && rng() < (isTagPlaced(state) ? OMEN_CHANCE : OMEN_AWAY_CHANCE) ? omen : null;
 }
+
+// 丼勝負の途中で閉じていたら、夜の鬼哭島から始める。途中の様子は残さない
+export const REOPEN_MESSAGE = '幕が、<em>閉じている</em>。……まだ、<em>夜は明けていない</em>。';
+export const reopenNight = (state) => (state.kaii?.bowl ? { ...withKaii(state, { night: 'base', bowl: null }), screen: 'base', event: null, message: REOPEN_MESSAGE } : state);

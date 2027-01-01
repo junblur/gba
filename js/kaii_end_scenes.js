@@ -83,14 +83,14 @@ const BEYOND_PAGES = [
 
 // ===== 生還。勝って、気配が80未満 =====
 const RETURN_PAGES = [
-  { night: true, hush: true, put: { ...LINE, umpire: 'right', tin_man: 'off', fox: 'air_off', tag: 'grip_off' }, marks: { umpire: 'weak' }, text: '審判擬キの姿が、<em>ゆらいだ</em>。' },
+  { night: true, hush: true, red: true, put: { ...LINE, umpire: 'right', tin_man: 'off', fox: 'air_off', tag: 'grip_off' }, marks: { umpire: 'weak' }, text: '審判擬キの姿が、<em>ゆらいだ</em>。' },
   { face: { hero: 'kiai' }, text: '飯盒の男の声がした。『<em>今じゃ！！</em> 札を、投げ込め！』' },
   { put: { tag: 'grip' }, text: '{hero}は、<em>三〇七札</em>を、ボールのように握った。' },
   { who: 'hero', put: { tag: 'hit' }, move: 'jump', text: '<em>ど真ん中だ！！</em>' },
   { face: { umpire: 'out', hirata: 'shock', kuroda: 'shock' }, text: '審判擬キの手が、<em>勝手に</em>上がった。' },
   crimson('シヨ'),
   { who: 'hero', face: { hero: 'smirk' }, text: '『<em>ヨシ</em>』。……ど真ん中の、<em>判定</em>だ。' },
-  { put: { umpire: 'right_off' }, marks: { tag: 'broken' }, text: '三〇七札が、<em>まっ二つに割れた</em>。審判擬キは、霧になって消えた。' },
+  { red: false, put: { umpire: 'right_off' }, marks: { tag: 'broken' }, text: '三〇七札が、<em>まっ二つに割れた</em>。審判擬キは、霧になって消えた。' },
   { put: { tag: 'hit_off' }, face: { hero: 'base', hirata: 'base', kuroda: 'base' }, text: '黒田が、<em>炊飯係の名前</em>を呼んだ。' },
   { face: { hero: 'shock', hirata: 'cry', kuroda: 'cry' }, text: '『<em>はい！</em>』……温かい風が、<em>海のほうへ</em>抜けていった。' },
   { who: TIN_MAN, put: { tin_man: 'edge' }, face: { tin_man: 'cry', hero: 'base' }, text: '席は、壊れた。炊飯係も、<em>やっと帰れる</em>。' },
@@ -103,12 +103,15 @@ const RETURN_PAGES = [
 ];
 
 // ===== 異界還リ。負けたか、気配が80以上 =====
-const VANISH_START = { night: true, hush: true, put: { ...LINE, umpire: 'right', tin_man: 'off', tag: 'grip_off' } };
+const VANISH_START = { night: true, hush: true, red: true, put: { ...LINE, umpire: 'right', tin_man: 'off', tag: 'grip_off' } };
+const loseWith = (start) => [
+  { ...VANISH_START, face: { hero: 'shock', hirata: 'shock', kuroda: 'shock' }, text: start },
+  { dark: true, put: FELL, text: '灯りが消えた。……<em>だれも、立てない</em>。' },
+];
 const VANISH_WAYS = {
-  lose: [
-    { ...VANISH_START, face: { hero: 'shock', hirata: 'shock', kuroda: 'shock' }, text: '最後の目は、<em>二</em>だった。' },
-    { dark: true, put: FELL, text: '灯りが消えた。……<em>だれも、立てない</em>。' },
-  ],
+  two: loseWith('最後の目は、<em>二</em>だった。'), // 二の目の必殺で負けた
+  other: loseWith('最後の目が、<em>届かなかった</em>。'),
+  one: loseWith('審判擬キが、赤井男を<em>吐き出した</em>。……影が、<em>笑っていた</em>。'), // 一面で負けた
   win: [ // 勝ったが、気配が80以上
     { ...VANISH_START, marks: { umpire: 'weak' }, face: { hero: 'kiai' }, text: '審判擬キの姿が、<em>ゆらいだ</em>。……今だ。' },
     { who: 'hero', put: { tag: 'grip' }, face: { hero: 'shock' }, text: '三〇七札が、<em>手から離れない</em>……！' },
@@ -129,10 +132,10 @@ const VANISH_PAGES = [
   crimson('メダ'),
   { face: { umpire: 'base', hero: 'base' }, marks: { hero: 'thin' }, text: '三〇七札から、<em>一人が出て</em>、{hero}が、<em>吸い込まれていく</em>。' },
   { who: 'hero', face: { hero: 'smirk' }, move: 'still', text: '平田。……<em>飯、先に食ってろ</em>。' },
-  { put: { umpire: 'right_off' }, marks: { hero: 'lost' }, face: { hirata: 'cry' }, text: '審判擬キも、{hero}も、<em>いなくなった</em>。' },
+  { red: false, put: { umpire: 'right_off' }, marks: { hero: 'lost' }, face: { hirata: 'cry' }, text: '審判擬キも、{hero}も、<em>いなくなった</em>。' },
   { who: ELDEST, put: { akai_1: 'line' }, face: { akai_1: 'shock' }, text: '……腹が減った。なあ、<em>なんで泣いてるんだ</em>。' },
 ];
-const buildVanish = ({ outcome }) => ({ pages: [...(VANISH_WAYS[outcome] ?? VANISH_WAYS.lose), ...VANISH_PAGES], reward: [] });
+const buildVanish = ({ outcome }) => ({ pages: [...(VANISH_WAYS[outcome] ?? VANISH_WAYS.two), ...VANISH_PAGES], reward: [] });
 
 // ===== 数十年後。帰り道のすぐあと =====
 const YEARS_SCENE = {
@@ -152,6 +155,6 @@ export const END_SCENES = {
   [LAST_NIGHT]: [{ place: 'depot_night', answers: [HOME, TO_ISLAND], build: buildNight }],
   [BEYOND]: [{ place: JUNGLE, pages: BEYOND_PAGES, reward: [] }],
   [RETURN]: [{ place: JUNGLE, pages: RETURN_PAGES, reward: [] }],
-  [VANISH]: [{ place: JUNGLE, outcomeOf: ({ kaii }) => (kaii?.hasWon ? 'win' : 'lose'), build: buildVanish }],
+  [VANISH]: [{ place: JUNGLE, outcomeOf: ({ kaii }) => (kaii?.hasWon ? 'win' : kaii?.lostBy ?? 'two'), build: buildVanish }],
   [YEARS_LATER]: [YEARS_SCENE],
 };

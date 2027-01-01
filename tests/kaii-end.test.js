@@ -6,8 +6,8 @@ import { bgmFor } from '../js/bgm.js';
 import { chooseInTalk, eventPage, openEvent } from '../js/events.js';
 import { closeMissionResult, createHeroAndTeam, ensureNineMembers, nextEventPage } from '../js/flow.js';
 import { homePages, isRosterPage } from '../js/homeward.js';
-import { BEYOND, DEEP_CALL, isLastNightDue, LAST_NIGHT, nightOf, RETURN, TAG, VANISH, YEARS_LATER } from '../js/kaii.js';
-import { settleBattle, turnHomePage } from '../js/kaii_end.js';
+import { BEYOND, DEEP_CALL, GATHER, isLastNightDue, LAST_NIGHT, nightOf, REOPEN_MESSAGE, reopenNight, RETURN, SEATED, SPLIT, TAG, VANISH, YEARS_LATER } from '../js/kaii.js';
+import { bowlOf, closeStage, startBowl, turnHomePage } from '../js/kaii_end.js';
 import { HOME, TO_ISLAND } from '../js/kaii_end_scenes.js';
 import { battingBonus, pitchingBonus } from '../js/match_abilities.js';
 import { staminaSupport } from '../js/pitcher_stamina.js';
@@ -16,6 +16,8 @@ import { renderBaseScreen, renderEndScreen } from '../js/ui.js';
 import { FACES, renderEventDock, renderEventStage, SPOTS } from '../js/ui_event.js';
 
 const NEVER = () => 0.99;
+const MATES = ['hirata', 'kuroda', 'recruit_1'];
+const FIGHT = { boss: 0, tools: [{ id: 'onigiri', isUsed: true }, { id: 'bandage', isUsed: false }] }; // 握り飯だけを使った
 const POSES = { umpire: ['base', 'out', 'safe'], fox: ['base', 'smirk', 'shock'] };
 const teamOf = (pos) => {
   const { team } = ensureNineMembers({ team: createHeroAndTeam('前田', pos) });
@@ -38,13 +40,28 @@ function talkThrough(state, answer = HOME) {
   }
   return pages;
 }
-const atBattle = (extra) => {
+// 幕の向こうから、仲間選びの前まで
+const atPick = (extra) => {
   const state = start(extra);
   openEvent(state, BEYOND, NEVER);
-  talkThrough(state);
-  return state;
+  const pages = [...talkThrough(state), ...talkThrough(state)];
+  return { state, pages };
 };
-const finish = (hasWon, extra) => { const state = settleBattle(atBattle(extra), hasWon); return { state, id: state.event.id, pages: talkThrough(state) }; };
+// 仲間を選び、一面に勝って、二面の前まで
+const atStageTwo = (extra) => {
+  const { state, pages } = atPick(extra);
+  startBowl(state, { mates: MATES, tools: ['onigiri', 'bandage'] });
+  const seated = talkThrough(state);
+  closeStage(state, { isWin: true, fight: FIGHT });
+  return { state, pages: [...pages, ...seated, ...talkThrough(state)] };
+};
+const finish = (hasWon, extra, lostBy = 'two') => {
+  const { state, pages } = atStageTwo(extra);
+  closeStage(state, { isWin: hasWon, lostBy: hasWon ? null : lostBy, fight: FIGHT });
+  const { id } = state.event;
+  const last = talkThrough(state);
+  return { state, id, last, pages: [...pages, ...last] };
+};
 const heroHas = (state, id) => state.team[0].abilities.some((ability) => ability.id === id);
 
 test('終戦の夜は、条件がそろった人にだけ、結末の前に起きる', () => {
@@ -70,8 +87,53 @@ test('帰るを選べば、ふつうの結末。島へ寄れば、夜の鬼哭�
 });
 
 test('勝って気配が80未満なら生還、負けか80以上なら異界還リ', () => {
-  assert.equal(nightOf(atBattle()), 'battle');
   assert.deepEqual([[true, 79], [true, 80], [false, 79], [false, 85]].map(([hasWon, sense]) => finish(hasWon, { sense }).id), [RETURN, VANISH, VANISH, VANISH]);
+});
+
+test('幕の向こう → みんなが来る → 仲間選び → 座らされる → 一面 → 分離 → 二面の順に進む', () => {
+  const state = start();
+  const order = [];
+  const talk = () => { order.push(state.event.id); talkThrough(state); };
+  const fight = () => order.push(`${nightOf(state)} ${bowlOf(state).step}`);
+  openEvent(state, BEYOND, NEVER);
+  talk(); talk(); fight();
+  startBowl(state, { mates: MATES, tools: [] });
+  talk(); fight();
+  closeStage(state, { isWin: true, fight: FIGHT });
+  talk(); fight();
+  assert.deepEqual(order, [BEYOND, GATHER, 'battle pick', SEATED, 'battle one', SPLIT, 'battle two']);
+  assert.match(renderBaseScreen(state), /bw-host/);
+});
+
+test('ほかの隊員がいなければ、狐の言葉だけになる', () => {
+  const only = teamOf('遊').filter(({ id }) => ['hero', 'hirata', 'kuroda', 'akai_1'].includes(id));
+  const textOf = (extra) => atPick(extra).pages.map(({ text }) => text).join('');
+  assert.ok(/足音/.test(textOf()) && /客が増えた/.test(textOf()));
+  assert.ok(!/足音/.test(textOf({ team: only })) && /では、<em>丼/.test(textOf({ team: only })));
+});
+
+test('負けたわけで、始めの文が変わる。使った道具だけが、決着のときに減る', () => {
+  const items = [{ id: TAG, qty: 1 }, { id: 'onigiri', qty: 2 }, { id: 'bandage', qty: 1 }];
+  const first = (lostBy) => finish(false, { items }, lostBy).last[0].text;
+  assert.match(first('two'), /<em>二<\/em>/);
+  assert.match(first('other'), /届かなかった/);
+  const { state } = atPick({ items });
+  startBowl(state, { mates: MATES, tools: ['onigiri'] });
+  talkThrough(state);
+  assert.equal(state.items.find(({ id }) => id === 'onigiri').qty, 2);
+  closeStage(state, { isWin: false, lostBy: 'one', fight: FIGHT });
+  assert.match(eventPage(state).text, /笑っていた/);
+  assert.deepEqual(['onigiri', 'bandage'].map((id) => state.items.find((item) => item.id === id).qty), [1, 1]);
+  assert.equal(state.kaii.bowl, null);
+});
+
+test('勝負の途中で閉じると、夜の鬼哭島から始まる。ふつうのセーブは変わらない', () => {
+  [atPick().state, atStageTwo().state].forEach((state) => {
+    const again = reopenNight(JSON.parse(JSON.stringify(state)));
+    assert.deepEqual([nightOf(again), again.screen, again.event, again.message, again.kaii.bowl], ['base', 'base', null, REOPEN_MESSAGE, null]);
+  });
+  const plain = start();
+  assert.equal(reopenNight(plain), plain);
 });
 
 test('生還は、能力値がすべて5、投手は球速も2上がり、二重人格を覚える。上限は100のまま', () => {
@@ -107,7 +169,7 @@ test('異界還リは、帰り道のあとに数十年後が1回だけ入り、�
 test('立つ場所と表情はどれも画面にあり、真紅の文字は審判擬キだけが、さかさ言葉で話す', () => {
   const state = closeMissionResult(start(), NEVER);
   const later = openEvent(start(), YEARS_LATER, NEVER);
-  const pages = [...talkThrough(state, TO_ISLAND), ...talkThrough(openEvent(start(), BEYOND, NEVER)), ...finish(true).pages, ...finish(false).pages, ...finish(true, { sense: 90 }).pages, ...talkThrough(later)];
+  const pages = [...talkThrough(state, TO_ISLAND), ...finish(true).pages, ...finish(false).pages, ...finish(true, { sense: 90 }).pages, ...talkThrough(later)];
   pages.forEach(({ put, face, text }) => {
     Object.entries(put).forEach(([who, spot]) => assert.ok(SPOTS[who]?.[spot] && spot !== 'hand', `${who} ${spot} ${text}`));
     Object.entries(face).forEach(([who, name]) => assert.ok((POSES[who] ?? FACES).includes(name), `${who} ${name}`));
@@ -115,7 +177,7 @@ test('立つ場所と表情はどれも画面にあり、真紅の文字は審�
   const red = pages.filter(({ text }) => text.includes('k-crimson'));
   assert.ok(red.every(({ who, named }) => who === 'umpire' && named === '審判擬キ'));
   const words = new Set(red.map(({ text }) => [...text.match(/k-crimson">([^<]+)</)[1]].reverse().join('')));
-  assert.deepEqual([...words].sort(), ['ハジメ', 'ヨシ', 'ヒラタ', 'ダメ'].sort());
+  assert.deepEqual([...words].sort(), ['ハジメ', 'ヨシ', 'ヒラタ', 'ダメ', 'カワリ', 'スワレ'].sort());
 });
 
 const player = (name, pos, ...ids) => ({ name, pos, abilities: ids.map((id) => ABILITY_DEFS[id]) });

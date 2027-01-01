@@ -1,6 +1,7 @@
-// 夜の鬼哭島の画面（怪異ルートの4段目）。「異」の印から、だれもいない賭場に入り、奥の紅い幕をくぐる。進む順は kaii_end.js
+// 夜の鬼哭島の画面（怪異ルートの4段目）。「異」の印から、だれもいない賭場に入り、奥の紅い幕をくぐる。進む順は kaii_end.js、幕の向こうの勝負は ui_bowl.js
 import { nightOf, isTagPlaced, senseOf } from './kaii.js';
-import { goBeyond, leaveIsland, lookAtNight, settleBattle } from './kaii_end.js';
+import { goBeyond, leaveIsland, lookAtNight } from './kaii_end.js';
+import { renderBowlScreen } from './ui_bowl.js';
 import { renderStageHero } from './ui_event.js';
 import { renderStatusHeader } from './ui_hud.js';
 import { shelfTile } from './ui_shelf.js';
@@ -36,17 +37,13 @@ const TILES = {
   boat: () => [wide('舟に戻る', 'night-home'), wide('まだ残る', 'night-base')],
   den: () => [wide('幕をくぐる', 'night-sure'), wide('戻る', 'night-base')],
   sure: () => [wide('くぐる', 'night-through'), wide('やめる', 'night-den')],
-  battle: () => [wide('勝った', 'night-win'), wide('負けた', 'night-lose')],
 };
 const renderTile = ({ html, sub, action, cls = '', name }, index, cursorIndex) => `
       <button class="tile-btn ${cls} ${index === cursorIndex ? 'is-cursor' : ''}" data-action="${action}"${name ? ` aria-label="${name}"` : ''}>${html}${sub ? `<span class="tile-sub">${sub}</span>` : ''}</button>`;
 
 const renderIsland = () => `<div class="game-stage stage-curse">${renderStageHero('base')}</div>`;
 const renderRoom = (state) => `<div class="nt-room"><div class="nt-den" style="--open:${hintOf(state).open}"><i></i></div></div>`;
-const STAGES = {
-  base: renderIsland, boat: renderIsland, den: renderRoom, sure: renderRoom,
-  battle: () => '<div class="tk-stage stage-south is-night"></div>', // 5段目で、サイコロ勝負の画面に替える
-};
+const STAGES = { base: renderIsland, boat: renderIsland, den: renderRoom, sure: renderRoom };
 
 const sureText = (state) => `${isTagPlaced(state) ? '棚の<em>三〇七札</em>を、懐に入れた。' : '懐の<em>三〇七札</em>が、冷たい。'}<br>幕をくぐったら、<em>勝負が終わるまで、戻れない</em>。`;
 const MESSAGES = {
@@ -54,11 +51,11 @@ const MESSAGES = {
   boat: () => '舟に戻って、みんなと帰るか？',
   den: (state) => `${hintOf(state).text}<small>${hintOf(state).tin}</small>`,
   sure: sureText,
-  battle: () => 'ここに、<em>サイコロ勝負</em>が入る（作成中）。<br>いまは、結果を選んで進む。',
 };
 
 export function renderNightScreen(state, cursorIndex, escapeName) {
   const view = nightOf(state);
+  if (view === 'battle') return renderBowlScreen();
   const text = MESSAGES[view](state).replaceAll('{hero}', () => escapeName(state.team?.[0]?.name ?? '主人公'));
   return `
     <section class="game-screen">
@@ -99,7 +96,6 @@ export function createNightDesk({ getState, commit }) {
   const ACTIONS = {
     'night-base': look('base'), 'night-den': look('den'), 'night-sure': look('sure'), 'night-boat': look('boat'),
     'night-home': change(leaveIsland), 'night-through': goThrough,
-    'night-win': change((state) => settleBattle(state, true)), 'night-lose': change((state) => settleBattle(state, false)),
   };
   const BACK = { den: 'night-base', sure: 'night-den', boat: 'night-base' };
 

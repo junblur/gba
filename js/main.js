@@ -87,6 +87,7 @@ import { createLizardDesk } from './ui_lizard.js';
 import { createCommandDesk } from './command_dock.js';
 import { createPyoShow } from './pyo_show.js';
 import { isLineupTab, renderLineupScreen } from './ui_lineup.js';
+import { createBowlDesk } from './ui_bowl.js';
 import { renderSubstitutionScreen } from './ui_substitution.js';
 import { showOwnTeamAs } from './team_colors.js';
 import { closeVersus, keepClearedTeam, loadVersus, savedTeams, versusMatch, VERSUS_KEY } from './versus.js';
@@ -242,6 +243,7 @@ function render() {
   reportShow.sync(app, state);
   pyoShow.sync(app, state);
   lizardDesk.sync(state);
+  bowlDesk.sync(app, state);
   matchSound.setMurmur(state.screen === 'royal_match');
   playAmbience();
   matchSound.setBgm(bgmFor(state, stage.isBoardWaiting()));
@@ -335,6 +337,8 @@ const shelfDesk = createShelfDesk({ getState: () => state, commit() { if (state.
 const lizardDesk = createLizardDesk({ sound: matchSound, getState: () => state, commit() { cursorIndex = 0; saveState(state); render(); } });
 // 夜の鬼哭島の操作（ui_night.js）
 const nightDesk = createNightDesk({ getState: () => state, commit() { cursorIndex = 0; saveState(state); render(); } });
+// 四人の丼勝負の画面の操作（ui_bowl.js）
+const bowlDesk = createBowlDesk({ sound: matchSound, getState: () => state, commit() { cursorIndex = 0; saveState(state); render(); } });
 // 司令本部の「保」の操作（command_dock.js）
 const commandDesk = createCommandDesk({
   getState: () => state, setCursor(index) { cursorIndex = index; }, save: () => saveState(state), render: () => render(), openTitle: () => titleDesk.open(),
@@ -370,7 +374,7 @@ function handleAction(action, target) {
   if (inserts.tap()) return;
   if (stage.tap(action)) return;
 
-  if (exchangeDesk.handle(action, target) || shelfDesk.handle(action, target) || lizardDesk.handle(action, target) || nightDesk.handle(action) || commandDesk.handle(action)) return;
+  if (exchangeDesk.handle(action, target) || shelfDesk.handle(action, target) || lizardDesk.handle(action, target) || bowlDesk.handle(action, target) || nightDesk.handle(action) || commandDesk.handle(action)) return;
   if (action.startsWith('den-')) {
     handleDen(action, target);
     return;

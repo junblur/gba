@@ -62,6 +62,7 @@
    - **飯盒の男専用の絵**（怪異ルート）: 元の絵は `tools/art/source/tin_man.webp`（作者の自作）。`tools/art/tin_man_parts.py` で作り、会話の画面だけに使う（試合には出ない）。飯盒が横に出るので、幅は84px。切り出し方は樺山と同じで、描き足しはしない。「呆れ」は `tin_man_calm`。飯の入った飯盒（`tin_rice`）は `tools/art/talk_sheep.py` で描く。
    - **審判の立ち絵**（怪異ルート）: 試合の塁審（`js/plate_gear.js` の `drawUmpire`）を、部品も色もそのまま使う（作者の指定）。`node tools/art/umpire_talk.mjs` で `img/talk/umpire.png` に書く。表情の代わりに、ふだん・ダメ（片手）・ヨシ（両手）の3つの身ぶりが並ぶ（幅112px。`js/ui_event.js` の `POSES`）。描き足しはしない。
    - **夜の鬼哭島と故郷の沖の絵**（怪異ルート）: `tools/art/night_parts.py` で `img/kaii/` の6枚と、`img/talk/` の三〇七札（`tag.png`）・狐の面（`fox.png`。賭場の `img/den/fox.png` と同じ絵）を書く。血や赤い十字は描かない。水面の顔は、主人公の今ある絵を並べ直したもので、人の体は描き足さない。
+   - **四人の丼勝負の絵**: `tools/art/bowl_parts.py` で `img/bowl/` と `img/talk/bowl.png` を書く。真の姿は作者の絵（`tools/art/source/true_form.webp`）を縮めたもの、隊員の後ろ姿と顔は今ある絵を縮めたもの。真の姿の赤いしずくは、血に見えてよい（この絵だけの例外。作者の指定）。
    - **桐谷と松下専用の絵**: 元の絵は `tools/art/source/kiritani.webp` と `matsushita.webp`（作者の自作）。`tools/art/kiritani_parts.py` と `matsushita_parts.py` で作り、**会話の画面だけ**に使う（第5戦では、相手の共通の絵のまま）。どちらも帽子なしで、青い襟章。桐谷は黒ぶちの眼鏡で、「驚き」は正面のまま。松下は幅が84pxで、縮めると消えるそばかすを描き直す。見本の「呆れ」は、まだ使っていない。
    - 焚き火と猫の絵は `python3 tools/art/talk_bonfire.py` で作る。焚き火は `face` の `base` がふつう、`kiai` が大きい火。
    - **タイチョー専用の絵**: 元の絵は `tools/art/source/taicho.webp`（作者の6表情）。`tools/art/taicho_parts.py` で46×58に縮め、つぶれた輪郭・目・口だけを直す（36×45では小さすぎたため、作者の指定で大きくした）。会話の画面だけに使う。「呆れ」は `taicho_calm`。**座った姿・後ろ姿など、別の姿は描かない**（作者の指定。必要なら作者に頼む）。

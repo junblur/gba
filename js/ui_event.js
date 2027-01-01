@@ -7,7 +7,7 @@ import { TALK_VERSIONS } from './talk_versions.js';
 const STAGE_FRONTS = ['north', 'west', 'south', 'curse'];
 export const FACES = ['base', 'smirk', 'kiai', 'shock', 'cry']; // img/talk/ の絵の、左からの並び（tools/art/talk_parts.py の FACES と同じ）
 const POSES = { umpire: ['base', 'out', 'safe'], fox: ['base', 'smirk', 'shock'] }; // ふつうの表情とは、並びの違う絵（審判は tools/art/umpire_talk.mjs の CALLS と、狐の面は tools/art/den_parts.py と同じ）
-const FADERS = ['umpire', 'fox', 'tag']; // 歩かずに、その場で現れて消える人。名前が off で終わる場所では、見えない
+const FADERS = ['umpire', 'fox', 'tag', 'bowl']; // 歩かずに、その場で現れて消える人。名前が off で終わる場所では、見えない
 const DOTS_ACROSS = 130; // 画面の幅に入れる大きさの目安
 const TYPE_MS = 32;
 const CHOICE_WAIT_MS = 600; // 「次へ」を続けて押したとき、うっかり選ばないように、選ぶボタンが押せるようになるまで待つ
@@ -71,6 +71,7 @@ const PEOPLE = {
   cloth_alive: { name: '白い落下傘', lean: 0, image: 'parachute' }, // 息をするように動く
   umpire: { name: '審判', lean: 0 },
   fox: { name: '狐', lean: 0 }, // 賭場の狐の面
+  bowl: { name: '丼', lean: 0 }, // 賭場の丼。四人の勝負の前に出る
   tag: { name: '三〇七札', lean: 0 }, // 投げ込む札
   tin_man: { name: '飯盒の男', lean: 14, isRight: true },
   tin_voice: { name: '飯盒', lean: 14, isRight: true, at: 'tin_man' }, // 飯盒の男が抱えている飯盒の声
@@ -99,7 +100,7 @@ export const SPOTS = {
   hirata: { off: [-14, 20], duck: [37, -16], back: [46, 34], side: [37, 30], leaving: [34, 32, -1], fallen: [30, -6, -1], near: [45, 16], away: [114, 18], meet: [58, 16], close: [52, 12], mid: [62, 14], edge: [87, 24], crouch: [30, 12], low: [40, -8], first: [12, 24], behind: [13, 26], line: [29, 28], down: [29, -14] }, // low は、座りこんだ所。first は、主人公がいないときの左の端
   kuroda: { off: [114, 18], duck: [37, -16, -1], cover: [85, -16], edge: [87, 24], side: [37, 30, -1], far: [86, 38], stand: [79, 18], near: [70, 12], mid: [62, 14], facing: [61, 14, -1], beside: [34, 30, -1], line: [48, 18], down: [48, -22] }, // facing は、右の相手と向き合う。beside は、赤井三兄弟が並ぶときの隣
   saeki: { off: [114, 18], duck: [60, -16], side: [37, 30], stand: [79, 18], near: [72, 12], mid: [62, 14], edge: [87, 24] },
-  gaspar: { off: [116, 18], duck: [79, -16], side: [38, 26], far: [84, 36], stand: [79, 18], near: [70, 12], mid: [62, 14], edge: [85, 24] },
+  gaspar: { off: [116, 18], duck: [79, -16], side: [38, 26], far: [84, 36], stand: [79, 18], near: [70, 12], mid: [62, 14], edge: [85, 24], behind_off: [-14, 58], behind: [19.5, 58] }, // behind は、怪異ルートの最後で、並んだ4人のうしろに立つ所（堰口と泉水も同じ）
   recruit: { off: [114, 18], stand: [79, 18], edge: [88, 24] },
   signaler: { off: [114, 18], stand: [80, 18], edge: [88, 24], corner: [90, 24] }, // corner は、佐伯の near と並ぶとき
   radio: { off: [55, -70], ground: [55, 4], aside: [35, 4] },
@@ -166,17 +167,19 @@ export const SPOTS = {
   toe: { off: [150, 9], ground: [68, 9] },
   cloth_alive: { off: [150, 8], ground: [81, 8], right: [88, 8] },
   umpire: { off: [68, 30], stand: [68, 30], wall: [82, 30], wall_off: [82, 30], right: [87, 32], right_off: [87, 32] },
+  bowl: { off: [66, 46], front: [66, 6] }, // 闇から、手前へ出てくる
   fox: { off: [38.5, 95], air: [38.5, 95], air_off: [38.5, 95] }, // 4人の頭の上に浮かぶ
   tag: { off: [19, 26], grip: [19, 26], grip_off: [19, 26], hit: [87, 42], hit_off: [87, 42] }, // 主人公の手から、審判擬キへ
   tin_man: { off: [130, 18], stand: [77, 16], right: [83, 16], edge: [86, 16] },
   tin_rice: { off: [68, -40], ground: [68, 14] },
-  unique_pitcher: { off: [114, 30], duck: [60, -16, -1], facing: [61, 14, -1], drink: [79, 18, -1], stand: [53, 32], side: [37, 30] },
-  unique_shortstop: { off: [114, 18], duck: [60, -16], stand: [82, 18], edge: [87, 24], between: [62, 14], leaving: [60, 30, -1] },
+  unique_pitcher: { off: [114, 30], duck: [60, -16, -1], facing: [61, 14, -1], drink: [79, 18, -1], stand: [53, 32], side: [37, 30], behind_off: [-14, 58], behind: [57.5, 58] },
+  unique_shortstop: { off: [114, 18], duck: [60, -16], stand: [82, 18], edge: [87, 24], between: [62, 14], leaving: [60, 30, -1], behind_off: [-14, 62], behind: [38.5, 62] },
 };
 // 佐伯の写真がある所。[左からの位置%, そこからのずれpx, 下からの高さpx]。持っているときは、その人の手の上
 const PHOTO_SPOTS = { ground: [62, 0, 8], hero: [SPOTS.hero.near[0], 25, 26], saeki: [SPOTS.saeki.near[0], -26, 28] };
 const TANKS = { whole: { image: 'tank', label: '轟の戦車' }, mud: { image: 'tank', label: '泥に沈んだ戦車' }, wreck: { image: 'tank_wreck', label: '壊れた戦車' }, wing: { image: 'tank_wing', label: '翼を付けた戦車' }, fly: { image: 'tank_wing', label: '宙に浮いた戦車' }, pond: { image: 'tank_wing', label: '池に落ちた戦車' }, boat: { image: 'boat', label: '一人乗りの舟' }, offing: { image: 'ship_far', label: '沖に見える、黒い旗の帆船' }, dock: { image: 'ship', label: '桟橋に着く、大きな帆船' }, ship: { image: 'ship', label: '桟橋に泊まった、大きな帆船' }, leave: { image: 'ship_sail', label: '桟橋を離れる、大きな帆船' }, gone: { image: 'ship_far', label: '沖へ帰っていく帆船' } }; // events.js の tank に書く名前と、その絵
 const FRONT_LAYER = 50; // 手前の人ほど上に重ねる
+const BACK_LAYER = 1; // いちばん奥の人。0以下だと、夜の色の下に隠れる
 
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const escapeText = (text) => String(text ?? '').replace(/[&<>"']/g, (letter) => ESCAPES[letter]); // 名前は、選手が自由に付けられる
@@ -201,7 +204,7 @@ function heldStyle(id, put, face) {
 function actorStyle(id, spot = 'off', face = 'base') {
   const [x, y, turn = 1] = SPOTS[id][spot];
   const isFaded = FADERS.includes(id) && spot.endsWith('off');
-  return `--x:${x}%;--y:${y}px;--turn:${turn};--face:${(POSES[id] ?? FACES).indexOf(face)};z-index:${FRONT_LAYER - y}${isFaded ? ';opacity:0' : ''}`;
+  return `--x:${x}%;--y:${y}px;--turn:${turn};--face:${(POSES[id] ?? FACES).indexOf(face)};z-index:${Math.max(BACK_LAYER, FRONT_LAYER - y)}${isFaded ? ';opacity:0' : ''}`;
 }
 
 // 戦線の景色を出すクラス名
@@ -440,6 +443,7 @@ export function showTalk(root, state, cursorIndex = 0) {
   stage.classList.toggle('is-shaking', page.shakes);
   stage.classList.toggle('is-puffing', page.puffs);
   stage.classList.toggle('is-night', page.isNight);
+  stage.classList.toggle('is-red', page.isRed);
   stage.classList.toggle('is-dark', page.isDark);
   stage.classList.toggle('has-fox', page.put.fox === 'air');
   showCurtain(stage, page);

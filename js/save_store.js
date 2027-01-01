@@ -1,6 +1,7 @@
 // セーブの読み書きと、はじめの状態。対戦の途中だけは、別の名前（VERSUS_KEY）に書く
 import { INITIAL_STATE } from './config.js';
 import { createInitialItems } from './items.js';
+import { reopenNight } from './kaii.js';
 import { migrateState } from './migrate.js';
 import { syncRoster } from './roster.js';
 import { STORY_KEY, VERSUS_KEY } from './versus.js';
@@ -41,7 +42,7 @@ export function loadState() {
     if (!migrated.prevScreen) migrated.prevScreen = 'base';
     if (!Array.isArray(migrated.items)) migrated.items = createInitialItems();
     if (!migrated.viewTab) migrated.viewTab = 'team';
-    return syncRoster(migrated);
+    return syncRoster(reopenNight(migrated));
   } catch {
     return createBlankState();
   }
