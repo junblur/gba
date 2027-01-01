@@ -36,8 +36,8 @@ import { addRevenge, blamedOf, droppedText, isHitBatter, LOOSE, noteLoose, playL
 import { addAfterPass, canPass, PASS, passNotice, passPitch, passPitches, playPass, rivalPasses } from './pass_play.js';
 import { orderPickoff, rivalPickoff } from './pickoff.js';
 import { orderHidden } from './hidden_ball.js';
-import { orderDouble } from './double_steal.js';
-import { autoFoe, finishFoeDouble, startFoeDouble } from './foe_double.js';
+import { orderDouble } from './double_steal.js'; import { orderHomeSteal } from './home_steal.js';
+import { autoFoe, finishFoeDouble, startFoeDouble } from './foe_double.js'; import { autoFoeHome, finishFoeHome, foeHomeRates, startFoeHome } from './foe_home.js';
 import { autoRundown, catchRunner, finishRundown } from './rundown.js';
 import { advanceHalf, endIfSettled, firstHalf, orderWord } from './innings.js';
 import { countDeed } from './match_deeds.js';
@@ -715,7 +715,7 @@ const MAX_PASSED = 400; // 続けて飛ばす打席の上限（延長12回まで
 export function advanceUntilInterventionOrEnd(state, m, sinceInning = m.inningNum) {
   let guard = 0;
   startRecap(m, sinceInning);
-  while (!m.done && !m.rundown && !m.foeDouble && !needsDefense(m) && guard < MAX_PASSED) {
+  while (!m.done && !m.rundown && !m.foeDouble && !m.foeHome && !needsDefense(m) && guard < MAX_PASSED) {
     const isRunnerFree = m.half === 'top' && isCutOff(state.team?.find(({ name }) => name === getRunnerNames(m)[0]));
     if ((!isRunnerFree && tryPickoff(m, matchupOf(m, getOwnMemberOnField(state, m)).pitcher)) || rivalPickoff(m, enemyPitcherOf(m))) {
       if (!endIfSettled(m) && m.outs >= 3) advanceHalf(m);
@@ -742,7 +742,7 @@ export function advanceUntilInterventionOrEnd(state, m, sinceInning = m.inningNu
   } else if (!m.done && shouldStopForIntervention(state, m)) {
     m.needsIntervention = true;
     manageRival(m, true);
-    startFoeDouble(m, isLeftOnField(state, m));
+    if (!startFoeDouble(m, isLeftOnField(state, m))) startFoeHome(m);
     readyOpponent(state, m);
     m.tactics = drawTactics(state, m);
   } else Object.assign(m, { needsIntervention: false, tactics: [] });
@@ -758,7 +758,7 @@ export function applyMatchTactic(state, m, tacticId, side = null, skill = null) 
     if (homeChoice !== undefined) m.homeChoice = homeChoice;
     return withSeed(seed, () => applyMatchTactic(state, m, tacticId, side, Object.keys(rest).length > 0 ? rest : null));
   }
-  if (m?.rundown || m?.foeDouble) return (m.rundown ? endRundown : endFoeDouble)(state, m) ?? m; // 挟殺や敵の重盗の途中なら、先に決める
+  if (m?.rundown || m?.foeDouble || m?.foeHome) return (m.rundown ? endRundown : m.foeDouble ? endFoeDouble : endFoeHome)(state, m) ?? m; // 挟殺や敵の重盗の途中なら、先に決める
   if (!m || m.done || needsDefense(m) || (tacticId === PASS.id && !canPass(m))) return m;
   m.confirm = null;
   const member = getOwnMemberOnField(state, m);
@@ -778,10 +778,10 @@ export function previewPlay(state, m, tacticId, skill, side = null) {
   const match = structuredClone(m);
   return applyMatchTactic(copy, match, tacticId, side, skill)?.instructedPlay ?? null;
 }
-
 const handsOf = (state, m) => ({ redraw: () => drawTactics(state, m), advance: () => advanceUntilInterventionOrEnd(state, m) });
 export const endRundown = (state, m, end = autoRundown(m)) => finishRundown(m, end, handsOf(state, m), m.activePitcherName); // 挟殺の結果。end がなければ、自動で決める
 export const endFoeDouble = (state, m, end = autoFoe(m, getMatchTeam(state, m))) => void finishFoeDouble(m, end, handsOf(state, m), m.activePitcherName); // 敵の重盗の結果
+export const endFoeHome = (state, m, end = autoFoeHome(m.foeHome, foeHomeRates(m, getMatchTeam(state, m), getOwnMemberOnField(state, m)))) => void finishFoeHome(m, end, handsOf(state, m), getOwnMemberOnField(state, m), isLeftOnField(state, m)); // 敵の本盗の結果
 // 確かめる欄を閉じる。「使う」を押したときだけ、固有の技を使う。「一気」なら、決着まで進める
 export function useConfirmed(state, m, isUsing = true) {
   const { confirm } = m;
@@ -789,7 +789,7 @@ export function useConfirmed(state, m, isUsing = true) {
   if (isUsing && confirm === 'unique') useMove(m, getOwnMemberOnField(state, m), { redraw: () => drawTactics(state, m) });
   if (isUsing && confirm === 'huddle') startHuddle(m);
   if (isUsing && ['pickoff', 'hidden'].includes(confirm)) (confirm === 'hidden' ? orderHidden : orderPickoff)(m, getOwnMemberOnField(state, m), handsOf(state, m));
-  if (isUsing && confirm === 'double') orderDouble(m, { team: getMatchTeam(state, m), isLeftBatter: isLeftOnField(state, m) }, handsOf(state, m));
+  if (isUsing && ['double', 'homesteal'].includes(confirm)) (confirm === 'double' ? orderDouble : orderHomeSteal)(m, { team: getMatchTeam(state, m), isLeftBatter: isLeftOnField(state, m) }, handsOf(state, m));
   if (isUsing && confirm === 'rush') {
     Object.assign(m, { isRushing: true, notices: [] });
     advanceUntilInterventionOrEnd(state, m);

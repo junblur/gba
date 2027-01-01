@@ -16,7 +16,7 @@ function playMatch(check) {
   check(match, match.inningNum);
   for (let i = 0; i < 300 && !match.done; i++) {
     const { inningNum } = match;
-    const isSettling = Boolean(match.rundown || match.foeDouble); // 挟殺や重盗の決着。場面をもう見せたので、記録は決着のあとの回から始まる
+    const isSettling = Boolean(match.rundown || match.foeDouble || match.foeHome); // 挟殺・重盗・敵の本盗の決着。場面をもう見せたので、記録は決着のあとの回から始まる
     applyMatchTactic(state, match, match.tactics[0]?.id ?? 'auto_atk');
     check(match, isSettling ? match.recap.sinceInning : inningNum);
   }

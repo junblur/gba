@@ -15,6 +15,7 @@ import { boardCues } from './match_cues.js';
 import { classifyPlay, HOLD_MS, NEWS_GAP_MS, showChange, showMatchEffect, showNews } from './match_effects.js';
 import { showWalkIn, takeWalkIn, WALK_IN_CUES, walkInMs } from './mound_walk.js';
 import { rollWait } from './pitch_plan.js';
+import { homeStealCues, showHomeSteal } from './home_steal_view.js';
 import { heldForms } from './player_forms.js';
 import { lookOf } from './player_looks.js';
 import { enemyBatterOf, enemyPitcherOf, nineOf } from './rivals.js';
@@ -54,6 +55,8 @@ import { closeGrandWord, showGrandWord } from './grand_view.js';
 import { hiddenCues, showHidden } from './hidden_view.js';
 import { foeRates } from './foe_double.js';
 import { showFoeDouble } from './foe_double_view.js';
+import { foeHomeRates, playFoeHome } from './foe_home.js';
+import { showFoeHome } from './foe_home_view.js';
 import { showRundown } from './rundown_view.js';
 import { getRunnerList } from './runners.js';
 import { showSteal, stealCues } from './steal_view.js';
@@ -82,6 +85,7 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
   let entry = { key: '', startMs: 0, isClimax: false, walkIn: null, skill: null };
   let climax = null; // にらみ合いを見せている間だけ入る
   let chasing = null; // 挟殺を見せている間だけ入る
+  let foeCast = null; // 敵の本盗の場面に出る人。攻守が替わる前に、選んだときの絵を取っておく
   let walkIn = null; // 投手がマウンドへ向かうのを見せている間だけ入る
   function entryStartMs(match) {
     const key = [getState().week, match.inningNum, match.half, match.batterIndex, match.enemyBatterIndex, getOwnMemberOnField(getState(), match)?.id].join('/');
@@ -270,6 +274,25 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     });
   }
 
+  // 本盗。指示したときに1回だけ見せる
+  function showHomeStealPlay(match) {
+    const { homeSteal } = match;
+    match.homeSteal = null;
+    const art = artOf(match, true);
+    const cast = homeSteal.isFoe ? foeCast : {
+      thirdLook: art({ name: homeSteal.name }, true).look, batterLook: lookOf(getOwnMemberOnField(getState(), match)?.id), pitcher: getFormsOnField(getState(), match).pitcher, catcherFace: art(memberAt(nineOf(match), '捕'), false).rivalFace,
+    };
+    foeCast = null;
+    if (!cast) return void showIdle(); // 場面を見せる前に閉じた、敵の本盗
+    playCues(homeStealCues(homeSteal));
+    walkIn = showHomeSteal(document.querySelector('.rm-field-stage'), {
+      ...homeSteal, ...cast, enemyTeam: match.enemyTeam,
+    }, () => {
+      walkIn = null;
+      showIdle();
+    });
+  }
+
   // 隠し球。指示したときに1回だけ見せる
   function showHiddenPlay(match) {
     const { hidden } = match;
@@ -321,6 +344,26 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     });
   }
 
+  // 敵の本盗。選ぶあいだは、ほかの操作を受けない。選んだら act で試合に入れ、場面は次の showIdle で見せる
+  function showFoeHomePlay(match) {
+    const { foeHome: foe } = match;
+    const art = artOf(match, false);
+    const nine = fieldersOf(match, false);
+    const pitcher = getOwnMemberOnField(getState(), match);
+    const runnerFace = art({ name: foe.name }, true).rivalFace;
+    chasing = showFoeHome(document.querySelector('.rm-field-stage'), { rivalFace: runnerFace, enemyTeam: match.enemyTeam }, foe, {
+      onSound: (name, volume) => sound.play(name, volume),
+      onEnd: (choice) => {
+        chasing = null;
+        foeCast = {
+          thirdLook: null, runnerFace, batterFace: rivalFaceOf(match, enemyBatterOf(match)), catcherLook: art(memberAt(nine, '捕'), false).look,
+          pitcher: { ...getFormsOnField(getState(), match).pitcher, look: lookOf(pitcher?.id) },
+        };
+        act('foe-home-end', { end: playFoeHome(foe, choice, foeHomeRates(match, nine, pitcher)) });
+      },
+    });
+  }
+
   const standing = ({ batter: { entrance: _walked, ...batter }, ...forms }) => ({ ...forms, batter }); // もう打席まで歩いてきたので、くり返さない
 
   function showIdle() {
@@ -345,9 +388,11 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     if (match.pickoff && !isFresh(match)) match.pickoff = null;
     if (match.pickoff) return void showPickoffPlay(match);
     if (match.double) return void showDoublePlay(match);
+    if (match.homeSteal) return void showHomeStealPlay(match);
     if (match.hidden) return void showHiddenPlay(match);
     if (match.rundown && !match.done) return void showRundownPlay(match);
     if (match.foeDouble && !match.done) return void showFoePlay(match);
+    if (match.foeHome && !match.done) return void showFoeHomePlay(match);
     const { loose } = match;
     match.loose = null;
     if (loose && !match.done && loose.key === plateKey(match)) return void showLooseBall(match, loose);

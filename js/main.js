@@ -7,7 +7,7 @@ import {
   createRoyalMatchState,
   getRunnerNames,
   advanceUntilInterventionOrEnd,
-  endFoeDouble, endRundown,
+  endFoeDouble, endFoeHome, endRundown,
   useConfirmed,
   useMessenger,
   getOwnMemberOnField,
@@ -740,7 +740,7 @@ function handleAction(action, target) {
     case 'ab-open': case 'ab-close':
       state.royalMatch.isShowingAbilities = action === 'ab-open';
       break;
-    case 'match-unique': case 'match-huddle': case 'match-pass': case 'match-pickoff': case 'match-hidden': case 'match-double':
+    case 'match-unique': case 'match-huddle': case 'match-pass': case 'match-pickoff': case 'match-hidden': case 'match-double': case 'match-homesteal':
       // すぐには使わず、「使う／やめる」を確かめる
       Object.assign(state.royalMatch, { confirm: action.slice(6), aim: null, isChoosingShift: false });
       break;
@@ -757,6 +757,11 @@ function handleAction(action, target) {
     case 'foe-double-end': // 敵の重盗の決着
       if (!state.royalMatch?.foeDouble) return;
       endFoeDouble(state, state.royalMatch, target.end);
+      cursorIndex = 0;
+      break;
+    case 'foe-home-end': // 敵の本盗への答え
+      if (!state.royalMatch?.foeHome) return;
+      endFoeHome(state, state.royalMatch, target.end);
       cursorIndex = 0;
       break;
     case 'match-sub':
