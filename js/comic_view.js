@@ -172,7 +172,7 @@ const INFIELD = {
   二: { base: [0.13, 143, 0.75], tilt: 4 },
   遊: { base: [0.87, 143, 0.75], tilt: -4 },
 };
-function drawInfield(pen, at, { grass, dirt, dirtEdge, dirtMark, mound }, W, H) {
+export function drawInfield(pen, at, { grass, dirt, dirtEdge, dirtMark, mound }, W, H, hasBase = true) {
   const mid = W / 2;
   if (at === '投' || !INFIELD[at]) {
     pen.ellipse(mid, 180, 112, 30, dirtEdge);
@@ -196,6 +196,7 @@ function drawInfield(pen, at, { grass, dirt, dirtEdge, dirtMark, mound }, W, H) 
     const x = W * (line[0] + (line[1] - line[0]) * ((y - 91) / (H - 91)));
     pen.rect(x, y, x + 2 + (y > 165), y + 1, BALL);
   }
+  if (!hasBase) return; // 塁は、場面のほうで描く
   const x = W * bx;
   pen.rect(x - 15 * size, by - 5 * size, x + 15 * size, by + 6 * size, INK);
   pen.rect(x - 14 * size, by - 4 * size, x + 14 * size, by + 1 * size, BALL);
@@ -367,7 +368,7 @@ addCheers({ sorry: { compose: composeSorry, ms: 3000 }, glare: { compose: compos
 export const SORRY_TITLES = { sorry: '気にするな、と一塁へ', glare: 'ギロリ……！', agony: '痛すぎて、悶絶……！', stare: '両軍、にらみ合い！' };
 
 // 場面のあいだ、擬音と説明を重ねる
-export function showComicWord(root, [word, text], delayMs = 0) {
+export function showComicWord(root, [word, text], delayMs = 0, untilMs = null, top = null) { // untilMs は、次の文字にゆずって消える時刻。top は、回と点の札をよけて下げるときの位置
   const scene = root.querySelector('.rm-scene');
   if (!scene) return;
   const layer = scene.ownerDocument.createElement('p');
@@ -376,7 +377,9 @@ export function showComicWord(root, [word, text], delayMs = 0) {
   layer.innerHTML = '<b></b><span></span>';
   layer.querySelector('b').textContent = word;
   layer.querySelector('span').textContent = text; // 名前は、選手が自由に付けられる
+  if (top !== null) layer.style.top = `${top}px`;
   scene.append(layer);
+  if (untilMs !== null) layer.animate?.([{ visibility: 'hidden' }, { visibility: 'hidden' }], { delay: untilMs, duration: 1, fill: 'forwards' });
 }
 export const closeComicWord = (root) => root.querySelectorAll('.cm-word').forEach((one) => one.remove());
 export const showBlunderWord = (root, { kind, names }) => showComicWord(root, [BLUNDER_WORDS[kind][0], `${names.join('と')}${BLUNDER_WORDS[kind][1]}`], hitMsOf(kind));

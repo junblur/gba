@@ -187,7 +187,7 @@ export function composeCheer({ kind, place, enemyTeam, ...cast }, ms) {
 }
 
 // 試合の絵の上に重ねて見せる。終わるか、押したら onEnd
-export function showCheer(stage, { kind, title, ...scene }, onEnd) {
+export function showCheer(stage, { kind, title, fromMs = 0, ...scene }, onEnd) {
   const doc = stage.ownerDocument;
   const layer = doc.createElement('div');
   layer.className = 'ch-layer';
@@ -197,13 +197,16 @@ export function showCheer(stage, { kind, title, ...scene }, onEnd) {
   const context = canvas.getContext('2d');
   let startMs = null;
   let frameId = null;
-  const finish = () => {
+  const close = () => {
     cancelAnimationFrame(frameId);
     layer.remove();
+  };
+  const finish = () => {
+    close();
     onEnd();
   };
   const tick = (nowMs) => {
-    startMs ??= nowMs;
+    startMs ??= nowMs - fromMs;
     const ms = nowMs - startMs;
     if (ms >= cheerMs({ kind, ...scene })) return void finish();
     const image = composeCheer({ kind, ...scene }, ms);
@@ -217,5 +220,5 @@ export function showCheer(stage, { kind, title, ...scene }, onEnd) {
   });
   stage.append(layer);
   frameId = requestAnimationFrame(tick);
-  return { finish };
+  return { finish, close };;
 }

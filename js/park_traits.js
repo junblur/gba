@@ -77,7 +77,7 @@ export function rollOffWall(team, random = Math.random) {
   return offWall && random() < offWall.share ? offWall.sides[Math.floor(random() * offWall.sides.length)] : null;
 }
 
-const DUST_LOST = 0.025; // 砂塵の日に、外野へのフライを見失う割合（weather.js の isDusty）
+export const DUST_LOST = 0.025; // 砂塵の日に、外野へのフライを見失う割合（weather.js の isDusty）
 // look は、守備の映像（fielding.js）での動き
 const GROUNDS = {
   mud: { label: '内野安打', gloss: 'ぬかるみで止まる', text: 'の打球が、ぬかるみで止まった！ 内野安打！' },

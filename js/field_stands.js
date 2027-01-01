@@ -37,8 +37,8 @@ function drawBoard(put, cx, bottom, isLit) {
 }
 
 // 1人ずつ描く。size は大きさ（ドットの倍数）
-function drawFan(put, left, top, { colors: { cap, capShade, cloth, clothShade }, roll, isUp }, size = 1) {
-  const isBare = roll > 0.86; // 帽子をかぶっていない人も、少しいる
+function drawFan(put, left, top, { colors: { cap, capShade, cloth, clothShade }, roll, isUp, hasThrown }, size = 1) {
+  const isBare = hasThrown || roll > 0.86; // 帽子をかぶっていない人も、少しいる
   const palette = { c: isBare ? HAIR : cap, r: isBare ? HAIR : capShade, f: SKINS[Math.floor(roll * 50) % 3], k: INK, b: Math.floor(roll * 200) % 2 ? cloth : clothShade };
   (isUp ? FAN_UP : FAN).forEach((line, y) => [...line].forEach((code, x) => {
     if (code === '.') return;
@@ -47,7 +47,7 @@ function drawFan(put, left, top, { colors: { cap, capShade, cloth, clothShade },
 }
 
 // 柵のすぐうしろから見上げる、大きな観客席（wall_view.js）。colorsAt(x) は、その場所の応援席の色。cheer は、立ち上がる人の割合
-export function drawBigStands(put, width, bottom, wood, colorsAt, { beat = 0, cheer = 0.33 } = {}) {
+export function drawBigStands(put, width, bottom, wood, colorsAt, { beat = 0, cheer = 0.33, isBare = false } = {}) {
   const [size, rowH, seatW] = [3, 20, 21];
   for (let y = 0; y < bottom; y++) for (let x = 0; x < width; x++) put(x, y, (bottom - y) % rowH < 2 ? shade(wood, 0.42) : shade(wood, Math.floor((bottom - y) / rowH) % 2 ? 0.62 : 0.74));
   for (let row = Math.ceil(bottom / rowH); row >= 0; row--) for (let seat = -1; seat * seatW < width + seatW; seat++) {
@@ -55,7 +55,7 @@ export function drawBigStands(put, width, bottom, wood, colorsAt, { beat = 0, ch
     if (roll < EMPTY_SHARE) continue;
     const left = seat * seatW + (row % 2 ? 9 : 0);
     const isUp = rollOf(seat, row + beat * 7) < cheer;
-    drawFan(put, left, bottom - (row + 1) * rowH + 3 - (isUp ? 3 : 0) + (Math.floor(roll * 100) % 3), { colors: colorsAt(left), roll, isUp }, size);
+    drawFan(put, left, bottom - (row + 1) * rowH + 3 - (isUp ? 3 : 0) + (Math.floor(roll * 100) % 3), { colors: colorsAt(left), roll, isUp, hasThrown: isBare }, size);
   }
 }
 

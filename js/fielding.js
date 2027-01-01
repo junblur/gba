@@ -234,6 +234,8 @@ export function planField(play) {
   let quirk = null; // 地面のくせで、球の向きが変わった所。{ kind, by: 抜かれる野手, at, atMs, side }
   let splash = null; // 海へ落ちた本塁打の、水しぶき
   let askMs = BASE_MS * 0.96; // 自分で選ぶ時刻。ふつうは、2塁の走者が三塁を回るころ
+  let show = null; // 好守備の大写し（fine.js）。{ startMs, skipMs（大写しで見せた分、とばす時間） }
+  const { fine } = field;
   let pivot = null; // 併殺の大写し（dp_view.js）。{ from（捕った人）, at（2塁に入る人）, first（1塁で受ける人）, startMs, skipMs（大写しで見せた分、とばす時間） }
 
   if (type === 'homer') {
@@ -349,10 +351,17 @@ export function planField(play) {
     const names = type === 'popup' ? ['三', '遊', '二', '一'] : field.shift === 'five' ? ['左', '右'] : OUTFIELD;
     const name = field.errorAt ?? names[Math.min(names.length - 1, Math.floor((type === 'popup' || names.length < 3 ? r2 : pick(weights, r2) / 3 + 0.01) * names.length))];
     const deep = field.fly ? (0.5 - field.fly.depth) * 22 - 2 : (((r3 * 7) % 1) - 0.6) * (type === 'popup' ? 10 : 18); // 深いフライほど、走者は返りやすい
-    const to = insideFence([spots[name][0] + (r3 - 0.5) * (type === 'popup' ? 14 : 24), spots[name][1] + deep]);
-    const caughtMs = type === 'popup' ? 1350 : 1500;
-    hit(to, caughtMs, type === 'popup' ? 34 : 40);
-    move(name, to, 150, caughtMs - 150);
+    const isSlide = fine?.kind === 'slide'; // 前へ落ちそうな、低いフライ。グラブをはめた手の側へすべりこむ
+    const to = fine?.kind === 'lost' ? [spots[name][0] + fine.side * 5, spots[name][1] + 3] : isSlide ? [spots[name][0] + (fine.isLeft ? -5 : 5), spots[name][1] + 13] : insideFence([spots[name][0] + (r3 - 0.5) * (type === 'popup' ? 14 : 24), spots[name][1] + deep]);
+    const caughtMs = type === 'popup' ? 1350 : isSlide ? 1200 : 1500;
+    hit(to, caughtMs, type === 'popup' ? 34 : isSlide ? 17 : 40);
+    move(name, to, fine?.kind === 'lost' ? caughtMs - 240 : 150, caughtMs - (isSlide || fine?.kind === 'lost' ? 0 : 150));
+    if (fine?.kind === 'lost') { // 見失って立ちつくし、落ちる寸前に手を伸ばす
+      markMiss(caughtMs - LOST_LEAD_MS, spots[name]);
+      quirk = { kind: 'lost', by: name, at: to, atMs: caughtMs - 120, side: fine.side, isFront: true, isDusty: fine.isDusty };
+      show = { startMs: caughtMs - 120, skipMs: 110 };
+    }
+    if (isSlide) show = { startMs: caughtMs - FINE_LEAD_MS * 2, skipMs: FINE_LEAD_MS * 2 - 10 };
     if (field.infieldFly) { // 審判が宣告した時に、打者はアウトになる。落としても変わらない
       batter.outMs = CALL_MS;
       marks.push({ atMs: CALL_MS, isOut: true, isCall: true, at: [HOME[0] + 9, HOME[1] - 6] });
@@ -412,15 +421,22 @@ export function planField(play) {
       name = field.errorAt ?? (label === '三重殺' ? '三' : side[Math.floor(r3 * side.length)]);
       to = [spots[name][0] + (((r3 * 13) % 1) - 0.5) * 12, spots[name][1] + 1 + (((r3 * 29) % 1) - 0.5) * 5];
     }
-    const isStuck = field.ground === 'mud' && !field.errorAt; // ぬかるみにうまって、内野手の前で止まる
+    if (fine) to = fineSpot(fine.kind, spots[name]) ?? to;
+    const turn = fine && turnOf(fine, spots[name]); // 球場のくせで、球の向きが変わる所
+    if (turn) to = turn.to;
+    const isStuck = (field.ground === 'mud' && !field.errorAt) || fine?.kind === 'stuck'; // ぬかるみにうまって、内野手の前で止まる
     if (isStuck) to = [0, 1].map((i) => HOME[i] + (spots[name][i] - HOME[i]) * 0.6);
-    const reachedMs = isStuck ? Math.max(1150, runTime(name, to)) : Math.max(isBunt ? 750 : 640, runTime(name, to));
-    hit(to, isStuck ? MUD_MS : reachedMs, isPop ? 16 : 0, !isPop);
+    const reachedMs = turn ? turn.atMs + turn.ms : isStuck ? Math.max(1150, runTime(name, to)) : Math.max(isBunt ? 750 : fine ? FINE_REACH[fine.kind] ?? 640 : 640, runTime(name, to));
+    if (turn) {
+      quirk = { kind: fine.kind, by: name, at: turn.at, atMs: turn.atMs, side: fine.side }; // 船の傾きや球の跡も、安打になるときと同じに出す
+      hit(turn.at, turn.atMs, 0, true);
+      ball.push({ t0: turn.atMs, t1: reachedMs, from: turn.at, to, arc: turn.arc, isGround: !turn.arc });
+    } else hit(to, isStuck ? MUD_MS : reachedMs, isPop ? 16 : 0, !isPop);
     if (isStuck) {
       ball.push({ t0: MUD_MS, t1: reachedMs, from: to, to, arc: 0, isGround: true });
       quirk = { kind: 'stuck', by: name, at: to, atMs: MUD_MS, side: 1 };
     }
-    move(name, to, 0, reachedMs);
+    move(name, to, turn?.waitMs ?? 0, reachedMs);
     const grabbedMs = reachedMs;
     if (field.choice) askMs = grabbedMs - 40;
     if (field.errorAt) {
@@ -465,6 +481,12 @@ export function planField(play) {
         marks.push({ atMs: arrivals.get(batter), isOut: false, at: BASES[1] });
       }
       resultMs = Math.max(last.atMs, lastScore());
+      if (fine) { // 素手捕りと跳び投げは、投げるまで。トスは、受けた人が1塁へ投げるまでを、大写しで見せる
+        const thrown = ball.find(({ thrower }) => thrower === (fine.mate ?? name));
+        const startMs = turn ? turn.atMs : isStuck ? MUD_MS : grabbedMs - FINE_LEAD_MS; // くせの場面は、安打になるときと同じ所から始める
+        show = { startMs, skipMs: thrown.t0 + 20 - startMs };
+        pivot = null;
+      }
       if (pivot) pivot = { ...pivot, first: last.name, skipMs: Math.max(0, (pivot.isHome ? steppedMs + GRAB_MS + 30 : last.atMs - 40) - pivot.startMs) }; // 本塁併殺の大写しは、捕手が投げるまで
     }
   }
@@ -482,19 +504,33 @@ export function planField(play) {
   const cut = field.isCutHome && !field.home ? ball.findLast(({ thrower }) => thrower) : null; // 曳光弾の返球。まっすぐ飛ぶ
   if (cut) cut.arc = 1;
   return {
-    fielders, ball, marks, catches, dives, resultMs, splash, quirk, park: field.park,
+    type, show, fielders, ball, marks, catches, dives, resultMs, splash, quirk, park: field.park,
     diveMs: dives[0]?.atMs ?? null,
     missMs: field.errorAt ? marks.find(({ isMiss }) => isMiss)?.atMs ?? null : quirk?.atMs ?? null, // 失策した時刻。笑いの場面（comic_view.js）をはさむ
     homeAskMs: askMs,
     pivot,
     callMs: field.infieldFly ? CALL_MS : null, // 内野飛球の宣告
-    clashMs: pivot ? pivot.startMs : field.wall || field.foul?.isWall ? WALL_CLASH_MS : field.home?.isShown ? (field.home.isSafe ? arrivals.get(runners.find(({ from }) => from === (field.home.from ?? 2))) : outRunner.outMs) - CLASH_LEAD_MS : null, // 本塁の勝負（home_play.js）の大写しが始まる時刻
+    clashMs: show ? show.startMs : pivot ? pivot.startMs : field.wall || field.foul?.isWall ? WALL_CLASH_MS : field.home?.isShown ? (field.home.isSafe ? arrivals.get(runners.find(({ from }) => from === (field.home.from ?? 2))) : outRunner.outMs) - CLASH_LEAD_MS : null, // 本塁の勝負（home_play.js）の大写しが始まる時刻
     cut: cut && { startMs: cut.t0, endMs: cut.t1, from: cut.from, to: cut.to },
     runners: runners.map((runner) => ({ ...runner, startMs: leaveMs.get(runner), endMs: arrivals.get(runner) })),
     endMs: Math.max(resultMs + AFTER_RESULT_MS + (kind === 'homerun' ? FAR_MS : 0), lastBallMs + 250),
   };
 }
 
+const FINE_LEAD_MS = 90; // 好守備の大写しは、捕る少し前から
+const FINE_REACH = { bare: 950, jump: 780 }; // 捕るまでの、いちばん短い時間。素手捕りは、ゆるいゴロ
+// 好守備で、捕る所。素手捕りは前へ走って、跳び投げは三遊間の深い所、トスは2塁のそば
+const fineSpot = (kind, [x, y]) => ({ bare: [HOME[0] + (x - HOME[0]) * 0.66, HOME[1] + (y - HOME[1]) * 0.6], jump: [x - 7, y - 3], flip: [47, 42], back: [65, 42] })[kind];
+// くせで球の向きが変わり、それでも捕る打球。at で曲がり（はね）、to で捕る
+function turnOf({ kind, side }, spot) {
+  const far = distance(HOME, spot);
+  const [dx, dy] = [0, 1].map((i) => (spot[i] - HOME[i]) / far);
+  if (kind === 'sway') return { at: [HOME[0] + dx * (far - SWAY_FRONT), HOME[1] + dy * (far - SWAY_FRONT)], atMs: 340, to: [spot[0] - dy * side * 8, spot[1] + dx * side * 8], ms: 330, arc: 0, waitMs: 340 };
+  if (kind === 'hop') return { at: HOLES[side > 0 ? 0 : 1], atMs: 420, to: [spot[0] + side, spot[1]], ms: 360, arc: 9, waitMs: 420 };
+  if (kind !== 'slip') return null;
+  const at = ICES.map(([x, y]) => [x, y]).reduce((best, one) => (distance(one, spot) < distance(best, spot) ? one : best));
+  return { at, atMs: 560, to: [at[0] + side * 5, at[1]], ms: 380, arc: 8, waitMs: 0 };
+}
 const SPLASH_MS = 800; // 海へ落ちた水しぶきを見せてから、結果の札を出す
 const FAR_MS = 1300; // 本塁打は、飛距離（homer_far.js）を読む分だけ、長く見せる
 const CALL_MS = 720; // 内野へ高く上がったのを見て、審判が宣告する時刻

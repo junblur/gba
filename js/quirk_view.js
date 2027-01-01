@@ -25,9 +25,18 @@ function drawQuestion(pen, x, y, ms) { // 「？」
   for (const [i, j] of dots) pen.rect(x + i * 3, top + j * 3, x + i * 3 + 3, top + j * 3 + 3, STAR);
 }
 
+function scatterIce(pen, x, since) { // 足もとから散る氷のかけら
+  if (since > 0 && since < 500) for (let i = 0; i < 9; i++) {
+    const q = since / 500;
+    const [px, py] = [Math.round(x + (i - 4) * 9 * q * 1.6), Math.round(180 - (22 + (i % 3) * 10) * 4 * q * (1 - q))];
+    pen.rect(px - 1, py - 1, px + 3, py + 3, ICE[0]);
+    pen.rect(px, py, px + 2, py + 2, ICE[2]);
+  }
+}
+
 export const QUIRK_SCENES = {
   // 埋めた爆弾の穴に乗り上げた球が、待ちかまえる野手の頭の上へはね上がる。跳びつくが、間に合わない
-  hop(pen, blit, { who, side }, ms, mid) {
+  hop(pen, blit, { who, side, isCaught = false }, ms, mid) { // isCaught は、捕る場面（save_view.js）で、球や汗を描かないとき
     const since = ms - LURCH_MS;
     const holeY = 189;
     const drawHole = () => {
@@ -51,8 +60,8 @@ export const QUIRK_SCENES = {
       x: mid, face: since < 0 ? 'kiai' : isLate && since > 1350 ? 'cry' : 'shock', bend: Math.round(13 * low), headY: Math.round(3 * low - 4 * (since > 0 && !isLate)), hop: Math.round(22 * jump), footX: [-9 * low, 9 * low],
       hands: since < 0 ? handsTo(REST, DOWN, low) : isLate ? handsTo(gloveUp, { left: [-22, 6], right: [22, 6] }, after) : handsTo(DOWN, gloveUp, reach),
     });
-    if (isLate) drawSweat(pen, mid, HEAD_TOP + 16, since);
-    for (let t = 80; t < Math.min(ms, LURCH_MS + 520) - 30; t += t < LURCH_MS ? 62 : 26) if (since < 900) { const [x, y] = pathAt(t); pen.ellipse(Math.round(x), Math.round(y), 2, 2, t < LURCH_MS ? BALL : STAR); }
+    if (isLate && !isCaught) drawSweat(pen, mid, HEAD_TOP + 16, since);
+    for (let t = 80; !isCaught && t < Math.min(ms, LURCH_MS + 520) - 30; t += t < LURCH_MS ? 62 : 26) if (since < 900) { const [x, y] = pathAt(t); pen.ellipse(Math.round(x), Math.round(y), 2, 2, t < LURCH_MS ? BALL : STAR); }
     if (since > 0 && since < 900) for (let i = 0; i < 16; i++) { // 飛び散る土
       const [q, dx, high] = [since / 1000, (i % 2 ? 1 : -1) * (26 + ((i * 37) % 17) * 4), 60 + ((i * 53) % 60)];
       const [x, y, size] = [mid + dx * q * 1.5, holeY - high * 4 * q * (1 - q * 1.15), 2 + (i % 3)];
@@ -60,7 +69,7 @@ export const QUIRK_SCENES = {
     }
     if (since > 0 && since < 520) for (const k of [-2, -1, 0, 1, 2]) pen.ellipse(Math.round(mid + k * (9 + since / 22)), Math.round(holeY - 3 - (2 - Math.abs(k)) * 3 - since / 60), Math.max(1, Math.round(8 - since / 80)), Math.max(1, Math.round(5 - since / 130)), [214, 186, 140]);
     drawFlash(pen, mid, holeY - 4, since);
-    if (since < 520) { const [x, y, size] = pathAt(ms); drawBall(pen, x, y, size); }
+    if (since < 520 && !isCaught) { const [x, y, size] = pathAt(ms); drawBall(pen, x, y, size); }
   },
   // 正面で待ちかまえるが、船が傾いて、球も樽も低いほうへ転がっていく。野手は、よろけながら見送る
   sway(pen, blit, { who, img, side }, ms, mid) {
@@ -90,7 +99,7 @@ export const QUIRK_SCENES = {
     if (since < 620) drawBall(pen, ...pathAt(ms), 5);
   },
   // 凍った地面で球が速くなる。追いついたと思ったら、足がすべって、あお向けにひっくり返る。球は、まっすぐ抜けていく
-  slip(pen, blit, { who, side, img }, ms, mid) {
+  slip(pen, blit, { who, side, img, isCaught = false }, ms, mid) {
     const since = ms - LURCH_MS;
     pen.ellipse(mid - 4, 184, 72, 13, ICE[0]);
     pen.ellipse(mid + 26, 190, 48, 9, ICE[0]);
@@ -103,7 +112,8 @@ export const QUIRK_SCENES = {
     };
     const roll = () => { const [x, y, size] = pathAt(ms); for (const k of [1, 2, 3]) if (y + k * 9 < 214) pen.rect(Math.round(x) - 1, Math.round(y + k * 9), Math.round(x) + 1, Math.round(y + k * 9) + 6, k === 1 ? BALL : ICE[2]); drawBall(pen, x, y, size); };
     const isBehind = pathAt(ms)[1] < GROUND - 4;
-    if (ms > LURCH_MS - 330 && isBehind && since < 230) roll();
+    if (ms > LURCH_MS - 330 && isBehind && since < 230 && !isCaught) roll();
+    if (isCaught) return scatterIce(pen, mid + side * 12, since);
     const run = between(ms, 0, LURCH_MS - 40);
     const fall = ease(between(since, 0, 380));
     const bounce = Math.sin(Math.PI * between(since, 380, 560)) * 8;
@@ -116,15 +126,10 @@ export const QUIRK_SCENES = {
       if (fall >= 1) for (const isBack of [true, false]) drawOrbit(pen, x + side * 46, GROUND - 48, since, isBack);
     }
     if (ms > LURCH_MS - 330 && !isBehind && since < 230) roll();
-    if (since > 0 && since < 500) for (let i = 0; i < 9; i++) { // 足もとから散る氷のかけら
-      const q = since / 500;
-      const [px, py] = [Math.round(x + (i - 4) * 9 * q * 1.6), Math.round(180 - (22 + (i % 3) * 10) * 4 * q * (1 - q))];
-      pen.rect(px - 1, py - 1, px + 3, py + 3, ICE[0]);
-      pen.rect(px, py, px + 2, py + 2, ICE[2]);
-    }
+    return scatterIce(pen, x, since);
   },
   // 高いフライが、雪や砂ぼこりにまぎれて消える。きょろきょろ探すうちに、上からの画面と同じ側へ、ぽとりと落ちる
-  lost(pen, blit, { who, side, isFront, isDusty, img }, ms, mid) {
+  lost(pen, blit, { who, side, isFront, isDusty, img, isCaught = false }, ms, mid) {
     const [fadeMs, dropMs] = [520, 1560];
     const tint = isDusty ? [226, 190, 128] : [250, 252, 255];
     const [dropX, dropY] = [mid + side * 58, isFront ? 190 : 148];
@@ -137,7 +142,7 @@ export const QUIRK_SCENES = {
         if (since < 300) for (const dx of [-9, 0, 9]) pen.ellipse(dropX + dx + Math.round((dx * since) / 180), dropY - 2 - Math.round(since / 50), 4, 2, tint);
       }
     };
-    if (!isFront) drawDrop();
+    if (!isFront && !isCaught) drawDrop();
     if (ms < fadeMs + 320) { // 球が、まわりの色にとけていく
       const [x, y] = [mid + side * (6 + ms / 60), 18 + ms / 40];
       const share = between(ms, fadeMs - 260, fadeMs + 200);
@@ -145,14 +150,15 @@ export const QUIRK_SCENES = {
       else if (share < 1) pen.ellipse(Math.round(x), Math.round(y), Math.round(4 - 2 * share), Math.round(4 - 2 * share), tint);
     }
     const isAware = since > 280;
-    if (ms < 860) drawChasing({ ...pen, blit }, img, who, { x: mid, side: -side, look: 28, run: false, step: { depth: 0, stride: 8, phase: 0, knee: 0, reach: ease(between(ms, 60, 320)) } });
+    if (isCaught) { /* 雪と砂だけを描く */ }
+    else if (ms < 860) drawChasing({ ...pen, blit }, img, who, { x: mid, side: -side, look: 28, run: false, step: { depth: 0, stride: 8, phase: 0, knee: 0, reach: ease(between(ms, 60, 320)) } });
     else {
       const look = isAware ? 0 : Math.round(Math.sin((ms - 860) / 95) * 7);
       drawFielder(pen, blit, who, { x: mid + look, face: isAware ? 'shock' : 'base', hop: isAware ? Math.round(Math.abs(Math.sin((since - 280) / 95)) * 11 * (1 - between(since, 280, 700))) : 0, hands: isAware ? { left: [-24, -26], right: [24, -26] } : { left: [-20, 2], right: [20, 2] } });
       if (!isAware) for (const [dx, dy] of [[-40, -6], [38, -12]]) drawQuestion(pen, mid + dx + look, HEAD_TOP + 18 + dy, ms + dx * 9);
       else drawSweat(pen, mid, HEAD_TOP + 16, since);
     }
-    if (isFront) drawDrop();
+    if (isFront && !isCaught) drawDrop();
     for (let i = 0; i < 46; i++) { // 雪は斜めに降り、砂は横に流れる
       const [a, b] = [(i * 73) % 97, (i * 41) % 89];
       const x = isDusty ? (a * 5 + ms * (0.22 + (i % 5) * 0.05)) % (img.w + 20) - 10 : (a * 4 + ms * 0.03 * (1 + (i % 3)) + 6 * Math.sin(ms / 300 + i)) % (img.w + 10) - 5;

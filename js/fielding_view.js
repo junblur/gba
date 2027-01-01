@@ -350,7 +350,7 @@ export function composeField({ plan, ms, isOwnBatting, isHome = false, lefties =
   if (plan.quirk) {
     const { atMs, at } = plan.quirk;
     const pathOf = (from, to) => Array.from({ length: Math.max(0, Math.ceil((to - from) / 12)) }, (_, i) => fieldPose(plan, from + i * 12).ball).map((one) => { const [px, py] = project(img.w, one.at); return [px, py - one.height * SCALE_Y]; });
-    paintTrail((x, y, color) => put(img, x, y, color), { before: pathOf(0, Math.min(ms, atMs)), at: pathOf(atMs, atMs + 1)[0] ?? project(img.w, at), after: pathOf(atMs, Math.min(ms, plan.ball[1].t1)) }, ms - atMs);
+    paintTrail((x, y, color) => put(img, x, y, color), { before: pathOf(0, Math.min(ms, atMs)), at: pathOf(atMs, atMs + 1)[0] ?? project(img.w, at), after: pathOf(atMs, Math.min(ms, plan.ball[1]?.t1 ?? plan.ball[0].t1)) }, ms - atMs);
   }
   const [x, y] = project(img.w, ball.at).map(Math.round);
   const lift = Math.round(ball.height * SCALE_Y);

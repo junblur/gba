@@ -42,6 +42,7 @@ import { HQ_PARK_ART } from './hq_park_art.js';
 import { WEST_PARK_ART } from './west_park_art.js';
 import { YUKIMURA_ART } from './yukimura_art.js';
 import { enemyPitcherOf } from './rivals.js';
+import { paintFlame, paintSweat } from './heat_view.js';
 import { hazeColor, swayTrees } from './scene_air.js';
 import { drawDirtSnow, drawFieldSnow, drawNearIce } from './snow_ground.js';
 import { SNOW_PARK_ART } from './snow_park_art.js';
@@ -742,6 +743,7 @@ export function composeDuel(pose, width, enemyTeam, windMs = 0) {
   const { ownLook = OWN_LOOK, catcherLook = OWN_LOOK, rivalFace } = pose;
   const [batter, pitcher, catcher] = pose.isOwnBatting ? [ownLook, RIVAL_LOOK, RIVAL_LOOK] : [RIVAL_LOOK, ownLook, catcherLook];
   const isHit = pose.ball?.from === 'plate';
+  const heat = walk ? null : pose.heat; // 終盤の汗と炎（heat.js）
   if (isPan) drawCircle(img, spots.batter + CIRCLE_SHIFT, park.duel.dirt);
   const drawWalker = () => drawBatter(img, batter, Math.round(walkX), pose.batter, rivalFace);
   const walkerFoot = walk ? BATTER_FOOT - walk.up : VIEW_H; // 左打者は、捕手と審判のうしろを回る
@@ -756,8 +758,14 @@ export function composeDuel(pose, width, enemyTeam, windMs = 0) {
   if (pose.ball && !isHit && !isOnBody) drawBall(img, pose.ball, at);
   if (pose.dust) drawDust(img, 'mitt', at.mitt.x, at.mitt.y, pose.dust.mittMs);
   if (walk && !isBehind) drawWalker();
+  if (heat) paintFlame(img, { x: at.batter, foot: BATTER_FOOT, wide: 37, tall: 122 }, { ...heat.batter, isOwn: pose.isOwnBatting, ms: windMs });
   if (!walk) drawSide(img, at.batter + (pose.batter.shake ?? 0), isLeftBatter, (x) => drawBatter(img, batter, x, pose.batter, rivalFace));
+  if (heat) {
+    paintSweat(img, { head: [at.batter, BATTER_FOOT - 78, BATTER_FOOT - 30, 23], foot: BATTER_FOOT }, { ...heat.batter, ms: windMs });
+    paintFlame(img, { x: at.pitcher, foot: PITCHER_FOOT, wide: 47, tall: 138 }, { ...heat.pitcher, isOwn: !pose.isOwnBatting, ms: windMs + 400 });
+  }
   drawSide(img, at.pitcher, isLeftPitcher, (x) => drawPitcher(img, pitcher, x, pose.pitcher, pose.dust, enemyPitcherOf({ enemyTeam })?.look));
+  if (heat) paintSweat(img, { head: [at.pitcher, PITCHER_FOOT - 86, PITCHER_FOOT - 32, 28], foot: PITCHER_FOOT }, { ...heat.pitcher, ms: windMs });
   if (isHit || isOnBody) drawBall(img, pose.ball, at);
   if (pose.ring) drawRing(img, ballPoint('plate', at, img.w).x, ballPoint('plate', at, img.w).y, pose.ring);
   return isPan ? cropImage(img, Math.round(walkX - (width * CAMERA_AT + (at.batter - width * CAMERA_AT) * walk.share)), width) : img;
