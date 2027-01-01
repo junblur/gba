@@ -41,7 +41,8 @@ test('元気なうちや早い回は代えず、ピンチなら早めに代え�
   const isChanged = (change) => { const match = matchOf(change); manageRival(match, false, never); return match.enemyRelief; };
   assert.equal(isChanged({ inningNum: 5, stamina: { team: 50, enemy: 0 } }), false);
   assert.equal(isChanged({ stamina: { team: 50, enemy: 40 } }), false);
-  assert.equal(isChanged({ stamina: { team: 50, enemy: 40 }, runners: '2塁' }), true);
+  assert.equal(isChanged({ stamina: { team: 50, enemy: 40 }, runners: '2塁', foeWarm: { name: '速水', count: 2 } }), true);
+  assert.equal(isChanged({ stamina: { team: 50, enemy: 40 }, runners: '2塁' }), false, '控えが温まるまでは、代えられない（bullpen.js）');
   assert.equal(isChanged({ half: 'bottom', stamina: { team: 50, enemy: 0 } }), false);
   assert.equal(isChanged({ isGuest: true, stamina: { team: 50, enemy: 0 } }), false);
 });
