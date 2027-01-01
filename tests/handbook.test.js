@@ -28,8 +28,8 @@ test('どの章も開けて、絵がそろっている', () => {
 });
 
 test('章の番号は、最後まで漢数字で出る', () => {
-  assert.equal(PAGES.length, 17); // 章を足したら、handbook.js の DIGITS も足す
-  assert.match(renderPage(PAGES.length, {}), /第十七章/);
+  assert.equal(PAGES.length, 18); // 章を足したら、handbook.js の DIGITS も足す
+  assert.match(renderPage(PAGES.length, {}), /第十八章/);
 });
 
 test('動く絵は、はじめから終わりまで描ける', () => {
@@ -60,5 +60,5 @@ test('出来事でだけ手に入る物は、持つまで名前を隠す', () =>
 
 test('手引書に、試合のボタンと判定の遊び方が、もれなく載っている', () => {
   const text = PAGES.map(({ title, items = [] }) => title + items.join('')).join('');
-  for (const word of ['牽制', '隠し球', '挟殺', '重盗', '円陣', '敬遠', '内野飛球', '邪飛', '本塁併殺', '三重殺', '会心ノ一撃', '塀際の美技', '規定二塁打', '好捕', '対戦', '合言葉', '番付']) assert.ok(text.includes(word), word);
+  for (const word of ['山張り', '返球の選択', '本盗', '敵の本盗', '前線飛行場', '激走弾', '肩慣ラシ', '欲張り走塁', '大記録', '全塁打達成', '伝説ノ型', '牽制', '隠し球', '挟殺', '重盗', '円陣', '敬遠', '内野飛球', '邪飛', '本塁併殺', '三重殺', '会心ノ一撃', '塀際の美技', '規定二塁打', '好捕', '対戦', '合言葉', '番付']) assert.ok(text.includes(word), word);
 });
