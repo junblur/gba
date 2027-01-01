@@ -7,7 +7,7 @@ import { composeDuel } from '../js/duel_view.js';
 import { createHeroAndTeam, ensureNineMembers } from '../js/flow.js';
 import { createPlayTimeline } from '../js/match_scene.js';
 import { ARMS, KICKS, leadMsOf, RELEASE_MS, setForm, SETUPS, throwForm } from '../js/pitching_form.js';
-import { courseOf, FORM_CHOICES, FORM_NOTES, FORM_TRAITS, formEffects, formOf, formsFor, heldForms } from '../js/player_forms.js';
+import { courseOf, FORM_CHOICES, FORM_NOTES, FORM_TRAITS, formEffects, formOf, formsFor, heldForms, isHeldScene, setupBoost, setupDrain, setupGuard } from '../js/player_forms.js';
 import { TEAM_NAMES } from '../js/team_colors.js';
 import { decodeTeam, encodeTeam } from '../js/team_code.js';
 import { createEnlistment, renderEnlistScreen } from '../js/ui_enlist.js';
@@ -51,7 +51,7 @@ test('振りかぶりでは、軸足と逆の足をうしろへ引き、軸足�
 });
 
 test('投げる手は、手を割ってから放すまで、体の右側を通る', () => {
-  for (const arm of ids(ARMS)) for (const setup of ids(SETUPS)) for (let ms = 700; ms <= RELEASE_MS; ms += 20) {
+  for (const arm of ids(ARMS)) for (const setup of ids(SETUPS)) for (let ms = setup === 'tornado' ? 780 : 700; ms <= RELEASE_MS; ms += 20) { // 竜巻は、体を戻してから
     const { throwX, hipX } = throwForm(ms, { arm, setup });
     assert.ok(throwX > hipX + 8, `${arm} ${setup} ${ms}`);
   }
@@ -87,6 +87,19 @@ test('得意と苦手は、決めた場面で働き、重ねても大きくな�
   for (const key of ids(FORM_CHOICES)) assert.deepEqual(ids(FORM_NOTES[key]), ids(FORM_CHOICES[key]));
   const courses = Array.from({ length: 4000 }, (_, i) => courseOf(Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1));
   for (const course of ['inside', 'outside']) assert.ok(Math.abs(courses.filter((one) => one === course).length - 1000) < 150, course);
+});
+
+test('竜巻は、背中を向けてから投げる。走者がいれば、セットになって強みが消え、奪塁されやすい', () => {
+  const hero = { id: 'hero', setup: 'tornado' };
+  const views = Array.from({ length: 80 }, (_, i) => throwForm(-940 + i * 20, { setup: 'tornado' }).back);
+  for (const view of ['square', 'twist', 'front', 'over', 'peek', 'side']) assert.ok(views.includes(view), view);
+  for (const isLeft of [false, true]) for (const arm of ids(ARMS)) for (let ms = -940; ms < 1700; ms += 90) composeDuel(pitchPose({ call: 'looking', spot: 0 }, false, ms, null, { batter: {}, pitcher: { setup: 'tornado', arm, isLeft } }), 290, TEAM_NAMES[1]);
+  const effect = (isHeld) => formEffects({ batter: { id: 'x' }, pitcher: hero, pitch: { type: null, kmh: 130 }, isHeld });
+  assert.ok(effect(false).k > effect(true).k && effect(false).walk > effect(true).walk && effect(true).walk > 0);
+  assert.deepEqual([setupBoost(hero, false), setupBoost(hero, true), setupBoost({ id: 'hero' }, false)], [2, 0, 0]);
+  assert.ok(setupGuard(hero) < 0 && setupDrain(hero) > 0 && setupDrain({ id: 'hero' }) === 0);
+  assert.deepEqual([isHeldScene('なし'), isHeldScene('1塁'), isHeldScene('なし', { ball: null })], [false, true, true]);
+  assert.equal(formsFor(null, hero, null, '2塁').pitcher.setup, 'chest');
 });
 
 test('主人公が所作を選んでいれば、好機や窮地でも、それをする。ほかの隊員と、選んでいない主人公は、特別な所作をする', () => {
