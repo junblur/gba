@@ -17,7 +17,7 @@ function start() {
   ensureBench(ensureNineMembers(state));
   state.matchPrep = createStoryPrep(state);
   const match = createRoyalMatchState(state, { ...ROYAL_MATCH_SCHEDULE[0] }, state.matchPrep);
-  Object.assign(match, { half: 'bottom', inningNum: 7, inning: '7回裏', outs: 0, runners: '2塁', runnerNames: [null, '走', null], enemyPlan: null, tactics: [{ id: 'low_ball', name: '低め中心', lv: 4 }] });
+  Object.assign(match, { half: 'bottom', inningNum: 7, inning: '7回裏', outs: 0, runners: '2塁', runnerNames: [null, '走', null], enemyPlan: null, rundown: null, foeDouble: null, foeHome: null, tactics: [{ id: 'low_ball', name: '低め中心', lv: 4 }] });
   state.royalMatch = match;
   return { state, match };
 }
