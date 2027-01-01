@@ -865,6 +865,9 @@ body {
 .sh-field circle.sh-ball { fill: #fff; stroke: #111; }
 .sh-text { flex: 1; min-width: 0; }
 .sh-text > span { display: block; color: #4a3b12; font-size: 11px; }
+.sh-text > .sh-legend { margin: 2px 0; padding: 2px 5px; border-left: 4px solid #b3271a; background: #2a1712; color: #ffe6b0; font-size: 11px; line-height: 1.35; }
+.sh-text > .sh-legend b { display: block; color: #ffcf4a; font-size: 13px; line-height: 1.25; }
+.sh-text > .sh-legend em, .sh-text > .sh-legend i { display: inline-block; margin-right: 6px; font-style: normal; } .sh-text > .sh-legend i { color: #9fd8ff; }
 .sh-text > span strong { color: #111; font-size: 13px; }
 .sh-text > span.is-alert { color: #c62828; }
 .sh-text b { display: block; font-size: 15px; }
