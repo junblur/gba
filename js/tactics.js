@@ -13,6 +13,8 @@ export const ATK_TACTICS = [
   { id: 'steal', name: '奪塁', baseLv: 3 },
   { id: 'hit_and_run', name: '走打', baseLv: 3 },
   { id: 'safety', name: '奇襲軽打', baseLv: 3 },
+  { id: 'slash', name: '偽装軽打', baseLv: 3, meetMod: 2, powerMod: -10 },
+  { id: 'wait', name: '消耗戦', baseLv: 3 },
   { id: 'auto_atk', name: 'おまかせ', baseLv: 4, meetMod: 4, powerMod: 4 },
 ];
 

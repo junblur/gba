@@ -79,6 +79,7 @@ export function renderShiftPanel(m, own) {
         <span class="sh-form">${isLeft ? '左' : '右'}打ち${legendInUse(batter) ? '' : `・${battingLabel(batter)}`}</span>
         ${renderLegend(batter)}
         ${m.enemyPlan?.hasSign ? '<span class="is-alert">打棒を短く持った…！</span>' : ''}
+        ${m.enemyPlan?.hasWaitSign ? '<span class="is-alert">打者が、じっくり見ている… 三振が有利</span>' : ''}
         ${m.enemyPlan?.hasRunSign ? '<span class="is-alert">走者が離塁！ 外角が有利</span>' : ''}
         <b>${shiftName(shiftId, isLeft)}${gloss(SHIFT_GLOSS[shiftId])}</b><small>${NOTES[shiftId].defend}</small>
       </div>

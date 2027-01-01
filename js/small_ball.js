@@ -33,6 +33,7 @@ const USABLE = {
   steal: ({ bases }) => canRun(bases),
   hit_and_run: ({ bases }) => canRun(bases),
   safety: () => true,
+  slash: ({ bases: [first, second], outs }) => outs < 2 && Boolean(first || second), // バントのありそうな場面だけ
 };
 
 // ほかの作戦は、いつでも使える
