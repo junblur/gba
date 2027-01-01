@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { watchOf } from '../js/record_watch.js';
 import { ensureBench } from '../js/bench.js';
 import { renderControlSwitch } from '../js/control_switch.js';
 import { createHeroAndTeam, ensureNineMembers } from '../js/flow.js';
@@ -35,11 +36,11 @@ test('山場だけにすると、指示の回数が半分ほどに減る', () =>
   }
 });
 
-test('山場で止まるのは、主人公の打席か、走者が得点圏にいるとき', () => {
+test('山場で止まるのは、主人公の打席か、走者が得点圏にいるとき。大記録が近い打席も', () => {
   for (let i = 0; i < 30; i += 1) {
     playOut('遊', { isPeakOnly: true }, (match, count, state) => {
       const isHero = match.half === 'top' && state.team.find(({ id }) => id === match.lineup.order[match.batterIndex % 9])?.id === 'hero';
-      assert.ok(isHero || match.isSameBatter || /2|3|満/.test(match.runners), `${match.inning} ${match.runners}`);
+      assert.ok(isHero || match.isSameBatter || watchOf(match, state.team.find(({ id }) => id === match.lineup.order[match.batterIndex % 9])?.name) || /2|3|満/.test(match.runners), `${match.inning} ${match.runners}`);
     });
   }
 });

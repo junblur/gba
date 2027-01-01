@@ -60,6 +60,9 @@ import { foeHomeRates, playFoeHome } from './foe_home.js';
 import { showFoeHome } from './foe_home_view.js';
 import { showRundown } from './rundown_view.js';
 import { getRunnerList } from './runners.js';
+import { endWord, takeSilence, takeWatchNews, watchOf } from './record_watch.js';
+import { showSilence, SILENCE_CUES } from './record_watch_view.js';
+import { isEndGood, newsWord, showWatchWord } from './ui_record_watch.js';
 import { isSitGood, sitWord } from './sit_on.js';
 import { showSteal, stealCues } from './steal_view.js';
 import { OWN_TEAM_COLOR, teamStyle } from './team_colors.js';
@@ -288,6 +291,23 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     });
   }
 
+  // 大記録が二ノ段に入ったとき、ベンチが静まりかえる
+  function showBenchSilence(match, { name }) {
+    const team = getMatchTeam(getState(), match);
+    playCues(SILENCE_CUES);
+    walkIn = showSilence(document.querySelector('.rm-field-stage'), { name, look: lookOf(team.find((one) => one.name === name)?.id), mates: team.filter((one) => one.name !== name).slice(0, 3).map(({ id }) => lookOf(id)) }, () => {
+      walkIn = null;
+      showIdle();
+    });
+  }
+  // 段が進んだときの知らせ。三ノ段では、打者ごとに残りの人数を出す
+  function showWatchNews(match) {
+    const watch = watchOf(match, getOwnMemberOnField(getState(), match)?.name);
+    if (!takeWatchNews(match, watch)) return;
+    showWatchWord(document, newsWord(watch), `stage${watch.stage}`);
+    Array.from({ length: watch.stage }, (_, i) => sound.play('heart', 0.5 + watch.stage * 0.15, i * 750));
+  }
+
   // 本盗。指示したときに1回だけ見せる
   function showHomeStealPlay(match) {
     const { homeSteal } = match;
@@ -402,6 +422,8 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     if (match.pickoff && !isFresh(match)) match.pickoff = null;
     if (match.pickoff) return void showPickoffPlay(match);
     if (match.warmScene) return void showWarmPlay(match);
+    const silence = match.done ? null : takeSilence(match);
+    if (silence) return void showBenchSilence(match, silence);
     if (match.double) return void showDoublePlay(match);
     if (match.homeSteal) return void showHomeStealPlay(match);
     if (match.hidden) return void showHiddenPlay(match);
@@ -437,6 +459,7 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
       showStare(match, isNew);
       return;
     }
+    if (!match.done) showWatchNews(match);
     const clutch = clutchOf(match);
     if (!clutch || entry.skill === 'trump') return;
     if (entry.isClimax && startMs > performance.now()) {
@@ -620,6 +643,11 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
       else showMatchEffect(stage, play);
       if (play.isHeadHit) showComicWord(document, ['コツン！', `${play.batterName}の、頭に当たった！`], 0, null, SETTLED_TOP);
       else if (play.fated && !turn) showComicWord(document, play.fated, 0, null, SETTLED_TOP); // 因縁の決着
+      if (play.ended) {
+        closeComicWord(document);
+        showWatchWord(document, endWord(play.ended), isEndGood(play.ended) ? 'good' : 'end');
+        sound.play(isEndGood(play.ended) ? 'bigcheer' : 'cheer', 0.7, isEndGood(play.ended) ? 200 : 1100); // 途切れた投手には、拍手をおくる
+      }
       showFar(stage, play);
     };
     const goOn = () => {
@@ -642,7 +670,7 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     const scenes = [
       isFlareHit(play) ? { kind: 'flare', place: 'mound', title: FLARE_TITLE } : null, // 場外弾の照明弾が、いちばん先
       joy,
-      isBenchJoy(play, turn) ? { kind: 'bench', place: 'mound', title: BENCH_TITLE } : null,
+      play.ended && isEndGood(play.ended) ? { kind: 'bench', place: 'mound', title: endWord(play.ended)[1] } : isBenchJoy(play, turn) ? { kind: 'bench', place: 'mound', title: BENCH_TITLE } : null,
     ].filter(Boolean);
     if (scenes.length > 2) scenes.splice(1, 1); // 長くなりすぎないよう、2つまで
     nextCheer = scenes.reduceRight((after, scene) => ({ ...scene, play, onEnd: after ? () => { nextCheer = after; startCheer(); } : goOn }), null);

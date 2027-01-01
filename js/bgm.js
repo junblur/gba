@@ -4,6 +4,7 @@ import { BGM, JINGLES } from './bgm_data.js';
 import { clutchTuneOf } from './chance_tunes.js';
 import { createSingleSound } from './effect_player.js';
 import { isAtSea, isHomeward } from './homeward.js';
+import { isHushed } from './record_watch.js';
 import { MATCH_REWARDS } from './match_reward.js';
 
 const LATE_INNING = 7; // 終盤の曲は、ここから
@@ -23,6 +24,7 @@ export function bgmFor(state, isEndHidden = false) {
   if (Object.hasOwn(SCREEN_TUNES, screen ?? '')) return SCREEN_TUNES[screen];
   if (CAMP_SCREENS.includes(screen)) return front === QUIET_FRONT ? null : 'camp';
   if (screen !== 'royal_match' || !royalMatch || (royalMatch.done && !isEndHidden)) return null;
+  if (!isEndHidden && isHushed(royalMatch)) return null; // 味方の大記録が近づくと、球場が静まりかえる
   const clutch = isEndHidden ? null : clutchTuneOf(state); // 得点ボードを見せているあいだは、まだ次の好機や窮地を知らせない
   if (clutch) return clutch;
   const isLate = royalMatch.inningNum >= LATE_INNING;

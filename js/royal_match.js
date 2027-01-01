@@ -41,7 +41,7 @@ import { autoFoe, finishFoeDouble, startFoeDouble } from './foe_double.js'; impo
 import { autoRundown, catchRunner, finishRundown } from './rundown.js';
 import { advanceHalf, endIfSettled, firstHalf, orderWord } from './innings.js'; import { armEdge, tickWarm } from './bullpen.js';
 import { countDeed } from './match_deeds.js';
-import { playHit, RUNNING_LABEL } from './hit_play.js'; import { EXTRA_OUT } from './extra_base.js'; import { noteBalls, pickFoeSit, straightMix, useSit } from './sit_on.js';
+import { playHit, RUNNING_LABEL } from './hit_play.js'; import { EXTRA_OUT } from './extra_base.js'; import { foeWatch, isWatchStop, noteWatchEnd, ownWatch } from './record_watch.js'; import { noteBalls, pickFoeSit, straightMix, useSit } from './sit_on.js';
 import { measureHomer } from './homer_far.js';
 import { rollOut } from './out_play.js';
 import { notePlay } from './player_record.js';
@@ -243,7 +243,7 @@ function getCurrentBatterName(state, m) {
 
 function shouldStopForIntervention(state, m) {
   if (m.done) return false;
-  if (m.isSameBatter) return true; // 盗塁などのあと、同じ打者への指示を続ける
+  if (m.isSameBatter || isWatchStop(m, getCurrentBatterName(state, m))) return true; // 盗塁などのあと、同じ打者への指示を続ける。大記録が近い打席も見せる
   if (m.inningNum >= 9) return true; // 9回と延長は、全部の打席
   if (m.inningNum >= 7 && m.runners !== 'なし') return true;
   if (m.inningNum >= 4 && isScoringPosition(m.runners)) return true;
@@ -259,6 +259,7 @@ function shouldStopForIntervention(state, m) {
 const CLOSE_GAP = 2;
 function isPeak(state, m) {
   if (m.half === 'top' && getCurrentBatterName(state, m) === m.focusPlayer) return true;
+  if (isWatchStop(m, getCurrentBatterName(state, m))) return true;
   if (!isScoringPosition(m.runners)) return false;
   if (m.inningNum >= 7 && Math.abs(m.score.team - m.score.enemy) <= CLOSE_GAP) return true;
   return m.half === 'bottom' && m.activePitcherName === m.focusPlayer;
@@ -581,6 +582,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     if (m.half === 'top') m.score.team += runsScored;
     else m.score.enemy += runsScored;
   }
+  const watch = isOwnBatting ? foeWatch({ ...m, outs: outsBefore }) : ownWatch(m); // 大記録（record_watch.js）
   recordPlay(m, runsScored, kind);
   m.deeds = countDeed(m.deeds, { isOwnBatting, kind, runs: runsScored, outs: m.outs - outsBefore, batter: activeBatter?.name, pitcher: activePitcher?.name }); // 能力のごほうび（ability_awards.js）で使う
   notePlay(m, { isOwnBatting, keepsBatter: special?.keepsBatter, kind, label: special?.label ?? label, runs: runsScored, outs: m.outs - outsBefore, batter: activeBatter?.name, pitcher: activePitcher?.name, foe: (isOwnBatting ? enemyPitcherOf(m) : enemyBatter)?.name }); // 成績（player_record.js）
@@ -631,6 +633,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   if (!endIfSettled(m) && m.outs >= 3) advanceHalf(m);
   else if (m.done && isOwnBatting && m.isHome && !special?.isLoose) m.sayonaraBy = batterName; // 記録（feats.js）で使う
   announceFeats(m);
+  const ended = noteWatchEnd(watch, m, Boolean(chosenTactic), batterName);
   shiftWind(m);
   m.isSameBatter = Boolean(special?.keepsBatter) && !m.done && (m.half === 'top') === isOwnBatting && m.outs === outsAfterPlay;
 
@@ -652,7 +655,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     ownCatcherId,
     rivalFace,
     pitches,
-    lastPitch, ...(sit ? { sit } : {}),
+    lastPitch, ...(sit ? { sit } : {}), ...(ended ? { ended } : {}),
     ...(cutter ? { cutter: { id: cutter.id, name: cutter.name, runner: runnerNames[1] } } : {}),
     ...(home ? { home } : {}), ...(wall ? { wall: { ...wall, rivalFace: rivalFaceOf(m, nineOf(m).find(({ name }) => name === wall.name) ?? enemyBatterOf(m)) } } : {}), // 本塁の勝負と、塀際の美技
     ...(dive?.result === 'catch' ? { diver: skill.diver } : {}), // 飛びついて捕った隊員。結果の札に名前を出す
@@ -799,6 +802,7 @@ export function useConfirmed(state, m, isUsing = true) {
   if (isUsing && ['double', 'homesteal'].includes(confirm)) (confirm === 'double' ? orderDouble : orderHomeSteal)(m, { team: getMatchTeam(state, m), isLeftBatter: isLeftOnField(state, m) }, handsOf(state, m));
   if (isUsing && confirm === 'rush') {
     Object.assign(m, { isRushing: true, notices: [] });
+    if (m.rundown || m.foeDouble || m.foeHome) (m.rundown ? endRundown : m.foeDouble ? endFoeDouble : endFoeHome)(state, m); // 敵の本盗などの途中なら、自動で決めてから
     advanceUntilInterventionOrEnd(state, m);
   }
 }

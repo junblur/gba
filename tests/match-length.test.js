@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { watchOf } from '../js/record_watch.js';
 import { ensureBench } from '../js/bench.js';
 import { createHeroAndTeam, ensureNineMembers } from '../js/flow.js';
 import { advanceUntilInterventionOrEnd, applyMatchTactic, createRoyalMatchState } from '../js/royal_match.js';
@@ -13,16 +14,16 @@ function playMatch() {
   advanceUntilInterventionOrEnd(state, match);
   const stops = [];
   while (!match.done && stops.length < 400) {
-    stops.push({ inning: match.inningNum, half: match.half, runners: match.runners, isSameBatter: match.isSameBatter });
+    stops.push({ inning: match.inningNum, half: match.half, runners: match.runners, isSameBatter: match.isSameBatter, isWatched: watchOf(match) !== null });
     applyMatchTactic(state, match, match.tactics[0]?.id ?? 'auto_atk');
   }
   assert.ok(match.done);
   return stops;
 }
 
-test('7回と8回の守りは、走者がいるときだけ指示する。9回からは、走者がいなくても指示する', () => {
+test('7回と8回の守りは、走者がいるときだけ指示する。9回からと大記録が近いときは、走者がいなくても指示する', () => {
   const stops = Array.from({ length: 40 }, playMatch).flat();
-  const isQuiet = ({ half, runners, isSameBatter }) => half === 'bottom' && runners === 'なし' && !isSameBatter;
+  const isQuiet = ({ half, runners, isSameBatter, isWatched }) => !isWatched && half === 'bottom' && runners === 'なし' && !isSameBatter;
   const quiet = stops.filter(isQuiet);
   assert.equal(quiet.filter(({ inning }) => inning < 9).length, 0);
   assert.ok(quiet.some(({ inning }) => inning >= 9));

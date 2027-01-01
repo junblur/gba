@@ -3458,3 +3458,19 @@ button.hd-bar.is-pass { padding: 4px 8px; border-color: #b9c4d6; background: #1f
 .st-seen { margin-left: auto; font-size: 11px; white-space: nowrap; } .st-seen b { margin-left: 4px; color: #fff; font-size: 11.5px; }
 .st-bar.is-foe { border-color: #d98a7a; background: #3d1f1a; } .st-bar.is-foe strong { color: #ffc2b0; } .st-bar.is-foe em { color: #ffe27a; font-style: normal; }
 .cm-word.is-sit-bad b { color: #cfe0ff; -webkit-text-stroke-color: #1a2440; font-size: 32px; } .cm-word.is-sit b { font-size: 34px; }
+/* 大記録への緊張。段が進むほど、まわりが暗くなり、帯と字が大きくなる */
+.rw-bar { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 0 6px 5px; padding: 3px 8px; border-top: 2px solid #c9a24a; border-bottom: 2px solid #c9a24a; background: #17140f; color: #f6eccb; font: 900 13px/1.5 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; white-space: nowrap; }
+.rw-bar strong { color: #ffe27a; font-size: 16px; } .rw-bar small { color: #cfc6a8; font-size: 10px; }
+.rw-bar.is-stage2 { background: #1d0f14; border-color: #d8894a; } .rw-bar.is-stage2 strong { font-size: 18px; }
+.rw-bar.is-stage3 { background: #3a0d0d; border-color: #ffb347; } .rw-bar.is-stage3 strong { font-size: 22px; animation: rwBeat 1.5s ease-in-out infinite; }
+.rw-bar.is-foe { background: #0f1a2c; border-color: #6f9fd8; } .rw-bar.is-foe.is-stage3 { background: #0a2450; }
+.rw-2 .rm-scene::after, .rw-3 .rm-scene::after { content: ""; position: absolute; inset: 0; z-index: 2; background: radial-gradient(ellipse at 50% 58%, transparent 42%, #05040a99 100%); pointer-events: none; }
+.rw-3 .rm-scene::after { background: radial-gradient(ellipse at 50% 58%, transparent 30%, #0a0206d9 100%); animation: rwDark 1.5s ease-in-out infinite; }
+.rw-word { position: absolute; inset: 62px 0 auto; z-index: 9; margin: 0; padding: 7px 4px 8px; background: linear-gradient(90deg, transparent, #0b0908e6 16% 84%, transparent); color: #fff6d6; text-align: center; pointer-events: none; animation: rwWord 2.4s ease both; }
+.rw-word b { display: block; font: 900 30px/1.25 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; letter-spacing: 0.08em; } .rw-word span { display: block; font: 800 13px/1.5 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; }
+.rw-word.is-stage3 b { color: #ffcf4a; font-size: 44px; } .rw-word.is-end b { color: #b9c8e6; font-size: 40px; } .rw-word.is-end { animation-duration: 3.4s; } .rw-word.is-good b { color: #ffe04a; font-size: 38px; }
+.rm-field-stage:has(.rw-word) .wx-tag { visibility: hidden; }
+@keyframes rwBeat { 0%, 30%, 100% { transform: scale(1); } 12% { transform: scale(1.14); } }
+@keyframes rwDark { 0%, 30%, 100% { opacity: 0.8; } 12% { opacity: 1; } }
+@keyframes rwWord { 0% { opacity: 0; transform: scale(1.12); } 12%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .rw-bar strong, .rw-3 .rm-scene::after { animation: none; } }
