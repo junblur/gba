@@ -26,7 +26,7 @@ export function startFormPreview(root, member, isRoutineFirst = false) {
   const forms = isBatting ? formsFor(member, null) : formsFor(null, member);
   const crop = CROPS[view];
   const left = (isBatting ? forms.batter.isLeft : forms.pitcher.isLeft) ? crop.leftX : crop.x;
-  const [from, to] = [RANGES[view][0] - (isBatting ? 0 : leadMsOf(forms.pitcher.setup)), RANGES[view][1]];
+  const [from, to] = [RANGES[view][0] - (isBatting ? 0 : leadMsOf(forms.pitcher)), RANGES[view][1]];
   const playMs = (to - from) / SPEED;
   const readyMs = routineMs(isBatting ? FORM_CHOICES.batRoutine[forms.batter.routine] : FORM_CHOICES.pitchRoutine[forms.pitcher.routine]) + STAND_MS;
   const poseAt = (ms) => (ms < readyMs

@@ -3,6 +3,7 @@
 
 import { createCurve } from './form_curve.js';
 import { CLUTCH_PITCH } from './clutch_routines.js';
+import { legendForm, PITCH_LEGENDS } from './legends.js';
 import { PITCH_ROUTINES, routineMs, routinePose } from './routines.js';
 
 export const RELEASE_MS = 1100;
@@ -150,30 +151,32 @@ const plus = (key, change = {}) => ({ ...key, ...Object.fromEntries(Object.entri
 // 前の足をうしろへ引く投げ方では、足が画面の下へ出ないよう、少し前（奥）に立つ
 const FORWARD = 11;
 const HEIGHTS = ['throwY', 'gloveY', 'hipY', 'headY', 'frontY', 'pivotY', 'groundY'];
-const forwardOf = (setup) => (SETUPS[setup]?.isFacing ? FORWARD : 0);
-const stand = (key, setup) => plus(key, Object.fromEntries(HEIGHTS.map((name) => [name, -forwardOf(setup)])));
-const baseOf = (setup) => plus(SET, SETUPS[setup]?.set);
-const setOf = (setup) => stand(baseOf(setup), setup);
-function buildThrow(arm, setup, kick) {
+const forwardOf = ({ setup, legend } = {}) => (SETUPS[setup]?.isFacing || legendForm(PITCH_LEGENDS, legend).isForward ? FORWARD : 0);
+const stand = (key, style) => plus(key, Object.fromEntries(HEIGHTS.map((name) => [name, -forwardOf(style)])));
+const baseOf = (setup, legend) => plus(plus(SET, SETUPS[setup]?.set), legendForm(PITCH_LEGENDS, legend).set);
+const setOf = ({ setup, legend } = {}) => stand(baseOf(setup, legend), { setup, legend });
+function buildThrow(arm, setup, kick, legend) {
+  const { keys: unique = {}, extra: between = [], hurryMs = 0 } = legendForm(PITCH_LEGENDS, legend); // 伝説ノ型だけの姿
   const { keys } = ARMS[arm] ?? ARMS.over;
   const { steps: lead = [], stride: wide, leadMs = 0, twist, keys: own = {} } = SETUPS[setup] ?? {};
   const { keys: kicks = {}, first, stride } = twist ? {} : KICKS[kick] ?? {}; // 竜巻は、足の上げ方が決まっている
-  const set = baseOf(setup);
-  const start = lead.length ? [{ ...set, at: -leadMs }] : [{ ...set, at: 0 }, { ...set, at: 150 }];
-  const main = STEPS.slice(2).filter(({ at }) => !twist || at > 700).map((step) => {
-    const made = { ...step, ...kicks[step.at], ...keys[step.at], ...own[step.at] };
+  const set = baseOf(setup, legend);
+  const start = lead.length ? [{ ...set, at: -leadMs }] : [{ ...set, at: 0 }, { ...set, at: Math.max(150, hurryMs) }];
+  const main = STEPS.slice(2).filter(({ at }) => (!twist || at > 700) && unique[at] !== null).map((step) => {
+    const made = { ...step, ...kicks[step.at], ...keys[step.at], ...own[step.at], ...unique[step.at] };
     return step.at >= 890 ? plus(plus(made, stride), wide) : made;
   });
   const extra = first ? [{ ...STEPS[2], ...lead[lead.length - 1], ...first, at: 335 }] : []; // 二段の、1回目
-  return createCurve([...start, ...lead.map((step) => ({ ...set, ...step })), ...extra, ...main].map((key) => stand(key, setup)), NAMES);
+  const added = between.map((step) => ({ ...STEPS[3], ...step }));
+  return createCurve([...start, ...lead.map((step) => ({ ...set, ...step })), ...extra, ...added, ...main].sort((a, b) => a.at - b.at).map((key) => stand(key, { setup, legend })), NAMES);
 }
 const LAST = STEPS[STEPS.length - 1];
 const curves = new Map();
 // style は { arm, setup, kick }。投げ方だけなら、名前を渡してもよい
 function formOf(style = {}) {
-  const { arm = 'over', setup = 'chest', kick = 'normal' } = typeof style === 'string' ? { arm: style } : style;
-  const id = `${arm}/${setup}/${kick}`;
-  if (!curves.has(id)) curves.set(id, buildThrow(arm, setup, kick));
+  const { arm = 'over', setup = 'chest', kick = 'normal', legend = '' } = typeof style === 'string' ? { arm: style } : style;
+  const id = `${arm}/${setup}/${kick}/${legend}`;
+  if (!curves.has(id)) curves.set(id, buildThrow(arm, setup, kick, legend));
   return curves.get(id);
 }
 
@@ -188,7 +191,7 @@ function backView(ms, { isFacing, turnMs, twist } = {}) {
 }
 
 // 足を上げる運びより前に、あと何ミリ秒いるか
-export const leadMsOf = (setup) => SETUPS[setup]?.leadMs ?? 0;
+export const leadMsOf = ({ setup, legend } = {}) => (SETUPS[setup]?.leadMs ?? 0) - (legendForm(PITCH_LEGENDS, legend).hurryMs ?? 0);
 
 export function throwForm(ms, style) {
   const form = formOf(style);
@@ -196,22 +199,23 @@ export function throwForm(ms, style) {
   const trail = isWhipping
     ? [50, 40, 30, 20, 10, 0].map((before) => form(Math.max(TRAIL_FROM_MS, ms - before)))
     : [];
-  return { ...form(ms), back: backView(ms, SETUPS[style?.setup]), hasBall: ms < RELEASE_MS, forward: forwardOf(style?.setup), pivotDustMs: ms - (SETUPS[style?.setup]?.pivotMs ?? Infinity), trail };
+  const [lookFrom, lookTo] = legendForm(PITCH_LEGENDS, style?.legend).look ?? [Infinity, 0];
+  return { ...form(ms), isLookingAway: ms >= lookFrom && ms < lookTo, back: backView(ms, SETUPS[style?.setup]), hasBall: ms < RELEASE_MS, forward: forwardOf(style), pivotDustMs: ms - (SETUPS[style?.setup]?.pivotMs ?? Infinity), trail };
 }
 
 // 投げ終えた姿から、次の球の構えへ戻る。q は 0〜1
 export function resetSet(q, style = {}) {
-  const SET = setOf(style.setup);
-  const finish = stand({ ...LAST, ...SETUPS[style.setup]?.keys?.[LAST.at] }, style.setup);
+  const SET = setOf(style);
+  const finish = stand({ ...LAST, ...SETUPS[style.setup]?.keys?.[LAST.at] }, style);
   const eased = smooth(q);
   const form = Object.fromEntries(NAMES.map((name) => [name, finish[name] + (SET[name] - finish[name]) * eased]));
   // グラブは、体の前を通って戻る。胸の横に出てから、手前に描く
-  return { ...form, gloveZ: q > 0.85 ? 1 : -1, back: q < 0.5 || SETUPS[style.setup]?.isFacing ? 'square' : 'side', hasBall: q > 0.6, forward: forwardOf(style.setup), trail: [] };
+  return { ...form, gloveZ: q > 0.85 ? 1 : -1, back: q < 0.5 || SETUPS[style.setup]?.isFacing ? 'square' : 'side', hasBall: q > 0.6, forward: forwardOf(style), trail: [] };
 }
 
 // 本塁を見て待つ姿。ゆっくり息をする
 export function setForm(ms = 0, style = {}) {
-  const SET = setOf(style.setup);
+  const SET = setOf(style);
   const phase = (ms / SWAY_MS) * Math.PI * 2;
   const breath = Math.sin(phase);
   return {
@@ -222,7 +226,7 @@ export function setForm(ms = 0, style = {}) {
     gloveY: SET.gloveY + breath,
     back: SETUPS[style.setup]?.isFacing ? 'square' : 'side',
     hasBall: true,
-    forward: forwardOf(style.setup),
+    forward: forwardOf(style),
     trail: [],
   };
 }
@@ -230,9 +234,9 @@ export function setForm(ms = 0, style = {}) {
 // 投げる前の姿。所作（routines.js）をしてから、本塁を見て待つ
 export function readyForm(entryMs, routineId, style = {}) {
   const routine = PITCH_ROUTINES[routineId] ?? CLUTCH_PITCH[routineId];
-  const pose = routinePose(routine, setOf(style.setup), entryMs);
+  const pose = routinePose(routine, setOf(style), entryMs);
   if (!pose) return setForm(Math.max(0, entryMs - routineMs(routine)), style);
-  return { ...pose, back: pose.isFront || SETUPS[style.setup]?.isFacing ? 'square' : 'side', hasBall: !pose.isBare, forward: forwardOf(style.setup), trail: [] };
+  return { ...pose, back: pose.isFront || SETUPS[style.setup]?.isFacing ? 'square' : 'side', hasBall: !pose.isBare, forward: forwardOf(style), trail: [] };
 }
 
 // 指先にかかった球の、手の中心からのずれ
