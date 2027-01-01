@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""試合の前に見せる、部隊章9つと筆文字「対陣」「決戦」の絵を作り、img/faceoff/ に書く。
+"""試合の前に見せる、部隊章10個と筆文字「対陣」「決戦」の絵を作り、img/faceoff/ に書く。
 
 使い方: python3 tools/art/faceoff_parts.py   （作り直したら、python3 tools/stamp_images.py も実行する）
 部隊章は48ドット四方。8倍で形を取ってから縮め、左上の縁を明るく、右下の縁を暗くして、刺繍の厚みを出す。
@@ -198,6 +198,19 @@ def planet(im):
         im.putpixel((x, y), (sea[0] if (x, y - 1) in wave else WHITE[0]) + (255,))
 
 
+def embers(im):
+    """灰燼特攻飛行隊。灰の中から立つ炎と、左右へ広げた翼。真ん中に球。"""
+    lay(im, oval(24, 24, 21.5), tone=((214, 206, 192), (158, 148, 138), (244, 238, 226)))
+    lay(im, oval(24, 24, 18.6), tone=((92, 52, 36), (60, 32, 26), (126, 76, 50)))
+    for side in (1, -1):
+        at = lambda x, y: (24 + side * x, y)
+        for reach, top, bottom in ((15, 33, 36.5), (18.5, 28.5, 33), (22.5, 23, 28.5)):     # 羽は、上ほど長い
+            lay(im, poly(at(3, bottom - 5), at(reach, top - 4), at(reach - 2.5, top + 1), at(4, bottom + 1)), tone=CREAM)
+    lay(im, poly((24, 2), (29, 10), (31, 8.5), (35, 19), (33, 30), (24, 36), (15, 30), (13, 19), (17, 11), (20, 14)), tone=((226, 88, 30), (164, 48, 20), (255, 142, 60)))
+    lay(im, poly((25, 11), (29, 20), (29, 28), (24, 32), (19, 28), (19, 20), (22, 20)), tone=((255, 200, 84), (240, 150, 50), (255, 236, 156)), edge=False)
+    ball(im, 24, 27, 6)
+
+
 def guest(im):
     """他部隊との対戦の相手（だれの部隊でも同じ）。交差したバットと球。"""
     lay(im, poly((4, 3), (44, 3), (44, 28), (24, 46), (4, 28)), tone=CREAM)
@@ -207,7 +220,7 @@ def guest(im):
     ball(im, 24, 22, 6.5)
 
 
-BADGES = [supply, raider, peaks, gear, shield, hammers, crown, planet, guest]
+BADGES = [supply, raider, peaks, gear, shield, hammers, crown, planet, embers, guest]
 
 # ---- 筆文字 ----
 WORD_SIZE, PAD = 34, 4
