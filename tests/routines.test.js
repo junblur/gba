@@ -38,7 +38,7 @@ test('所作は、どれも3秒以内に終わる。なしは、すぐに構え�
 test('どの所作でも、左右どちらでも、絵を描ける', () => {
   bats.forEach((routine, i) => {
     for (const isLeft of [true, false]) for (const isOwnBatting of [true, false]) {
-      const forms = { batter: { stance: 'open', method: 'kannushi', routine, isLeft }, pitcher: { arm: 'three', routine: pitches[i], isLeft } };
+      const forms = { batter: { stance: 'open', method: 'kannushi', routine, isLeft }, pitcher: { arm: 'three', routine: pitches[i % pitches.length], isLeft } };
       for (let ms = 0; ms <= 4200; ms += 210) composeDuel(idlePose(isOwnBatting, ms, forms), 290, TEAM_NAMES[0]);
     }
   });
@@ -47,7 +47,7 @@ test('どの所作でも、左右どちらでも、絵を描ける', () => {
 test('仲間と相手にも所作があり、同じ人はいつも同じ。強さは変わらない', () => {
   for (const player of [...UNIQUE_MEMBERS, ...TEAM_NAMES.slice(0, 6).flatMap((name) => rivalTeam(name).players)]) {
     const { batRoutine, pitchRoutine } = formOf(player);
-    assert.ok(BAT_ROUTINES[batRoutine] && PITCH_ROUTINES[pitchRoutine], player.name);
+    assert.ok(FORM_CHOICES.batRoutine[batRoutine] && FORM_CHOICES.pitchRoutine[pitchRoutine], player.name);
     assert.deepEqual(formOf(player), formOf({ ...player }));
   }
   const effect = (batRoutine) => formEffects({ batter: { id: 'hero', batRoutine }, pitcher: { id: 'hero', pitchRoutine: 'salute' }, pitch: { type: null, kmh: 130 } });
@@ -59,8 +59,8 @@ test('主人公は、初めは所作がなく、フォームの画面で選べ�
   assert.deepEqual([formOf(hero).batRoutine, formOf(hero).pitchRoutine], ['none', 'none']);
   hero.pitchRoutine = 'salute';
   assert.equal(formsFor(null, hero).pitcher.routine, 'salute');
-  assert.match(renderFormScreen(hero, 'pitch', '', ''), /data-form="pitchRoutine" data-value="salute" aria-pressed="true">敬礼/);
-  assert.match(renderFormScreen(hero, 'bat', '', ''), /data-form="batRoutine" data-value="bow"/);
+  assert.match(renderFormScreen(hero, 'pitch', '', '', 'pitchRoutine'), /data-form="pitchRoutine" data-value="salute" aria-pressed="true">敬礼/);
+  assert.match(renderFormScreen(hero, 'bat', '', '', 'batRoutine'), /data-form="batRoutine" data-value="bow"/);
   for (const key of ['batRoutine', 'pitchRoutine']) assert.deepEqual(Object.keys(FORM_NOTES[key]), Object.keys(FORM_CHOICES[key]));
 });
 

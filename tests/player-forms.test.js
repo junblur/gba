@@ -119,8 +119,9 @@ test('画面: 利き手を選べ、フォームを変えられ、試合に相手
   const state = ensureNineMembers({ week: 16, morale: 50, items: [], eventFlags: {}, selectedMemberIndex: 0, team: createHeroAndTeam('前田', '投') });
   assert.match(renderMemberDetailScreen(state), /data-action="open-forms"/);
   assert.doesNotMatch(renderMemberDetailScreen({ ...state, selectedMemberIndex: 2 }), /data-action="open-forms"/);
-  assert.equal(renderHeroFormScreen(state, 'pitch').match(/data-form="pitchArm"/g).length, 4);
-  assert.equal(renderHeroFormScreen(state, 'bat').match(/data-form="/g).length, 14);
+  assert.equal(renderHeroFormScreen(state, 'pitch', 'pitchArm').match(/data-action="set-form" data-form="pitchArm"/g).length, 4);
+  assert.equal(renderHeroFormScreen(state, 'bat', 'stance').match(/data-action="set-form" data-form="stance"/g).length, 5);
+  assert.equal(renderHeroFormScreen(state, 'bat', 'pitchArm').match(/data-action="form-tab"/g).length, 6, '打つほうに無い欄なら、いちばん左を開く');
   const match = createRoyalMatchState(state);
   state.royalMatch = match;
   Object.assign(match, { half: 'bottom', needsIntervention: true, enemyBatterIndex: 0, tactics: [{ id: 'inside', name: '内角攻め', lv: 3 }] });
