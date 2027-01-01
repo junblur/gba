@@ -113,7 +113,8 @@ function batterFace(kind, ms) {
 }
 
 // play.manual は、自操作式のとき（manual_view.js）。gapMs は打つ側が押した時のずれで、null は振らなかった。投げる側では gapMs がなく、打者は作戦式と同じに振る
-function swingOf({ kind, manual, forms }, ms) {
+function swingOf({ kind, manual, forms, judge }, ms) {
+  if (judge === 'strikeout') return takeForm(ms, forms?.batter); // 見逃し三振（festival.js）
   if (manual && 'gapMs' in manual) return manual.gapMs === null ? takeForm(ms, forms?.batter) : swingForm(ms - manual.gapMs, forms?.batter);
   return swingForm(kind === 'strikeout' ? ms - LATE_SWING_MS : ms, forms?.batter);
 }

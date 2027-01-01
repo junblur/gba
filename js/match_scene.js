@@ -17,6 +17,8 @@ import { composeDouble, doubleBase, doubleMs } from './dp_view.js';
 import { BROKEN_LABEL } from './shift.js';
 import { lightNight } from './night_light.js';
 import { composeGrand, GRAND_MS } from './grand_view.js';
+import { composeJudge, JUDGE_MS } from './festival_view.js';
+import { composeFine, fineMs } from './fine_view.js';
 import { composeWall, wallMs } from './wall_view.js';
 import { blunderMs, BREAK_MS, BREAK_SLOW, composeBlunder, paintBreak, STUB } from './comic_view.js';
 import { LINGER_MS, SLOW, speedAt, waitMsOf } from './turning_point.js';
@@ -27,8 +29,9 @@ const MAX_STEP_MS = 100; // タブを隠して戻ったときに、早送りし�
 const IDLE_INTERVAL_MS = 90;
 const BEAM_SLOW = 2.2; // 光が走るあいだの、時間ののび
 const BEAM_FADE_MS = 700;
-const CLOSE_UPS = ['dive', 'grand', 'double', 'wall', 'clash', 'thrown', 'blunder']; // 大写し。明かりは style.css の dusk-3 でつける
+const CLOSE_UPS = ['dive', 'grand', 'double', 'wall', 'clash', 'thrown', 'blunder', 'judge', 'fine']; // 大写し。明かりは style.css の dusk-3 でつける
 const GRAND_REST_MS = 260; // 会心の場面のあと、結果が出るまで
+const JUDGE_WAIT_MS = 75; // 球が捕手に届いてから、球審の大写しに変わるまで
 const FIELD_CUT_MS = 430; // 打ってから、グラウンドの映像に変わるまで
 
 // 1ドットを端末の何画素で描くか（整数倍）と、横に入るドット数を決める
@@ -86,17 +89,18 @@ export function createPlayTimeline(play, holdMs = 0) {
   const throwMs = isSeen ? THROW_MS : 0;
   const flyMs = cut ? (cut.endMs - cut.startMs) * BEAM_SLOW : 0;
   const lateMs = cut ? throwMs + flyMs - (cut.endMs - cut.startMs) : 0;
-  const clashMs = grand ? 0 : play.blunder ? plan?.missMs ?? null : plan?.pivot && !play.cast ? null : plan?.clashMs ?? null; // 本塁の勝負の大写しも、映像を止めてはさむ
+  const clashMs = grand ? 0 : play.fine ? plan.clashMs : play.blunder ? plan?.missMs ?? null : plan?.pivot && !play.cast ? null : plan?.clashMs ?? null; // 本塁の勝負の大写しも、映像を止めてはさむ
   const pivot = play.cast ? plan?.pivot : null; // 併殺の大写し
   const isBroken = play.label === BROKEN_LABEL;
-  const clashLength = grand ? GRAND_MS : play.blunder ? blunderMs(play.blunder.kind) : play.wall ? wallMs(play.wall) : pivot ? doubleMs(isBroken, pivot.isHome) : HOME_MS;
-  const skipMs = grand ? plan.resultMs - GRAND_REST_MS : pivot?.skipMs ?? 0; // 大写しの中で見せた動きは、くり返さない
+  const clashLength = grand ? GRAND_MS : play.fine ? fineMs(play.fine.kind) : play.blunder ? blunderMs(play.blunder.kind) : play.wall ? wallMs(play.wall) : pivot ? doubleMs(isBroken, pivot.isHome) : HOME_MS;
+  const skipMs = grand ? plan.resultMs - GRAND_REST_MS : plan?.show?.skipMs ?? pivot?.skipMs ?? 0; // 大写しの中で見せた動きは、くり返さない
   const atOf = (ms) => fieldMs + ms + (cut && ms >= cut.endMs ? lateMs : 0) + (clashMs !== null && ms >= clashMs ? clashLength - Math.min(skipMs, ms - clashMs) : 0);
   const duelAt = (ms) => ({ ...playPose(play, ms), ball: null, ownLook: lookOf(play.ownMemberId), rivalFace: play.rivalFace });
   const duel = grand && { hit: duelAt(TIMING.contact), after: (ms) => duelAt(TIMING.contact + ms), aim: aimOf(plan) };
   const fieldPose = (ms) => {
     const base = { plan, isOwnBatting: play.isOwnBatting, isHome: play.isHome, lefties: play.lefties };
     if (grand) return ms < clashLength ? { grand: { ...grand, duel, ms } } : { field: { ...base, ms: ms - clashLength + skipMs } };
+    if (play.fine && ms >= clashMs) return ms < clashMs + clashLength ? { fine: { ...play.fine, ms: ms - clashMs } } : { field: { ...base, ms: ms - clashLength + skipMs } };
     if (pivot && ms >= clashMs) return ms < clashMs + clashLength ? { double: { ...pivot, cast: play.cast, lefties: play.lefties, isBroken, ms: ms - clashMs } } : { field: { ...base, ms: ms - clashLength + skipMs } };
     if (play.blunder && clashMs !== null && ms >= clashMs) return ms < clashMs + clashLength ? { blunder: { ...play.blunder, ms: ms - clashMs } } : { field: { ...base, ms: ms - clashLength } };
     if (play.wall && ms >= clashMs) return ms < clashMs + clashLength ? { wall: { ...play.wall, ms: ms - clashMs, look: play.isOwnBatting ? null : lookOf(play.wall.id), isLeft: play.lefties?.includes(play.wall.at), isHome: play.isHome } } : { field: { ...base, ms: ms - clashLength } };
@@ -110,7 +114,11 @@ export function createPlayTimeline(play, holdMs = 0) {
     return { field: { ...base, ms: ms - lateMs, ...(fade < 1 ? { beam: { from, to, q: 1, fade } } : {}) } };
   };
 
-  const poseAt = (ms) => {
+  const judgeMs = play.judge ? contactMs + JUDGE_WAIT_MS : null; // 球審の溜め。大写しのあいだ、打席の時計を止める
+  const judgedMs = play.judge ? judgeMs + JUDGE_MS : null;
+  const poseAt = (shownMs) => {
+    if (play.judge && shownMs >= judgeMs && shownMs < judgedMs) return { judge: { kind: play.judge, ms: shownMs - judgeMs } };
+    const ms = play.judge && shownMs >= judgedMs ? shownMs - JUDGE_MS : shownMs;
     if (plan && ms >= fieldMs) return fieldPose(ms - fieldMs);
     const current = laid.find(({ endMs }) => ms < endMs);
     const before = current ? current.before : last?.pitch;
@@ -135,12 +143,12 @@ export function createPlayTimeline(play, holdMs = 0) {
     throwAtMs: isSeen ? fieldMs + cut.startMs : null, // 大写しが始まる時刻
     throwEndMs: isSeen ? fieldMs + cut.startMs + throwMs : null,
     homeAskMs: plan ? fieldMs + plan.homeAskMs : null,
-    clashAtMs: clashMs === null ? null : fieldMs + clashMs,
-    clashEndMs: clashMs === null ? null : fieldMs + clashMs + clashLength,
+    clashAtMs: clashMs === null ? judgeMs : fieldMs + clashMs,
+    clashEndMs: clashMs === null ? judgedMs : fieldMs + clashMs + clashLength,
     flyCallMs: plan?.callMs != null ? fieldMs + plan.callMs : null, // 内野飛球の宣告
     diveMs: plan?.diveMs != null ? fieldMs + plan.diveMs : null,
-    resultMs: plan ? atOf(plan.resultMs) : contactMs,
-    durationMs: plan ? atOf(plan.endMs) : contactMs + holdMs + TIMING.end,
+    resultMs: plan ? atOf(plan.resultMs) : judgedMs ?? contactMs,
+    durationMs: plan ? atOf(plan.endMs) : contactMs + holdMs + TIMING.end + (play.judge ? JUDGE_MS : 0),
     poseAt,
   };
 }
@@ -155,14 +163,14 @@ export function paintDuel(root, pose) {
     // 風は構えと打席をまたいで続くので、画面を開いてからの時刻で動かす
     const { enemyTeam } = wrapper.dataset;
     const isNight = wrapper.dataset.dusk === '3'; // 延長は、かがり火と投光器で照らす
-    const picture = pose.blunder ? composeBlunder({ ...pose.blunder, enemyTeam }, pose.blunder.ms, width) : pose.dive ? composeDive({ ...pose.dive, enemyTeam }, width) : pose.grand ? composeGrand({ ...pose.grand, enemyTeam }, pose.grand.ms, width) : pose.double ? composeDouble({ ...pose.double, enemyTeam }, pose.double.ms, width) : pose.wall ? composeWall({ ...pose.wall, enemyTeam }, pose.wall.ms, width) : pose.clash ? composeHomePlay({ ...pose.clash, enemyTeam }, pose.clash.ms, width) : pose.thrown ? composeThrow(pose.thrown, width, enemyTeam) : pose.field ? composeField(pose.field, width, enemyTeam) : composeDuel({ ...pose, isNight }, width, enemyTeam, performance.now());
+    const picture = pose.fine ? composeFine({ ...pose.fine, enemyTeam }, pose.fine.ms, width) : pose.judge ? composeJudge(pose.judge, pose.judge.ms, width) : pose.blunder ? composeBlunder({ ...pose.blunder, enemyTeam }, pose.blunder.ms, width) : pose.dive ? composeDive({ ...pose.dive, enemyTeam }, width) : pose.grand ? composeGrand({ ...pose.grand, enemyTeam }, pose.grand.ms, width) : pose.double ? composeDouble({ ...pose.double, enemyTeam }, pose.double.ms, width) : pose.wall ? composeWall({ ...pose.wall, enemyTeam }, pose.wall.ms, width) : pose.clash ? composeHomePlay({ ...pose.clash, enemyTeam }, pose.clash.ms, width) : pose.thrown ? composeThrow(pose.thrown, width, enemyTeam) : pose.field ? composeField(pose.field, width, enemyTeam) : composeDuel({ ...pose, isNight }, width, enemyTeam, performance.now());
     if (pose.broken) paintBreak(picture, pose.broken);
     if (isNight && (pose.field || !Object.keys(pose).some((key) => CLOSE_UPS.includes(key)))) lightNight(picture, pose.field ? 'field' : 'duel', performance.now());
     const image = upscale(picture, scale);
     showBaseTag(wrapper, pose.double ? doubleBase(pose.double, pose.double.ms) : pose.clash ? '本塁' : '');
-    wrapper.classList?.toggle('is-field', Boolean(pose.field || pose.dive || pose.blunder || pose.wall || pose.double || pose.grand));
+    wrapper.classList?.toggle('is-field', Boolean(pose.fine || pose.judge || pose.field || pose.dive || pose.blunder || pose.wall || pose.double || pose.grand));
     wrapper.classList?.toggle('is-near', CLOSE_UPS.some((key) => pose[key]));
-    wrapper.classList?.toggle('is-wall', Boolean(pose.dive || pose.blunder || pose.wall || pose.double || pose.grand)); // 外野席が見えるよう、上の札をかくす
+    wrapper.classList?.toggle('is-wall', Boolean(pose.fine || pose.judge || pose.dive || pose.blunder || pose.wall || pose.double || pose.grand)); // 外野席が見えるよう、上の札をかくす
     const canvas = wrapper.querySelector('canvas');
     if (canvas.width !== image.w || canvas.height !== image.h) {
       canvas.width = image.w;
@@ -178,8 +186,8 @@ export function paintDuel(root, pose) {
 }
 
 // ownMemberId は自軍の打者か投手、ownCatcherId は自軍の捕手、rivalFace は相手の打者か捕手の顔
-export function looksOf({ ownMemberId, ownCatcherId, rivalFace }) {
-  return { ownLook: lookOf(ownMemberId), catcherLook: lookOf(ownCatcherId), rivalFace };
+export function looksOf({ ownMemberId, ownCatcherId, rivalFace, heat = null }) {
+  return { ownLook: lookOf(ownMemberId), catcherLook: lookOf(ownCatcherId), rivalFace, heat };
 }
 
 // 所作のあいだは細かく、そのあとはゆっくり描き直す

@@ -30,6 +30,7 @@ import { addRecap, startRecap } from './recap.js';
 import { parkOdds, rollGround, traitsOf } from './park_traits.js';
 import { homerWind, isDusty, rollWeather, shiftWind, skyEffect } from './weather.js';
 import { announceFeats } from './feats.js';
+import { playFated } from './fated.js';
 import { startHuddle } from './huddle.js';
 import { addRevenge, blamedOf, droppedText, isHitBatter, LOOSE, noteLoose, playLoose, rollDropped, rollLoose, rollWildPass, WORDS } from './loose_ball.js';
 import { addAfterPass, canPass, PASS, passNotice, passPitch, passPitches, playPass, rivalPasses } from './pass_play.js';
@@ -578,7 +579,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   }
   recordPlay(m, runsScored, kind);
   m.deeds = countDeed(m.deeds, { isOwnBatting, kind, runs: runsScored, outs: m.outs - outsBefore, batter: activeBatter?.name, pitcher: activePitcher?.name }); // 能力のごほうび（ability_awards.js）で使う
-  notePlay(m, { isOwnBatting, keepsBatter: special?.keepsBatter, kind, label: special?.label ?? label, runs: runsScored, outs: m.outs - outsBefore, batter: activeBatter?.name, pitcher: activePitcher?.name }); // 成績（player_record.js）
+  notePlay(m, { isOwnBatting, keepsBatter: special?.keepsBatter, kind, label: special?.label ?? label, runs: runsScored, outs: m.outs - outsBefore, batter: activeBatter?.name, pitcher: activePitcher?.name, foe: (isOwnBatting ? enemyPitcherOf(m) : enemyBatter)?.name }); // 成績（player_record.js）
   m.tally = tallyPlay(m.tally, isOwnBatting, kind); // 勲章（medals.js）で使う
   if (isOwnBatting && kind === 'homerun' && activeBatter?.id === 'hero') m.heroHomers = (m.heroHomers ?? 0) + 1; // ごほうび（match_reward.js）で使う
 
@@ -765,11 +766,10 @@ export function applyMatchTactic(state, m, tacticId, side = null, skill = null) 
   Object.assign(m, { aim: null, isShowingAll: false, notices, quirks: null, boldId: null });
   const { inningNum } = m;
   const wild = tactic.id === PASS.id ? rollWildPass(m) : null; // 敬遠の球も、まれにそれる
-  m.instructedPlay = simulateOnePlateAppearance(state, m, wild ? looseTactic(wild, batteryOf(state, m)) : tactic, power, meet, side, skill);
+  m.instructedPlay = playFated(m, member, () => simulateOnePlateAppearance(state, m, wild ? looseTactic(wild, batteryOf(state, m)) : tactic, power, meet, side, skill));
   delete m.homeChoice;
   return advanceUntilInterventionOrEnd(state, m, inningNum);
 }
-
 // 自操作式の守備で、打球が飛ぶ前に、その打席の結果を先に見る。試合は変えない。同じ種で applyMatchTactic を呼べば、同じ打球になる
 export function previewPlay(state, m, tacticId, skill, side = null) {
   const copy = structuredClone({ ...state, royalMatch: null });
