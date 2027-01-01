@@ -29,6 +29,7 @@ import { fatedLine, fatedOf } from './fated.js';
 import { FATED_WORD } from './turn_words.js';
 import { answerProtest, protestOf } from './protest.js';
 import { PROTEST_ASK_CUES, PROTEST_CUES, showProtest } from './protest_view.js';
+import { BRAWL_CUES, BRAWL_TITLE } from './brawl_view.js';
 import { createFineCounts, createSaveCounts, FINE_WORDS, pickFine, pickSave, SAVE_TITLE, SAVE_WORDS } from './fine.js';
 import { fineWordMs, isSave, QUIRK_WORD_MS } from './fine_view.js';
 import { createJudgeCounts, isFlareHit, isSeventhScene, pickJudge, seventhTitle } from './festival.js';
@@ -484,7 +485,7 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     const name = team.find(({ id }) => id === play.ownMemberId)?.name ?? '';
     closeTurn(document);
     clearFar(document);
-    (CHEER_CUES[kind] ?? SORRY_CUES[kind] ?? (kind === 'flare' ? FLARE_CUES : BENCH_CUES)).forEach(([cueName, volume, ms]) => sound.play(cueName, volume, ms));
+    (CHEER_CUES[kind] ?? SORRY_CUES[kind] ?? (kind === 'brawl' ? BRAWL_CUES : kind === 'flare' ? FLARE_CUES : BENCH_CUES)).forEach(([cueName, volume, ms]) => sound.play(cueName, volume, ms));
     cheer = showCheer(document.querySelector('.rm-field-stage'), { kind, place, isOver, title: title ?? `${name}${isOver && kind === 'hero' ? 'の一打で、サヨナラ勝ち！' : CHEER_WORDS[kind]}`, enemyTeam: getState().royalMatch.enemyTeam, ...(cast ?? castOf(play, team)) }, () => {
       cheer = null;
       onEnd();
@@ -519,7 +520,9 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     const own = { look: lookOf(play.ownMemberId), isLeft: Boolean(play.forms?.[play.isOwnBatting ? 'batter' : 'pitcher']?.isLeft) };
     const foe = { look: null, art: enemyPitcherOf(match)?.look, isLeft: Boolean(play.forms?.[play.isOwnBatting ? 'pitcher' : 'batter']?.isLeft), rivalFace: rivalFaceOf(match, play.isOwnBatting ? enemyPitcherOf(match) : nineOf(match).find(({ name }) => name === play.batterName) ?? enemyBatterOf(match)) };
     const catcher = artOf(match, play.isOwnBatting)(memberAt(fieldersOf(match, play.isOwnBatting), '捕'), false);
-    return { ...(play.isOwnBatting ? { main: foe, foe: own } : { main: own, foe }), catcher, isOwnBatting: play.isOwnBatting };
+    const mates = getMatchTeam(getState(), match).filter(({ id }) => id !== play.ownMemberId).slice(0, 3).map(({ id }) => lookOf(id)); // 乱闘に飛び出す3人ずつ
+    const faces = nineOf(match).filter(({ name, pos }) => name !== play.batterName && pos !== '投').slice(0, 3).map((member) => rivalFaceOf(match, member));
+    return { ...(play.isOwnBatting ? { main: foe, foe: own } : { main: own, foe }), catcher, isOwnBatting: play.isOwnBatting, mates, faces };
   };
 
   // 好守備の文字。くせとの勝負では、安打のときと同じ文字を出してから、「取ッタ！」に替える
@@ -538,6 +541,7 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     const comic = pickComic(play, comics);
     comics = comic.counts;
     if (!turn) addComic(play, comic, match);
+    play.isHeadHit = comic.sorry === 'brawl';
     if (!turn && !play.blunder && !play.manual && !play.isDiveSeen && !play.isHomeChosen) addFine(play, match);
     const judged = turn || play.blunder || comic.sorry ? null : pickJudge(play, judges);
     if (judged) judges = judged.counts;
@@ -547,7 +551,8 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
       const stage = document.querySelector('.rm-field-stage');
       if (turn) showTurn(stage, play, turn);
       else showMatchEffect(stage, play);
-      if (play.fated && !turn) showComicWord(document, play.fated, 0, null, SETTLED_TOP); // 因縁の決着
+      if (play.isHeadHit) showComicWord(document, ['コツン！', `${play.batterName}の、頭に当たった！`], 0, null, SETTLED_TOP);
+      else if (play.fated && !turn) showComicWord(document, play.fated, 0, null, SETTLED_TOP); // 因縁の決着
       showFar(stage, play);
     };
     const goOn = () => {
@@ -566,7 +571,7 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
       showNews(document, getState().royalMatch, describeChange(play, getState().royalMatch));
     };
     const found = cheerOf(play, turn);
-    const joy = found ?? (comic.sorry ? { kind: comic.sorry, place: 'mound', title: SORRY_TITLES[comic.sorry], cast: sorryCast(match, play) } : null);
+    const joy = found ?? (comic.sorry ? { kind: comic.sorry, place: 'mound', title: SORRY_TITLES[comic.sorry] ?? BRAWL_TITLE, cast: sorryCast(match, play) } : null);
     const scenes = [
       isFlareHit(play) ? { kind: 'flare', place: 'mound', title: FLARE_TITLE } : null, // 場外弾の照明弾が、いちばん先
       joy,

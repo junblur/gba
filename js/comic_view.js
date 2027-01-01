@@ -1,4 +1,4 @@
-// 笑いの場面の絵。折れて飛ぶバット、失策のズッコケ、死球のあやまりと、にらみ合い。いつ出すかは comic.js が決める
+// 笑いの場面の絵。折れて飛ぶバット、失策のズッコケ、死球のあやまり。いつ出すかは comic.js が決める
 import { addCheers, drawPerson, GROUND, REST } from './cheer.js';
 import { drawPlace } from './cheer_ground.js';
 import { BLUNDER_WORDS } from './comic.js';
@@ -28,7 +28,7 @@ export const blunderCues = (kind, isGood) => [
   ...(['bump', 'gap'].includes(kind) ? [['dash', 0.7, 0], ['dash', 0.7, 420], ['dash', 0.7, 840]] : []), [{ drop: 'bunt', bump: 'don', gap: 'bunt', tunnel: 'swing', wild: 'swing', ...QUIRK_SOUNDS }[kind], kind === 'gap' ? 0.5 : 1, hitMsOf(kind)],
   ...(kind === 'bump' ? [['donlow', 0.7, CRASH_MS + 400]] : []), ['murmur', 0.7, hitMsOf(kind) + 160], [isGood ? 'cheer' : 'groan', 0.8, hitMsOf(kind) + 520],
 ];
-export const SORRY_CUES = { sorry: [['murmur', 0.5, 0], ['cheer', 0.4, 1000]], agony: [['donlow', 0.7, 480], ['groan', 0.8, 640], ['murmur', 0.7, 1500]], glare: [['murmur', 0.6, 0], ['donlow', 0.8, 560], ['heart', 0.9, 1100]], stare: [['heart', 1, 200], ['heart', 1, 720], ['heart', 1, 1240], ['murmur', 0.9, 600], ['dash', 1, 1420], ['mitt', 0.6, 1800]] };
+export const SORRY_CUES = { sorry: [['murmur', 0.5, 0], ['cheer', 0.4, 1000]], agony: [['donlow', 0.7, 480], ['groan', 0.8, 640], ['murmur', 0.7, 1500]], glare: [['murmur', 0.6, 0], ['donlow', 0.8, 560], ['heart', 0.9, 1100]] };
 
 // ---- 折れたバット。打席の絵の上に、くるくる飛ぶ先の部分と木くずを描く ----
 export function paintBreak(img, { ms, isLeft }) {
@@ -325,47 +325,8 @@ function drawAnger(pen, x, y, ms) {
   }
 }
 
-// 2度目。投手と打者が、にらみながら少しずつ近づく。捕手があわてて走ってきて、間に入る
-const NEAR_MS = [200, 1500];
-const RUSH_MS = [1420, 1800];
-export function composeStare({ main, foe, catcher, enemyTeam }, ms) {
-  const img = { ...composePark(DUEL_W, enemyTeam), rival: teamStyle(enemyTeam) };
-  const pen = { ...penOf(img) };
-  const spots = layoutFor(DUEL_W);
-  const [home, mound] = [homeOf(foe, spots), spots.pitcher];
-  const steps = 5; // 1歩ずつ、間をおいて近づく
-  const walked = between(ms, ...NEAR_MS) * steps;
-  const near = (Math.floor(walked) + ease(Math.min(1, (walked % 1) * 2))) / steps;
-  const stepping = ms > NEAR_MS[0] && ms < NEAR_MS[1] && (walked % 1) < 0.5 ? (walked % 1) * 2 * Math.PI : 0;
-  const rush = ease(between(ms, ...RUSH_MS));
-  const apart = ease(between(ms, RUSH_MS[1] - 60, RUSH_MS[1] + 180));
-  const glare = ms > NEAR_MS[1] - 250 && ms < RUSH_MS[1] - 60;
-  const shake = glare ? Math.round(Math.sin(ms / 26) * 1.5) : 0;
-  const foeX = Math.round(home + (166 - home) * near + 17 * apart - shake);
-  const foeFoot = Math.round(152 + 20 * near - 3 * apart);
-  const mainX = Math.round(mound + (84 - mound) * near - 13 * apart + shake);
-  drawUmpire(pen, spots.catcher, foe.isLeft ? 1 : -1, ms > RUSH_MS[0] ? { call: 'safe', sinceMs: Math.min(400, ms - RUSH_MS[0]) } : null);
-  drawBat(img, { x: home - 16, y: 154 }, { turn: 78, lift: 0, length: 44 }); // 打席に置いてきたバット
-  const drawCatcher = (x, foot) => drawPerson(pen, {
-    look: catcher?.look ?? 'rival', rivalFace: catcher?.rivalFace, x, ground: foot, gear: true, face: 'shock', stepMs: rush > 0 && rush < 1 ? ms : null,
-    hands: rush < 1 ? REST : { left: [-29, -4 + Math.round(Math.sin(ms / 60) * 2)], right: [29, -4 - Math.round(Math.sin(ms / 60) * 2)] },
-  });
-  pen.dyed(teamStyle(enemyTeam), (blit) => {
-    pen.blit = blit;
-    if (rush < 0.3) drawCatcher(Math.round(spots.catcher + (124 - spots.catcher) * rush), Math.round(144 + 36 * rush));
-    drawPerson(pen, { look: foe.look ?? 'rival', rivalFace: foe.rivalFace, x: foeX, ground: foeFoot, face: 'kiai', stepMs: stepping ? ms : null, hands: { left: [-19, 8], right: [19, 8] } });
-    if (rush >= 0.3) drawCatcher(Math.round(spots.catcher + (124 - spots.catcher) * rush), Math.round(144 + 36 * rush));
-  });
-  drawSide(img, mainX, main.isLeft, (x) => drawPitcher(img, main.look ?? 'rival', x, { form: lifted({ ...PITCHER_STAND, throwX: 21, throwY: -15, frontY: -1 - Math.round(Math.max(0, Math.sin(stepping)) * 4), hipY: 1 - Math.round(Math.sin(stepping / 2) * 2) }, -7 * near) }, null, main.art));
-  if (glare) for (let i = 0; i < 7; i++) { // ぶつかる視線の火花
-    const y = 118 + Math.round(Math.sin(i * 2.1 + ms / 60) * 6);
-    pen.rect(112 + i * 5, y, 116 + i * 5, y + 3, i % 2 ? STAR : BALL);
-  }
-  if (rush >= 1) drawSweat(pen, 124, 180 - 29 - 54, ms);
-  return img;
-}
-addCheers({ sorry: { compose: composeSorry, ms: 3000 }, glare: { compose: composeGlare, ms: 2500 }, agony: { compose: composeAgony, ms: 3000 }, stare: { compose: composeStare, ms: 3200 } });
-export const SORRY_TITLES = { sorry: '気にするな、と一塁へ', glare: 'ギロリ……！', agony: '痛すぎて、悶絶……！', stare: '両軍、にらみ合い！' };
+addCheers({ sorry: { compose: composeSorry, ms: 3000 }, glare: { compose: composeGlare, ms: 2500 }, agony: { compose: composeAgony, ms: 3000 } });
+export const SORRY_TITLES = { sorry: '気にするな、と一塁へ', glare: 'ギロリ……！', agony: '痛すぎて、悶絶……！' };
 
 // 場面のあいだ、擬音と説明を重ねる
 export function showComicWord(root, [word, text], delayMs = 0, untilMs = null, top = null) { // untilMs は、次の文字にゆずって消える時刻。top は、回と点の札をよけて下げるときの位置
