@@ -42,6 +42,7 @@ import { canHuddle } from './huddle.js';
 import { canPass } from './pass_play.js';
 import { PASS_DOCK, PASS_PROMPT, renderPassBar, renderPassPanel } from './ui_pass.js';
 import { DOUBLE_DOCK, DOUBLE_PROMPT, isDoubleAsked, renderDoubleBar, renderDoublePanel } from './ui_double.js';
+import { renderWarmBar } from './ui_bullpen.js';
 import { HOME_STEAL_DOCK, HOME_STEAL_PROMPT, isHomeStealAsked, renderHomeStealBar, renderHomeStealPanel } from './ui_home_steal.js';
 import { HIDDEN_DOCK, HIDDEN_PROMPT, isHiddenAsked, renderHiddenBar, renderHiddenPanel } from './ui_hidden.js';
 import { isPickoffAsked, PICKOFF_DOCK, PICKOFF_PROMPT, renderPickoffBar, renderPickoffPanel } from './ui_pickoff.js';
@@ -676,7 +677,7 @@ export function renderRoyalMatchScreen(state) {
 
         ${cards.length ? renderShiftPanel(m, ownMember) : ''}
         <div class="rm-deck-panel">
-          ${cards.length ? renderHuddleBar(m) + renderPassBar(m) + renderPickoffBar(m) + renderHiddenBar(m) + renderDoubleBar(m) + renderHomeStealBar(m) : ''}${renderCommandButtons({ isDone: Boolean(m.done), denreiLeft: messagesLeft(m), canSend: canSendMessenger(state.team, m), move: moveOnField(m, ownMember), canChange: canSubstitute(m) })}
+          ${renderWarmBar(m)}${cards.length ? renderHuddleBar(m) + renderPassBar(m) + renderPickoffBar(m) + renderHiddenBar(m) + renderDoubleBar(m) + renderHomeStealBar(m) : ''}${renderCommandButtons({ isDone: Boolean(m.done), denreiLeft: messagesLeft(m), canSend: canSendMessenger(state.team, m), move: moveOnField(m, ownMember), canChange: canSubstitute(m) })}
           ${cardsHtml}
         </div>
       </div>

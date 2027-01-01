@@ -1,5 +1,6 @@
 // 物語の6試合の、相手の采配（継投・伝令・宿敵の固有戦術・奪塁と走打）。数字はすべてここで調整する。
 // 対戦（versus.js）の相手は、ほかの人の部隊なので使わない
+import { enterFoeMound, isFoeWarm, startFoeWarm } from './bullpen.js';
 import { awakenRival } from './rival_legends.js';
 import { enemyBatterOf, enemyPitcherOf, rivalTeam } from './rivals.js';
 import { isTacticUsable } from './small_ball.js';
@@ -28,13 +29,14 @@ const addBuff = (m, { effect, duration }, label) => {
 
 function changePitcher(m) {
   const tired = m.stamina.enemy;
-  const isTime = m.inningNum >= RELIEF.inning && (tired <= RELIEF.tired || (isScoring(m) && tired <= RELIEF.pinch));
+  const isTime = m.inningNum >= RELIEF.inning && (tired <= RELIEF.tired || (isScoring(m) && tired <= RELIEF.pinch && isFoeWarm(m)));
   if (m.half !== 'top' || m.enemyRelief || !isTime || !rivalTeam(m.enemyTeam).reliever) return false;
   const before = enemyPitcherOf(m).name;
   m.enemyRelief = true;
   m.stamina = { ...m.stamina, enemy: FULL_STAMINA };
   m.pitchCount = { ...m.pitchCount, enemy: 0 };
   const { name } = enemyPitcherOf(m);
+  enterFoeMound(m, { name });
   withNotice(m, { title: '敵 継投', detail: `${before}から${name}へ`, text: `敵軍は${before}を下げ、${name}がマウンドへ。` });
   return true;
 }
@@ -65,7 +67,10 @@ export function manageRival(m, isWatched, random = Math.random) {
   const key = `${m.inningNum}${m.half}${m.batterIndex + m.enemyBatterIndex}`;
   if (m.staffKey === key) return;
   m.staffKey = key;
-  if (changePitcher(m) || !isWatched) return;
+  if (changePitcher(m)) return;
+  const { reliever } = rivalTeam(m.enemyTeam);
+  if (startFoeWarm(m, reliever, isScoring(m))) withNotice(m, { title: '敵 肩慣ラシ', detail: reliever.name, text: '敵の控え投手が、肩を作り始めた。仕上がる前に攻めろ！' });
+  if (!isWatched) return;
   const legend = awakenRival(m, m.half === 'top' ? enemyPitcherOf(m) : enemyBatterOf(m));
   if (legend) withNotice(m, legend);
   if (!useUnique(m, random)) sendDenrei(m, random);

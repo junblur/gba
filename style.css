@@ -2842,6 +2842,12 @@ body {
 @media (prefers-reduced-motion: reduce) { .wx-dust .rm-scene::after, .wx-dust .ch-layer::after, .wx-rain .rm-scene::after, .wx-snow .rm-scene::after, .wx-rain .ch-layer::after, .wx-snow .ch-layer::after { animation: none; } }
 
 /* 円陣（js/huddle_view.js・js/ui_confirm.js） */
+.bp-bar { display: flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; margin: 0 0 5px; padding: 5px 8px; border: 2px solid #8fb36a; border-radius: 4px; background: #26381f; color: #f4f2dc; font-size: 12px; font-weight: 800; } .bp-bar > span { color: #cfe8a8; } .bp-bar b { font-size: 14px; font-weight: 900; } .bp-bar small { font-size: 11px; }
+.bp-bar em, .bp-now em { font-style: normal; font-weight: 900; color: #9fd8ff; } .bp-bar em.is-half, .bp-now em.is-half { color: #ffd27a; } .bp-bar em.is-ready, .bp-now em.is-ready { color: #ff9a5c; } .bp-bar em.is-stale, .bp-now em.is-stale { color: #c9b8d8; }
+.bp-bar.is-foe { border-color: #d98a7a; background: #3d1f1a; } .bp-bar.is-foe > span { color: #ffc2b0; } .bp-bar.is-bad { border-color: #7fb4dd; background: #1c2f42; } .bp-bar.is-good { border-color: #ffb15c; background: #4a2c12; }
+.bp-pips { display: inline-flex; gap: 3px; } .bp-pips u { width: 9px; height: 9px; border: 1px solid #f4f2dc; border-radius: 50%; } .bp-pips u.is-on { background: #ff8a3c; }
+.bp-now { display: flex; align-items: center; gap: 8px; background: #26381f; color: #f4f2dc; }
+.bp-layer .bp-title { position: absolute; right: 0; bottom: 8px; left: 0; margin: 0; padding: 5px 10px; background: rgba(20, 24, 14, 0.82); color: #fff6d6; text-align: center; } .bp-title em { margin-right: 10px; color: #ffcf4a; font-size: 19px; font-style: normal; font-weight: 900; } .bp-title span { font-size: 15px; font-weight: 800; }
 .hd-bar { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; margin: 0 0 5px; padding: 7px 8px; border: 2px solid #ffe27a; border-radius: 4px; background: #a3201a; color: #fff6d6; font: inherit; font-size: 12px; font-weight: 900; }
 .hd-bar b { color: #ffe27a; font: 900 18px/1.2 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; letter-spacing: 0.08em; }
 button.hd-bar { cursor: pointer; animation: hdGlow 1.4s ease-in-out infinite; }

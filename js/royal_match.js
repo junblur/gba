@@ -39,7 +39,7 @@ import { orderHidden } from './hidden_ball.js';
 import { orderDouble } from './double_steal.js'; import { orderHomeSteal } from './home_steal.js';
 import { autoFoe, finishFoeDouble, startFoeDouble } from './foe_double.js'; import { autoFoeHome, finishFoeHome, foeHomeRates, startFoeHome } from './foe_home.js';
 import { autoRundown, catchRunner, finishRundown } from './rundown.js';
-import { advanceHalf, endIfSettled, firstHalf, orderWord } from './innings.js';
+import { advanceHalf, endIfSettled, firstHalf, orderWord } from './innings.js'; import { armEdge, tickWarm } from './bullpen.js';
 import { countDeed } from './match_deeds.js';
 import { playHit, RUNNING_LABEL } from './hit_play.js';
 import { measureHomer } from './homer_far.js';
@@ -350,10 +350,10 @@ const rivalThrower = (m, pitcher) => (m.isGuest ? pitcher : { ...pitcher, ...riv
 // control は相手投手の制球、ballRate は外れた球が来る割合
 export function previewPitch(state, m, tacticId) {
   const rival = enemyPitching(m, sceneOf(m, tacticId, state));
-  const control = rival.control + moveEffects(m, getOwnMemberOnField(state, m)?.name).enemyControl;
+  const control = rival.control + moveEffects(m, getOwnMemberOnField(state, m)?.name).enemyControl + armEdge(m).control;
   const { rate } = fatigueOf(rival.pitcher, m.stamina.enemy);
   const rolls = [...(m.pitchRoll ?? [0.1, 0.5])];
-  const pitch = throwPitch(rivalThrower(m, rival.pitcher), { tacticId, freshness: rate }, () => rolls.shift() ?? 0.5);
+  const pitch = throwPitch(rivalThrower(m, rival.pitcher), { boost: armEdge(m).kmh, tacticId, freshness: rate }, () => rolls.shift() ?? 0.5);
   const balls = rivalThrower(m, rival.pitcher).breakingBalls ?? []; // 持ち球。狙いを選ぶときの手がかりに出す
   return { pitch, balls, control: control * rate, ballRate: ballChance(walkChance(control * rate) + rival.walkGiven) };
 }
@@ -378,8 +378,8 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   const pitAbBonus = pitching.bonus;
   const enemyBat = enemyBatting(m, scene);
   const move = moveEffects(m, (m.half === 'top' ? activeBatter : activePitcher)?.name);
-  const rawPitching = enemyPitching(m, scene);
-  const enemyPit = { ...rawPitching, control: rawPitching.control + move.enemyControl };
+  const [rawPitching, arm] = [enemyPitching(m, scene), armEdge(m)]; // arm は、登板したばかりの投手の仕上がり（bullpen.js）
+  const enemyPit = { ...rawPitching, control: rawPitching.control + move.enemyControl + (m.half === 'top' ? arm.control : 0) };
   const ownFatigue = fatigueOf(activePitcher, m.stamina.team);
   const enemyFatigue = fatigueOf(enemyPit.pitcher, m.stamina.enemy);
   const abilityLabels = m.half === 'top'
@@ -404,7 +404,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   let walkProb = walkChance(enemyPit.control * enemyFatigue.rate) + enemyPit.walkGiven;
 
   if (m.half === 'bottom') {
-    const pitCtrl = pitchingStatsOf(activePitcher).control + (pitAbBonus.control || 0) + getBuffBonus(m, 'team', 'control') + move.control + (chosenTactic?.controlMod || 0);
+    const pitCtrl = pitchingStatsOf(activePitcher).control + (pitAbBonus.control || 0) + getBuffBonus(m, 'team', 'control') + move.control + (chosenTactic?.controlMod || 0) + arm.control;
     const stamFactor = ownFatigue.rate;
     const enemyMeet = enemyBat.meet + getBuffBonus(m, 'enemy', 'meet') + (pitAbBonus.enemyMeet || 0) + getBuffBonus(m, 'team', 'enemyMeet') + move.enemyMeet + (chosenTactic?.contactMod || 0);
     const enemyPower = enemyBat.power + getBuffBonus(m, 'enemy', 'power') + (pitAbBonus.enemyPower || 0) + getBuffBonus(m, 'team', 'enemyPower') + move.enemyPower + (chosenTactic?.powerMod || 0);
@@ -443,7 +443,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   // 決め球と、利き手・フォームの得意不得意
   const isOwnAttack = m.half === 'top';
   const [hitter, thrower] = isOwnAttack ? [activeBatter, rivalThrower(m, enemyPit.pitcher)] : [enemyBatter, activePitcher];
-  const isHeld = isHeldScene(m.runners, skill), throwing = { boost: setupBoost(thrower, isHeld), tacticId: chosenTactic?.id, freshness: (isOwnAttack ? enemyFatigue : ownFatigue).rate };
+  const isHeld = isHeldScene(m.runners, skill), throwing = { boost: setupBoost(thrower, isHeld) + arm.kmh, tacticId: chosenTactic?.id, freshness: (isOwnAttack ? enemyFatigue : ownFatigue).rate };
   const rolls = [...(m.pitchRoll ?? [0.1, 0.5])];
   const nextRoll = () => rolls.shift() ?? 0.5;
   const lastPitch = chosenTactic?.id === PASS.id ? passPitch() : skill && 'ball' in skill ? throwChosen(thrower, skill.ball, throwing, nextRoll) : throwPitch(thrower, throwing, nextRoll);
@@ -452,7 +452,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   const ball = ballEffect(lastPitch);
   const high = highBallEdge(hitter, lastPitch, forms, skill?.course, isOwnAttack && suppressRed);
   const pitchSkill = pitchEdge(thrower, lastPitch);
-  abilityLabels.push(...high.labels);
+  abilityLabels.push(...high.labels, ...(arm.label ? [arm.label] : []));
   const abilityK = isOwnAttack ? (batAbBonus.swingMiss ?? 0) + enemyPit.strikeout : (pitAbBonus.strikeout ?? 0) + enemyBat.swingMiss;
   kProb = clamp(kProb + edge.k + ball.k + high.k + abilityK + pitchSkill.k, 0.03, 0.5);
   hitProb = clamp(hitProb + edge.hit + ball.hit + high.hit + pitchSkill.hit, 0.07, 0.62);
@@ -594,6 +594,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   m.logs.push(outcomeText + (special?.isPass || special?.isLoose ? [] : abilityLabels).map((label) => `【${label}】`).join(''));
   tickBuffsOnTurn(m);
   if (!special?.keepsBatter) {
+    tickWarm(m);
     m.lastKinds = withKind(m.lastKinds, isOwnBatting, kind);
     noteTurn(m, isOwnBatting, batterName, kind);
     spendMoves(m, m.half);
