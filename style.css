@@ -3475,3 +3475,6 @@ button.hd-bar.is-pass { padding: 4px 8px; border-color: #b9c4d6; background: #1f
 @keyframes rwWord { 0% { opacity: 0; transform: scale(1.12); } 12%, 82% { opacity: 1; transform: none; } 100% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .rw-bar strong, .rw-3 .rm-scene::after { animation: none; } }
 .hm-guard .is-runner { padding-left: 7px; border-left: 2px solid #c9a24a; }
+/* 手引書の、山張りの図 */
+.hb-sit { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px; text-align: center; } .hb-sit div { padding: 6px 4px; border: 2px solid #2a2115; background: #fffbe9; }
+.hb-sit small, .hb-sit span, .hb-sit b { display: block; } .hb-sit small { font-size: 11px; font-weight: 800; } .hb-sit span { font-size: 13px; font-weight: 800; } .hb-sit b { margin-top: 3px; color: #2c4f8a; font-size: 17px; } .hb-sit .is-right { color: #b3261e; }
