@@ -35,7 +35,7 @@ test('どの軌道でも、当たる瞬間はバットが本塁のほうを向�
 test('新しい構えと足の上げ方は、左右どちらでも、始めから終わりまで描ける', () => {
   for (const isLeft of [false, true]) {
     for (const hold of ids(HOLDS)) for (const finish of ids(FINISHES)) for (let ms = 0; ms < 2400; ms += 300) composeDuel(playPose({ isOwnBatting: true, kind: 'single', runs: 0, forms: { batter: { hold, finish, isLeft }, pitcher: {} } }, ms), 290, TEAM_NAMES[0]);
-    for (const setup of ids(SETUPS)) for (const kick of ids(KICKS)) for (let ms = -leadMsOf(setup); ms < 1700; ms += 260) composeDuel(pitchPose({ call: 'looking', spot: 0 }, false, ms, null, { batter: {}, pitcher: { setup, kick, arm: 'over', isLeft } }), 290, TEAM_NAMES[1]);
+    for (const setup of ids(SETUPS)) for (const kick of ids(KICKS)) for (let ms = -leadMsOf({ setup }); ms < 1700; ms += 260) composeDuel(pitchPose({ call: 'looking', spot: 0 }, false, ms, null, { batter: {}, pitcher: { setup, kick, arm: 'over', isLeft } }), 290, TEAM_NAMES[1]);
     composeDuel(idlePose(false, 9000, { batter: {}, pitcher: { setup: 'windup', isLeft } }), 290, TEAM_NAMES[1]);
   }
   assert.ok(stanceForm(0, { hold: 'crouch' }).headY > stanceForm(0).headY + 8);
@@ -63,7 +63,7 @@ test('振りかぶる投手は、投げ始めるまでが長い。走者がい�
   const play = (forms, more) => createPlayTimeline({ kind: 'strikeout', isOwnBatting: false, runs: 0, pitches: [{ call: 'looking', spot: 0 }], forms, ...more });
   const [free, held] = [formsFor(null, hero), formsFor(null, hero, null, '1塁')];
   assert.deepEqual([free.pitcher.setup, held.pitcher.setup], ['windup', 'chest']);
-  assert.ok(play(free).contactMs > play(held).contactMs + 2 * leadMsOf('windup'));
+  assert.ok(play(free).contactMs > play(held).contactMs + 2 * leadMsOf({ setup: 'windup' }));
   assert.equal(play(free, { manual: { course: null } }).contactMs, play(held).contactMs);
   assert.equal(heldForms(free).pitcher.setup, 'chest');
   const line = play(free);
@@ -127,7 +127,7 @@ test('入隊届の2枚目で、動きを見ながら選べる。投手の打ち�
   sheet.turnPage(true);
   const html = renderEnlistScreen(sheet.draft());
   assert.match(html, /動作検査/);
-  assert.equal(html.match(/data-action="form-tab"/g).length, 4);
+  assert.equal(html.match(/data-action="form-tab"/g).length, 5);
   sheet.setForm('setup', 'windup');
   assert.equal(formOf(sheet.drilled()).setup, 'windup');
   sheet.stamp();
@@ -137,7 +137,7 @@ test('入隊届の2枚目で、動きを見ながら選べる。投手の打ち�
   sheet.pick({ pos: '遊' });
   sheet.turnPage(true);
   assert.deepEqual(sheet.draft().forms, {}, '野手に変えたら、投げ方は消える');
-  assert.equal(renderEnlistScreen(sheet.draft()).match(/data-action="form-tab"/g).length, 6);
+  assert.equal(renderEnlistScreen(sheet.draft()).match(/data-action="form-tab"/g).length, 7);
   sheet.shuffle();
-  assert.deepEqual(ids(sheet.draft().forms), ['stance', 'hold', 'method', 'swingPath', 'follow', 'batRoutine']);
+  assert.deepEqual(ids(sheet.draft().forms), ['batLegend', 'stance', 'hold', 'method', 'swingPath', 'follow', 'batRoutine']);
 });
