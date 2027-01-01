@@ -5,7 +5,8 @@ import { fenceColor } from './fence_art.js';
 import { drawDrifts, drawInfieldIce, drawInfieldSnow } from './snow_ground.js';
 import { drawStands } from './field_stands.js';
 import { fieldPose } from './fielding.js';
-import { deckColor, leanShip, paintBend, paintMast, paintSea, paintSplash } from './deck_view.js';
+import { paintTrail } from './ball_trail.js';
+import { deckColor, leanShip, paintMast, paintSea, paintSplash } from './deck_view.js';
 import { fenceY, highAt, MAST_AT, nearAt, wallAt } from './park_traits.js';
 import { teamStyle } from './team_colors.js';
 
@@ -332,6 +333,7 @@ const LEAN = { high: 10, beforeMs: 260, ms: 1100 }; // 船の傾き。球が曲�
 export function composeField({ plan, ms, isOwnBatting, isHome = false, lefties = [], ring, beam }, width, enemyTeam) {
   const base = background(width, enemyTeam, isHome, ms);
   const img = { w: base.w, h: base.h, data: base.data.slice() };
+  if (plan.quirk?.kind === 'stuck') puddle((x, y, color) => put(img, x, y, color), ...project(img.w, plan.quirk.at).map(Math.round), 11, 4, parkOf(enemyTeam).puddle); // 球がうまる、ぬかるみ
   const enemy = enemyColors(enemyTeam);
   const [batting, fielding] = isOwnBatting ? [OWN_COLORS, enemy] : [enemy, OWN_COLORS];
   const { people, runners, ball, marks } = fieldPose(plan, ms);
@@ -345,7 +347,11 @@ export function composeField({ plan, ms, isOwnBatting, isHome = false, lefties =
     .sort((a, b) => a.at[1] - b.at[1])
     .forEach((one) => drawPerson(img, one, one.colors, ms, one.seed));
   if (beam) drawBeam(img, beam);
-  if (plan.sway) paintBend((x, y, color) => put(img, x, y, color), { from: project(img.w, plan.ball[0].from), at: project(img.w, plan.sway.at), to: project(img.w, ball.at) }, ms - plan.sway.atMs);
+  if (plan.quirk) {
+    const { atMs, at } = plan.quirk;
+    const pathOf = (from, to) => Array.from({ length: Math.max(0, Math.ceil((to - from) / 12)) }, (_, i) => fieldPose(plan, from + i * 12).ball).map((one) => { const [px, py] = project(img.w, one.at); return [px, py - one.height * SCALE_Y]; });
+    paintTrail((x, y, color) => put(img, x, y, color), { before: pathOf(0, Math.min(ms, atMs)), at: pathOf(atMs, atMs + 1)[0] ?? project(img.w, at), after: pathOf(atMs, Math.min(ms, plan.ball[1].t1)) }, ms - atMs);
+  }
   const [x, y] = project(img.w, ball.at).map(Math.round);
   const lift = Math.round(ball.height * SCALE_Y);
   const size = 2 + (ball.height > 18 ? 1 : 0);
@@ -360,6 +366,6 @@ export function composeField({ plan, ms, isOwnBatting, isHome = false, lefties =
     const [ringX, ringY] = project(img.w, ring.at);
     drawRing(img, ringX, ringY - 6, ring);
   }
-  if (plan.sway) leanShip(img, plan.sway.side * LEAN.high * Math.sin(Math.PI * Math.min(1, Math.max(0, (ms - plan.sway.atMs + LEAN.beforeMs) / LEAN.ms))));
+  if (plan.quirk?.kind === 'sway') leanShip(img, plan.quirk.side * LEAN.high * Math.sin(Math.PI * Math.min(1, Math.max(0, (ms - plan.quirk.atMs + LEAN.beforeMs) / LEAN.ms))));
   return img;
 }

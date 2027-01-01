@@ -101,27 +101,6 @@ export function leanShip(img, lean) {
   }
 }
 
-// 上から見た画面で、曲がった球の通った跡と、曲がった所の印。from → at → to は画面の位置、since は曲がってからの時間
-const TRAIL = { straight: [255, 252, 238], bent: [255, 214, 64] };
-export function paintBend(put, { from, at, to }, since) {
-  const dot = (x, y, color) => {
-    for (let j = -1; j <= 2; j++) for (let i = -1; i <= 2; i++) put(Math.round(x) + i, Math.round(y) + j, i >= 0 && i < 2 && j >= 0 && j < 2 ? color : INK);
-  };
-  const line = (a, b, color) => {
-    const long = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    for (let k = 5; k < long - 3; k += 6) dot(a[0] + ((b[0] - a[0]) * k) / long, a[1] + ((b[1] - a[1]) * k) / long, color);
-  };
-  if (since < 0) return line(from, to, TRAIL.straight);
-  line(from, at, TRAIL.straight);
-  line(at, to, TRAIL.bent);
-  const q = since / 620;
-  if (q < 1) for (let k = 0; k < 8; k++) { // 曲がった所から、四方へ広がる印
-    const [cos, sin] = [Math.cos((k * Math.PI) / 4 + 0.4), Math.sin((k * Math.PI) / 4 + 0.4)];
-    for (let r = 6 + 6 * q; r < 6 + 6 * q + 7 * (1 - q); r += 0.7) for (const i of [0, 1]) put(Math.round(at[0] + cos * r) + i, Math.round(at[1] + sin * r), TRAIL.bent);
-  }
-  for (let j = -3; j <= 3; j++) for (let i = -3; i <= 3; i++) if (Math.abs(i) + Math.abs(j) < 4) put(Math.round(at[0]) + i, Math.round(at[1]) + j, Math.abs(i) + Math.abs(j) === 3 ? INK : TRAIL.bent); // 角の印は、残しておく
-}
-
 // 甲板を転がる樽。turn は回った角度
 export function paintBarrel(pen, x, y, turn) {
   const [wood, dark, hoop] = [[156, 104, 58], [112, 72, 40], [58, 56, 66]];

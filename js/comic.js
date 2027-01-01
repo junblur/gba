@@ -5,11 +5,12 @@ import { planField } from './fielding.js';
 export const COMIC = {
   bat: { rate: 0.16, max: 2 }, // つまった凡退のうち、バットが折れる割合と、1試合に見せる回数
   blunder: { max: 1 }, // 同じ種類の失策を、1試合に見せる回数
-  sway: { max: 2 }, // 甲板の球場で、船の揺れで曲がったゴロを、大写しで見せる回数
+  quirk: { max: 2 }, // 球場の地面のくせで変わったゴロ（甲板の揺れ・穴・氷・見失う球・ぬかるみ・土嚢の柵。くじは park_traits.js）を、大写しで見せる回数
   bump: 0.33, gap: 0.33, // 外野の落球のうち、2人がぶつかる割合と、ゆずり合って間に落ちる割合
 };
 export const BLUNDER_WORDS = {
-  sway: ['グラッ！', 'の前で、球が曲がった！'],
+  sway: ['グラッ！', 'の前で、球が曲がった！'], hop: ['ボコッ！', 'の頭上へ、球がはねた！'], slip: ['ツルッ！', 'が、氷ですべった！'],
+  lost: ['どこだ！？', 'が、球を見失った！'], stuck: ['ベチャッ！', 'の前で、球が泥にうまった！'], crash: ['ボフッ！', 'が、土嚢に突っこんだ！'],
   drop: ['ポカッ！', 'の頭に当たった！'], bump: ['ゴツン！', 'がぶつかった！'], gap: ['ポトッ……', 'が、ゆずり合い！'], tunnel: ['スポーン！', 'の股を抜けた！'], wild: ['アレ〜！', 'の球は、はるか上！'],
 };
 export const BAT_WORDS = ['バキッ！', '貴重な木材が！'];
@@ -37,11 +38,12 @@ export function pickComic(play, before) {
     counts.hit[play.isOwnBatting] += 1;
     return { counts, sorry: counts.hit[play.isOwnBatting] > 1 ? 'stare' : reactionOf(play) };
   }
-  if (play.field?.ground === 'sway' && play.kind === 'single' && !play.field.dive && (counts.sway ?? 0) < COMIC.sway.max) {
-    counts.sway = (counts.sway ?? 0) + 1;
-    const { by, side } = planField(play).sway;
-    return { counts, blunder: { kind: 'sway', at: by, side } };
+  const quirk = play.field && !play.field.dive && ['single', 'double', 'triple'].includes(play.kind) ? planField(play).quirk : null; // 球場の地面のくせ
+  if (quirk && (counts.quirk ?? 0) < COMIC.quirk.max) {
+    counts.quirk = (counts.quirk ?? 0) + 1;
+    return { counts, blunder: { ...quirk, at: quirk.by } };
   }
+  if (quirk) return { counts };
   const { errorAt: at, errorKind } = play.field ?? {};
   if (play.kind === 'error' && at) {
     const mate = NEXT_TO[at];

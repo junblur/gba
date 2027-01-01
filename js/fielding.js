@@ -1,5 +1,6 @@
 // 打ったあとの、守備と走者の動き。「打席の結果 → だれが、いつ、どこにいるか」だけを決める（描くのは fielding_view.js）。
 // 結果は試合の計算（royal_match.js）で決まっているので、それに合う動きを作る。位置は field_positions.js と同じ座標、時間はミリ秒。
+import { ICES } from './snow_ground.js';
 import { fenceFar, hitSpot, homerSpot, leapSpot, offWallSpot, pick } from './batted_spots.js';
 import { insideFence as keepInside, sideWeights, traitsOf } from './park_traits.js';
 import { spotsOf } from './field_positions.js';
@@ -80,6 +81,20 @@ function chooseType(play, r) {
   return r < Math.min(MAX_GROUND_SHARE, GROUND_SHARE[field.tendency] + trajectoryOf(field.trajectory).ground) ? 'grounder' : r < 0.9 ? 'fly' : 'popup';
 }
 
+const MUD_MS = 560; // ゴロが、ぬかるみで止まる時刻
+const CRASH_NEAR = 9; // 柵からこれより近くに落ちる長打なら、外野手が土嚢に突っこむ
+// 穴ではねた球が落ちる所。内野手の頭の上を越えて、左か右へそれる
+const hopTo = ([x, y], r2, r3) => {
+  const angle = ((13 + 17 * ((r2 * 7) % 1)) * Math.PI) / 180;
+  const far = 15 + 4 * ((r3 * 11) % 1);
+  return [x + (r3 < 0.5 ? -1 : 1) * Math.sin(angle) * far, y - Math.cos(angle) * far];
+};
+// 本塁から land への道の上で、spot にいちばん近い所と、そこからの離れ具合
+function alongTo(land, spot) {
+  const q = ((spot[0] - HOME[0]) * (land[0] - HOME[0]) + (spot[1] - HOME[1]) * (land[1] - HOME[1])) / distance(HOME, land) ** 2;
+  const at = [0, 1].map((i) => HOME[i] + (land[i] - HOME[i]) * q);
+  return { at, off: distance(at, spot) };
+}
 // 船の揺れで曲がるゴロ。内野手の正面へまっすぐ転がり、目の前で向きを変える。by は抜かれる野手、side は曲がる向き（1 は画面の右）
 const SWAY_FRONT = 13; // 野手のどれだけ手前で曲がるか
 const SWAY_TURN = 0.2; // 野手と落ちる所の、本塁から見た向きの差（約11度）より大きく曲げる
@@ -90,7 +105,7 @@ function swayOf(spots, land, landMs) {
   const by = near.find((name) => offOf(name) > SWAY_TURN) ?? near.at(-1); // ほとんど曲がらないと、見て分からない
   const far = distance(HOME, spots[by]);
   const at = [0, 1].map((i) => HOME[i] + ((spots[by][i] - HOME[i]) * (far - SWAY_FRONT)) / far);
-  return { by, at, atMs: landMs * 0.5, side: angle(land) >= angle(spots[by]) ? 1 : -1 };
+  return { kind: 'sway', by, at, atMs: landMs * 0.5, side: angle(land) >= angle(spots[by]) ? 1 : -1 };
 }
 
 export function planField(play) {
@@ -216,7 +231,7 @@ export function planField(play) {
     marks.push({ atMs, isOut: true, at: BASES[base] });
   };
   let resultMs = 0;
-  let sway = null; // 船の揺れで、球が曲がった所
+  let quirk = null; // 地面のくせで、球の向きが変わった所。{ kind, by: 抜かれる野手, at, atMs, side }
   let splash = null; // 海へ落ちた本塁打の、水しぶき
   let askMs = BASE_MS * 0.96; // 自分で選ぶ時刻。ふつうは、2塁の走者が三塁を回るころ
   let pivot = null; // 併殺の大写し（dp_view.js）。{ from（捕った人）, at（2塁に入る人）, first（1塁で受ける人）, startMs, skipMs（大写しで見せた分、とばす時間） }
@@ -249,12 +264,12 @@ export function planField(play) {
     const free = Object.entries(spots).filter(([name]) => name !== '捕');
     const isOffWall = field.offWall != null && isDouble && !dive; // 柵に当たって、跳ね返る
     const shot = isOffWall ? offWallSpot(field.offWall, r2, fenceAt, traits.offWall?.at) : hitSpot(isDouble, free, isDouble ? by(traits.long) : weights, r2, GROUND_STYLES[field.ground]);
-    const land = insideFence(shot.at);
+    const hole = field.ground === 'hole' ? HOLES[Number(shot.at[0] > HOME[0])] : null; // 埋めた穴で、急にはねる
+    const land = insideFence(hole ? hopTo(hole, r2, r3) : shot.at);
     const reach = isDouble ? 1.05 : shot.roll ?? 1.18;
     const stop = isOffWall ? (traits.offWall?.isStuck ? land : traits.offWall?.at ? [land[0] + (r3 - 0.5) * 34, land[1] + 13] : [0, 1].map((i) => land[i] + ((HOME[i] - land[i]) / distance(HOME, land)) * REBOUND)) : insideFence([HOME[0] + (land[0] - HOME[0]) * reach, HOME[1] + (land[1] - HOME[1]) * reach]);
     const outfielders = field.shift === 'five' ? ['左', '右'] : OUTFIELD;
     const chaser = nearest(outfielders, stop);
-    const hole = field.ground === 'hole' ? HOLES[Number(land[0] > HOME[0])] : null; // 埋めた穴で、急にはねる
     const holeMs = 420;
     const landMs = hole ? holeMs + HOP.ms : dive ? (isDouble ? 1000 : 650) : shot.ms; // 飛びつく守備は、いつも同じ間合いにする
     const isStopped = dive?.result === 'stop';
@@ -265,15 +280,33 @@ export function planField(play) {
       dives.push({ name: chaser, atMs: landMs, dx: land[0] - spots[chaser][0] });
     }
     if (hole) {
+      quirk = { kind: 'hop', by: nearest(['一', '二', '三', '遊'].filter((name) => spots[name]), hole), at: hole, atMs: holeMs, side: land[0] >= hole[0] ? 1 : -1 };
+      move(quirk.by, spots[quirk.by], 0, landMs);
       hit(hole, holeMs, 0, true);
       ball.push({ t0: holeMs, t1: landMs, from: hole, to: land, arc: HOP.arc });
     } else if (field.ground === 'sway') { // 船が揺れて、途中から曲がるゴロ
-      sway = swayOf(spots, land, landMs);
-      hit(sway.at, sway.atMs, 0, true);
-      ball.push({ t0: sway.atMs, t1: landMs, from: sway.at, to: land, arc: 0, isGround: true });
-      move(sway.by, spots[sway.by], 0, landMs); // 正面で待っていた野手は、その場で立ちつくす
+      quirk = swayOf(spots, land, landMs);
+      hit(quirk.at, quirk.atMs, 0, true);
+      ball.push({ t0: quirk.atMs, t1: landMs, from: quirk.at, to: land, arc: 0, isGround: true });
+      move(quirk.by, spots[quirk.by], 0, landMs); // 正面で待っていた野手は、その場で立ちつくす
     } else hit(land, landMs, dive ? (isDouble ? 22 : 9) : shot.arc, shot.isGround && !dive);
-    if (['lost', 'dust'].includes(field.ground)) markMiss(landMs - LOST_LEAD_MS, spots[chaser]); // 見上げたまま、球を見失う
+    if (['lost', 'dust'].includes(field.ground)) { // 見上げたまま、球を見失う
+      markMiss(landMs - LOST_LEAD_MS, spots[chaser]);
+      quirk = { kind: 'lost', by: chaser, at: land, atMs: landMs - 120, side: land[0] >= spots[chaser][0] ? 1 : -1, isFront: land[1] >= spots[chaser][1], isDusty: field.ground === 'dust' };
+    }
+    if (field.ground === 'ice') { // 氷の上で球が速くなり、追った内野手はすべって転ぶ
+      const at = ICES.slice(0, 3).map(([x, y]) => alongTo(land, [x, y])).reduce((best, one) => (one.off < best.off ? one : best)).at;
+      const by = nearest(['一', '二', '三', '遊'].filter((name) => spots[name]), at);
+      const side = spots[by][0] >= at[0] ? 1 : -1; // 転ぶ野手は、球のどちら側にいるか
+      quirk = { kind: 'slip', by, at, atMs: (landMs * distance(HOME, at)) / distance(HOME, land), side };
+      move(by, [at[0] + side * 6, at[1]], 0, quirk.atMs);
+    }
+    if (isDouble && !dive && !isOffWall && traits.wall === 'sandbag' && distance(land, insideFence([land[0], -99])) < CRASH_NEAR) { // 柵ぎわまで追って、土嚢に突っこむ
+      const by = nearest(outfielders, land);
+      const side = land[0] >= spots[by][0] ? 1 : -1;
+      quirk = { kind: 'crash', by, at: land, atMs: landMs - 330, side };
+      move(by, insideFence([land[0] + side * 7, -99]), 0, quirk.atMs);
+    }
     if (type === 'dive') {
       batter.outMs = landMs;
       marks.push({ atMs: landMs, isOut: true, at: land });
@@ -379,8 +412,14 @@ export function planField(play) {
       name = field.errorAt ?? (label === '三重殺' ? '三' : side[Math.floor(r3 * side.length)]);
       to = [spots[name][0] + (((r3 * 13) % 1) - 0.5) * 12, spots[name][1] + 1 + (((r3 * 29) % 1) - 0.5) * 5];
     }
-    const reachedMs = Math.max(isBunt ? 750 : 640, runTime(name, to));
-    hit(to, reachedMs, isPop ? 16 : 0, !isPop);
+    const isStuck = field.ground === 'mud' && !field.errorAt; // ぬかるみにうまって、内野手の前で止まる
+    if (isStuck) to = [0, 1].map((i) => HOME[i] + (spots[name][i] - HOME[i]) * 0.6);
+    const reachedMs = isStuck ? Math.max(1150, runTime(name, to)) : Math.max(isBunt ? 750 : 640, runTime(name, to));
+    hit(to, isStuck ? MUD_MS : reachedMs, isPop ? 16 : 0, !isPop);
+    if (isStuck) {
+      ball.push({ t0: MUD_MS, t1: reachedMs, from: to, to, arc: 0, isGround: true });
+      quirk = { kind: 'stuck', by: name, at: to, atMs: MUD_MS, side: 1 };
+    }
     move(name, to, 0, reachedMs);
     const grabbedMs = reachedMs;
     if (field.choice) askMs = grabbedMs - 40;
@@ -443,9 +482,9 @@ export function planField(play) {
   const cut = field.isCutHome && !field.home ? ball.findLast(({ thrower }) => thrower) : null; // 曳光弾の返球。まっすぐ飛ぶ
   if (cut) cut.arc = 1;
   return {
-    fielders, ball, marks, catches, dives, resultMs, splash, sway, park: field.park,
+    fielders, ball, marks, catches, dives, resultMs, splash, quirk, park: field.park,
     diveMs: dives[0]?.atMs ?? null,
-    missMs: field.errorAt ? marks.find(({ isMiss }) => isMiss)?.atMs ?? null : sway?.atMs ?? null, // 失策した時刻。笑いの場面（comic_view.js）をはさむ
+    missMs: field.errorAt ? marks.find(({ isMiss }) => isMiss)?.atMs ?? null : quirk?.atMs ?? null, // 失策した時刻。笑いの場面（comic_view.js）をはさむ
     homeAskMs: askMs,
     pivot,
     callMs: field.infieldFly ? CALL_MS : null, // 内野飛球の宣告
