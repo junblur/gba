@@ -41,7 +41,7 @@ import { autoFoe, finishFoeDouble, startFoeDouble } from './foe_double.js'; impo
 import { autoRundown, catchRunner, finishRundown } from './rundown.js';
 import { advanceHalf, endIfSettled, firstHalf, orderWord } from './innings.js';
 import { countDeed } from './match_deeds.js';
-import { playHit } from './hit_play.js';
+import { playHit, RUNNING_LABEL } from './hit_play.js';
 import { measureHomer } from './homer_far.js';
 import { rollOut } from './out_play.js';
 import { notePlay } from './player_record.js';
@@ -607,7 +607,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   const home = race?.isGoing || race?.isAsked ? { ...race, rivalFace: rivalFaceOf(m, nineOf(m).find(({ name, pos }) => (isOwnBatting ? pos === '捕' : name === race.name)) ?? enemyBatterOf(m)), runnerId: team.find(({ name }) => name === race.name)?.id ?? null } : null;
   const isCutHome = (hit?.label ?? out?.label) === '本塁憤死';
   const wall = hit?.wall ?? out?.wall; // 塀ぎわで跳んだ人
-  const parkNote = ground?.gloss ?? out?.gloss ?? (hit?.offWall != null ? traitsOf(m.enemyTeam).offWall.word : hit?.kind === 'homerun' && !hit.wall && traitsOf(m.enemyTeam).overSea ? '海へ、ドボン' : null);
+  const parkNote = ground?.gloss ?? out?.gloss ?? (hit?.offWall != null ? traitsOf(m.enemyTeam).offWall.word : hit?.kind === 'homerun' && !hit.wall && traitsOf(m.enemyTeam).overSea ? '海へ、ドボン' : hit?.label === RUNNING_LABEL ? 'ランニング本塁打' : null);
   // 打ったあとの映像（fielding.js）の材料。before・after は、塁に走者がいるか
   const field = ['strikeout', 'walk'].includes(kind) ? null : {
     shift: (isOwnBatting ? m.enemyShift : m.ownShift) ?? 'normal',

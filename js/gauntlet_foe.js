@@ -1,6 +1,7 @@
 // 勝ち抜き戦の相手。選抜隊（draft_pool.js）に引き抜いた選手は敵から抜け、同じ守備の代わりの選手が入る。
 // 部隊の名簿（rivals.js）は書きかえず、試合のあいだだけ、代わりの名簿を使う
 import { draftPool, poolMember } from './draft_pool.js';
+import { setOpenField } from './park_traits.js';
 import { setGuestTeam, rivalTeam } from './rivals.js';
 import { setStandIn } from './pitch_types.js';
 import { BATTER_TYPES } from './shift.js';
@@ -57,14 +58,17 @@ function originalTeam(name) {
 export function clearFoe() {
   setGuestTeam(null);
   setStandIn(null);
+  setOpenField(false);
 }
 
 // 試合の前と、途中のセーブを開いたときに呼ぶ。勝ち抜き戦でなければ、もとの名簿に戻す
 export function readyFoe({ versus }) {
+  setOpenField(false);
   if (versus?.match && !versus.match.isGauntlet) return; // 合言葉の部隊（versus.js）
   clearFoe();
   if (!versus?.match) return;
   const team = thinnedTeam(originalTeam(versus.match.enemyTeam), versus.run.picks);
   setGuestTeam(team);
+  setOpenField(versus.match.isOpen);
   setStandIn(team.players.some(({ pos, isStandIn }) => pos === '投' && isStandIn) ? team.name : null);
 }

@@ -8,25 +8,33 @@ import { playWall, rollWall } from './wall_catch.js';
 const LABELS = { single: '安打', double: '二塁打', triple: '三塁打', homerun: '本塁打' };
 export const PERFECT_SHARE = 0.5; // 作戦式で打った本塁打が、会心の一撃（grand_view.js）になる割合。自操作式で芯に当てた本塁打は、必ずなる
 export const STUCK_LABEL = '規定二塁打'; // エンタイトルツーベース
+export const RUNNING_LABEL = '激走弾'; // ランニング本塁打
 const LENGTHS = { single: 1, double: 2, triple: 3, homerun: 4 };
+
+// 柵のない球場（park_traits.js の OPEN）で、柵ごえになるはずの当たりを打ったとき。足が速ければ、走って本塁まで返る
+const clamp = (value, { min, max }) => Math.min(max, Math.max(min, value));
+export const runRate = (speed, run) => clamp(run.base + ((speed ?? run.average) - run.average) * run.speed, run);
 
 // hit は { bases, names, odds, homerRate, dive（自操作式の守備の結果）, fielders, speed（打者）, runSpeed（2塁の走者）, batterName, ids（打者と走者の id） }。
 // 返り値は { kind, label, runs, outs, runners, names, text, cutter, home, dive, isDivable, wall（柵ぎわで跳んだ外野手。wall_catch.js）, isPerfect }
 export function playHit(m, { bases, names, odds, homerRate, dive: diveResult, fielders, speed, runSpeed, batterName, ids, shift, advances, touch = null, isRunnerFree = false }, random = Math.random) {
+  const { isOpen, run } = traitsOf(m.enemyTeam);
   const isHomer = random() < homerRate;
-  const wall = isHomer ? rollWall(fielders, { shift, ...traitsOf(m.enemyTeam) }, random) : null; // 外野手が、柵ぎわで跳ぶ
+  const isRolling = isHomer && isOpen; // 外野の奥へ、どこまでも転がる
+  const isHalted = isRolling && random() >= runRate(speed, run); // 三塁で止まる
+  const wall = isHomer && !isOpen ? rollWall(fielders, { shift, ...traitsOf(m.enemyTeam) }, random) : null; // 外野手が、柵ぎわで跳ぶ
   if (wall?.result === 'catch') {
     const { label, runs, bases: next, names: kept } = playWall(bases, names, m.outs, advances);
     return { kind: 'out', label, runs, outs: 1, runners: formatRunners(next.map(Boolean)), names: kept, text: `${batterName}の本塁打性の当たりを、${wall.name}がもぎ取った！${runs ? '3塁走者は返って1点' : ''}（${m.outs + 1}死）`, cutter: null, home: null, dive: null, isDivable: false, wall };
   }
-  const isPerfect = isHomer && m.half === 'top' && (touch === 'core' || (!touch && random() < PERFECT_SHARE)); // 味方だけ。特別な場面を見せるだけで、点は変わらない
+  const isPerfect = isHomer && !isOpen && m.half === 'top' && (touch === 'core' || (!touch && random() < PERFECT_SHARE)); // 味方だけ。特別な場面を見せるだけで、点は変わらない
   const isLong = !isHomer && random() < odds.double;
   const dive = isHomer || !diveResult ? null : { result: diveResult, from: isLong ? 'double' : 'single' }; // 捕れば凡退、止めれば単打
   if (dive?.result === 'catch') {
     return { kind: 'out', label: '好捕', runs: 0, outs: 1, runners: formatRunners(bases), names, text: `${batterName} 好捕に倒れる！（${m.outs + 1}死）`, cutter: null, home: null, dive, isDivable: true };
   }
   const isTripled = isLong && isTriple(speed, random, odds.triple) && dive?.result !== 'stop';
-  const swung = isHomer ? 'homerun' : isTripled ? 'triple' : isLong && dive?.result !== 'stop' ? 'double' : 'single';
+  const swung = isHalted ? 'triple' : isHomer ? 'homerun' : isTripled ? 'triple' : isLong && dive?.result !== 'stop' ? 'double' : 'single';
 
   const offWall = ['double', 'triple'].includes(swung) && !dive ? rollOffWall(m.enemyTeam, random) : null; // 柵に当たった長打の向き
   const isStuck = offWall !== null && Boolean(traitsOf(m.enemyTeam).offWall.isStuck); // 雪の壁にうまった球。試合が止まり、打者も走者も、ちょうど2つ進む
@@ -52,7 +60,7 @@ export function playHit(m, { bases, names, odds, homerRate, dive: diveResult, fi
   const outs = isCut ? 1 : 0;
   const cutText = isCut ? ` 2塁の${names[1]}は、${cutter ? `${cutter.name}の返球で` : ''}本塁憤死！（${m.outs + 1}死）${cutter ? '【曳光弾】' : ''}` : '';
   return {
-    kind, label: isCut ? '本塁憤死' : isStuck ? STUCK_LABEL : '', runs, outs, runners: formatRunners(next), names: isCut ? [names[0], null, names[2]] : names,
-    text: `${batterName}${isStuck ? 'の打球が雪の壁にうまり、規定二塁打' : ` ${LABELS[kind]}`}！${runs > 0 ? `${runs}点` : ''}${cutText}`, cutter, home: cutter ? null : home, dive, isDivable: !isHomer && !isTripled, wall: isPerfect ? null : wall, isPerfect, offWall,
+    kind, label: isCut ? '本塁憤死' : isStuck ? STUCK_LABEL : isRolling && !isHalted ? RUNNING_LABEL : '', runs, outs, runners: formatRunners(next), names: isCut ? [names[0], null, names[2]] : names,
+    text: `${batterName}${isStuck ? 'の打球が雪の壁にうまり、規定二塁打' : isRolling ? `の打球は草原の奥へ！ 走って${isHalted ? '三塁打' : '、走って、激走弾'}` : ` ${LABELS[kind]}`}！${runs > 0 ? `${runs}点` : ''}${cutText}`, cutter, home: cutter ? null : home, dive, isDivable: !isHomer && !isTripled, wall: isPerfect ? null : wall, isPerfect, offWall,
   };
 }

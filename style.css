@@ -3225,6 +3225,7 @@ button.hd-bar.is-pass { padding: 4px 8px; border-color: #b9c4d6; background: #1f
 .gn-mods li { display: grid; grid-template-columns: 112px 1fr; align-items: center; gap: 9px; padding: 6px 9px; background: #3a1712; color: #fff6d6; font-size: 14px; font-weight: 700; }
 .gn-mods b { color: #ffb14a; font: 900 19px/1.2 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; }
 .gn-mods .is-lucky { background: #1f4a2a; } .gn-mods .is-lucky b { color: #b9f0a0; }
+.gn-open { margin: 0; padding: 8px 10px; border: 3px solid #2f5a2a; background: #cfe8a8; color: #1c2c14; } .gn-open b { font-size: 17px; font-weight: 900; } .gn-open small { margin-left: 6px; font-size: 12px; font-weight: 800; } .gn-open span { display: block; margin-top: 2px; font-size: 13px; font-weight: 700; line-height: 1.45; }
 .gn-rally { margin: 0; padding: 6px 9px; background: #ffe27a; font-size: 13px; font-weight: 900; }
 .gn-men { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px; font-size: 13px; font-weight: 800; } .gn-men span { display: flex; align-items: center; min-width: 0; white-space: nowrap; padding: 2px 4px; background: #fffbe6; } .gn-men .face-img { width: 34px; height: 34px; margin-right: 2px; } .gn-men i { margin-right: 2px; color: #8a5a14; font-style: normal; } .gn-men em { color: #1e6b2a; font-style: normal; }
 .gn-offers { display: grid; gap: 7px; }

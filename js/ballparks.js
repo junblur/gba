@@ -2,7 +2,10 @@
 // west は鉄甲連隊の球場で、夕焼けの密林を切り開いた、雨あがりのぬかるんだ球場。stageClass は試合画面の地の色（style.css）
 // hq は近衛独立隊と帝国選抜隊（最終戦）の球場で、司令本部の前庭。芝は縦の縞に刈りそろえ（isMown）、砂には箒の掃き目を入れる（isRaked）
 // bridge は黒鉄大隊の球場で、大空襲のあとの南方。柵は継ぎ板で直し（fencePatch）、爆弾の穴は色の違う土で埋めてある（filled）
+// airfield は、柵のない飛行場（park_traits.js の OPEN）。地面の絵は airfield_view.js
 // 白い球が見えるよう、足元の雪（snow の grass）は少し青くする
+import { isOnOpenField } from './park_traits.js';
+
 const PARKS = {
   palm: {
     name: 'palm',
@@ -94,6 +97,19 @@ const PARKS = {
     },
   },
 };
+const AIRFIELD = {
+  name: 'airfield', isOpen: true,
+  duel: {
+    grass: [[132, 178, 84], [120, 166, 76]], far: [150, 190, 104], strip: [204, 188, 146], stripMark: [240, 234, 210],
+    mound: [214, 180, 124], dirt: [204, 168, 112], dirtEdge: [172, 138, 88], dirtMark: [176, 142, 90],
+    fence: [134, 104, 70], fenceDark: [94, 70, 48],
+  },
+  field: {
+    grass: [[132, 178, 84], [120, 166, 76]], long: [104, 148, 66], strip: [204, 188, 146], stripEdge: [180, 164, 120], stripMark: [240, 234, 210],
+    plane: [[124, 146, 104], [90, 110, 80], [169, 211, 220], [119, 87, 55], [168, 188, 142]], shade: [92, 130, 60],
+    dirt: [204, 168, 112], dirtEdge: [172, 138, 88], mound: [214, 180, 124], fence: [134, 104, 70], fenceTop: [198, 168, 118],
+  },
+};
 const PARK_OF = { 海王団: PARKS.deck, 北嶺守備隊: PARKS.snow, 鉄甲連隊: PARKS.west, 近衛独立隊: PARKS.hq, 帝国選抜隊: PARKS.hq, 黒鉄大隊: PARKS.bridge };
 
 // 雪から草がのぞく所。ふちを波打たせる。塁や本塁と見まちがえないよう、丸くそろえない
@@ -133,7 +149,7 @@ export function filledHole(put, cx, cy, rx, ry, { edge, base }) {
   fill(rx, ry, base);
 }
 
-export const parkOf = (enemyTeam) => (Object.hasOwn(PARK_OF, enemyTeam ?? '') ? PARK_OF[enemyTeam] : PARKS.palm);
+export const parkOf = (enemyTeam) => (isOnOpenField() ? AIRFIELD : Object.hasOwn(PARK_OF, enemyTeam ?? '') ? PARK_OF[enemyTeam] : PARKS.palm);
 
 // 試合画面の枠に付けるクラス。ヤシの球場では付けない
 export const stageClassOf = (enemyTeam) => {
