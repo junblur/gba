@@ -579,11 +579,15 @@ export function drawPitcher(img, team, x, { form }, dust, rivalLook) {
     drawFingers(img, nearPoint(x, form.throwX, form.throwY), form.wrist, skinOf(img, pitcherPart('hand_right', team, rivalLook)), form.hasBall);
     place('hand_right', form.throwX, form.throwY);
   };
-  const isPivotUp = form.pivotY < -5; // 浮いた軸足は、体より手前に見える
+  const isPivotUp = form.pivotY + (form.forward ?? 0) < -5; // 浮いた軸足は、体より手前に見える
 
   if (dust) {
     const landing = nearPoint(x, form.frontX, form.frontY);
     drawDust(img, 'stride', landing.x, landing.y, dust.strideMs);
+  }
+  if (form.pivotDustMs >= 0) { // 振りかぶって、軸足を踏みかえたとき
+    const heel = nearPoint(x, form.pivotX, form.pivotY);
+    drawDust(img, 'mitt', heel.x - 4, heel.y, form.pivotDustMs);
   }
   if (form.dustMs >= 0) { // 所作で、土をならしたとき
     const toe = nearPoint(x, form.frontX, form.frontY);

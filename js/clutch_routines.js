@@ -256,12 +256,14 @@ export function clutchOf({ runners = '', score = { team: 0, enemy: 0 }, half }) 
   return half === 'top' ? { tone: 'good', word: '好機' } : { tone: 'bad', word: '窮地' };
 }
 
-// いつもの所作の代わりに、特別な所作をさせる。seed は打席ごとに変わる言葉、isPan は、画面が打者を追うか（好機だけ）
+// いつもの所作の代わりに、特別な所作をさせる。主人公が所作を選んでいれば、大事な場面でも、それをする。seed は打席ごとに変わる言葉、isPan は、画面が打者を追うか（好機だけ）
 export function withClutch(forms, batter, pitcher, { isPan = false, seed = '' } = {}) {
   const dice = diceOf(seed);
+  const keeps = (member, routine) => member?.id === 'hero' && routine && routine !== 'none';
+  const [bat, entrance, pitch] = [pickFor(batter, BAT_CHOICES, 0, dice), pickEntrance(dice, isPan), pickFor(pitcher, PITCH_CHOICES, 1, dice)];
   return {
-    batter: { ...forms.batter, routine: pickFor(batter, BAT_CHOICES, 0, dice), entrance: pickEntrance(dice, isPan) },
-    pitcher: { ...forms.pitcher, routine: pickFor(pitcher, PITCH_CHOICES, 1, dice) },
+    batter: { ...forms.batter, routine: keeps(batter, forms.batter.routine) ? forms.batter.routine : bat, entrance },
+    pitcher: { ...forms.pitcher, routine: keeps(pitcher, forms.pitcher.routine) ? forms.pitcher.routine : pitch },
   };
 }
 

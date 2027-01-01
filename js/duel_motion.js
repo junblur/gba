@@ -61,12 +61,12 @@ export function idlePose(isOwnBatting, ms = 0, forms = {}) {
   return {
     isOwnBatting,
     batter: { ...forms.batter, face: 'base', hop: 0, walk: forms.batter?.entrance ? walkAt(batterMs, forms.batter.entrance, forms.batter.isLeft) : null, form: entryForm(batterMs, forms.batter) },
-    pitcher: { ...forms.pitcher, form: readyForm(isOwnBatting ? rivalMs : ms, forms.pitcher?.routine) },
+    pitcher: { ...forms.pitcher, form: readyForm(isOwnBatting ? rivalMs : ms, forms.pitcher?.routine, forms.pitcher) },
     ball: null,
   };
 }
 
-const pitcherPose = (forms, ms) => ({ ...forms?.pitcher, form: throwForm(ms, forms?.pitcher?.arm) });
+const pitcherPose = (forms, ms) => ({ ...forms?.pitcher, form: throwForm(ms, forms?.pitcher) });
 
 // aim は、打球の向き（batted_spots.js の aimOf）。なければ、いつもの向き
 function ballAt(kind, ms, aim = null) {
@@ -226,7 +226,7 @@ export function resetPose(pitch, isOwnBatting, q, bunt = null, forms = {}) {
   return {
     isOwnBatting,
     batter: { ...forms.batter, face: 'base', hop: 0, form: showsBunt(pitch.call, bunt) ? resetBunt(q, forms.batter) : swingBack() },
-    pitcher: { ...forms.pitcher, form: resetSet(q) },
+    pitcher: { ...forms.pitcher, form: resetSet(q, forms.pitcher) },
     ball: null,
     mitt: { x: mitt.x * (1 - q), y: mitt.y * (1 - q) },
     ...wideOf(pitch, forms, 1 - q),

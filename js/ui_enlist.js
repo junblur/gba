@@ -1,15 +1,16 @@
-// 入隊届の画面。戦功賞（js/ui_reward.js）と同じ、机に置いた紙に書き込む。出すと「受理」の判が押され、話が始まる
+// 入隊届の画面。戦功賞（js/ui_reward.js）と同じ、机に置いた紙に書き込む。2枚目の「動作検査」で、動きを見ながらフォームを選ぶ（ui_forms.js）。出すと「受理」の判が押され、話が始まる
 import { BATS, THROWS } from './player_forms.js';
 import { pitchName } from './pitch_types.js';
 import { BALLS, STRENGTHS, strengthNote, strengthsOf } from './strengths.js';
 import { INHERIT, legacyAbilities, loadMerit, planCost } from './merit.js';
 import { FACES, renderStageHero } from './ui_event.js';
+import { firstTab, isTabOf, randomForms, renderDrill } from './ui_forms.js';
 
 export const STAMP_MS = 1100; // 判が押されてから、話が始まるまで
 const TAP_GUARD_MS = 250; // 続けて2回押しても、判が見える前に飛ばさない
 const DEFAULT_NAME = '前田';
 const POSITIONS = ['投', '捕', '一', '二', '三', '遊', '外'];
-const FIRST_DRAFT = { name: DEFAULT_NAME, pos: '投', hands: { throws: 'R', bats: 'R' }, strength: 'fastball', ball: 'カーブ' };
+const FIRST_DRAFT = { name: DEFAULT_NAME, pos: '投', hands: { throws: 'R', bats: 'R' }, strength: 'fastball', ball: 'カーブ', forms: {}, tab: 'setup', isDrill: false };
 
 const ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const escapeText = (text) => String(text ?? '').replace(/[&<>"']/g, (letter) => ESCAPES[letter]); // 名前は、選手が自由に付けられる
@@ -45,7 +46,36 @@ function renderLegacy(pos, { times = 0, abilityId = null } = {}, points) {
   </details>`;
 }
 
-export function renderEnlistScreen({ plan, name, pos, hands, strength = strengthsOf(pos)[0], ball = BALLS[0], hasPickedStrength = false } = FIRST_DRAFT, hasMedal = false, merits = 0) {
+// 2枚目で選ぶのは、投手なら投げ方、野手なら打ち方。投手の打ち方は、おまかせで決める
+const viewOf = (pos) => (pos === '投' ? 'pitch' : 'bat');
+const memberOf = ({ name, pos, hands, forms }) => ({ id: 'hero', name, pos, ...hands, ...forms });
+
+function renderDrillSheet(draft) {
+  return `
+    <section class="game-screen">
+      <div class="rw-stage en-stage dr-sheet">
+        <div class="en-paper">
+          <p class="en-brand">入隊届　二枚目</p>
+          <h2>動作検査</h2>
+          ${renderDrill(memberOf(draft), viewOf(draft.pos), draft.tab)}
+          <i class="en-seal" aria-hidden="true">受理</i>
+        </div>
+      </div>
+      <div class="msg-bar"><div class="msg-inner" role="status">動きを見て、自分の型を決めよ！</div></div>
+      <div class="cmd-dock dr-dock">
+        <button class="tile-btn" data-action="close-drill"><span class="tile-char">一枚目へ</span></button>
+        <button class="tile-btn" data-action="random-forms"><span class="tile-char">おまかせ</span></button>
+        <button class="tile-btn tile-wide is-cursor" data-action="start-game"><span class="tile-char">この型で入隊する</span></button>
+      </div>
+    </section>
+  `;
+}
+
+export function renderEnlistScreen(draft = FIRST_DRAFT, hasMedal = false, merits = 0) {
+  return draft.isDrill ? renderDrillSheet(draft) : renderFirstSheet(draft, hasMedal, merits);
+}
+
+function renderFirstSheet({ plan, name, pos, hands, strength = strengthsOf(pos)[0], ball = BALLS[0], hasPickedStrength = false }, hasMedal, merits) {
   const guide = hasMedal ? '「生還勲章」を受け継いだ！ 書き込んで入隊せよ！' : '名前を書き、守備と利き手と得手を丸で囲め！';
   return `
     <section class="game-screen">
@@ -70,7 +100,7 @@ export function renderEnlistScreen({ plan, name, pos, hands, strength = strength
       </div>
       <div class="msg-bar"><div class="msg-inner" role="status">${hasPickedStrength ? strengthNote(strength, ball) : guide}</div></div>
       <div class="cmd-dock">
-        <button class="tile-btn tile-wide is-cursor" data-action="start-game"><span class="tile-char">この内容で入隊する</span></button>
+        <button class="tile-btn tile-wide is-cursor" data-action="open-drill"><span class="tile-char">次へ（動作検査）</span></button>
         <button class="tile-btn tile-wide vs-open" data-action="versus-open"><span class="tile-char">他部隊と対戦する</span></button>
       </div>
     </section>
@@ -86,7 +116,7 @@ function showSeal(root) {
   if (message) message.textContent = '入隊を認む！';
 }
 
-// 書きかけの内容を覚え、判を押す。submit には、書き終えた { name, pos, hands, strength, ball } を渡す。守備を変えて選べなくなった得手は、いちばん左に戻す
+// 書きかけの内容を覚え、判を押す。submit には、書き終えた { name, pos, hands, strength, ball, forms } を渡す。守備を変えて選べなくなった得手は、いちばん左に戻す
 export function createEnlistment({ submit, root = document, now = () => performance.now(), isStill = () => matchMedia('(prefers-reduced-motion: reduce)').matches }) {
   let draft = FIRST_DRAFT;
   let stamping = null; // 判を見せている間の { timer, startedAt }
@@ -98,11 +128,27 @@ export function createEnlistment({ submit, root = document, now = () => performa
   const done = () => {
     clearTimeout(stamping?.timer);
     stamping = null;
-    submit(draft);
+    const { tab: _tab, isDrill: _isDrill, ...written } = draft;
+    submit({ ...written, forms: { ...(draft.pos === '投' ? randomForms('bat') : {}), ...draft.forms } });
   };
 
   return {
     draft: () => draft,
+    drilled: () => (draft.isDrill ? memberOf(draft) : null),
+    turnPage(isDrill) {
+      keepName();
+      const view = viewOf(draft.pos);
+      draft = { ...draft, isDrill, tab: isTabOf(view, draft.tab) ? draft.tab : firstTab(view), forms: Object.fromEntries(Object.entries(draft.forms).filter(([key]) => isTabOf(view, key))) }; // 投手と野手を変えたら、選び直す
+    },
+    openTab(tab) {
+      if (isTabOf(viewOf(draft.pos), tab)) draft = { ...draft, tab };
+    },
+    setForm(key, value) {
+      draft = { ...draft, forms: { ...draft.forms, [key]: value } };
+    },
+    shuffle() {
+      draft = { ...draft, forms: randomForms(viewOf(draft.pos)) };
+    },
     isStamping: () => stamping !== null,
     keepName,
     // 武勲で継ぐ物を選ぶ。step は経験点の口数、ability は能力（もう一度押すと、やめる）
