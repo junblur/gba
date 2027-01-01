@@ -2,6 +2,7 @@
 // 起きるのは、走る気の走者への牽制（こちらが守り）と、しくじった奪塁（こちらが走者）のとき。数字はすべてここで調整する
 import { carryOn, moveRunners } from './pickoff.js';
 import { notePlay } from './player_record.js';
+import { startRecap } from './recap.js';
 import { createRng } from './rng.js';
 import { getRunnerList, getRunnerNames } from './runners.js';
 import { recordPlay } from './scoreboard.js';
@@ -96,5 +97,6 @@ export function finishRundown(m, { result, scored }, hands, pitcherName) {
   if (result === 'wild') lines.unshift(`送球が逸れた！ ${runner}は次の塁へ！`);
   m.logs.push(`${m.inning}：${lines.join('')}`);
   notePlay(m, { isOwnBatting, keepsBatter: true, outs: Number(result === 'out'), runs, pitcher: pitcherName });
+  startRecap(m); // ここまでの点は、もう場面で見せた。前の記録を残すと、得点ボードの数字がずれる
   carryOn(m, hands);
 }

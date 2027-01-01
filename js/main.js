@@ -7,7 +7,7 @@ import {
   createRoyalMatchState,
   getRunnerNames,
   advanceUntilInterventionOrEnd,
-  endFoeDouble, endRundown,
+  endFoeDouble, endFoeHome, endRundown,
   useConfirmed,
   useMessenger,
   getOwnMemberOnField,
@@ -757,6 +757,11 @@ function handleAction(action, target) {
     case 'foe-double-end': // 敵の重盗の決着
       if (!state.royalMatch?.foeDouble) return;
       endFoeDouble(state, state.royalMatch, target.end);
+      cursorIndex = 0;
+      break;
+    case 'foe-home-end': // 敵の本盗への答え
+      if (!state.royalMatch?.foeHome) return;
+      endFoeHome(state, state.royalMatch, target.end);
       cursorIndex = 0;
       break;
     case 'match-sub':
