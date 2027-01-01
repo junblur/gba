@@ -55,6 +55,7 @@ import { closeGrandWord, showGrandWord } from './grand_view.js';
 import { hiddenCues, showHidden } from './hidden_view.js';
 import { foeRates } from './foe_double.js';
 import { showFoeDouble } from './foe_double_view.js';
+import { BULLPEN_CUES, showBullpen } from './bullpen_view.js';
 import { foeHomeRates, playFoeHome } from './foe_home.js';
 import { showFoeHome } from './foe_home_view.js';
 import { showRundown } from './rundown_view.js';
@@ -274,6 +275,17 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     });
   }
 
+  // 肩慣ラシ。控え投手に準備を命じたときに、1回だけ見せる
+  function showWarmPlay(match) {
+    const { id, name } = match.warmScene;
+    match.warmScene = null;
+    playCues(BULLPEN_CUES);
+    walkIn = showBullpen(document.querySelector('.rm-field-stage'), { name, look: lookOf(id), isLeft: throwsLeft(getState().team.find((member) => member.id === id)), enemyTeam: match.enemyTeam }, () => {
+      walkIn = null;
+      showIdle();
+    });
+  }
+
   // 本盗。指示したときに1回だけ見せる
   function showHomeStealPlay(match) {
     const { homeSteal } = match;
@@ -387,6 +399,7 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
     }
     if (match.pickoff && !isFresh(match)) match.pickoff = null;
     if (match.pickoff) return void showPickoffPlay(match);
+    if (match.warmScene) return void showWarmPlay(match);
     if (match.double) return void showDoublePlay(match);
     if (match.homeSteal) return void showHomeStealPlay(match);
     if (match.hidden) return void showHiddenPlay(match);

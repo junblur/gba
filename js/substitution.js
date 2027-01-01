@@ -2,13 +2,14 @@
 // m.lineup がいまの9人、m.bench が控えの id、m.retired が退いてもう出られない選手の id。
 // m.pinch は { id: '代打' か '代走' }。残っているあいだは、次の守りの前に守備位置を決める。
 // m.sub は交代の画面の下書きで、決めるまで試合には反映しない。
+import { dropWarm, enterMound, startWarm } from './bullpen.js';
 import { arrangeField, bringIn, canPitch, pickMember, pitcherIdOf } from './lineup.js';
 
+const WARM_TAB = { id: 'warm', name: '肩慣ラシ' }; // 控え投手に準備をさせる（bullpen.js）。交代はしない
 export const SUB_TABS = {
-  top: [{ id: 'bat', name: '代打' }, { id: 'run', name: '代走' }],
-  bottom: [{ id: 'pitch', name: '投手交代' }, { id: 'field', name: '守備交代' }],
+  top: [{ id: 'bat', name: '代打' }, { id: 'run', name: '代走' }, WARM_TAB],
+  bottom: [{ id: 'pitch', name: '投手交代' }, { id: 'field', name: '守備交代' }, WARM_TAB],
 };
-const FRESH_STAMINA = 100;
 
 const idOf = (team, name) => team.find((member) => member.name === name)?.id ?? null;
 const nameOf = (team, id) => team.find((member) => member.id === id)?.name ?? '';
@@ -78,13 +79,14 @@ export function blockReason(team, m) {
     const isLastPitcher = inId && !everyone.filter((id) => id !== outId).some(isAble);
     return isLastPitcher ? `${nameOf(team, outId)}は最後の投手だ。退くと、登板できる者がいなくなる。` : '';
   }
-  const pitcherId = tab === 'pitch' ? inId : pitcherIdOf(lineup);
+  const pitcherId = ['pitch', 'warm'].includes(tab) ? inId : pitcherIdOf(lineup);
   return pitcherId && !isAble(pitcherId) ? `${nameOf(team, pitcherId)}は投手の適性がない。登板できないぞ。` : '';
 }
 
 export function isReady(team, m) {
   if (blockReason(team, m)) return false;
   const { tab, isForced, outId, inId, lineup } = m.sub;
+  if (tab === 'warm') return Boolean(inId) && inId !== m.warm?.id;
   return tab === 'field' ? isForced || !isSameLineup(lineup, m.lineup) : Boolean(outId && inId);
 }
 
@@ -95,7 +97,8 @@ function applyLineup(team, m, lineup) {
   m.bench = m.bench.filter((id) => !lineup.order.includes(id));
   m.lineup = lineup;
   m.activePitcherName = nameOf(team, pitcherIdOf(lineup));
-  if (hasNewPitcher) m.stamina.team = FRESH_STAMINA;
+  if (hasNewPitcher) enterMound(m, { id: pitcherIdOf(lineup), name: m.activePitcherName });
+  else dropWarm(m, lineup.order);
   return lineup.order.filter((id) => !before.includes(id));
 }
 
@@ -104,6 +107,10 @@ export function commitSubstitution(state, m) {
   const { team } = state;
   const { tab, outId, inId, lineup, isForced } = m.sub;
   Object.assign(m, { sub: null, quirks: null }); // 前の隊員が見ていた嘘の布陣や漏洩を、入った隊員に残さない
+  if (tab === 'warm') {
+    startWarm(m, { id: inId, name: nameOf(team, inId) });
+    return true;
+  }
   if (tab === 'field') {
     const entered = applyLineup(team, m, lineup).map((id) => nameOf(team, id));
     m.pinch = {};
