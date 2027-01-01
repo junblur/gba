@@ -40,6 +40,7 @@ function renderField(shiftId, side, isOwn, isLeft) {
 }
 
 // 相手投手の持ち球。数字は球のレベルで、金色は決め球（特別な球）。継投で投手が代わると、その投手の球になる
+export const pitchesOf = (m, pitcher) => (m.isGuest ? pitcher : rivalPitches(m.enemyTeam, m.enemyRelief))?.breakingBalls ?? []; // 相手投手の変化球
 function renderArsenal(m, pitcher) {
   const { speedKmh, breakingBalls = [] } = m.isGuest ? pitcher : rivalPitches(m.enemyTeam, m.enemyRelief);
   const balls = [...breakingBalls].sort((a, b) => b.lv - a.lv).map(({ name, lv }) => {

@@ -60,6 +60,7 @@ import { foeHomeRates, playFoeHome } from './foe_home.js';
 import { showFoeHome } from './foe_home_view.js';
 import { showRundown } from './rundown_view.js';
 import { getRunnerList } from './runners.js';
+import { isSitGood, sitWord } from './sit_on.js';
 import { showSteal, stealCues } from './steal_view.js';
 import { OWN_TEAM_COLOR, teamStyle } from './team_colors.js';
 import { closeTurn, openTurn, showTurn, turningPointOf } from './turning_point.js';
@@ -74,6 +75,7 @@ export const manualPlay = (play, skill) => play && {
 const AT_NAMES = { 左: '左翼', 中: '中堅', 右: '右翼' };
 
 // act は画面の操作（main.js の handleAction）、onBoardDone は得点ボードが終わったときにすること
+const SIT_STAY_MS = 1500; // 「読ミ通リ！」が出ている長さ
 const SETTLED_TOP = 66; // 「雪辱！」の高さ。回と点の札の下
 export function createMatchStage({ sound, getState, render, act, onBoardDone }) {
   let activeDuel = null;
@@ -585,6 +587,12 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
   };
 
   // 好守備の文字。くせとの勝負では、安打のときと同じ文字を出してから、「取ッタ！」に替える
+  // 山張りの答え合わせ。打つ瞬間に出す
+  function showSitWord(sit) {
+    showComicWord(document, sitWord(sit), 0, SIT_STAY_MS, SETTLED_TOP);
+    document.querySelector('.cm-word:last-of-type')?.classList.add(isSitGood(sit) ? 'is-sit' : 'is-sit-bad');
+    sound.play(isSitGood(sit) ? 'don' : 'donlow', 0.7);
+  }
   function showFineWord({ kind, name }) {
     if (!isSave(kind)) return void showComicWord(document, [FINE_WORDS[kind][0], `${name}${FINE_WORDS[kind][1]}`], fineWordMs(kind));
     showComicWord(document, [BLUNDER_WORDS[kind][0], `${name}${BLUNDER_WORDS[kind][1]}`], QUIRK_WORD_MS, fineWordMs(kind));
@@ -663,6 +671,7 @@ export function createMatchStage({ sound, getState, render, act, onBoardDone }) 
       onLastPitch: () => {
         showPitchTag(document, play.lastPitch);
         if (play.word) showSkillWord(document, play.word);
+        else if (play.sit) showSitWord(play.sit);
       },
       onResult: showResult,
       onDone: () => {
