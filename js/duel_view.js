@@ -35,6 +35,9 @@ import { OWN_LOOK } from './player_looks.js';
 import { UNIQUE_SHORTSTOP_ART } from './unique_shortstop_art.js';
 import { WASHIO_ART } from './washio_art.js';
 import { BRIDGE_PARK_ART } from './bridge_park_art.js';
+import { DECK_PARK_ART } from './deck_park_art.js';
+import { bobSea, paintDeck, paintRail } from './deck_view.js';
+import { drawFencePatches, drawMownGrass, drawRakeMarks } from './park_ground.js';
 import { HQ_PARK_ART } from './hq_park_art.js';
 import { WEST_PARK_ART } from './west_park_art.js';
 import { YUKIMURA_ART } from './yukimura_art.js';
@@ -63,6 +66,7 @@ const PARK_ART = {
   west: { art: WEST_PARK_ART, sway: 1.8, lift: 0 },
   hq: { art: HQ_PARK_ART, sway: 1.8, lift: 0 },
   bridge: { art: BRIDGE_PARK_ART, sway: 1.8, lift: 0 },
+  deck: { art: DECK_PARK_ART, sway: 1.2, lift: 0 },
 };
 // 影は外から順に重ね、足が触れる中心ほど濃くする。光は左上なので、右へ少しずらす
 const SHADOW_RINGS = [{ size: 1, ry: 4 }, { size: 0.8, ry: 3 }, { size: 0.55, ry: 2 }];
@@ -211,27 +215,15 @@ function drawStrip(img, asset) {
   }
 }
 
-// 継ぎ板で直した所（横の割合・幅・上の板か下の板か）
-const FENCE_PATCHES = [[0.04, 19, 0], [0.24, 24, 1], [0.47, 15, 0], [0.71, 26, 1], [0.86, 17, 0]];
-function drawFencePatches(img, color) {
-  for (const [x, w, row] of FENCE_PATCHES) {
-    const left = Math.round(img.w * x);
-    const top = row ? FENCE_Y + 8 : FENCE_Y;
-    const bottom = row ? GRASS_Y : FENCE_Y + 9;
-    rect(img, left, top, left + w, bottom, INK);
-    rect(img, left + 1, top + 1, left + w - 1, bottom - 1, color);
-    for (const nail of [left + 3, left + w - 4]) rect(img, nail, top + 3, nail + 1, top + 4, INK);
-  }
-}
-
-function drawFence(img, { duel: colors, snow }) {
+function drawFence(img, { duel: colors, snow, isDeck }) {
+  if (isDeck) return paintRail((x, y, color) => put(img, x, y, color), { w: img.w, top: FENCE_Y, bottom: GRASS_Y }, colors);
   rect(img, 0, FENCE_Y, img.w, GRASS_Y, colors.fence);
   for (const y of [FENCE_Y, FENCE_Y + 8, GRASS_Y - 1]) rect(img, 0, y, img.w, y + 1, INK);
   for (let x = 6; x < img.w; x += 26) {
     rect(img, x, FENCE_Y - 3, x + 4, GRASS_Y, colors.fenceDark);
     rect(img, x, POST_TOP, x + 4, FENCE_Y - 3, INK);
   }
-  if (colors.fencePatch) drawFencePatches(img, colors.fencePatch);
+  if (colors.fencePatch) drawFencePatches(rect, img, { top: FENCE_Y, bottom: GRASS_Y }, colors.fencePatch);
   if (snow) drawFenceSnow(img, snow);
 }
 
@@ -254,31 +246,12 @@ const FILLED = [[0.07, 103, 17, 3], [0.36, 94, 11, 2], [0.93, 101, 16, 3]];
 // 草の上に残った水たまり（横の割合・縦・大きさ）
 const PUDDLES = [[0.04, 101, 13, 2], [0.31, 93, 12, 2], [0.95, 112, 13, 2]];
 
-// 本塁から外野へ広がる、刈りそろえた芝の縞
-const MOWN = { width: 22, spread: 0.035 };
-function drawMownGrass(img, plate, [light, dark]) {
-  for (let y = GRASS_Y; y < img.h; y++) {
-    const width = MOWN.width * (1 + (y - GRASS_Y) * MOWN.spread);
-    for (let x = 0; x < img.w; x++) put(img, x, y, Math.floor((x - plate) / width) % 2 ? dark : light);
-  }
-}
-
-// 土のふちに沿って、箒で掃いた筋。ところどころで切る
-const RAKED = { from: 8, step: 7, gap: 9 };
-function drawRakeMarks(img, plate, dirtY, color) {
-  for (let inset = RAKED.from; inset < 60; inset += RAKED.step) {
-    for (let x = 0; x < img.w; x++) {
-      const y = Math.round(dirtY - (94 - inset) * Math.sqrt(Math.max(0, 1 - ((x - plate) / (258 - inset)) ** 2)));
-      if ((x + inset * 5) % (RAKED.gap * 4) >= RAKED.gap) put(img, x, y, color);
-    }
-  }
-}
-
-function drawGround(img, at, { duel: colors, snow, puddle: water, filled, isMown, isRaked }) {
+function drawGround(img, at, { duel: colors, snow, puddle: water, filled, isMown, isRaked, isDeck }) {
   for (let y = GRASS_Y; y < img.h; y++) {
     rect(img, 0, y, img.w, y + 1, colors.grass[Math.floor((y - GRASS_Y) / 9) % 2]);
   }
-  if (isMown) drawMownGrass(img, at.plate, colors.grass);
+  if (isMown) drawMownGrass(put, img, { plate: at.plate, top: GRASS_Y }, colors.grass);
+  if (isDeck) paintDeck((x, y, color) => put(img, x, y, color), { w: img.w, h: img.h, plate: at.plate, top: GRASS_Y }, colors);
   // 本塁のまわりから手前の投手まで続く土
   const dirtY = 214;
   if (snow) drawFieldSnow({ put: (x, y, color) => put(img, x, y, color), oval: (...shape) => ellipse(img, ...shape) }, img.w, at, dirtY, colors.bare, snow);
@@ -286,7 +259,7 @@ function drawGround(img, at, { duel: colors, snow, puddle: water, filled, isMown
   if (filled) for (const [x, y, rx, ry] of FILLED) filledHole((px, py, color) => put(img, px, py, color), Math.round(img.w * x), y, rx, ry, filled);
   ellipse(img, at.plate, dirtY, 262, 97, colors.dirtEdge);
   ellipse(img, at.plate, dirtY, 258, 94, colors.dirt);
-  if (isRaked) drawRakeMarks(img, at.plate, dirtY, colors.dirtMark);
+  if (isRaked) drawRakeMarks(put, img, at.plate, dirtY, colors.dirtMark);
   else for (let i = 0; i < 70; i++) {
     const x = (i * 67) % img.w;
     const y = 126 + ((i * 37) % 70);
@@ -747,6 +720,7 @@ export function composeDuel(pose, width, enemyTeam, windMs = 0) {
   const base = isPan ? wideBackground(width, park) : background(width, park);
   const img = { w: base.w, h: base.h, data: base.data.slice(), rival: teamStyle(enemyTeam) };
   const { sway, lift = 0 } = PARK_ART[park.name] ?? {};
+  if (park.isDeck) bobSea(img, base, POST_TOP + 1, windMs);
   swayTrees(img, base.trees, POST_TOP - lift, windMs, sway);
   if (pose.isNight) drawDuelFires(img, width, windMs);
   const spots = layoutFor(width);

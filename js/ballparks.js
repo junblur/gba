@@ -79,8 +79,22 @@ const PARKS = {
       tree: { k: [44, 76, 54], g: [70, 112, 68], m: [100, 142, 80], s: [140, 172, 98], b: [92, 74, 52], w: [207, 168, 105] },
     },
   },
+  deck: {
+    name: 'deck', stageClass: 'is-deck', isDeck: true,
+    duel: {
+      grass: [[190, 146, 98], [180, 136, 90], [198, 155, 106]], seam: [134, 96, 62], nail: [112, 80, 54],
+      mound: [236, 214, 166], dirt: [228, 204, 154], dirtEdge: [198, 168, 116], dirtMark: [208, 180, 128],
+      fence: [76, 86, 114], fenceDark: [52, 59, 82], rail: [138, 150, 180], trim: [25, 167, 184], water: [[63, 151, 182], [124, 200, 214]],
+    },
+    field: {
+      grass: [[190, 146, 98], [180, 136, 90], [198, 155, 106]], seam: [152, 112, 74],
+      dirt: [228, 204, 154], dirtEdge: [198, 168, 116], mound: [236, 214, 166],
+      fence: [76, 86, 114], fenceTop: [138, 150, 180], trim: [25, 167, 184],
+      sea: { base: [56, 140, 176], shade: [44, 122, 160], light: [150, 214, 226] },
+    },
+  },
 };
-const PARK_OF = { 北嶺守備隊: PARKS.snow, 鉄甲連隊: PARKS.west, 近衛独立隊: PARKS.hq, 帝国選抜隊: PARKS.hq, 黒鉄大隊: PARKS.bridge };
+const PARK_OF = { 海王団: PARKS.deck, 北嶺守備隊: PARKS.snow, 鉄甲連隊: PARKS.west, 近衛独立隊: PARKS.hq, 帝国選抜隊: PARKS.hq, 黒鉄大隊: PARKS.bridge };
 
 // 雪から草がのぞく所。ふちを波打たせる。塁や本塁と見まちがえないよう、丸くそろえない
 export function barePatch(put, cx, cy, rx, ry, color) {

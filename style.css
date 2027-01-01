@@ -1315,6 +1315,9 @@ body {
 .rm-field-stage.is-bridge { background: linear-gradient(180deg, #a5b8c2 0%, #ebe0c4 52%, #a4825a 53%, #866744 100%); }
 .rm-field-stage.is-bridge .sh-grass { fill: #6c9e50; }
 .rm-field-stage.is-bridge .sh-dirt { fill: #c29c68; }
+.rm-field-stage.is-deck { background: linear-gradient(180deg, #6fb6de 0%, #8ccbe8 52%, #a87a4e 53%, #8a6240 100%); }
+.rm-field-stage.is-deck .sh-grass { fill: #be9262; }
+.rm-field-stage.is-deck .sh-dirt { fill: #e4cc9a; }
 
 /* 結末の画面（js/ui_homeward.js）。夕焼けの道を、全員が後ろ姿で歩く */
 .hw-stage { height: calc(var(--s, 2) * 120px); background-image: url('img/fronts/homeward.png?v=bb4ecae1'); }
@@ -2839,8 +2842,8 @@ body {
 .pf-card b { margin-right: 6px; color: #ffe27a; font: 900 16px/1.2 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", "Noto Serif CJK JP", serif; }
 .pf-card small { color: #ffd9a0; font-size: 11px; } .pf-card span { display: block; }
 .pf-shape { flex: none; width: 74px; height: 66px; fill: none; }
-.pf-grass { fill: #5fa04a; } .pf-dirt { fill: #c89a5e; } .pf-line { stroke: #fff; stroke-width: 1.2; }
-.pf-plank { stroke: #a9804e; } .pf-sandbag { stroke: #e0c48a; } .pf-snow { stroke: #f4faff; } .pf-iron { stroke: #a4a9b6; }
+.pf-grass { fill: #5fa04a; } .pf-grass.is-deck { fill: #be9262; } .pf-dirt { fill: #c89a5e; } .pf-line { stroke: #fff; stroke-width: 1.2; }
+.pf-plank { stroke: #a9804e; } .pf-sandbag { stroke: #e0c48a; } .pf-snow { stroke: #f4faff; } .pf-iron { stroke: #a4a9b6; } .pf-rail { stroke: #19a7b8; }
 .wx-park-line b { color: #ffe27a; font-size: 13px; } .wx-park-line small { font-size: 9px; } .wx-park-line span { margin-left: 8px; }
 @media (prefers-reduced-motion: reduce) { .wx-dust .rm-scene::after, .wx-dust .ch-layer::after, .wx-rain .rm-scene::after, .wx-snow .rm-scene::after, .wx-rain .ch-layer::after, .wx-snow .ch-layer::after { animation: none; } }
 
