@@ -52,7 +52,7 @@ const crew = (put) => [
   { who: 'hirata', face: { hirata: 'base' }, text: 'その鉤で、<em>どうやって打つ</em>んスか？' },
   { who: SCORPION, face: { scorpion: 'base' }, text: 'ああ、これか。……<em>外れる</em>ぜ。' },
   { who: 'hirata', face: { hirata: 'shock' }, move: 'jump', text: '<em>飾り</em>だったんスか！？' },
-  // 試合は、船の甲板でする。甲板の球場ができるまでは、南方の球場が出る
+  // 試合は、船の甲板でする（park_traits.js の「揺レル甲板」）
   { who: SHARK, face: { shark: 'base' }, text: '話は終わりだ。……<em>甲板</em>へ上がれ。' },
   { who: 'hirata', move: 'jump', text: '<em>船の上</em>で、やるんスか！？' },
   { who: SHARK, face: { shark: 'kiai', hero: 'kiai' }, text: '……<em>宇宙船</em>の上だ。背びれが見えたら、<em>もう遅い</em>。' },
