@@ -36,7 +36,7 @@ import { addRevenge, blamedOf, droppedText, isHitBatter, LOOSE, noteLoose, playL
 import { addAfterPass, canPass, PASS, passNotice, passPitch, passPitches, playPass, rivalPasses } from './pass_play.js';
 import { orderPickoff, rivalPickoff } from './pickoff.js';
 import { orderHidden } from './hidden_ball.js';
-import { orderDouble } from './double_steal.js';
+import { orderDouble } from './double_steal.js'; import { orderHomeSteal } from './home_steal.js';
 import { autoFoe, finishFoeDouble, startFoeDouble } from './foe_double.js';
 import { autoRundown, catchRunner, finishRundown } from './rundown.js';
 import { advanceHalf, endIfSettled, firstHalf, orderWord } from './innings.js';
@@ -789,7 +789,7 @@ export function useConfirmed(state, m, isUsing = true) {
   if (isUsing && confirm === 'unique') useMove(m, getOwnMemberOnField(state, m), { redraw: () => drawTactics(state, m) });
   if (isUsing && confirm === 'huddle') startHuddle(m);
   if (isUsing && ['pickoff', 'hidden'].includes(confirm)) (confirm === 'hidden' ? orderHidden : orderPickoff)(m, getOwnMemberOnField(state, m), handsOf(state, m));
-  if (isUsing && confirm === 'double') orderDouble(m, { team: getMatchTeam(state, m), isLeftBatter: isLeftOnField(state, m) }, handsOf(state, m));
+  if (isUsing && ['double', 'homesteal'].includes(confirm)) (confirm === 'double' ? orderDouble : orderHomeSteal)(m, { team: getMatchTeam(state, m), isLeftBatter: isLeftOnField(state, m) }, handsOf(state, m));
   if (isUsing && confirm === 'rush') {
     Object.assign(m, { isRushing: true, notices: [] });
     advanceUntilInterventionOrEnd(state, m);
