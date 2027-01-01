@@ -1,5 +1,6 @@
 // 安打の結果。塁打・走者の進み方・本塁の勝負（home_rules.js）・曳光弾・自操作式の好捕を、1つにまとめて決める
 import { throwHome } from './ability_moments.js';
+import { EXTRA_OUT, extraText, tryExtra } from './extra_base.js';
 import { homeRate, isAskedHome, isLateClose, isTriple, runHome } from './home_rules.js';
 import { rollOffWall, traitsOf } from './park_traits.js';
 import { formatRunners } from './runners.js';
@@ -17,7 +18,7 @@ export const runRate = (speed, run) => clamp(run.base + ((speed ?? run.average) 
 
 // hit は { bases, names, odds, homerRate, dive（自操作式の守備の結果）, fielders, speed（打者）, runSpeed（2塁の走者）, batterName, ids（打者と走者の id） }。
 // 返り値は { kind, label, runs, outs, runners, names, text, cutter, home, dive, isDivable, wall（柵ぎわで跳んだ外野手。wall_catch.js）, isPerfect }
-export function playHit(m, { bases, names, odds, homerRate, dive: diveResult, fielders, speed, runSpeed, batterName, ids, shift, advances, touch = null, isRunnerFree = false }, random = Math.random) {
+export function playHit(m, { bases, names, odds, homerRate, dive: diveResult, fielders, speed, runSpeed, batterName, ids, shift, advances, touch = null, isRunnerFree = false, sides = null }, random = Math.random) {
   const { isOpen, run } = traitsOf(m.enemyTeam);
   const isHomer = random() < homerRate;
   const isRolling = isHomer && isOpen; // 外野の奥へ、どこまでも転がる
@@ -43,7 +44,7 @@ export function playHit(m, { bases, names, odds, homerRate, dive: diveResult, fi
   // 単打で2塁に走者がいれば、本塁へ走るかの勝負になる。前に落として止めた打球では、走れない
   const canRun = kind === 'single' && !isLong && bases[1] && dive?.result !== 'stop';
   const rate = canRun ? homeRate({ speed: runSpeed, fielders, outs: m.outs, score: odds.score, depth: random() }) : 0;
-  const home = canRun ? { ...runHome(rate, { choice: m.homeChoice, canAsk: isAskedHome(m, ids), isLate: isLateClose(m) }, random), name: names[1] } : null;
+  const home = canRun ? { ...runHome(rate, { choice: isAskedHome(m, ids) ? m.homeChoice : undefined, canAsk: isAskedHome(m, ids), isLate: isLateClose(m) }, random), name: names[1] } : null;
   const cutter = home?.isGoing && !isRunnerFree ? throwHome(fielders, random) : null;
   const isCut = Boolean(cutter) || Boolean(home?.isGoing && !home.isSafe);
 
@@ -58,6 +59,19 @@ export function playHit(m, { bases, names, odds, homerRate, dive: diveResult, fi
   });
   if (kind !== 'homerun') next[length - 1] = true;
   const outs = isCut ? 1 : 0;
+  // もう1つ先の塁をねらう。本塁へ送球しているすきなら、打者は楽に二塁へ進める
+  const canExtra = !dive && !isStuck && !(home?.isAsked && !home.isGoing) && !isHalted && !(isCut && m.outs >= 2);
+  const dice = [random(), random(), random(), random()]; // きく前と後で打球が変わらないよう、ねらえなくても同じ数だけ振る
+  const extra = canExtra ? tryExtra(m, { kind, next, speed, fielders, sides: offWall === null ? sides : [0, 1, 2].map((i) => Number(i === offWall)), shift, batterName, isFree: Boolean(home?.isGoing) }, dice) : null;
+  if (extra?.isGoing) {
+    next[length - 1] = false;
+    if (extra.isSafe) next[extra.base - 1] = true;
+  }
+  if (extra && !extra.isFree) return {
+    kind: extra.isGoing && extra.isSafe ? { 2: 'double', 3: 'triple' }[extra.base] : kind, label: extra.isGoing && !extra.isSafe ? EXTRA_OUT[extra.base] : '', runs, outs: extra.isGoing && !extra.isSafe ? 1 : 0, runners: formatRunners(next), names,
+    text: `${batterName} ${LABELS[kind]}！${runs > 0 ? `${runs}点` : ''}${extra.isGoing ? ` ${extraText(extra, m.outs + 1)}` : ''}`, cutter: null, home: extra.home, dive: null, isDivable: false, wall: null, isPerfect: false, offWall,
+    extra: { from: kind, base: extra.base, isGoing: extra.isGoing, isSafe: extra.isSafe, at: extra.home.guard.at },
+  };
   const cutText = isCut ? ` 2塁の${names[1]}は、${cutter ? `${cutter.name}の返球で` : ''}本塁憤死！（${m.outs + 1}死）${cutter ? '【曳光弾】' : ''}` : '';
   return {
     kind, label: isCut ? '本塁憤死' : isStuck ? STUCK_LABEL : isRolling && !isHalted ? RUNNING_LABEL : '', runs, outs, runners: formatRunners(next), names: isCut ? [names[0], null, names[2]] : names,

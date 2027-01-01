@@ -11,18 +11,19 @@ function playOrder(state, { tacticId, side = null, skill = null, dress = keep })
   return dress(state.royalMatch.instructedPlay);
 }
 
-// きく場面なら、同じ打席をもう一度進めるための種を付けて返す。きかなくてよければ null
+// 打席を先にのぞく。同じ打席をもう一度進めるための種を付けて返す。のぞくまでもなければ null。preview があれば、きく場面
 function orderToAsk(state, order) {
   const { tacticId, side = null, skill = null, dress = keep } = order;
   const m = state.royalMatch;
-  const [, second, third] = getRunnerList(m.runners);
-  if (!(second && m.half === 'top') && !(third && m.outs < 2)) return null;
+  const [first, second, third] = getRunnerList(m.runners);
+  const canExtra = m.half === 'top' && !first; // 欲張リ走塁（extra_base.js）。先の塁が空いていれば、いつでもありうる
+  if (!canExtra && !(second && m.half === 'top') && !(third && m.outs < 2)) return null;
   const member = getOwnMemberOnField(state, m)?.id; // 攻撃なら打者、守備なら投手
   const runners = getRunnerNames(m).slice(1).filter(Boolean).map((name) => getMatchTeam(state, m).find((one) => one.name === name)?.id);
-  if (!isAskedHome(m, [member, ...runners]) && !isAskedThrow(m, member)) return null;
+  if (!canExtra && !isAskedHome(m, [member, ...runners]) && !isAskedThrow(m, member)) return null;
   const seeded = { ...skill, seed: skill?.seed ?? Math.floor(Math.random() * 2 ** 31) };
   const play = previewPlay(state, m, tacticId, seeded, side);
-  return play?.home?.isAsked ? { ...order, skill: seeded, preview: dress(play) } : null;
+  return { ...order, skill: seeded, preview: play?.home?.isAsked ? dress(play) : null };
 }
 
 // ask は、映像を途中まで見せてきく（match_stage.js の askRunner）。答えると、onAnswer を呼ぶ
@@ -32,8 +33,9 @@ export function createTacticPlay({ getState, ask, onAnswer }) {
     isAsking: () => asking !== null,
     // order は { tacticId, side, skill, dress（映像に足す飾り） }。見せる映像を返す。きくあいだは null
     start(order) {
-      asking = orderToAsk(getState(), order);
-      if (!asking) return playOrder(getState(), order);
+      const seen = orderToAsk(getState(), order);
+      if (!seen?.preview) return playOrder(getState(), seen ?? order);
+      asking = seen;
       ask(asking.preview, onAnswer);
       return null;
     },
