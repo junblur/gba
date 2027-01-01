@@ -54,6 +54,8 @@ test('出来事でだけ手に入る物は、持つまで名前を隠す', () =>
   assert.ok(show('balls', { team: [{ breakingBalls: [{ name: 'ナックル', lv: 2 }] }] }).includes('揺球'));
   assert.ok(!show('items', {}).includes('陽光の白球'));
   assert.ok(show('items', { items: [{ id: 'kikoku_ball_good', qty: 1 }] }).includes('陽光の白球'));
+  assert.ok(!show('items', {}).includes('九条の茶葉'));
+  assert.ok(show('items', { items: [{ id: 'kujo_tea', qty: 1 }] }).includes('九条の茶葉'));
 });
 
 test('手引書に、試合のボタンと判定の遊び方が、もれなく載っている', () => {

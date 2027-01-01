@@ -1,23 +1,35 @@
 // 「赤井三兄弟」の会話。4回続きで、1〜3回目は1人ずつ、補充兵と入れ替わりに来る。書き方は events.js の説明と同じ
 // 三人とも「初めまして」と言う。見た目の違いは寝癖の数だけで、1〜3回目に1か所ずつ伏線がある
 // 長男は得意げに歩み寄り、次男は飯の話でだけ顔が動き、三男は返事のたびに跳ねる
+// 1回目に去るのは「炊飯係」（bench.js）。札の番号は、怪異ルートの三〇七札と同じ（kaii_scenes.js の「白い落下傘」で、死体が首にかけている）
 // reward の swaps: 補充兵と入れ替わる人（だれと替わるかは bench.js の successor）
+import { TAG_FIND } from './kaii.js';
+
+// 炊飯係が去ったあと、赤井男が来る
+const ELDEST_PAGES = [
+  { who: 'hirata', gift: null, face: { hirata: 'smirk', hero: 'base' }, move: 'jump', text: '戻ったら、<em>また炊いて</em>ほしいッス！ 約束ッスよ！' },
+  { put: { hirata: 'near', cook: 'off', akai_1: 'far' }, face: { hirata: 'base' }, text: '入れ替わりに、<em>眠そうな男</em>がふらりと現れた。' },
+  { put: { akai_1: 'stand' }, text: '頭のてっぺんに、寝癖が<em>一本</em>立っている。' },
+  { who: 'akai_1', put: { akai_1: 'near' }, face: { akai_1: 'smirk' }, text: '初めまして。<em>赤井男</em>だ。……道なら、任せろ。' },
+  { who: 'hirata', face: { hirata: 'smirk' }, text: '頼もしいッス！ 陣地は、<em>どっち</em>ッスか？' },
+  { who: 'akai_1', put: { akai_1: 'away' }, face: { akai_1: 'kiai' }, text: 'あっちだ。……ほら、<em>旗</em>が見える。' },
+  { who: 'hirata', face: { hirata: 'shock', hero: 'shock' }, move: 'jump', text: 'あれは<em>敵の旗</em>ッス！' },
+  { who: 'akai_1', put: { akai_1: 'stand' }, face: { akai_1: 'base', hirata: 'base', hero: 'base' }, text: '細かいな。水くみの当番は、<em>くじ</em>で決めよう。' },
+  { who: 'hero', face: { hero: 'shock' }, text: '……このくじ、<em>全部はずれ</em>じゃないか。' },
+  { who: 'akai_1', put: { akai_1: 'near' }, face: { akai_1: 'smirk' }, text: '当たりなら、<em>俺が先に</em>引いた。' },
+];
+const SAME_NUMBER = { who: 'hero', face: { hero: 'shock' }, text: '三〇七……？ 拾った札と、<em>同じ番号</em>だ。' };
+
 export const AKAI_SCENES = [
   {
+    outcomeOf: ({ eventCounts }) => (eventCounts?.[TAG_FIND] ? 'tagged' : 'hit'), // 錆びた札を先に拾った人だけ、番号に気づく
     pages: [
-      { put: { hero: 'back', hirata: 'side', recruit: 'edge' }, face: { recruit: 'smirk' }, text: '補充兵の一人に、<em>転属</em>の命令が届いた。' },
-      { who: 'recruit', text: '後方の<em>炊事隊</em>です！ 毎日、温かい飯だそうで！' },
+      { put: { hero: 'back', hirata: 'side', cook: 'edge' }, face: { cook: 'smirk' }, text: '<em>炊飯係</em>に、転属の命令が届いた。' },
+      { who: 'cook', text: '後方の<em>炊事隊</em>です！ 毎日、温かい飯だそうで！' },
       { who: 'hirata', face: { hirata: 'cry' }, text: 'う、<em>うらやましい</em>ッス……。' },
-      { put: { hirata: 'near', recruit: 'off', akai_1: 'far' }, face: { hirata: 'base' }, text: '入れ替わりに、<em>眠そうな男</em>がふらりと現れた。' },
-      { put: { akai_1: 'stand' }, text: '頭のてっぺんに、寝癖が<em>一本</em>立っている。' },
-      { who: 'akai_1', put: { akai_1: 'near' }, face: { akai_1: 'smirk' }, text: '初めまして。<em>赤井男</em>だ。……道なら、任せろ。' },
-      { who: 'hirata', face: { hirata: 'smirk' }, text: '頼もしいッス！ 陣地は、<em>どっち</em>ッスか？' },
-      { who: 'akai_1', put: { akai_1: 'away' }, face: { akai_1: 'kiai' }, text: 'あっちだ。……ほら、<em>旗</em>が見える。' },
-      { who: 'hirata', face: { hirata: 'shock', hero: 'shock' }, move: 'jump', text: 'あれは<em>敵の旗</em>ッス！' },
-      { who: 'akai_1', put: { akai_1: 'stand' }, face: { akai_1: 'base', hirata: 'base', hero: 'base' }, text: '細かいな。水くみの当番は、<em>くじ</em>で決めよう。' },
-      { who: 'hero', face: { hero: 'shock' }, text: '……このくじ、<em>全部はずれ</em>じゃないか。' },
-      { who: 'akai_1', put: { akai_1: 'near' }, face: { akai_1: 'smirk' }, text: '当たりなら、<em>俺が先に</em>引いた。' },
+      { who: 'cook', gift: 'tag_clean', text: '新しい札も、もらいました！ 番号は、<em>三〇七</em>です！' },
     ],
+    outcomes: { hit: { pages: ELDEST_PAGES }, tagged: { pages: [SAME_NUMBER, ...ELDEST_PAGES] } },
     reward: { luck: -1, swaps: 'akai_1', face: { hero: 'cry', hirata: 'cry' }, text: '<em>赤井男</em>（外野手）が来た！ 貧乏くじで ツキ -1' },
   },
   {

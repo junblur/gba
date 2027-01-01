@@ -3,7 +3,7 @@
 import { ABILITY_DEFS } from './abilities.js';
 import { TACTIC_NOTES } from './handbook_pages.js';
 import { ITEM_DEFS } from './items.js';
-import { TAG } from './kaii.js';
+import { TAG, TEA_LEAF } from './kaii.js';
 import { MEDALS } from './medal_defs.js';
 import { PITCH_TYPES } from './pitch_types.js';
 import { ATK_TACTICS, DEF_TACTICS } from './tactics.js';
@@ -39,7 +39,7 @@ function abilityTab(label, note, isIn, hint = null) {
 const ballRow = ({ name, gloss, note }) => row('', `<b>${name}</b><em>${gloss}</em>`, note);
 const balls = Object.entries(PITCH_TYPES).map(([id, type]) => ({ id, ...type }));
 
-const isIsland = ({ id }) => id.startsWith('kikoku_') || id === TAG; // 三〇七札も、棚に置く物なので、いっしょに並べる
+const isIsland = ({ id }) => id.startsWith('kikoku_') || [TAG, TEA_LEAF].includes(id); // 三〇七札と九条の茶葉も、棚に関わる物なので、いっしょに並べる（もらうまで隠れる）
 const itemRows = (isIn, hint = null) => (state) => {
   const owned = ownedItems(state);
   return rowsOf(Object.values(ITEM_DEFS).filter(isIn), ({ id }) => owned.has(id), hint, (def) => row(renderItemIcon(def.id), `<b>${def.name}</b>`, def.desc));
@@ -69,7 +69,7 @@ export const LISTS = {
     { label: '特別', note: '教わって覚える', rows: (state) => { const owned = ownedBalls(state); return rowsOf(balls.filter(({ isSpecial }) => isSpecial), ({ id }) => owned.has(id), '強い投手に教わる', ballRow); } },
   ],
   items: [
-    { label: '食べ物', rows: itemRows(({ category, isTobacco }) => category === 'consumable' && !isTobacco) },
+    { label: '食べ物', rows: itemRows((item) => item.category === 'consumable' && !item.isTobacco && !isIsland(item)) },
     { label: '煙草', rows: itemRows(({ isTobacco }) => isTobacco) },
     { label: '島の道具', note: '鬼哭島の棚から、持ち出した物だけが効く', rows: itemRows(isIsland, '島や、各地の戦線で見つかる') },
     { label: '勲章', note: '条件を満たして司令本部へ帰ると、授かる。持っているだけで効く', rows: medalRows },

@@ -28,6 +28,7 @@ const DEFS = {
   prototype: { name: '博士の試作品', kind: 'rare', verb: '押す', desc: '何が起きるかは、博士も知らない' },
   comfort_bag: { name: '慰問袋', kind: 'rare', verb: '開ける', desc: '別の道具が、1つ出てくる' },
   secret_book: { name: '撃球奥義書', kind: 'rare', verb: '読む', desc: '読んだ者は、球の極意をさずかるという' },
+  kujo_tea: { name: '九条の茶葉', kind: 'rare', verb: '飲む', desc: 'ツキ+2。棚の「気配」が、10減る', isKujoTea: true }, // 怪異ルートでだけもらう（kaii.js の TEA_LEAF）
 };
 
 // 備え。使っておくと、あとで効く（gear.js）。span は、いつまで効くか（weeks＝weeks の週数・mission＝次の任務・match＝次の試合・den＝賭場で使う）

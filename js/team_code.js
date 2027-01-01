@@ -2,6 +2,7 @@
 // 番号は配った合言葉に入っているので、下の表は並べ替えも削除もしない。足すときは、必ずいちばん後ろに足す（抜けは tests/team-code.test.js が見つける）。
 // 合言葉はほかの人が作るので、読むときは名前・数値・守備位置をすべて確かめ、おかしなものは断る
 import { ABILITY_DEFS } from './abilities.js';
+import { benchNameOf } from './bench.js';
 import { memberName, UNIQUE_MEMBERS } from './characters.js';
 import { b64UrlToBytes, bytesToB64Url, crc32 } from './codec.js';
 import { STATUS_DEFAULT } from './config.js';
@@ -138,7 +139,7 @@ function identityOf(kind, number, heroName) {
   const id = MEMBER_IDS[kind];
   if (id === 'hero') return { id, name: heroName, isUnique: true };
   const profile = UNIQUE_MEMBERS.find((member) => member.id === id);
-  if (!profile) return { id: id === 'mob' ? `mob_${number}` : id, name: `${RECRUIT}${number}`, isUnique: false };
+  if (!profile) return { id: id === 'mob' ? `mob_${number}` : id, name: benchNameOf(id) ?? `${RECRUIT}${number}`, isUnique: false };
   const { nameMark, rank, matchRank, role, personality, lines } = profile;
   return { id, name: memberName(profile, heroName), nameMark, rank, ...(matchRank ? { matchRank } : {}), role, personality, lines, isUnique: true };
 }

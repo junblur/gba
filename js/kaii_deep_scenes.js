@@ -1,6 +1,6 @@
 // 怪異ルートの会話（3段目「紅い幕の夢・密林の2つの顔」）。起きる条件は kaii.js。書き方は events.js の説明と同じ
 // 審判は、「ヨシ」「ダメ」を告げる境界の役。言葉は、真紅の文字（k-crimson）の逆さ言葉。飯盒の男とは敵どうし
-import { DEEP_CALL, DEEP_DREAM, DEEP_GUEST, DEEP_WALK, OMEN_TIN } from './kaii.js';
+import { DEEP_CALL, DEEP_DREAM, DEEP_GUEST, DEEP_WALK, OMEN_TIN, TEA_LEAF } from './kaii.js';
 
 const HIRATA = 'hirata';
 const KURODA = 'kuroda';
@@ -30,7 +30,10 @@ const WALK_SCENES = [
       { who: 'hero', face: { hero: 'shock' }, text: '前に、足跡がある。三人分……。<em>俺たちの</em>だ。' },
       { who: KURODA, text: '踏むな。……<em>横を歩け</em>。' },
     ],
-    reward: { hush: false, sense: 5, stamina: 10, face: { hero: 'base', hirata: 'base' }, text: '陣地の飯は、<em>まだ温かかった</em>。出たときのままだ。<br>体力 +10' },
+    reward: [
+      { hush: false, item: { id: TEA_LEAF, count: 1 }, face: { hero: 'base', hirata: 'base' }, text: '命令書の封筒に、「<em>九条の茶葉</em>」が一包み、入っていた。' },
+      { gift: null, sense: 5, stamina: 10, text: '陣地の飯は、<em>まだ温かかった</em>。出たときのままだ。<br>体力 +10' },
+    ],
   },
 ];
 
@@ -90,11 +93,12 @@ const CALL_SCENES = [
     pages: [
       { night: true, put: { hero: 'back', hirata: 'side', akai_1: 'side' }, text: '夜の密林。昼に歩いた道が、<em>なくなっていた</em>。' },
       { who: HIRATA, face: { hirata: 'shock' }, text: '相棒、影が変ッス。<br>……<em>一人分、多い</em>ッス。' },
-      { put: { cloth_alive: 'ground' }, text: '木の下で、<em>白い落下傘</em>が、息をするように動いていた。' },
-      { who: ELDEST, put: { akai_1: 'lured' }, text: '……<em>飯の匂い</em>がする。' },
+      { put: { cloth_alive: 'ground', toe: 'alive' }, text: '木の下に、<em>白い落下傘</em>。……布の端から、<em>軍靴</em>が出ていた。' },
+      { who: HIRATA, face: { hirata: 'cry' }, text: '埋めたッスよ……。<em>自分らで、埋めた</em>ッスよ……！' },
+      { who: ELDEST, put: { akai_1: 'lured' }, text: '……<em>呼んでいる</em>。' },
       { who: 'hero', face: { hero: 'kiai' }, move: 'jump', text: '行くな、<em>赤井男</em>！' },
       { dark: true, text: 'その時、闇から、<em>声</em>がした。' },
-      { who: 'voice', named: '審判', dark: true, put: { cloth_alive: 'off', tin_man: 'right', akai_1: 'held' }, text: crimson('ケイテイオ、リトヒ') },
+      { who: 'voice', named: '審判', dark: true, put: { cloth_alive: 'off', toe: 'off', tin_man: 'right', akai_1: 'held' }, text: crimson('ケイテイオ、リトヒ') },
       { who: TIN_MAN, face: { tin_man: 'kiai', hero: 'shock', akai_1: 'shock' }, move: 'jump', text: '<em>返事をするな！！</em>' },
       { who: 'hero', text: 'あんた……<em>飯盒の</em>。', unmet: { id: OMEN_TIN, text: 'あんた……<em>だれだ</em>。' } },
       { who: TIN_MAN, face: { tin_man: 'base' }, text: '密林には、<em>顔が二つ</em>ある。<br>待つ顔と、<em>呼ぶ顔</em>じゃ。' },
@@ -107,7 +111,7 @@ const CALL_SCENES = [
       { who: TIN_MAN, face: { tin_man: 'smirk' }, text: '……<em>それでよい</em>。' },
       { who: TIN_MAN, face: { tin_man: 'base' }, text: '<em>二の目</em>に気をつけよ。ここでは、<em>あれの目</em>じゃ。……と、飯盒がな。' },
       { who: HIRATA, night: false, put: { tin_man: 'off', hero: 'back', hirata: 'side', akai_1: 'stand' }, face: { hirata: 'smirk' }, text: '影、<em>三つ</em>ッス！ 全員いるッス！' },
-      { who: ELDEST, text: '腹が減った。……<em>飯は、どっちだ</em>。' },
+      { who: ELDEST, text: '腹が減った。……<em>オレが帰るのは、どっちだ</em>。' },
       { who: HIRATA, move: 'jump', text: '<em>そっちは、海</em>ッス！' },
     ],
     reward: { sense: 10, stamina: -5, face: { hirata: 'base' }, text: '赤井男の軍靴には、<em>あの丘の土</em>が付いていた。<br>体力 -5' },

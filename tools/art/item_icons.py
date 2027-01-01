@@ -510,6 +510,7 @@ ICONS = {
     'prototype': GEAR_SHAPES['prototype'],
     'comfort_bag': GEAR_SHAPES['comfort_bag'],
     'secret_book': GEAR_SHAPES['secret_book'],
+    'kujo_tea': GEAR_SHAPES['kujo_tea'],
     'old_map': GEAR_SHAPES['old_map'],
     'oil_coat': GEAR_SHAPES['oil_coat'],
     'thousand_stitches': GEAR_SHAPES['thousand_stitches'],

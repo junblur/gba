@@ -110,7 +110,7 @@ test('軍靴が見えたページから最後まで、音が止まり、だれ�
   const pages = [];
   do pages.push({ ...eventPage(state), sound: ambienceFor(state) }); while (!advanceEvent(state));
   const at = pages.findIndex(({ text }) => text.includes('軍靴'));
-  assert.deepEqual([pages.length, at], [20, 4]);
+  assert.deepEqual([pages.length, at], [21, 4]);
   assert.ok(pages.slice(0, at).every(({ sound }) => sound === 'north'));
   assert.ok(pages.slice(at).every(({ who, move, sound }) => sound === null && (!who || move === 'still')));
 });
@@ -186,6 +186,19 @@ test('札を置いたまま最終戦を終えると、点呼のやりとりが�
   assert.match(tagged, /札を一枚<\/em>、預かって[\s\S]*一人<\/em>ではないか/);
   assert.doesNotMatch(tagged, /空けてあります/);
   assert.match(linesOf({ items: TAG_ITEM }), /空けてあります/);
+});
+
+test('札の番号に気づくのは、先に見聞きした話があるときだけ。赤井男の話と、名のない札は、どちらが先でもよい', () => {
+  const linesOf = (id, eventCounts) => {
+    const state = openEvent(start({ eventCounts }), id, NEVER);
+    const lines = [];
+    do lines.push(eventPage(state).text); while (!advanceEvent(state));
+    return lines.join();
+  };
+  assert.match(linesOf(TAG_FIND, { akai: 1 }), /どこかで聞いた/);
+  assert.match(linesOf(TAG_FIND, { akai: 0 }), /何十年も/);
+  assert.match(linesOf('akai', { [TAG_FIND]: 1 }), /三〇七<\/em>です！[\s\S]*同じ番号[\s\S]*また炊いて/);
+  assert.doesNotMatch(linesOf('akai', { [TAG_FIND]: 0 }), /同じ番号/);
 });
 
 test('道具袋には、札の置き場所が、棚にあるときだけ出る。立つ場所の名前は、全部ある', () => {

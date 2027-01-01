@@ -3,7 +3,7 @@ import test from 'node:test';
 import { ambienceFor } from '../js/ambience.js';
 import { advanceEvent, castOf, chooseInTalk, dueEvent, eventPage, openEvent, placeOf, skipToReward } from '../js/events.js';
 import { closeMissionResult, createHeroAndTeam, enterDen, ensureNineMembers, nextEventPage } from '../js/flow.js';
-import { DEEP_AWAY_CHANCE, DEEP_CALL, DEEP_CHANCE, DEEP_DREAM, DEEP_GUEST, DEEP_WALK, DEEPS, dueKaii, isGuestDue, nextDeep, OMEN_LAST_WEEK, OMEN_NAME, OMEN_TEA, OMEN_TIN, OMENS, senseOf, TAG, TAG_TWIN } from '../js/kaii.js';
+import { DEEP_AWAY_CHANCE, DEEP_CALL, DEEP_CHANCE, DEEP_DREAM, DEEP_GUEST, DEEP_WALK, DEEPS, dueKaii, isGuestDue, nextDeep, OMEN_LAST_WEEK, OMEN_NAME, OMEN_TEA, OMEN_TIN, OMENS, senseOf, TAG, TAG_TWIN, TEA_LEAF } from '../js/kaii.js';
 import { DEEP_SCENES, SILENT, SPOKEN } from '../js/kaii_deep_scenes.js';
 import { createBlankState } from '../js/save_store.js';
 import { FACES, renderEventDock, renderEventStage, SPOTS } from '../js/ui_event.js';
@@ -85,6 +85,12 @@ test('夢の2択は、いつも同じ順。選ぶまで進めず、飛ばして�
   assert.equal(state.event.answer, SPOKEN);
 });
 
+test('散歩では、九条の茶葉を1つもらう', () => {
+  const { state, pages } = talk(DEEP_WALK);
+  assert.equal(state.items.find(({ id }) => id === TEA_LEAF).qty, 1);
+  assert.deepEqual(pages.slice(-2).map(({ gift }) => gift), [TEA_LEAF, null]);
+});
+
 test('夢の答えで、気配と士気が変わる。終わると、いまの戦線の朝に戻る', () => {
   const result = (answer) => { const { state, pages } = talk(DEEP_DREAM, { front: 'west' }, answer); return [senseOf(state), state.morale, pages.at(-1).place]; };
   assert.deepEqual(result(SILENT), [30, 55, null]);
@@ -104,7 +110,7 @@ test('休養の結果を閉じると夢が始まり、終わると拠点へ戻�
 });
 
 test('飯盒の昔話を見ていない人には、飯盒の男が初対面になる', () => {
-  const line = (count) => talk(DEEP_CALL, { eventCounts: { [OMEN_TIN]: count } }).pages[8].text;
+  const line = (count) => talk(DEEP_CALL, { eventCounts: { [OMEN_TIN]: count } }).pages[9].text;
   assert.deepEqual([line(1), line(0)], ['あんた……<em>飯盒の</em>。', 'あんた……<em>だれだ</em>。']);
 });
 

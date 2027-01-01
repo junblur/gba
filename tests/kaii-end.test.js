@@ -44,16 +44,15 @@ function talkThrough(state, answer = HOME) {
 const atPick = (extra) => {
   const state = start(extra);
   openEvent(state, BEYOND, NEVER);
-  const pages = [...talkThrough(state), ...talkThrough(state)];
+  const pages = [...talkThrough(state), ...talkThrough(state), ...talkThrough(state)];
   return { state, pages };
 };
 // 仲間を選び、一面に勝って、二面の前まで
 const atStageTwo = (extra) => {
   const { state, pages } = atPick(extra);
   startBowl(state, { mates: MATES, tools: ['onigiri', 'bandage'] });
-  const seated = talkThrough(state);
   closeStage(state, { isWin: true, fight: FIGHT });
-  return { state, pages: [...pages, ...seated, ...talkThrough(state)] };
+  return { state, pages: [...pages, ...talkThrough(state)] };
 };
 const finish = (hasWon, extra, lostBy = 'two') => {
   const { state, pages } = atStageTwo(extra);
@@ -90,18 +89,18 @@ test('勝って気配が80未満なら生還、負けか80以上なら異界還�
   assert.deepEqual([[true, 79], [true, 80], [false, 79], [false, 85]].map(([hasWon, sense]) => finish(hasWon, { sense }).id), [RETURN, VANISH, VANISH, VANISH]);
 });
 
-test('幕の向こう → みんなが来る → 仲間選び → 座らされる → 一面 → 分離 → 二面の順に進む', () => {
+test('幕の向こう → 座らされる → みんなが来る → 仲間選び → 一面 → 分離 → 二面の順に進む', () => {
   const state = start();
   const order = [];
   const talk = () => { order.push(state.event.id); talkThrough(state); };
   const fight = () => order.push(`${nightOf(state)} ${bowlOf(state).step}`);
   openEvent(state, BEYOND, NEVER);
-  talk(); talk(); fight();
+  talk(); talk(); talk(); fight();
   startBowl(state, { mates: MATES, tools: [] });
-  talk(); fight();
+  fight();
   closeStage(state, { isWin: true, fight: FIGHT });
   talk(); fight();
-  assert.deepEqual(order, [BEYOND, GATHER, 'battle pick', SEATED, 'battle one', SPLIT, 'battle two']);
+  assert.deepEqual(order, [BEYOND, SEATED, GATHER, 'battle pick', 'battle one', SPLIT, 'battle two']);
   assert.match(renderBaseScreen(state), /bw-host/);
 });
 
@@ -119,7 +118,6 @@ test('負けたわけで、始めの文が変わる。使った道具だけが�
   assert.match(first('other'), /届かなかった/);
   const { state } = atPick({ items });
   startBowl(state, { mates: MATES, tools: ['onigiri'] });
-  talkThrough(state);
   assert.equal(state.items.find(({ id }) => id === 'onigiri').qty, 2);
   closeStage(state, { isWin: false, lostBy: 'one', fight: FIGHT });
   assert.match(eventPage(state).text, /笑っていた/);
@@ -177,7 +175,25 @@ test('立つ場所と表情はどれも画面にあり、真紅の文字は審�
   const red = pages.filter(({ text }) => text.includes('k-crimson'));
   assert.ok(red.every(({ who, named }) => who === 'umpire' && named === '審判擬キ'));
   const words = new Set(red.map(({ text }) => [...text.match(/k-crimson">([^<]+)</)[1]].reverse().join('')));
-  assert.deepEqual([...words].sort(), ['ハジメ', 'ヨシ', 'ヒラタ', 'ダメ', 'カワリ', 'スワレ'].sort());
+  assert.deepEqual([...words].sort(), ['ハジメ', 'ヨシ', 'ヒラタ', 'ダメ', 'ソロッタ', 'フタリメ、ヨコセ'].sort());
+});
+
+test('取り込まれてから分離まで、赤井男は画面にいない。みんなが来る場面でも、審判擬キは赤くゆらぐ', () => {
+  const { pages } = atPick();
+  const from = pages.findIndex(({ text }) => text.includes('吸い込まれた'));
+  pages.slice(from).forEach(({ put, marks, text }) => assert.ok((!put.akai_1 || marks.akai_1 === 'lost') && marks.umpire === 'seated', text));
+  assert.ok(pages.at(-1).text.includes('四人で'));
+});
+
+test('透けた炊飯係は生還だけに出て、異界還リでは寝床が空になる。死体は、どこでも「炊飯係擬キ」と呼ぶ', () => {
+  const won = finish(true).last;
+  const ghosts = won.filter(({ put }) => put.ghost === 'mist');
+  assert.ok(ghosts.length === 3 && ghosts.at(-1).who === 'ghost');
+  const lost = finish(false).last.map(({ text }) => text).join('');
+  assert.match(lost, /二つとも空いた[\s\S]*平田の代わりに[\s\S]*一つ埋まった[\s\S]*寝床が、<em>空/);
+  const night = (eventCounts) => talkThrough(closeMissionResult(start({ eventCounts }), NEVER), TO_ISLAND).map(({ text }) => text).join('');
+  assert.match(night({ omen_radio: 1 }), /炊飯係擬キ[\s\S]*眠ったまま<\/em>ッス/);
+  assert.match(night({ omen_radio: 0 }), /いるはず/);
 });
 
 const player = (name, pos, ...ids) => ({ name, pos, abilities: ids.map((id) => ABILITY_DEFS[id]) });

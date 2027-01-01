@@ -281,11 +281,11 @@ export async function createFight({ root, fight: start, play, onEnd }) {
   const MILESTONES = {
     one: {
       half: () => { say('赤井男の声『……飯の、<em>匂い</em>がする。』'); return stage.clear(); },
-      fifth: () => sayFor('赤井男の声『陣地は……。……<em>どっちだ</em>。』', 1700),
+      fifth: () => sayFor('赤井男の声『オレが帰るのは……。……<em>どっちだ</em>。』', 1700),
     },
     two: {
       half: () => { say('飯盒の男の声『効いておる！ <em>縫い目が、ほどけておる</em>ぞ！』'); return Promise.all([shout('half', 1700), wait(1700)]); },
-      fifth: () => { say('懐の三〇七札から、<em>飯の炊ける匂い</em>がした。'); return Promise.all([shout('fifth', 1500), wait(1500)]); },
+      fifth: () => { say('懐の<em>土の付いた札</em>から、<em>飯の炊ける匂い</em>がした。'); return Promise.all([shout('fifth', 1500), wait(1500)]); },
     },
   };
   async function milestone(before) {

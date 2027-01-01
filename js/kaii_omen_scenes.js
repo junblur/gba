@@ -1,7 +1,7 @@
 // 怪異ルートの会話（2段目「兆しの話」）。起きる条件は kaii.js。書き方は events.js の説明と同じ
 // 真紅の文字（k-crimson）は、審判の言葉だけに使う。2段目では、姿も名前も出さない
 // 飯盒の男は、密林の善の顔。怪しい見た目だが味方で、飯盒の話を訳して助言をくれる
-import { OMEN_NAME, OMEN_RADIO, OMEN_REPLY, OMEN_ROAD, OMEN_TEA, OMEN_TIN } from './kaii.js';
+import { OMEN_NAME, OMEN_RADIO, OMEN_REPLY, OMEN_ROAD, OMEN_TEA, OMEN_TIN, TEA_LEAF } from './kaii.js';
 
 const HIRATA = 'hirata';
 const KURODA = 'kuroda';
@@ -25,7 +25,12 @@ const RADIO_SCENES = [
       { who: HIRATA, face: { hirata: 'smirk' }, move: 'jump', text: 'なんだ、<em>飯</em>ッスか！ いい人ッス！' },
       { who: HIRATA, face: { hirata: 'base' }, text: '……<em>だれが</em>、炊いたッスか？' },
       { text: 'だれも、答えなかった。' },
-      { who: 'signaler', put: { saeki: 'off', signaler: 'stand' }, face: { signaler: 'shock', hirata: 'shock', hero: 'shock' }, text: 'あの……このラジオ、<em>電池が入ってません</em>。' },
+      { who: 'signaler', put: { saeki: 'off', signaler: 'stand' }, text: '……炊事隊とは、昼に<em>無線</em>がつながりました。' },
+      { who: 'signaler', text: '炊飯係が、倒れたそうです。<em>息はあるのに、目を覚まさない</em>と。' },
+      { who: 'hero', face: { hero: 'shock' }, text: '……<em>いつから</em>だ。' },
+      { who: 'signaler', text: 'あの電報の日です。<em>飯を炊いて、そのまま</em>。' },
+      { who: HIRATA, face: { hirata: 'cry' }, text: '自分らが、炊飯係の<em>死体っぽいの</em>を、丘に埋めた日ッス……。' },
+      { who: 'signaler', face: { signaler: 'shock', hirata: 'shock', hero: 'shock' }, text: 'あの……このラジオ、<em>電池が入ってません</em>。' },
     ],
     reward: { ...NOISE, sense: 10, shivers: ['radio'], text: 'ラジオは、<em>まだ鳴っていた</em>。' },
   },
@@ -73,9 +78,11 @@ const TEA_SCENES = [
       { who: TSUKASA, text: 'お茶が<em>温かいうち</em>は、まだ、こちら側です。' },
       { who: HIRATA, face: { hirata: 'smirk' }, move: 'jump', text: 'うまいッス！ <em>熱々</em>ッス！' },
       { who: 'hero', face: { hero: 'shock' }, text: '……俺のは、<em>冷たい</em>。' },
-      { who: TSUKASA, looks: { kujo_tsukasa: TSUKASA }, face: { hero: 'base' }, text: 'では、次は<em>密林の散歩</em>を。数字の上では、安全です。' },
+      { who: TSUKASA, gift: TEA_LEAF, text: '……おや。<em>これを、どうぞ</em>。' },
+      { who: TSUKASA, unmet: { id: OMEN_NAME, text: 'まだ、<em>飲まないように</em>。名前を呼べるように、なってからです。' }, text: '名前は、呼べたようですね。では、<em>温かいうちに</em>。' },
+      { who: TSUKASA, gift: null, looks: { kujo_tsukasa: TSUKASA }, face: { hero: 'base' }, text: 'では、次は<em>密林の散歩</em>を。数字の上では、安全です。' },
     ],
-    reward: { sense: 10, morale: 5, gift: 'yokan', text: '茶菓子だけは、<em>ちゃんと、甘かった</em>。<br>士気 +5' },
+    reward: { sense: 10, morale: 5, item: { id: TEA_LEAF, count: 1 }, text: '「<em>九条の茶葉</em>」をもらった。茶菓子<em>だけは</em>、甘かった。<br>士気 +5' },
   },
 ];
 
@@ -88,7 +95,7 @@ const ROAD_SCENES = [
       { put: { akai_1: 'away' }, text: '赤井男は、<em>一度も</em>、迷わなかった。' },
       { who: HIRATA, face: { hirata: 'smirk' }, move: 'jump', text: '着いたッス！ <em>一回で</em>着いたッス！' },
       { who: 'hero', face: { hirata: 'base' }, text: '待て。……ここは、<em>陣地じゃない</em>。' },
-      { face: { hirata: 'shock' }, text: '<em>炊飯係</em>を埋めた丘に、<em>そっくり</em>だった。' },
+      { face: { hirata: 'shock' }, text: '<em>炊飯係擬キ</em>を埋めた丘に、<em>そっくり</em>だった。' },
       { who: ELDEST, put: { akai_1: 'near' }, face: { akai_1: 'base' }, text: '陣地は、<em>ここ</em>だろう。' },
       { who: 'hero', face: { hero: 'shock' }, text: '……<em>だれに</em>、道を聞いた。' },
       { who: ELDEST, text: '<em>前を歩いていた男</em>だ。' },

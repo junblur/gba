@@ -5,6 +5,7 @@ import { CURIO_USES } from './curio_use.js';
 import { FULL_LUCK, STATUS_DEFAULT, STATUS_INJURED } from './config.js';
 import { isPrepared, prepared } from './gear.js';
 import { isIll, isUnwell } from './illness.js';
+import { canBrewTea, kaiiWithSense } from './kaii.js';
 import { addItem, hasItem, ITEM_DEFS, useItem } from './items.js';
 import { LETTERS } from './rations.js';
 
@@ -88,6 +89,14 @@ function readLetter(state, { id, gains }) {
   return { change: { ...gained(state, gains), eventCounts: { ...state.eventCounts, [id]: count + 1 } }, text: `${notesOf(gains)}。「${LETTERS[count % LETTERS.length]}」` };
 }
 
+// 九条の茶葉。怪異ルートの「気配」を減らす
+const KUJO_TEA = { luck: 2, sense: -10 };
+function drinkKujoTea(state) {
+  if (!canBrewTea(state)) return { ok: false, msg: '湯が、<em>沸かない</em>。……まだ、飲む時ではないらしい。' };
+  const change = { ...gained(state, { luck: KUJO_TEA.luck }), kaii: kaiiWithSense(state, KUJO_TEA.sense) };
+  return { change, text: `最後まで、<em>温かかった</em>。「気配」が、遠のいた。ツキ +${KUJO_TEA.luck}` };
+}
+
 const DONE = { 食べる: '食べた', 飲む: '飲んだ', 開ける: '開けた', 吹く: '高らかに吹いた' };
 function takeRation(state, { name, verb = '食べる', gains, risk }, rng) {
   const isBad = Boolean(risk) && rng() < risk.chance;
@@ -106,6 +115,7 @@ function effectOf(state, def, rng, choice) {
   if (def.cures) return cureOne(state, def.cures);
   if (def.span) return prepare(state, def);
   if (CURIO_USES[def.id]) return CURIO_USES[def.id](state, rng, choice);
+  if (def.isKujoTea) return drinkKujoTea(state);
   if (def.isMystery) return takeHerb(state, rng);
   return def.isLetter ? readLetter(state, def) : takeRation(state, def, rng);
 }

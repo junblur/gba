@@ -1,5 +1,6 @@
 // 途中のセーブの隊員を、いまのキャラクター設定に合わせる
 import { ABILITY_DEFS } from './abilities.js';
+import { benchNameOf } from './bench.js';
 import { createUniqueMembers, INITIAL_UNIQUE_MEMBERS, memberName, UNIQUE_MEMBERS } from './characters.js';
 import { ensureNineMembers } from './flow.js';
 
@@ -55,7 +56,18 @@ const refreshPlace = (member, isPlaying) => {
   return { ...member, pos, subPos: [...new Set([...subPos, ...(member.subPos ?? [])])].filter((place) => place !== pos) };
 };
 
+// 前は「補充兵N」だった控えを、いまの呼び名にする。試合の前と途中は、調子を名前で覚えているので、そのままにする
+const refreshBenchName = (member, isBusy) => {
+  const name = benchNameOf(member.id);
+  return name && !isBusy ? { ...member, name } : member;
+};
+
 export function syncRoster(state) {
   const replaced = replacePlaceholders(shortenNames(state));
-  return Array.isArray(replaced.team) ? { ...replaced, team: replaced.team.map((member) => refreshPlace(refreshAbilities(refreshProfile(member, heroNameOf(replaced))), Boolean(replaced.royalMatch))) } : replaced;
+  if (!Array.isArray(replaced.team)) return replaced;
+  const heroName = heroNameOf(replaced);
+  const isPlaying = Boolean(replaced.royalMatch);
+  const isBusy = isPlaying || Boolean(replaced.matchPrep);
+  const refresh = (member) => refreshBenchName(refreshPlace(refreshAbilities(refreshProfile(member, heroName)), isPlaying), isBusy);
+  return { ...replaced, team: replaced.team.map(refresh) };
 }

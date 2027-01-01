@@ -1,4 +1,4 @@
-// 怪異ルートの4・5段目の進み方。終戦の夜 → 夜の鬼哭島 → 幕の向こう → みんなが来る → 仲間を選ぶ → 一面 → 分離 → 二面 → 生還か、異界還リ
+// 怪異ルートの4・5段目の進み方。終戦の夜 → 夜の鬼哭島 → 幕の向こう → 赤井男が取り込まれる → みんなが来る → 仲間を選ぶ → 一面 → 分離 → 二面 → 生還か、異界還リ
 // 会話は kaii_end_scenes.js と kaii_bowl_scenes.js、勝負の画面は ui_bowl.js、夜の島の画面は ui_night.js、結末のページは homeward.js
 import { spendTools } from './bowl_skills.js';
 import { grow, openEvent } from './events.js';
@@ -38,8 +38,8 @@ const NEW_BOWL = { step: 'pick', mates: [], tools: [], fight: null };
 export const bowlOf = (state) => ({ ...NEW_BOWL, ...state.kaii?.bowl });
 const setBowl = (state, changes) => setKaii(state, { bowl: { ...bowlOf(state), ...changes } });
 
-// 仲間と道具を決めたら、赤井男が座らされ、一面へ
-export const startBowl = (state, { mates, tools }) => openEvent(setKaii(setBowl(state, { step: 'one', mates, tools }), { night: null }), SEATED);
+// 仲間と道具を決めたら、すぐ一面へ
+export const startBowl = (state, { mates, tools }) => lookAtNight(setBowl(state, { step: 'one', mates, tools }), 'battle');
 
 // 一面か二面が終わったとき。一面に勝てば分離へ、ほかは結末へ。使った道具は、ここで持ち物から減らす
 export function closeStage(state, { isWin, lostBy = null, fight }) {
@@ -72,8 +72,9 @@ function openKaiiEnding(state, ending) {
 // 4段目の会話が終わったあと。answer は、終戦の夜に選んだ答え
 export function closeLastTale(state, id, answer) {
   if (id === LAST_NIGHT) return answer === TO_ISLAND ? landAtNight(state) : openEnding(state);
-  if (id === BEYOND) return openEvent(setKaii(state, { bowl: NEW_BOWL }), GATHER);
-  if ([GATHER, SEATED, SPLIT].includes(id)) return lookAtNight(state, 'battle');
+  if (id === BEYOND) return openEvent(setKaii(state, { bowl: NEW_BOWL }), SEATED);
+  if (id === SEATED) return openEvent(state, GATHER);
+  if ([GATHER, SPLIT].includes(id)) return lookAtNight(state, 'battle');
   if (id === RETURN) return openKaiiEnding(state, ENDINGS.back);
   if (id === VANISH) return openKaiiEnding(state, ENDINGS.lost);
   return Object.assign(openEnding(state), { homePage: homePages(state).length }); // 数十年後のあとは、名簿へ

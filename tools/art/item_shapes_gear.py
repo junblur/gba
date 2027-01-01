@@ -283,10 +283,28 @@ def secret_book(d):
         d.rectangle([26, y + 1, 29, y + 3], fill=GOLD_DARK)
 
 
+def kujo_tea(d):
+    """紙で包んだ、九条の茶葉。口を紐で結び、札に葉を1枚。紋は入れない。"""
+    paper, dark, light = (232, 216, 180), (190, 166, 122), (250, 240, 214)
+    leaf, leaf_dark, leaf_light = (92, 138, 74), (54, 92, 56), (150, 186, 108)
+    d.polygon([(9, 3), (13, 5), (16, 2), (19, 5), (23, 3), (21, 9), (11, 9)], fill=light)
+    d.line([(19, 5), (19, 9)], fill=dark)
+    d.polygon([(11, 11), (21, 11), (26, 16), (27, 27), (24, 30), (8, 30), (5, 27), (6, 16)], fill=paper)
+    d.polygon([(21, 11), (26, 16), (27, 27), (24, 30), (20, 30), (23, 26), (22, 16)], fill=dark)
+    d.line([(8, 16), (7, 26)], fill=light)
+    d.rectangle([10, 9, 22, 11], fill=RED)
+    d.line([(10, 11), (22, 11)], fill=RED_DARK)
+    d.line([(21, 11), (24, 15)], fill=RED)
+    d.polygon([(10, 26), (10, 21), (14, 17), (20, 16), (19, 21), (15, 26)], fill=leaf)
+    d.line([(10, 26), (18, 18)], fill=leaf_dark)
+    d.line([(12, 20), (16, 17)], fill=leaf_light)
+    d.point([(14, 24), (16, 22), (13, 20)], fill=leaf_dark)
+
+
 GEAR_SHAPES = {
     'old_map': old_map, 'oil_coat': oil_coat, 'thousand_stitches': thousand_stitches,
     'headband': headband, 'rosin_bag': rosin_bag, 'plum_jar': plum_jar, 'spirit_charm': spirit_charm,
     'smelly_sock': smelly_sock, 'fried_tofu': fried_tofu,
     'nameless_can': nameless_can, 'sergeant_yokan': yokan, 'bent_bugle': bent_bugle, 'comedy_script': comedy_script,
-    'prototype': prototype, 'comfort_bag': comfort_bag, 'secret_book': secret_book,
+    'prototype': prototype, 'comfort_bag': comfort_bag, 'secret_book': secret_book, 'kujo_tea': kujo_tea,
 }

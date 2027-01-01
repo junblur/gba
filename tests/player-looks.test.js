@@ -71,7 +71,7 @@ test('専用の絵になるのは決めた人だけで、名前が同じでも i
 
 test('補充兵は、足りない分も控えも全員が同じ絵になり、主人公は変わらない', () => {
   const { team } = ensureBench(ensureNineMembers({ team: createHeroAndTeam('前田', '遊').slice(0, 5) }));
-  const recruits = team.filter(({ name }) => name.startsWith('補充兵'));
+  const recruits = team.filter(({ id }) => /^(mob|bench)_/.test(id)) /* 炊飯係も、絵は補充兵と同じ */;
   assert.equal(recruits.length, 8);
   assert.ok(recruits.every(({ id }) => lookOf(id) === RECRUIT_LOOK));
   assert.ok(team.filter((member) => !recruits.includes(member)).every(({ id }) => lookOf(id) !== RECRUIT_LOOK));

@@ -7,7 +7,7 @@ import { TALK_VERSIONS } from './talk_versions.js';
 const STAGE_FRONTS = ['north', 'west', 'south', 'curse'];
 export const FACES = ['base', 'smirk', 'kiai', 'shock', 'cry']; // img/talk/ の絵の、左からの並び（tools/art/talk_parts.py の FACES と同じ）
 const POSES = { umpire: ['base', 'out', 'safe'], fox: ['base', 'smirk', 'shock'] }; // ふつうの表情とは、並びの違う絵（審判は tools/art/umpire_talk.mjs の CALLS と、狐の面は tools/art/den_parts.py と同じ）
-const FADERS = ['umpire', 'fox', 'tag', 'bowl']; // 歩かずに、その場で現れて消える人。名前が off で終わる場所では、見えない
+const FADERS = ['umpire', 'fox', 'tag', 'bowl', 'ghost']; // 歩かずに、その場で現れて消える人。名前が off で終わる場所では、見えない
 const DOTS_ACROSS = 130; // 画面の幅に入れる大きさの目安
 const TYPE_MS = 32;
 const CHOICE_WAIT_MS = 600; // 「次へ」を続けて押したとき、うっかり選ばないように、選ぶボタンが押せるようになるまで待つ
@@ -19,6 +19,8 @@ const PEOPLE = {
   saeki: { name: '佐伯', ruby: 'さえき', lean: 14, isRight: true },
   gaspar: { name: 'ガスパル', lean: 14, isRight: true },
   recruit: { name: '補充兵', lean: 14, isRight: true },
+  cook: { name: '炊飯係', lean: 14, isRight: true, image: 'recruit' }, // 赤井男と入れ替わる補充兵（bench.js）
+  ghost: { name: '炊飯係', lean: 14, isRight: true, image: 'recruit' }, // 怪異ルートの生還で、透けて見える魂
   signaler: { name: '通信兵', lean: 14, isRight: true, image: 'recruit' },
   radio: { name: 'ラジオ', lean: 0 },
   plane_1: { name: '敵機', lean: 0, image: 'plane' },
@@ -102,6 +104,8 @@ export const SPOTS = {
   saeki: { off: [114, 18], duck: [60, -16], side: [37, 30], stand: [79, 18], near: [72, 12], mid: [62, 14], edge: [87, 24] },
   gaspar: { off: [116, 18], duck: [79, -16], side: [38, 26], far: [84, 36], stand: [79, 18], near: [70, 12], mid: [62, 14], edge: [85, 24], behind_off: [-14, 58], behind: [19.5, 58] }, // behind は、怪異ルートの最後で、並んだ4人のうしろに立つ所（堰口と泉水も同じ）
   recruit: { off: [114, 18], stand: [79, 18], edge: [88, 24] },
+  cook: { off: [114, 18], edge: [88, 24] },
+  ghost: { off: [86, 20], mist: [86, 20], mist_off: [86, 20] },
   signaler: { off: [114, 18], stand: [80, 18], edge: [88, 24], corner: [90, 24] }, // corner は、佐伯の near と並ぶとき
   radio: { off: [55, -70], ground: [55, 4], aside: [35, 4] },
   // 敵機は右から来て、左へ飛び去る。吹き出しと頭のすき間に見せる
@@ -163,9 +167,9 @@ export const SPOTS = {
   boot: { off: [76, -40], ground: [69, 28] },
   // 白い落下傘と、その端から出た軍靴。軍靴は、布の左端に合わせて style.css でずらす
   cloth: { off: [150, 6], ground: [68, 6] },
-  cloth_flat: { off: [150, 6], ground: [68, 6] },
-  toe: { off: [150, 9], ground: [68, 9] },
-  cloth_alive: { off: [150, 8], ground: [81, 8], right: [88, 8] },
+  cloth_flat: { off: [150, 6], ground: [68, 6], right: [94, 8] },
+  toe: { off: [150, 9], ground: [68, 9], alive: [81, 11], right: [94, 7] }, // alive と right は、息をする布（cloth_alive）の端
+  cloth_alive: { off: [150, 8], ground: [81, 8], right: [94, 4] },
   umpire: { off: [68, 30], stand: [68, 30], wall: [82, 30], wall_off: [82, 30], right: [87, 32], right_off: [87, 32] },
   bowl: { off: [66, 46], front: [66, 6] }, // 闇から、手前へ出てくる
   fox: { off: [38.5, 95], air: [38.5, 95], air_off: [38.5, 95] }, // 4人の頭の上に浮かぶ

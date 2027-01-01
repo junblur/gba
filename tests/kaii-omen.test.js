@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { advanceEvent, chooseInTalk, dueEvent, eventPage, openEvent } from '../js/events.js';
 import { closeMissionResult, createHeroAndTeam, ensureNineMembers, nextEventPage, skipTalk } from '../js/flow.js';
-import { dueKaii, isOmenTeaDue, nextOmen, OMEN_AWAY_CHANCE, OMEN_CHANCE, OMEN_LAST_WEEK, OMEN_NAME, OMEN_RADIO, OMEN_REPLY, OMEN_ROAD, OMEN_TEA, OMEN_TIN, OMENS, senseOf, TAG, TAG_TWIN } from '../js/kaii.js';
+import { dueKaii, isOmenTeaDue, nextOmen, OMEN_AWAY_CHANCE, OMEN_CHANCE, OMEN_LAST_WEEK, OMEN_NAME, OMEN_RADIO, OMEN_REPLY, OMEN_ROAD, OMEN_TEA, OMEN_TIN, OMENS, senseOf, TAG, TAG_TWIN, TEA_LEAF } from '../js/kaii.js';
 import { BROTHERS } from '../js/kaii_omen_scenes.js';
+import { useBagItem } from '../js/ration_use.js';
 import { createBlankState } from '../js/save_store.js';
 import { talkSoundOf } from '../js/talk_sound.js';
 import { renderEventDock, renderEventStage, SPOTS } from '../js/ui_event.js';
@@ -79,6 +80,17 @@ test('冷めないお茶は、司令本部へ帰ると必ず起き、終わる�
 test('「お茶を一杯」を見ていない人には、平田のせりふが変わる', () => {
   assert.match(talk(OMEN_TEA).pages[1].text, /出たッス/);
   assert.match(talk(OMEN_TEA, { eventCounts: { tea: 0 } }).pages[1].text, /九条少佐/);
+});
+
+test('九条の茶葉は、「名前を呼べ」を見るまで飲めず、飲むとツキ+2・気配-10', () => {
+  const { state, pages } = talk(OMEN_TEA);
+  assert.match(pages.at(-3).text, /飲まないように/);
+  assert.match(talk(OMEN_TEA, { eventCounts: { [OMEN_NAME]: 1 } }).pages.at(-3).text, /温かいうちに/);
+  const qty = () => state.items.find(({ id }) => id === TEA_LEAF)?.qty ?? 0;
+  assert.deepEqual([useBagItem(state, TEA_LEAF).ok, qty(), senseOf(state)], [false, 1, 30]);
+  const ready = { ...state, eventCounts: { ...state.eventCounts, [OMEN_NAME]: 1 } };
+  assert.equal(useBagItem(ready, TEA_LEAF).ok, true);
+  assert.deepEqual([ready.luck, senseOf(ready), ready.items.some(({ id }) => id === TEA_LEAF)], [6, 20, false]);
 });
 
 test('もらえるものと「気配」。合計は、当てると30、外すと60になる', () => {

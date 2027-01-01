@@ -56,6 +56,15 @@ test('1人ずつ補充兵と入れ替わり、育った能力と打順の場所�
   assert.equal(reloaded.team.find(({ id }) => id === 'akai_1').power, 77);
 });
 
+test('赤井男と替わる控えは、初めから「炊飯係」。前のセーブの「補充兵」も直るが、試合の前と途中では変えない', () => {
+  const nameIn = ({ team }) => team.find(({ id }) => id === 'bench_slugger').name;
+  const state = start();
+  assert.equal(nameIn(state), '炊飯係');
+  const old = { ...state, team: state.team.map((member) => (member.id === 'bench_slugger' ? { ...member, name: '補充兵2' } : member)) };
+  assert.equal(nameIn(syncRoster(old)), '炊飯係');
+  assert.equal(nameIn(syncRoster({ ...old, matchPrep: { week: 16 } })), '補充兵2');
+});
+
 test('食糧と体力が少なくても、0より下がらず、力尽きない', () => {
   const state = start({ food: 2, stamina: 3, luck: 0 });
   IDS.forEach(() => watch(state));
@@ -69,7 +78,8 @@ test('主人公も赤井男なら、隊員のほうに一文字が付く', () =>
 });
 
 test('どのページにも文があり、話す人は画面の中にいて、三兄弟の寝癖の話が毎回出る', () => {
-  AKAI_SCENES.forEach(({ pages }, step) => {
+  AKAI_SCENES.forEach(({ pages: opening, outcomes }, step) => {
+    const pages = [...opening, ...(outcomes?.hit.pages ?? [])];
     assert.ok(pages.some(({ text }) => text.includes('寝癖')), `${step + 1}回目`);
     for (let page = 0; page <= pages.length; page++) {
       const event = { id: 'akai', step, page };

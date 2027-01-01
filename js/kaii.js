@@ -6,6 +6,7 @@ import { hasItem } from './items.js';
 import { isAtShelf, isShelfKnown } from './island.js';
 
 export const TAG = 'tag_307'; // 三〇七札（items.js）
+export const TEA_LEAF = 'kujo_tea'; // 九条の茶葉（rations.js）。棚の「気配」を減らす。冷めないお茶と、密林の散歩でもらう
 export const TAG_FIND = 'tag_find'; // 名のない札。南方で拾う
 export const TAG_SEAT = 'tag_seat'; // 九つ目の棚。はじめて札を置いたとき
 export const TAG_BODY = 'tag_body'; // 白い落下傘。鬼哭島の外で起きる
@@ -44,7 +45,7 @@ export const DEEP_AWAY_CHANCE = 0.1; // 呼ぶ密林で、札を取っている�
 export const LAST_NIGHT = 'last_night'; // 終戦の夜。島へ寄るかを選ぶ
 export const BEYOND = 'beyond'; // 幕の向こう
 export const GATHER = 'gather'; // みんなが来る。仲間を選ぶ前
-export const SEATED = 'seated'; // 赤井男が、座らされる。一面の前
+export const SEATED = 'seated'; // 赤井男が、座らされる。幕の向こうの、すぐあと
 export const SPLIT = 'split'; // 分離。二面の前
 export const RETURN = 'return'; // 生還
 export const VANISH = 'vanish'; // 異界還リの、密林の場面
@@ -95,10 +96,15 @@ export function liftTag(state) {
   return true;
 }
 
+// 「気配」を増やしたり減らしたりした、怪異ルートの記録
+export const kaiiWithSense = (state, amount) => ({ ...kaiiOf(state), sense: Math.max(0, Math.min(FULL_SENSE, senseOf(state) + amount)) });
+
 export function addSense(state, amount) {
-  const { sense } = kaiiOf(state);
-  state.kaii = { ...kaiiOf(state), sense: Math.max(0, Math.min(FULL_SENSE, sense + amount)) };
+  state.kaii = kaiiWithSense(state, amount);
 }
+
+// 「名前を呼べ」を見るまでは、湯が沸かず、茶葉を飲めない（先に気配を減らすと、その話が起きなくなるため）
+export const canBrewTea = (state) => countOf(state, OMEN_NAME) > 0;
 
 // 戦線が変わる直前に呼ぶ。札を置いたまま島を出たなら、その週を残す
 export function noteDeparture(state, nextFront) {
@@ -108,7 +114,7 @@ export function noteDeparture(state, nextFront) {
 const isFindDue = (state) => state.front === 'south' && isShelfKnown(state) && !hasTag(state) && countOf(state, TAG_FIND) === 0
   && state.week <= TAG_FIND_LAST_WEEK && areHere(state, FIND_CAST);
 
-// 亡くなるのは、赤井三兄弟と入れ替わりに、炊事隊へ移った補充兵。だから、三兄弟が1人は来たあと
+// 死体で現れるのは、赤井三兄弟と入れ替わりに、炊事隊へ移った炊飯係……に見えるもの。だから、三兄弟が1人は来たあと
 function isBodyDue(state) {
   const { leftWeek } = kaiiOf(state);
   return isTagPlaced(state) && leftWeek !== null && state.front !== 'curse' && countOf(state, TAG_BODY) === 0 && countOf(state, 'akai') > 0
