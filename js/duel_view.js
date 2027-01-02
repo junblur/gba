@@ -16,6 +16,7 @@ import { decodeAsset } from './pixels.js';
 import { GASPAR_ART } from './gaspar_art.js';
 import { HAYASE_ART, HAYASE_OWN_ART } from './hayase_art.js';
 import { HIMURO_ART } from './himuro_art.js';
+import { MOERUO_ART } from './moeruo_art.js';
 import { AKAI_ART } from './akai_art.js';
 import { AMAGI_ART } from './amagi_art.js';
 import { SHISHIDOU_ART } from './shishidou_art.js';
@@ -84,7 +85,7 @@ const COLORS = {
 // 帽子のマークの中心（首の付け根から見た位置）
 const CAP_MARK = { x: 0, y: -40 };
 const SIDE_CAP_MARK = { x: -5, y: -40 };
-const UNCAPPED_ART = { ...HAYASE_ART, ...YUKIMURA_ART, ...TODOROKI_ART, ...KITOU_ART, ...MIKAGE_ART, ...HIMURO_ART, ...SHISHIDOU_ART, ...AMAGI_ART, ...SCORPION_ART, ...SHARK_ART }; // 野球帽をかぶらない相手（早瀬・雪村・轟・鬼頭・御影・氷室・獅子堂・天城・黒サソリ・シャーク）。チームのマークを入れない
+const UNCAPPED_ART = { ...HAYASE_ART, ...YUKIMURA_ART, ...TODOROKI_ART, ...KITOU_ART, ...MIKAGE_ART, ...HIMURO_ART, ...SHISHIDOU_ART, ...AMAGI_ART, ...SCORPION_ART, ...SHARK_ART, ...MOERUO_ART }; // 野球帽をかぶらない相手（早瀬・雪村・轟・鬼頭・御影・氷室・獅子堂・天城・黒サソリ・シャーク・燃エル男）。チームのマークを入れない
 const hasNoMark = (name) => Object.hasOwn(UNCAPPED_ART, name);
 const capMarkOf = (name) => (hasNoMark(name) ? null : name.startsWith('head_side_') ? SIDE_CAP_MARK : name.startsWith('head_') ? CAP_MARK : null);
 
@@ -406,7 +407,7 @@ export function batterHead(team, face, isHeadSide, rivalFace) {
 }
 
 // 手の部品。肌の色が違う相手は、その人の手を使う
-function handName(side, team, rivalFace) {
+export function handName(side, team, rivalFace) {
   const ownHand = `hand_${side}_${rivalFace}_${team}`;
   return team === RIVAL_LOOK && hasPart(ownHand) ? ownHand : `hand_${side}_${team}`;
 }

@@ -44,7 +44,6 @@ const TRAITS = {
     name: '統制球', gloss: '飛ばない球', note: '物資不足で、球が飛ばない。本塁打は半分ほど。足や小技がものを言う',
   },
 };
-export const PARK_TEAMS = Object.keys(TRAITS);
 
 // 柵のない球場「前線飛行場」。勝ち抜き戦（gauntlet.js）で、たまに、どの相手とも、ここで戦う。near が負なら、球も人も、それだけ奥まで行ける。
 // 柵ごえの当たりは、外野の奥へどこまでも転がる（hit_play.js の playOpen）。run は、走って本塁まで返る割合
@@ -52,10 +51,16 @@ export const OPEN = {
   ...PLAIN, isOpen: true, homer: [1.15, 1.15, 1.15], near: [[0, -34], [56, -38], [112, -34]], wall: 'none', high: [[0, 0]], long: [1.15, 1.15, 1.15], triple: 2, leap: 0, run: { base: 0.5, speed: 0.012, average: 50, min: 0.1, max: 0.85 },
   name: '前線飛行場', gloss: '柵のない草原', note: '柵がなく、外野を抜けた球はどこまでも転がる。柵ごえの本塁打はなく、足が速ければ、走って本塁まで返れる',
 };
+// 前線飛行場を本拠地にする部隊。ここに名前を書くと、その部隊との試合は、いつでも飛行場になる。
+// 景色（ballparks.js）・風（weather.js）・試合の前の画面・手引書の「球場の形」も、いっしょに変わる
+export const OPEN_HOMES = ['灰燼特攻飛行隊'];
+export const PARK_TEAMS = Object.keys(TRAITS); // 柵のある球場の部隊
 let isOpenField = false; // いまの試合が、飛行場で行われているか
 export const setOpenField = (isOpen) => { isOpenField = Boolean(isOpen); };
 export const isOnOpenField = () => isOpenField;
-export const traitsOf = (team) => (isOpenField ? OPEN : Object.hasOwn(TRAITS, team ?? '') ? TRAITS[team] : PLAIN);
+export const hasOpenHome = (team) => OPEN_HOMES.includes(team);
+export const isOpenAt = (team) => isOpenField || team === OPEN.name || hasOpenHome(team); // その部隊（か球場）の名前で、飛行場になるか
+export const traitsOf = (team) => (isOpenAt(team) ? OPEN : Object.hasOwn(TRAITS, team ?? '') ? TRAITS[team] : PLAIN);
 
 // ---- 形 ----
 export const nearAt = (team, x) => lerp(traitsOf(team).near, x);

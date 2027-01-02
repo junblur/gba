@@ -2546,7 +2546,7 @@ body {
 .fo-unit { position: absolute; top: 56px; display: flex; flex-direction: column; align-items: center; gap: 7px; width: 40%; }
 .is-own .fo-unit { left: 0; animation: foRamOwn 0.42s ease-out var(--hit) both; }
 .is-foe .fo-unit { right: 0; animation: foRamFoe 0.42s ease-out var(--hit) both; }
-.fo-badge { width: 96px; height: 96px; background: url('img/faceoff/badges.png?v=7224344e') calc(var(--n) * -96px) 0 / 864px 96px no-repeat; image-rendering: pixelated; filter: drop-shadow(3px 4px 0 rgba(0, 0, 0, 0.4)); }
+.fo-badge { width: 96px; height: 96px; background: url('img/faceoff/badges.png?v=ce67f8ea') calc(var(--n) * -96px) 0 / 960px 96px no-repeat; image-rendering: pixelated; filter: drop-shadow(3px 4px 0 rgba(0, 0, 0, 0.4)); }
 .fo-unit b { padding: 2px 6px; background: #17120c; color: #fff6dc; font: 900 14px/1.35 "Hiragino Mincho ProN", "Yu Mincho", "Noto Serif JP", serif; letter-spacing: 1px; white-space: nowrap; }
 .fo-unit b.is-long { max-width: 88px; text-wrap: balance; font-size: 11px; letter-spacing: 0; white-space: normal; text-align: center; }
 .fo-stage::after { content: ""; position: absolute; inset: 0; background: #fff8dc; opacity: 0; animation: foFlash 0.32s ease-out var(--hit) both; }
@@ -2575,8 +2575,8 @@ body {
 @media (prefers-reduced-motion: reduce) { .fo-stage::after { animation: none !important; } }
 
 /* 部隊名に添える小さい部隊章（js/team_badge.js）。1ドットを1pxで見せる */
-.tm-badge { --s: 16px; display: inline-block; flex: none; width: var(--s); height: var(--s); background: url('img/faceoff/badges_16.png?v=569a29b8') calc(var(--i) * var(--s) * -1) 0 / auto 100% no-repeat; image-rendering: pixelated; vertical-align: middle; }
-.tm-badge.is-large { --s: 24px; background-image: url('img/faceoff/badges_24.png?v=0ad3033d'); }
+.tm-badge { --s: 16px; display: inline-block; flex: none; width: var(--s); height: var(--s); background: url('img/faceoff/badges_16.png?v=82df3a15') calc(var(--i) * var(--s) * -1) 0 / auto 100% no-repeat; image-rendering: pixelated; vertical-align: middle; }
+.tm-badge.is-large { --s: 24px; background-image: url('img/faceoff/badges_24.png?v=b4a145a2'); }
 .tm-badge + span { margin-right: auto; }
 .sb-board .tm-badge, .bd-frame .tm-badge { margin-right: 2px; }
 .sb-board tr > th[scope="row"] { padding-left: 1px; }
@@ -3478,3 +3478,6 @@ button.hd-bar.is-pass { padding: 4px 8px; border-color: #b9c4d6; background: #1f
 /* 手引書の、山張りの図 */
 .hb-sit { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; padding: 8px; text-align: center; } .hb-sit div { padding: 6px 4px; border: 2px solid #2a2115; background: #fffbe9; }
 .hb-sit small, .hb-sit span, .hb-sit b { display: block; } .hb-sit small { font-size: 11px; font-weight: 800; } .hb-sit span { font-size: 13px; font-weight: 800; } .hb-sit b { margin-top: 3px; color: #2c4f8a; font-size: 17px; } .hb-sit .is-right { color: #b3261e; }
+.pf-strip { stroke: #b9a98a; stroke-width: 11; } .pf-dash { stroke: #f4ecd2; stroke-width: 1.6; stroke-dasharray: 9 7; }
+/* 灰カラ甦ル */
+.ar-layer.is-risen > b { color: #ffb347; font-size: 24px; text-shadow: 0 0 8px #d64a1e; } .bp-bar.is-waiting { visibility: hidden; } .bp-bar.is-risen { border-color: #ff8e28; background: #3d160a; } .bp-bar.is-risen > span { color: #ffc2a0; } .bp-bar.is-risen b { color: #ffb347; }

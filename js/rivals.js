@@ -1,7 +1,8 @@
-// 対戦相手6部隊と、番外試合（extra_matches.js）の海王団の名簿と設定。並びは打順（1番から）で、9番が投手。
+// 対戦相手6部隊と、番外試合（extra_matches.js）の海王団・灰燼特攻飛行隊の名簿と設定。並びは打順（1番から）で、9番が投手。
 // catching は守りの確かさ（捕球と肩力）。低いほど失策が多い（fielding_skill.js）。
 // type は shift.js の BATTER_TYPES。meet・power は、チームの戦力（enemyPower）への上乗せ。
 // adjust は、特殊能力で強くなりすぎる分を基礎の力から引く調整。能力を変えたら、ここも見直す。
+// adjust.speed は、部隊の全員の足に足す分。rises は、疲れ切ると1度だけ立ち上がる投手（ash_rise.js）。
 // legs は走者が走る割合、reliever は控え投手（いない部隊は、宿敵の投手が最後まで投げる）、move は宿敵の固有戦術（rival_staff.js）。
 // balance は、投手の疲れ・球速・采配と、自軍の固有の技（unique_moves.js）で変わった分を、安打の確率で戻す調整。attack は相手の安打、defend は自軍の安打への足し引き。
 // 試合のセーブには入れず、チーム名から毎回引く（前のセーブの試合もそのまま続けられる）
@@ -181,6 +182,28 @@ const RIVAL_TEAMS = {
         move: { name: '背びれ', line: '……もう、遅い。' } } },
     ],
   },
+  灰燼特攻飛行隊: {
+    branch: '航空兵', trait: '低く、速く。塁の上を飛びまわって、かき回す。',
+    catching: 60,
+    smallBall: 1.7,
+    adjust: { batting: 4, pitching: -10, speed: 12 },
+    legs: 0.26,
+    balance: { attack: 0.02, defend: -0.115 },
+    players: [
+      { name: '隼田', rank: '操縦士', pos: '遊', type: 'speed', abilities: ['steal_pro'] },
+      { name: '羽鳥', rank: '偵察員', pos: '二', type: 'contact', speed: 8 },
+      { name: '鷹取', rank: '操縦士', pos: '外', type: 'speed', abilities: ['shinsoku'] },
+      { name: '雷門', rank: '爆撃手', pos: '一', type: 'pull', abilities: ['taihou'] },
+      { name: '雲井', rank: '航空兵', pos: '外', type: 'normal', speed: 6 },
+      { name: '早坂', rank: '機銃手', pos: '三', type: 'speed' },
+      { name: '灰谷', rank: '整備兵', pos: '捕', type: 'normal' },
+      { name: '天野', rank: '通信兵', pos: '外', type: 'speed' },
+      { name: '燃エル男', look: 'moeruo', rank: '飛行隊長', pos: '投', type: 'normal', staminaStat: 48, abilities: ['fujimi', 'sogekishu', 'head_hunt'], rises: true, rival: {
+        epithet: '撃墜王', profile: '何度墜ちても帰ってくる航空兵。球を持つと、口が悪い。',
+        line: '今日は、良い試合にしましょう。',
+        move: { name: '火ノ玉', line: '墜としてやンよォ！' } } },
+    ],
+  },
 };
 
 function toPlayer(player, index, { smallBall, adjust }) {
@@ -193,7 +216,7 @@ function toPlayer(player, index, { smallBall, adjust }) {
     trajectory: type.trajectory,
     meet: type.meet + (player.meet ?? 0) + adjust.batting,
     power: type.power + (player.power ?? 0) + adjust.batting,
-    speed: type.speed ?? 0,
+    speed: (type.speed ?? 0) + (player.speed ?? 0) + (adjust.speed ?? 0),
     control: adjust.pitching,
     safety: type.safety,
     smallBall,

@@ -4,7 +4,7 @@
 // bridge は黒鉄大隊の球場で、大空襲のあとの南方。柵は継ぎ板で直し（fencePatch）、爆弾の穴は色の違う土で埋めてある（filled）
 // airfield は、柵のない飛行場（park_traits.js の OPEN）。地面の絵は airfield_view.js
 // 白い球が見えるよう、足元の雪（snow の grass）は少し青くする
-import { isOnOpenField } from './park_traits.js';
+import { isOpenAt } from './park_traits.js';
 
 const PARKS = {
   palm: {
@@ -149,7 +149,7 @@ export function filledHole(put, cx, cy, rx, ry, { edge, base }) {
   fill(rx, ry, base);
 }
 
-export const parkOf = (enemyTeam) => (isOnOpenField() ? AIRFIELD : Object.hasOwn(PARK_OF, enemyTeam ?? '') ? PARK_OF[enemyTeam] : PARKS.palm);
+export const parkOf = (enemyTeam) => (isOpenAt(enemyTeam) ? AIRFIELD : Object.hasOwn(PARK_OF, enemyTeam ?? '') ? PARK_OF[enemyTeam] : PARKS.palm);
 
 // 試合画面の枠に付けるクラス。ヤシの球場では付けない
 export const stageClassOf = (enemyTeam) => {

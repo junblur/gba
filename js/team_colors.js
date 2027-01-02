@@ -10,6 +10,7 @@ const MARKS = {
   shield: ['#######', '###.###', '#.....#', '###.###', '.##.##.', '..###..', '...#...'],
   hammer: ['.#######.', '.#######.', '.#######.', '....#....', '....#....', '....#....', '....#....'],
   planet: ['...###...', '..#####.#', '..######.', '#########', '.######..', '#.#####..', '...###...'],
+  flame: ['...#...', '...##..', '.#.###.', '.#####.', '###.###', '##...##', '.##.##.'],
   crown: ['#...#...#', '##.###.##', '#########', '#########', '.........', '#########'],
 };
 
@@ -48,6 +49,11 @@ const TEAMS = {
   海王団: {
     main: '#0f8fa3', mark: MARKS.planet, markColor: '#6fe6ee',
     colors: { cap: '#25304e', capShade: '#192139', capLight: '#43527c', brim: '#19a7b8', brimShade: '#0f7d8c', cloth: '#3b404d', clothShade: '#2a2e39', accent: '#e4e9f2', shoe: '#f1f3f9', shoeShade: '#b9c2d9', sock: '#19a7b8' },
+  },
+  // 灰の白と、飛行服の焦げ茶と、残り火の朱。燃エル男の服（moeruo.webp）に合わせる。番外試合の相手
+  灰燼特攻飛行隊: {
+    main: '#a4532a', mark: MARKS.flame, markColor: '#e2581e',
+    colors: { cap: '#d8d0c2', capShade: '#aaa094', capLight: '#f0eadf', brim: '#e2581e', brimShade: '#b03f12', cloth: '#87603a', clothShade: '#66452a', accent: '#4b342c', shoe: '#54403a', shoeShade: '#3a2a26', sock: '#e2581e' },
   },
 };
 const DEFAULT_TEAM = '第二遊撃隊';

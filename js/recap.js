@@ -8,7 +8,7 @@ const VIEW_KEYS = ['inning', 'inningNum', 'half', 'outs', 'runners', 'runnerName
 export function startRecap(m, sinceInning = m.inningNum) {
   m.line ??= createLine();
   const view = Object.fromEntries(VIEW_KEYS.filter((key) => m[key] !== undefined).map((key) => [key, structuredClone(m[key])]));
-  m.recap = { sinceInning, view, logCount: m.logs.length, plays: [] };
+  m.recap = { sinceInning, view, logCount: m.logs.length, plays: [], isRiseFirst: Boolean(m.riseScene) }; // 指示した打席で投手が立ち上がった（ash_rise.js）なら、その場面が先
 }
 
 export function addRecap(m, play, bases) {
