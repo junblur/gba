@@ -211,6 +211,20 @@ def embers(im):
     ball(im, 24, 27, 6)
 
 
+def jungle(im):
+    """密林義勇団。3枚の大きな葉を、風車のように広げて、真ん中に球。"""
+    lay(im, *(oval(x, y, 12.6) for x, y in around(6, 10.4, math.pi / 6)), tone=((214, 128, 40), (142, 78, 26), (248, 186, 96)))
+    lay(im, *(oval(x, y, 10.4) for x, y in around(6, 10.2, math.pi / 6)), tone=((26, 74, 52), (14, 46, 34), (52, 110, 78)))
+    for i in range(3):
+        turn = math.tau * i / 3 - math.pi / 2
+        at = lambda far, off: (24 + math.cos(turn) * far - math.sin(turn) * off, 24 + math.sin(turn) * far + math.cos(turn) * off)
+        lay(im, poly(at(3, 0), at(7, -5), at(13, -6.6), at(18, -3.6), at(20.4, .8), at(15, 4.4), at(9, 4.6)), tone=((104, 190, 74), (52, 126, 52), (178, 232, 120)))
+        for far in range(6, 18):     # 葉のすじ
+            x, y = at(far, 0)
+            im.putpixel((int(x), int(y)), (42, 104, 46, 255))
+    ball(im, 24, 24, 5.6)
+
+
 def guest(im):
     """他部隊との対戦の相手（だれの部隊でも同じ）。交差したバットと球。"""
     lay(im, poly((4, 3), (44, 3), (44, 28), (24, 46), (4, 28)), tone=CREAM)
@@ -220,7 +234,7 @@ def guest(im):
     ball(im, 24, 22, 6.5)
 
 
-BADGES = [supply, raider, peaks, gear, shield, hammers, crown, planet, embers, guest]
+BADGES = [supply, raider, peaks, gear, shield, hammers, crown, planet, embers, jungle, guest]
 
 # ---- 筆文字 ----
 WORD_SIZE, PAD = 34, 4
