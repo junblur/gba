@@ -1,4 +1,4 @@
-// 対戦相手6部隊と、番外試合（extra_matches.js）の海王団・灰燼特攻飛行隊の名簿と設定。並びは打順（1番から）で、9番が投手。
+// 対戦相手6部隊と、番外試合（extra_matches.js）の海王団・灰燼特攻飛行隊・密林義勇団の名簿と設定。並びは打順（1番から）で、9番が投手。
 // catching は守りの確かさ（捕球と肩力）。低いほど失策が多い（fielding_skill.js）。
 // type は shift.js の BATTER_TYPES。meet・power は、チームの戦力（enemyPower）への上乗せ。
 // adjust は、特殊能力で強くなりすぎる分を基礎の力から引く調整。能力を変えたら、ここも見直す。
@@ -202,6 +202,27 @@ const RIVAL_TEAMS = {
         epithet: '撃墜王', profile: '何度墜ちても帰ってくる航空兵。球を持つと、口が悪い。',
         line: '今日は、良い試合にしましょう。',
         move: { name: '火ノ玉', line: '墜としてやンよォ！' } } },
+    ],
+  },
+  密林義勇団: {
+    branch: '義勇兵', trait: '葉にまぎれ、音もなく忍びより、一瞬でしとめる。',
+    catching: 55,
+    smallBall: 1.6,
+    adjust: { batting: 4, pitching: 8, speed: 8 },
+    balance: { attack: 0.02, defend: -0.07 },
+    players: [
+      { name: '蔦谷', rank: '義勇兵', pos: '遊', type: 'speed' },
+      { name: '根津', rank: '斥候', pos: '二', type: 'contact', speed: 6 },
+      { name: '樹神', rank: '義勇兵', pos: '外', type: 'normal' },
+      { name: 'ラウ', look: 'rau', rank: '狩人', pos: '外', type: 'contact', speed: 14, abilities: ['hitchu'], hunts: true, guard: { arm: 90, defense: 62 }, rival: {
+        epithet: '密林ノ狩人', profile: '神出鬼没の、密林の狩人。葉にまぎれ、矢のような球を投げる。',
+        line: '……森は、もう君たちを見ている。',
+        move: { name: '一矢必中', line: '……見えた。' } } },
+      { name: '雨森', rank: '義勇兵', pos: '一', type: 'pull', abilities: ['taihou'] },
+      { name: '沢渡', rank: '伝令', pos: '外', type: 'speed' },
+      { name: '笹倉', rank: '義勇兵', pos: '三', type: 'normal' },
+      { name: '蓮見', rank: '衛生兵', pos: '捕', type: 'normal' },
+      { name: '樫村', rank: '義勇兵', pos: '投', type: 'normal', staminaStat: 55, abilities: ['sogekishu'] },
     ],
   },
 };

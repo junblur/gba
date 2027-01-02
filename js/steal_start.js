@@ -1,7 +1,8 @@
 // 奪塁の走り出し。投手の側から走者を見る。次の塁は画面の左。描く場所と時刻だけを決め、場面の順番は steal_view.js が決める
 import { parkOf } from './ballparks.js';
-import { batterHead, composePark, partName, penOf } from './duel_view.js';
+import { batterHead, composePark, handName, partName, penOf } from './duel_view.js';
 import { drawBag } from './home_play.js';
+import { veil } from './jungle_hunter_view.js';
 import { teamStyle } from './team_colors.js';
 
 const T = { go: 460, cross: 640, second: 800, third: 960 }; // 体を倒す・左足を交差して着く・2歩目・3歩目
@@ -51,7 +52,7 @@ function drawKicks(pen, middle, ms) {
   });
 }
 
-export function composeStart({ look, rivalFace, enemyTeam }, ms, W) {
+export function composeStart({ look, rivalFace, enemyTeam, isHidden = false }, ms, W) {
   const img = composePark(W, enemyTeam);
   const pen = { ...penOf(img) };
   const { grass, dirt, dirtEdge } = parkOf(enemyTeam).duel;
@@ -71,15 +72,17 @@ export function composeStart({ look, rivalFace, enemyTeam }, ms, W) {
   }
   drawKicks(pen, middle, ms);
   const isRunning = ms >= T.go + 60;
+  const before = isHidden ? img.data.slice() : null;
   pen.dyed(teamStyle(enemyTeam), (blit) => {
     pen.shadow(Math.round(x), GROUND - 1, 32);
     blit(`foot_left_${look}`, x + right[0], GROUND + right[1] - 1);
-    if (isRunning) blit(`hand_right_${look}`, x + hands[1][0], neck + hands[1][1]); // 奥の腕は、体に隠れる
+    if (isRunning) blit(handName('right', look, rivalFace), x + hands[1][0], neck + hands[1][1]); // 奥の腕は、体に隠れる
     blit(partName(`core_${chest}`, look), x + hipX, neck, lean, GROUND - 6);
     blit(`foot_${isRunning ? 'left' : 'right'}_${look}`, x + left[0], GROUND + left[1]);
     blit(batterHead(look, isRunning ? 'kiai' : 'base', isRunning, rivalFace), x + hipX - lean * 26, neck);
-    if (!isRunning) blit(`hand_right_${look}`, x + hands[1][0], neck + hands[1][1]);
-    blit(`hand_left_${look}`, x + hands[0][0], neck + hands[0][1]);
+    if (!isRunning) blit(handName('right', look, rivalFace), x + hands[1][0], neck + hands[1][1]);
+    blit(handName('left', look, rivalFace), x + hands[0][0], neck + hands[0][1]);
   });
+  if (before) veil(img, before, between(ms, T.go - 240, T.go + 60), ms); // 走り出すと、葉にまぎれて消える
   return img;
 }

@@ -11,6 +11,7 @@ const MARKS = {
   hammer: ['.#######.', '.#######.', '.#######.', '....#....', '....#....', '....#....', '....#....'],
   planet: ['...###...', '..#####.#', '..######.', '#########', '.######..', '#.#####..', '...###...'],
   flame: ['...#...', '...##..', '.#.###.', '.#####.', '###.###', '##...##', '.##.##.'],
+  leaf: ['....##.', '..####.', '.#####.', '.####.#', '.###.##', '..#.##.', '.#.....'],
   crown: ['#...#...#', '##.###.##', '#########', '#########', '.........', '#########'],
 };
 
@@ -54,6 +55,11 @@ const TEAMS = {
   灰燼特攻飛行隊: {
     main: '#a4532a', mark: MARKS.flame, markColor: '#e2581e',
     colors: { cap: '#d8d0c2', capShade: '#aaa094', capLight: '#f0eadf', brim: '#e2581e', brimShade: '#b03f12', cloth: '#87603a', clothShade: '#66452a', accent: '#4b342c', shoe: '#54403a', shoeShade: '#3a2a26', sock: '#e2581e' },
+  },
+  // 葉の緑と、赤い土の色。ラウの服（rau.webp）に合わせる。番外試合の相手
+  密林義勇団: {
+    main: '#1f7a4a', mark: MARKS.leaf, markColor: '#ffcf5a',
+    colors: { cap: '#1f7a4a', capShade: '#145634', capLight: '#45a26d', brim: '#b4502e', brimShade: '#8a3a20', cloth: '#a04a30', clothShade: '#783422', accent: '#3f8a4c', shoe: '#8a4f30', shoeShade: '#643621', sock: '#f2f2f6' },
   },
 };
 const DEFAULT_TEAM = '第二遊撃隊';

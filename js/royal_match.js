@@ -41,7 +41,7 @@ import { autoFoe, finishFoeDouble, startFoeDouble } from './foe_double.js'; impo
 import { autoRundown, catchRunner, finishRundown } from './rundown.js';
 import { advanceHalf, endIfSettled, firstHalf, orderWord } from './innings.js'; import { tickWarm } from './bullpen.js'; import { moundEdge, riseEdge, tryRise } from './ash_rise.js';
 import { countDeed } from './match_deeds.js';
-import { playHit, RUNNING_LABEL } from './hit_play.js'; import { EXTRA_OUT } from './extra_base.js'; import { foeWatch, isWatchStop, noteWatchEnd, ownWatch } from './record_watch.js'; import { noteBalls, pickFoeSit, straightMix, useSit } from './sit_on.js';
+import { playHit, RUNNING_LABEL } from './hit_play.js'; import { EXTRA_OUT } from './extra_base.js'; import { hideSpeed } from './jungle_hunter.js'; import { foeWatch, isWatchStop, noteWatchEnd, ownWatch } from './record_watch.js'; import { noteBalls, pickFoeSit, straightMix, useSit } from './sit_on.js';
 import { measureHomer } from './homer_far.js';
 import { rollOut } from './out_play.js';
 import { notePlay } from './player_record.js';
@@ -493,7 +493,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     })
     : null;
   const special = chosenTactic?.id === LOOSE ? playLoose(runnerNames, chosenTactic.kind, chosenTactic.who) : chosenTactic?.id === PASS.id ? playPass(runnerNames, (isOwnAttack ? activeBatter : enemyBatter).name) : m.half === 'bottom' && chosenTactic
-    ? playEnemyPlan(m, runnerNames, enemyBat, { speedOf: (name) => runSpeedOf(m, name), guard: stealGuard(ownCatcher, chosenTactic.id) + (pitAbBonus.runGuard ?? 0), hitProb, hrProb })
+    ? playEnemyPlan(m, runnerNames, enemyBat, { speedOf: (name) => runSpeedOf(m, name) + hideSpeed(m, name), guard: stealGuard(ownCatcher, chosenTactic.id) + (pitAbBonus.runGuard ?? 0), hitProb, hrProb })
     : catchRunner(m, ownSpecial, chosenTactic?.id, runnerNames);
   if (special?.kind === 'homerun' && traitsOf(m.enemyTeam).isOpen) special.label = '走打が激走弾！'; // 柵のない球場では、走って返る
   if (special && chosenTactic.id === 'safety') m.safetyCount = (m.safetyCount ?? 0) + 1;
@@ -614,7 +614,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   const outsAfterPlay = m.outs; if (!special?.keepsBatter) tryRise(m);
   const { cutter = null } = hit ?? {};
   const race = hit?.home ?? out?.home; // 本塁の勝負
-  const home = race?.isGoing || race?.isAsked ? { ...race, rivalFace: rivalFaceOf(m, nineOf(m).find(({ name, pos }) => (isOwnBatting ? pos === ({ second: '遊', third: '三' }[race.kind] ?? '捕') : name === race.name)) ?? enemyBatterOf(m)), runnerId: team.find(({ name }) => name === race.name)?.id ?? null, coverId: memberAt(fielders, race.kind === 'second' ? '遊' : '三')?.id } : null;
+  const home = race?.isGoing || race?.isAsked ? { ...race, ...(race.guard?.isHunter && race.isGoing && !race.isSafe ? { isSniped: true } : {}), rivalFace: rivalFaceOf(m, nineOf(m).find(({ name, pos }) => (isOwnBatting ? pos === ({ second: '遊', third: '三' }[race.kind] ?? '捕') : name === race.name)) ?? enemyBatterOf(m)), runnerId: team.find(({ name }) => name === race.name)?.id ?? null, coverId: memberAt(fielders, race.kind === 'second' ? '遊' : '三')?.id } : null;
   const isCutHome = (hit?.label ?? out?.label) === '本塁憤死';
   const wall = hit?.wall ?? out?.wall; // 塀ぎわで跳んだ人
   const parkNote = ground?.gloss ?? out?.gloss ?? (hit?.offWall != null ? traitsOf(m.enemyTeam).offWall.word : hit?.kind === 'homerun' && !hit.wall && traitsOf(m.enemyTeam).overSea ? '海へ、ドボン' : hit?.label === RUNNING_LABEL ? 'ランニング本塁打' : null);

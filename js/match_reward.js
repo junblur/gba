@@ -15,6 +15,7 @@ export const MATCH_REWARDS = {
   第二遊撃隊: { points: 20, items: [{ id: 'fruit', count: 2 }] },
   北嶺守備隊: { points: 25, items: [{ id: 'tobacco_homare', count: 1 }] },
   鉄甲連隊: { points: 30, items: [{ id: 'tobacco_homare', count: 2 }] },
+  密林義勇団: { points: 35, items: [{ id: 'tobacco_homare', count: 2 }] }, // 番外試合
   近衛独立隊: { points: 40, items: [{ id: 'tobacco_hikari', count: 1 }] },
   灰燼特攻飛行隊: { points: 45, items: [{ id: 'tobacco_hikari', count: 1 }] }, // 番外試合
   黒鉄大隊: { points: 50, items: [{ id: 'tobacco_hikari', count: 2 }] },

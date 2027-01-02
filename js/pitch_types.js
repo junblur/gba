@@ -46,6 +46,7 @@ const RIVAL_PITCHES = {
   近衛独立隊: { speedKmh: 138, breakingBalls: [{ name: 'カーブ', lv: 4 }, { name: '高速シンカー', lv: 3 }] },
   黒鉄大隊: { speedKmh: 148, breakingBalls: [{ name: 'フォーク', lv: 5 }, { name: 'ナックル', lv: 3 }] },
   海王団: { speedKmh: 150, breakingBalls: [{ name: 'カットボール', lv: 5 }, { name: 'スローカーブ', lv: 4 }] }, // 新しい特別な球「ヴォイドファング」ができたら、ここへ足す
+  密林義勇団: { speedKmh: 139, breakingBalls: [{ name: 'チェンジアップ', lv: 3 }, { name: 'シンカー', lv: 3 }] },
   灰燼特攻飛行隊: { speedKmh: 146, breakingBalls: [{ name: '昇球', lv: 3 }, { name: 'シュート', lv: 4 }] },
   帝国選抜隊: { speedKmh: 152, breakingBalls: [{ name: 'スライダー', lv: 5 }, { name: 'フォーク', lv: 5 }, { name: '昇球', lv: 4 }] },
 };
