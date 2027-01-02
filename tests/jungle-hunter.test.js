@@ -2,12 +2,14 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { outfielderOf, tryExtra } from '../js/extra_base.js';
 import { EXTRA_MATCHES, openExtraMatches } from '../js/extra_matches.js';
+import { planField } from '../js/fielding.js';
 import { rivalNine } from '../js/fielding_skill.js';
 import { createHeroAndTeam, ensureNineMembers } from '../js/flow.js';
 import { playHit } from '../js/hit_play.js';
 import { composeHomePlay } from '../js/home_play.js';
-import { hideSpeed, HUNT, hunterInCenter, LURK_LABEL, rollLurk, rollSniper } from '../js/jungle_hunter.js';
+import { hideSpeed, HUNT, hunterInCenter, LURK_LABEL, lurkerFor, rollLurk, rollSniper } from '../js/jungle_hunter.js';
 import { composeLurk, LURK_MS } from '../js/jungle_hunter_view.js';
+import { rollOut } from '../js/out_play.js';
 import { rollGround, traitsOf } from '../js/park_traits.js';
 import { applyMatchTactic, createRoyalMatchState, createStoryPrep } from '../js/royal_match.js';
 import { rivalTeam } from '../js/rivals.js';
@@ -41,6 +43,18 @@ test('捕られたら凡退になり、無死か1死の3塁の走者だけが返
     const result = play(outs);
     assert.deepEqual([result.kind, result.label, result.outs, result.runs, result.wall.name], ['out', LURK_LABEL, 1, runs, 'ラウ']);
   }
+});
+
+test('映像が出る打席では、1度見るまで、ただの凡退も飛び出して捕る形で見せる。アウトの数と走者は変わらない', () => {
+  assert.equal(lurkerFor(at(), { fielders }, true).name, 'ラウ');
+  for (const [over, isShown] of [[{}, false], [{ hasSeenLurk: true }, true], [{ half: 'bottom' }, true]]) assert.equal(lurkerFor(at(over), { fielders }, isShown), null);
+  const lurker = lurkerFor(at(), { fielders }, true);
+  const rolls = [true, false].map((has) => Array.from({ length: 400 }, () => rollOut([false, false, false], 0, { sac: 0, double: 0, advance: 0 }, { names: [null, null, null], park: TEAM, fielders, lurker: has ? lurker : null, tendency: 'normal' })));
+  const caught = rolls[0].filter(({ wall }) => wall?.isLurk);
+  assert.ok(caught.length > 0 && caught.every(({ label, outs, runs, bases }) => label === LURK_LABEL && outs === 1 && !runs && !bases.some(Boolean)));
+  assert.ok(rolls[1].every(({ wall }) => !wall?.isLurk));
+  const plan = planField({ kind: 'out', label: LURK_LABEL, runs: 0, field: { shift: 'normal', tendency: 'ground', trajectory: 2, before: [false, false, false], after: [false, false, false], outsBefore: 0, outs: 1, park: TEAM, outAt: null, roll: [0.4, 0.5, 0.5], ...caught[0].field } });
+  assert.ok(plan.clashMs > 0); // 飛び出す大写しが、映像にはさまる
 });
 
 test('精密射撃は、肩が強く、無茶な走塁でも、いどむかをきかれる', () => {

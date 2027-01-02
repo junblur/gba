@@ -91,10 +91,15 @@ export function parkOdds(odds, team, { tendency = 'normal', isLeft = false }) {
 }
 
 // 長打が柵に当たるか。当たれば、その向き（0〜2）
-export function rollOffWall(team, random = Math.random) {
-  const { offWall } = traitsOf(team);
-  return offWall && random() < offWall.share ? offWall.sides[Math.floor(random() * offWall.sides.length)] : null;
+export function rollOffWall(team, random = Math.random, isFirst = false) {
+  const { offWall, ...own } = traitsOf(team);
+  const isRaised = isFirst && !offWall?.isStuck && Object.keys(GROUNDS).some((id) => own[id]); // 地面のくせがある球場だけ
+  return offWall && random() < (isRaised ? FIRST.wall : offWall.share) ? offWall.sides[Math.floor(random() * offWall.sides.length)] : null;
 }
+
+// 本編では、どの球場でも1試合しか戦わない。そこで、作戦を指示した打席（映像が出る）では、その試合で球場のくせを1度見るまで、この割合に上げる（isFirst）。見たあとは、ふだんの割合
+// wall は、長打が壁や帆柱に当たる割合。雪の壁は、もとから多いので上げない
+export const FIRST = { bough: 0.18, mud: 0.06, hole: 0.07, sway: 0.07, ice: 0.06, wall: 0.5 };
 
 export const DUST_LOST = 0.025; // 砂塵の日に、外野へのフライを見失う割合（weather.js の isDusty）
 // look は、守備の映像（fielding.js）での動き
@@ -108,15 +113,15 @@ const GROUNDS = {
   lost: { label: '見失ウ', gloss: '白い球が雪にまぎれる', text: 'の打球を、雪にまぎれて見失った！ 安打！' },
 };
 // 枝に当たるはずの球を、たまにオランウータンが受けて、ぽいっと落とす。場面は bough_view.js
-// 本編では1試合しか戦わないので、指示した打席（映像が出る）では、1度見るまで起きやすくし、最初は必ずオランウータンにする
+// 最初の1回（FIRST）は、必ずオランウータンにする
 const APE_SHARE = 0.3;
-const FIRST_BOUGH = 0.18;
 const APE = { gloss: '森の人が受けて落とす', text: 'の高い打球を、枝の上のオランウータンが受けて、ぽいっと落とした！ 安打！', wall: { isBough: true, isApe: true } };
 
 // 打ち取ったはずの打球が、地面のせいで安打になるか。legHit は、固有の技で内野安打になる割合
 export function rollGround(team, legHit = 0, random = Math.random, isDusty = false, isFirst = false) {
   const own = traitsOf(team);
-  const traits = { ...own, ...(isFirst && own.bough ? { bough: FIRST_BOUGH } : {}), ...(isDusty ? { dust: DUST_LOST } : {}) };
+  const raised = isFirst ? Object.fromEntries(Object.keys(FIRST).filter((id) => own[id]).map((id) => [id, FIRST[id]])) : {};
+  const traits = { ...own, ...raised, ...(isDusty ? { dust: DUST_LOST } : {}) };
   let rest = random() - legHit;
   if (rest < 0) return { label: '内野安打', text: ' 内野安打！' };
   const kind = Object.keys(GROUNDS).find((id) => (rest -= traits[id]) < 0);
