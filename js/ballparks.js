@@ -51,6 +51,22 @@ const PARKS = {
       tree: { k: [40, 58, 42], g: [66, 94, 52], m: [92, 118, 60], s: [142, 144, 76] },
     },
   },
+  jungle: {
+    name: 'jungle', stageClass: 'is-jungle',
+    dapple: [[126, 172, 78], [160, 196, 96]],
+    duel: {
+      grass: [[74, 130, 66], [64, 118, 60]],
+      mound: [196, 116, 76], dirt: [180, 98, 62], dirtEdge: [138, 70, 46], dirtMark: [146, 74, 48],
+      fence: [112, 84, 54], fenceDark: [68, 52, 38],
+    },
+    field: {
+      grass: [[74, 130, 66], [64, 118, 60]],
+      dirt: [180, 98, 62], dirtEdge: [138, 70, 46], mound: [196, 116, 76],
+      fence: [112, 84, 54], fenceTop: [164, 130, 82],
+      ground: { base: [22, 54, 42], shade: [16, 42, 34] },
+      tree: { k: [14, 42, 34], g: [30, 78, 48], m: [48, 108, 56], s: [96, 156, 70] },
+    },
+  },
   hq: {
     name: 'hq', stageClass: 'is-hq', isMown: true, isRaked: true,
     duel: {
@@ -110,7 +126,7 @@ const AIRFIELD = {
     dirt: [204, 168, 112], dirtEdge: [172, 138, 88], mound: [214, 180, 124], fence: [134, 104, 70], fenceTop: [198, 168, 118],
   },
 };
-const PARK_OF = { 海王団: PARKS.deck, 北嶺守備隊: PARKS.snow, 鉄甲連隊: PARKS.west, 近衛独立隊: PARKS.hq, 帝国選抜隊: PARKS.hq, 黒鉄大隊: PARKS.bridge };
+const PARK_OF = { 海王団: PARKS.deck, 北嶺守備隊: PARKS.snow, 鉄甲連隊: PARKS.west, 近衛独立隊: PARKS.hq, 帝国選抜隊: PARKS.hq, 黒鉄大隊: PARKS.bridge, 密林義勇団: PARKS.jungle };
 
 // 雪から草がのぞく所。ふちを波打たせる。塁や本塁と見まちがえないよう、丸くそろえない
 export function barePatch(put, cx, cy, rx, ry, color) {
@@ -147,6 +163,16 @@ export function filledHole(put, cx, cy, rx, ry, { edge, base }) {
   };
   fill(rx + 1, ry + 1, edge);
   fill(rx, ry, base);
+}
+
+// 木漏れ日。枝のすき間からさす光の丸い跡。塁や球と見まちがえないよう、草の色のまま明るくする
+export function sunSpot(put, cx, cy, rx, ry, [edge, light]) {
+  for (const [a, b, color] of [[rx, ry, edge], [rx * 0.62, ry * 0.55, light]]) {
+    for (let y = Math.ceil(cy - b); y <= cy + b; y++) {
+      const half = a * Math.sqrt(Math.max(0, 1 - ((y - cy) / (b + 0.3)) ** 2));
+      for (let x = Math.round(cx - half); x <= cx + half; x++) if ((x + y) % 2 || a !== rx || Math.abs(x - cx) < half - 2) put(x, y, color);
+    }
+  }
 }
 
 export const parkOf = (enemyTeam) => (isOpenAt(enemyTeam) ? AIRFIELD : Object.hasOwn(PARK_OF, enemyTeam ?? '') ? PARK_OF[enemyTeam] : PARKS.palm);

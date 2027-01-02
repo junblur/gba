@@ -14,10 +14,10 @@ import { renderLineupScreen } from '../js/ui_lineup.js';
 const SCENE = { inning: 5, isScoring: false, lead: 0, conditions: {}, suppressRed: false };
 const newState = (week = 16) => ensureNineMembers({ week, morale: 50, items: [], eventFlags: {}, team: createHeroAndTeam('前田', '遊') });
 
-test('番外試合の2部隊も入れた8部隊とも、守備位置のそろった9人と宿敵がいて、名前は重ならない', () => {
+test('番外試合の3部隊も入れた9部隊とも、守備位置のそろった9人と宿敵がいて、名前は重ならない', () => {
   const names = TEAM_NAMES.flatMap((team) => rivalTeam(team).players.map(({ name }) => name));
-  assert.equal(names.length, 72);
-  assert.equal(new Set([...names, ...newState().team.map(({ name }) => name)]).size, 72 + newState().team.length);
+  assert.equal(names.length, 81);
+  assert.equal(new Set([...names, ...newState().team.map(({ name }) => name)]).size, 81 + newState().team.length);
   for (const { enemyTeam } of [...ROYAL_MATCH_SCHEDULE, ...EXTRA_MATCHES]) {
     const { name, players } = rivalTeam(enemyTeam);
     assert.equal(name, enemyTeam);
@@ -81,7 +81,7 @@ test('打者の名札に、弾道の数字と、計算に使う力のアルフ�
   Object.assign(match, { half: 'top', batterIndex: 0 });
   assert.equal(grades(), '3SCF');
   Object.assign(match, { half: 'bottom', enemyTeam: '帝国選抜隊', enemyPower: 78, enemyBatterIndex: 3 });
-  assert.equal(grades(), '4CAB'); // 獅子堂: 弾道4・巧打72・長打力83・走力78
+  assert.equal(grades(), '4CAB'); // 獅子堂: 弾道4・巧打81・長打力83・走力78
 });
 
 test('投手の名札に、持久力と制球のアルファベットが出る', () => {

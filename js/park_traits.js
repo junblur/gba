@@ -11,7 +11,7 @@ const lerp = (points, x) => {
 // homer・long は、左・中・右ごとの、本塁打と長打の出やすさ（倍）。triple は三塁打、error は失策、leap は塀際で跳ぶ割合（倍）。
 // offWall は、長打が柵に当たる割合と向き（isStuck なら、うまって跳ね返らない）。mud（ぬかるみ）・hole（穴）・ice（凍った地面）・lost（白い球を見失う）は、打ち取った打球が安打に変わる割合
 // offWall の at は、柵でなく、その場所の物（帆柱）に当たるとき。sway は、船の揺れでゴロが曲がって安打になる割合。overSea は、本塁打が柵の先のどれだけ遠く（海）へ落ちるか
-const PLAIN = { near: [[0, 0]], wall: 'plank', high: [[0, 8]], tall: [], homer: [1, 1, 1], long: [1, 1, 1], triple: 1, error: 1, leap: 1, offWall: null, mud: 0, hole: 0, ice: 0, lost: 0, dust: 0, sway: 0, overSea: 0 };
+const PLAIN = { near: [[0, 0]], wall: 'plank', high: [[0, 8]], tall: [], homer: [1, 1, 1], long: [1, 1, 1], triple: 1, error: 1, leap: 1, offWall: null, mud: 0, hole: 0, ice: 0, lost: 0, bough: 0, dust: 0, sway: 0, overSea: 0 };
 const HQ = {
   ...PLAIN, near: [[0, 0], [56, -3], [112, 0]], high: [[0, 9]], homer: [0.92, 0.85, 0.92], triple: 1.3, error: 0.7, offWall: { share: 0.2, sides: [0, 1, 2], word: '柵に当たる' },
   name: '整ッタ芝', gloss: '広くてクセがない', note: '左右が同じ形で、広い。よく手入れされ、失策が少ない',
@@ -38,6 +38,10 @@ const TRAITS = {
   海王団: {
     ...PLAIN, near: [[0, 12], [30, 7], [56, -4], [82, 7], [112, 12]], wall: 'rail', high: [[0, 7]], homer: [1.4, 0.7, 1.4], long: [0.9, 1.25, 0.9], triple: 1.2, leap: 1.4, offWall: { share: 0.25, sides: [1], at: MAST_AT, word: '帆柱に当たる' }, sway: 0.026, overSea: 27,
     name: '揺レル甲板', gloss: '左右が近く、中が深い', note: '船の形。左右は本塁打が出やすく、球は海へ落ちる。船が揺れると、ゴロが曲がって安打になる。中堅の帆柱に当たることもある',
+  },
+  密林義勇団: {
+    ...PLAIN, near: [[0, 4], [56, 1], [112, 4]], wall: 'ivy', high: [[0, 13]], homer: [0.75, 0.75, 0.75], bough: 0.022,
+    name: '密林ノ奥', gloss: '枝が空をおおう', note: '外野の上に枝が張り出し、高く上がった球は、当たって落ちることがある',
   },
   帝国選抜隊: {
     ...HQ, homer: [0.5, 0.45, 0.5], long: [0.85, 0.85, 0.85],
@@ -100,6 +104,7 @@ const GROUNDS = {
   ice: { label: '滑リ球', gloss: '凍った地面で速い', text: 'の打球が、凍った地面をすべって抜けた！ 安打！' },
   sway: { label: '揺レ球', gloss: '船が揺れて曲がる', text: 'のゴロが、船の揺れで曲がった！ 安打！' },
   dust: { label: '見失ウ', gloss: '砂ぼこりで見えない', text: 'の打球を、砂ぼこりで見失った！ 安打！' },
+  bough: { label: '枝ニ当ル', gloss: '枝に当たって落ちる', text: 'の高い打球が、張り出した枝に当たって落ちた！ 安打！' },
   lost: { label: '見失ウ', gloss: '白い球が雪にまぎれる', text: 'の打球を、雪にまぎれて見失った！ 安打！' },
 };
 // 打ち取ったはずの打球が、地面のせいで安打になるか。legHit は、固有の技で内野安打になる割合

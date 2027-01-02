@@ -128,12 +128,12 @@ export function cut(img, left, top) {
 export function composeSteal(scene, sinceMs, W = VIEW_W) {
   const { isSafe, isOwnBatting, enemyTeam } = scene;
   const ms = sinceMs - START_MS;
-  const startOf = (look, rivalFace) => composeStart({ look: look ?? 'rival', rivalFace, enemyTeam }, sinceMs, W);
+  const startOf = (look, rivalFace) => composeStart({ look: look ?? 'rival', rivalFace, enemyTeam, isHidden: scene.isHidden }, sinceMs, W);
   if (ms < 0 && scene.partner) return stack(startOf(scene.runnerLook, scene.runnerFace), startOf(scene.partnerLook, scene.partnerFace)); // 一・二塁の重盗。2人が同時に走り出す
   if (ms < 0) return cut(startOf(scene.runnerLook, scene.runnerFace), Math.round((W - ZOOM.w) / 2), VIEW_H - ZOOM.h);
   if (ms < T.end) return composeCatcherThrow({ catcherLook: scene.catcherLook, rivalFace: scene.catcherFace, enemyTeam }, ms, W);
   return composeHomePlay({
-    runnerLook: scene.runnerLook, catcherLook: scene.coverLook, rivalFace: isOwnBatting ? scene.coverFace : scene.runnerFace, isSafe, enemyTeam, isBag: true, isCoverLeft: scene.isCoverLeft,
+    runnerLook: scene.runnerLook, catcherLook: scene.coverLook, rivalFace: isOwnBatting ? scene.coverFace : scene.runnerFace, isSafe, enemyTeam, isBag: true, isCoverLeft: scene.isCoverLeft, isHidden: scene.isHidden,
   }, ms - T.end + SLIDE_SKIP_MS, W);
 }
 

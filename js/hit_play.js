@@ -3,6 +3,7 @@ import { throwHome } from './ability_moments.js';
 import { EXTRA_OUT, extraText, tryExtra } from './extra_base.js';
 import { advanceTrailer, decideThrow, guardFor, throwText } from './throw_choice.js';
 import { homeRate, isAskedHome, isLateClose, isTriple, runHome } from './home_rules.js';
+import { HUNT, LURK_LABEL, rollLurk, rollSniper, SNIPE_LABEL } from './jungle_hunter.js';
 import { rollOffWall, traitsOf } from './park_traits.js';
 import { formatRunners } from './runners.js';
 import { playWall, rollWall } from './wall_catch.js';
@@ -35,6 +36,11 @@ export function playHit(m, { bases, names, odds, homerRate, dive: diveResult, fi
   if (dive?.result === 'catch') {
     return { kind: 'out', label: '好捕', runs: 0, outs: 1, runners: formatRunners(bases), names, text: `${batterName} 好捕に倒れる！（${m.outs + 1}死）`, cutter: null, home: null, dive, isDivable: true };
   }
+  const lurk = isHomer || dive ? null : rollLurk(m, { fielders, sides, shift, isLong }, random); // 神出鬼没
+  if (lurk) {
+    const { runs, bases: next, names: kept } = playWall(bases, names, m.outs, advances);
+    return { kind: 'out', label: LURK_LABEL, runs, outs: 1, runners: formatRunners(next.map(Boolean)), names: kept, text: `${batterName}の抜けそうな当たりを、葉の中から${lurk.name}が飛び出して捕った！${runs ? '3塁走者は返って1点' : ''}（${m.outs + 1}死）【${LURK_LABEL}】`, cutter: null, home: null, dive: null, isDivable: false, wall: lurk };
+  }
   const isTripled = isLong && isTriple(speed, random, odds.triple) && dive?.result !== 'stop';
   const swung = isHalted ? 'triple' : isHomer ? 'homerun' : isTripled ? 'triple' : isLong && dive?.result !== 'stop' ? 'double' : 'single';
 
@@ -45,8 +51,9 @@ export function playHit(m, { bases, names, odds, homerRate, dive: diveResult, fi
   // 単打で2塁に走者がいれば、本塁へ走るかの勝負になる。前に落として止めた打球では、走れない
   const canRun = kind === 'single' && !isLong && bases[1] && dive?.result !== 'stop';
   const guard = canRun ? guardFor(m, { fielders, sides, shift }, random) : null; // 守りで、球を追う外野手。飛びついたあと（dive）は、返球をきかない
-  const rate = canRun ? Math.min(0.96, Math.max(0.08, homeRate({ speed: runSpeed, fielders, outs: m.outs, score: odds.score, depth: random() }) - (guard?.edge ?? 0))) : 0;
-  const race = canRun ? { ...runHome(rate, { choice: isAskedHome(m, ids) ? m.homeChoice : undefined, canAsk: isAskedHome(m, ids), isLate: isLateClose(m) }, random), name: names[1] } : null;
+  const sniper = canRun ? rollSniper(m, { fielders, sides, shift }, random) : null; // 精密射撃
+  const rate = canRun ? Math.min(0.96, Math.max(0.08, homeRate({ speed: runSpeed, fielders, outs: m.outs, score: odds.score, depth: random() }) - (guard?.edge ?? 0) - (sniper ? HUNT.throwCut : 0))) : 0;
+  const race = canRun ? { ...runHome(rate, { choice: isAskedHome(m, ids) ? m.homeChoice : undefined, canAsk: isAskedHome(m, ids), isLate: isLateClose(m) }, random), name: names[1], ...(sniper ? { guard: sniper } : {}) } : null;
   const { home, isConceded, isForced } = decideThrow(m, race, { guard: dive ? null : guard, runSpeed, will: race ? random() : 1 }); // 守る側が、どこへ投げるか
   const thrower = race?.isGoing && !isRunnerFree ? throwHome(fielders, random) : null;
   const cutter = isConceded ? null : thrower;
@@ -78,7 +85,7 @@ export function playHit(m, { bases, names, odds, homerRate, dive: diveResult, fi
     extra: { from: kind, base: extra.base, isGoing: extra.isGoing, isSafe: extra.isSafe, at: extra.home.guard.at },
   };
   const moveText = isConceded ? throwText(m, home, bases[0]) : hasMoved ? ` そのすきに、${bases[0] ? '1塁の走者は3塁へ' : '打者は2塁へ'}` : '';
-  const cutText = isCut ? ` 2塁の${names[1]}は、${cutter ? `${cutter.name}の返球で` : ''}本塁憤死！（${m.outs + 1}死）${cutter ? '【曳光弾】' : ''}` : '';
+  const cutText = isCut ? ` 2塁の${names[1]}は、${cutter ? `${cutter.name}の返球で` : sniper ? `${sniper.name}の矢のような返球で` : ''}本塁憤死！（${m.outs + 1}死）${cutter ? '【曳光弾】' : sniper ? `【${SNIPE_LABEL}】` : ''}` : '';
   return {
     kind, label: isCut ? '本塁憤死' : isStuck ? STUCK_LABEL : isRolling && !isHalted ? RUNNING_LABEL : '', runs, outs, runners: formatRunners(next), names: isCut ? [names[0], null, names[2]] : names,
     text: `${batterName}${isStuck ? 'の打球が雪の壁にうまり、規定二塁打' : isRolling ? `の打球は草原の奥へ！ 走って${isHalted ? '三塁打' : '、走って、激走弾'}` : ` ${LABELS[kind]}`}！${runs > 0 ? `${runs}点` : ''}${moveText}${cutText}`, cutter, home: cutter ? null : home, dive, isDivable: !isHomer && !isTripled, chaseAt: guard?.at ?? null, wall: isPerfect ? null : wall, isPerfect, offWall,

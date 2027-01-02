@@ -5,6 +5,7 @@ const SAND = [[206, 178, 122], [190, 160, 104], [150, 120, 74]]; // 明るい面
 const DRUM = [[164, 84, 52], [128, 62, 42], [196, 122, 82]];
 const SNOW = [[250, 253, 255], [226, 237, 246], [190, 209, 226], [150, 176, 202]];
 const IRON = [[112, 116, 126], [92, 96, 106], [70, 73, 82], [146, 150, 158]];
+const IVY = [[18, 51, 42], [30, 80, 52], [56, 118, 60], [104, 166, 76]];
 const PATCH_EVERY = 5; // 柵の板の、何枚に1枚が継ぎ板か
 const wave = (x) => Math.sin(x / 7) + 0.6 * Math.sin(x / 3.1 + 1);
 
@@ -37,6 +38,19 @@ const PAINT = {
     if (share < 0.22) return SNOW[0];
     if ((x * 7 + down * 13) % (31 * size) < size) return SNOW[2];
     return share < 0.6 ? SNOW[1] : share < 0.86 ? SNOW[2] : SNOW[3];
+  },
+  // つるとツタにうもれた板。葉のかたまりの上の側が明るい。ところどころに、大きな赤い花
+  ivy(x, down, high, { fence }, size = 1) {
+    const at = x / size;
+    const [deep, tall] = [down / size, high / size];
+    const spot = ((Math.floor(at) % 53) + 53) % 53;
+    const far = Math.hypot((spot - 30) * 0.75, deep - tall + 4);
+    if (far < 3.4) return far < 1.2 ? [44, 24, 20] : [206, 66, 46];
+    const [cell, row] = [Math.floor((at + (Math.floor(deep / 4) % 2) * 3) / 6), Math.floor(deep / 4)];
+    const roll = Math.abs(Math.sin(cell * 12.9 + row * 78.2) * 43758.5) % 1;
+    if (roll < 0.1 && deep > 3) return fence;
+    const lit = deep % 4 + Math.sin(at * 1.7 + row * 2) * 1.2;
+    return lit < 0.9 ? IVY[3] : lit < 2 ? IVY[2] : lit < 3.2 ? IVY[1] : IVY[0];
   },
   // 戦車の倉庫の、鉄の壁。びょうを打った板を並べる
   iron(x, down, high, _colors, size = 1) {

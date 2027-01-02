@@ -26,7 +26,7 @@ test('絵の枚数が、部隊の数と対戦用の1つに合っている', () =
 test('対戦の相手は、物語の部隊と同じ名前でも共通の部隊章になる', () => {
   assert.equal(badgeIndex('帝国選抜隊', true), COMMON_BADGE);
   assert.equal(badgeIndex('前田隊', true), COMMON_BADGE);
-  assert.match(renderTeamBadge('帝国選抜隊', { isGuest: true, isLarge: true }), /is-large" style="--i:9"/);
+  assert.match(renderTeamBadge('帝国選抜隊', { isGuest: true, isLarge: true }), /is-large" style="--i:10"/);
 });
 
 test('対戦の相手の長い名前は、先頭の2文字と「隊」にする', () => {
@@ -41,5 +41,5 @@ test('得点板と得点ボードに、部隊章と略称が出る', () => {
   const view = { ...matchWith({ half: 'top' }), outs: 0 };
   const plays = [{ half: 'top', inningNum: 1, runs: 0, kind: 'out', outs: 1, bases: [false, false, false], name: '前田', label: '凡打' }];
   const [scene] = boardScenes(matchWith({ enemyTeam: '帝国選抜隊', isGuest: true, half: 'top', recap: { view, plays } }));
-  assert.match(renderBoardFace(scene), /is-large" style="--i:9"[^>]*><\/i>帝国隊/);
+  assert.match(renderBoardFace(scene), /is-large" style="--i:10"[^>]*><\/i>帝国隊/);
 });

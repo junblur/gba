@@ -18,6 +18,7 @@ const USUAL_CHANCE = 0.7; // よく吹く風向き（と、その両どなり）
 const CLEAR_SHARE = 0.65; // 雨や雪でない日のうち、晴れの割合
 export const PARK_LIST = [...new Set(Object.values(PARKS))]; // 手引書に並べる分
 PARKS.海王団 = { ...PLAIN, facing: 8, speed: [2, 10], wet: 0.18, turn: 6, name: '潮風', gloss: 'しおかぜ', note: '海の上は、風向きが変わりやすい' }; // 番外試合の相手なので、手引書には並べない
+PARKS.密林義勇団 = { ...PLAIN, facing: 6, speed: [0, 3], wet: 0.5, name: '驟雨', gloss: 'しゅうう', note: '風は通らないが、激しい雨が多い' }; // 番外試合
 export const OPEN_PARK = '前線飛行場'; // 勝ち抜き戦で、たまに使う球場（park_traits.js の OPEN）
 PARKS[OPEN_PARK] = { ...PLAIN, facing: 3, speed: [2, 9], wet: 0.18, name: '草原ノ風', gloss: 'そうげんのかぜ', note: 'さえぎる物がなく、いつも風がある' };
 export const parkOf = (weather) => PARKS[weather?.park] ?? PLAIN;

@@ -4,7 +4,7 @@ import { memberAt } from './fielding_skill.js';
 
 const AVERAGE = 50;
 const RATE = { 2: 0.6, 3: 0.55, speed: 0.011, arm: 0.011, defense: 0.006, spread: 0.3, min: 0.05, max: 0.95 }; // spread は、打球の落ちた所によるばらつき
-const ASK = { min: 0.4, max: 0.82 }; // この間なら、きく
+const ASK = { min: 0.4, max: 0.82, hunter: 0.15 }; // この間なら、きく。hunter は、球を追うのが精密射撃のラウ（jungle_hunter.js）のときの下限。無茶でも、いどめる
 const FOE = { min: 0.5, go: 0.8 }; // 敵が走る見こみと、走る割合
 const FREE = 0.68; // 本塁へ送球するすきに、打者が二塁へ進める見こみ
 const FOE_SPREAD = 16; // 敵の外野手の、肩と守備の個人差（部隊の守りの力からの、最大の差）
@@ -24,6 +24,7 @@ export function outfielderOf(fielders, at, isFoe) {
   if (!member) return null;
   const { name = '', arm = AVERAGE, defense = AVERAGE } = member;
   const seed = [...name].reduce((sum, letter) => (sum * 31 + letter.codePointAt(0)) % 9973, 7);
+  if (member.isHunter) return { name, at, arm, defense, isHunter: true }; // 精密射撃（jungle_hunter.js）
   const gap = isFoe ? (seed % (FOE_SPREAD * 2 + 1)) - FOE_SPREAD : 0;
   return { name, at, arm: clamp(Math.round(arm + gap), 1, 99), defense: clamp(Math.round(defense - gap * 0.6), 1, 99) };
 }
@@ -48,10 +49,10 @@ export function tryExtra(m, { kind, next, speed, fielders, sides, shift, batterN
   if (!guard) return null;
   const rate = extraRate(base, { speed, guard, depth });
   if (isFree) return rate >= FREE ? { base, isGoing: true, isSafe: true, isFree: true, home: null } : null;
-  const isAsked = isOwn && rate >= ASK.min && rate <= ASK.max;
+  const isAsked = isOwn && rate >= (guard.isHunter ? ASK.hunter : ASK.min) && rate <= ASK.max;
   const isGoing = isOwn ? isAsked && m.homeChoice === true : rate >= FOE.min && will < FOE.go;
   const isSafe = luck < rate;
   if (!isAsked && !isGoing) return null;
   return { base, isGoing, isSafe, isFree: false, home: { rate, isAsked, isGoing, isSafe, isShown: isGoing, name: batterName, kind: base === 2 ? 'second' : 'third', from: 0, guard, place: PLACES[base] } };
 }
-export const extraText = ({ base, isSafe, home }, outs) => (isSafe ? `果敢に${PLACES[base]}を陥れた！` : `${PLACES[base]}をねらったが、${home.guard.name}の返球で${PLACES[base]}憤死！（${outs}死）`);
+export const extraText = ({ base, isSafe, home }, outs) => (isSafe ? `果敢に${PLACES[base]}を陥れた！` : `${PLACES[base]}をねらったが、${home.guard.name}の返球で${PLACES[base]}憤死！（${outs}死）${home.guard.isHunter ? '【精密射撃】' : ''}`);
