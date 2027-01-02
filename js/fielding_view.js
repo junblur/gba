@@ -1,6 +1,6 @@
 // 打ったあとの、上から見たグラウンドの絵。動きは fielding.js が決める
 import { paintAirfield } from './airfield_view.js';
-import { barePatch, filledHole, parkOf, puddle } from './ballparks.js';
+import { barePatch, filledHole, parkOf, puddle, sunSpot } from './ballparks.js';
 import { drawRing } from './duel_view.js';
 import { fenceColor } from './fence_art.js';
 import { drawDrifts, drawInfieldIce, drawInfieldSnow } from './snow_ground.js';
@@ -119,6 +119,11 @@ const JUNGLE_TREES = [
   ['....mmmm.....', '..mmssmmgg...', '.mmsssmmggg..', '.msssmmmgggk.', 'mmssmmmgggggk', 'mmmmmmggmmggk', 'gmmmggmmmgggk', 'ggggmmmggggkk', '.gggggggggkk.', '.kggggggkkkk.', '..kkkkkkkk...'],
   ['...s...m..', '.s.sm.mm..', '..ssmmm.s.', 'mssmsmmss.', '.mmmsmmg.k', 'mmgmmmggk.', '.g.gmgk.k.', '..k.gk....', '....k.....'],
 ];
+// 上から見た、密林の奥の大木。枝が傘のように広がる。k 影, g 葉, m 明るい葉, s 日の当たる葉
+const CANOPY_TREES = [
+  ['.....mmmm..gg.....', '..gmmssmmmgggg....', '.gmmsssmmgmmmggk..', 'gmmssmmmgmmssmggk.', 'gmssmmggmmsssmmgk.', 'ggmmmgggmsssmmmggk', '.gmmggmmmmsmmmgggk', 'gmmsmmgmmmmmggggkk', 'gmsssmmggmmgggmgk.', 'ggmsmmmgggggmmmgk.', '.ggmmmgggmmmmgggk.', '..kggggkgmmgggkk..', '...kkkk.kkggkk....', '.........kkk......'],
+  ['...mm.gm...', '.gmssmmmgg.', 'gmsssmggmgk', 'gmmsmgmmmgk', '.ggmgmssmgk', 'gmmggmmmggk', '.kggkgggkk.', '...kk.kk...'],
+];
 // 上から見た、司令本部の丸く刈った木。k 影, g 葉, m 明るい葉, s 日の当たる葉
 const CLIPPED_TREES = [['...mmmmm...', '..mssmmmg..', '.msssmmmgg.', '.mssmmmmggk', '.mmmmmmgggk', '.mmmmmggggk', '.gmmmgggggk', '..gggggggk.', '...kgggkk..']];
 // 上から見た、大空襲のあとの椰子林。元気な椰子・折れた幹（b 幹, w 割れた木肌）・新しい芽
@@ -129,6 +134,7 @@ const SCARRED_TREES = [
 const WOODS = {
   snow: { shapes: TREES, stepX: 17, stepY: 12 },
   west: { shapes: JUNGLE_TREES, stepX: 12, stepY: 8 }, // すき間なく茂らせる
+  jungle: { shapes: CANOPY_TREES, stepX: 17, stepY: 11 },
   bridge: { shapes: SCARRED_TREES, stepX: 14, stepY: 10 },
   hq: { shapes: CLIPPED_TREES, stepX: 16, stepY: 12, isNeat: true }, // 同じ形の木を、まっすぐ並べる
 };
@@ -145,6 +151,18 @@ function drawWoods(img, { shapes, stepX, stepY, isNeat }, tree, { base, shade })
   }
 }
 
+// 柵をこえて、外野の上へ張り出した枝。高く上がった球は、ここに当たる
+function drawBoughs(img, edges, tree) {
+  for (const [share, out, which] of BOUGHS) {
+    const x = Math.round(img.w * share);
+    const top = edges[Math.min(img.w - 1, Math.max(0, x))] + out - 16;
+    const paint = (dx, dy, pick) => CANOPY_TREES[which].forEach((line, j) => [...line].forEach((code, k) => { if (code !== '.') pick(x - 9 + k + dx, top + j + dy, code); }));
+    paint(3, 7, (px, py) => { if ((px + py) % 2) put(img, px, py, tree.g); }); // 草に落ちた影
+    paint(0, 0, (px, py, code) => put(img, px, py, tree[code]));
+  }
+}
+const BOUGHS = [[0.02, 6, 0], [0.13, 3, 0], [0.24, 2, 1], [0.3, 5, 0], [0.42, 2, 0], [0.57, 4, 0], [0.68, 1, 1], [0.76, 5, 0], [0.88, 3, 0], [0.98, 6, 0]];
+
 // 外野の雪から枯れ草がのぞく所（横の割合・縦・大きさ）
 const BARE_SPOTS = [[0.3, 82, 9, 1], [0.72, 80, 10, 1], [0.1, 128, 8, 1], [0.93, 134, 8, 1]];
 
@@ -154,6 +172,9 @@ const PUDDLES = [[0.28, 84, 8, 1], [0.66, 97, 9, 1], [0.09, 140, 8, 1]];
 // 埋めた爆弾の穴（横の割合・縦・大きさ）
 const INFIELD_HOLE = { edge: [128, 96, 62], base: [150, 114, 74] };
 const FILLED = [[0.27, 95, 9, 2], [0.7, 79, 8, 2], [0.08, 138, 8, 2], [0.347, 142, 6, 1.6], [0.653, 140, 6, 1.6]];
+
+// 外野の木漏れ日（横の割合・縦・大きさ）
+const DAPPLES = [[0.2, 104, 9, 4], [0.34, 82, 10, 4], [0.47, 70, 8, 3], [0.6, 84, 11, 4], [0.77, 92, 9, 4], [0.9, 122, 7, 3], [0.1, 128, 7, 3]];
 
 const MOWN_WIDTH = 16; // 縦の縞に刈った芝の、縞の幅
 
@@ -173,7 +194,7 @@ function background(width, enemyTeam, isHome, ms) {
   return backgrounds.get(key);
 }
 
-function paintBackground(width, team, { name, field: colors, snow, puddle: water, filled, isMown, isDeck, isOpen }, fans, beat) {
+function paintBackground(width, team, { name, field: colors, snow, puddle: water, filled, dapple, isMown, isDeck, isOpen }, fans, beat) {
   const img = { w: width, h: FIELD_H, data: new Uint8ClampedArray(width * FIELD_H * 4) };
   const home = project(width, [56, 87]);
   if (isDeck) paintSea((x, y, color) => put(img, x, y, color), width, FIELD_H, colors.sea);
@@ -208,6 +229,7 @@ function paintBackground(width, team, { name, field: colors, snow, puddle: water
   }
   if (water) for (const [x, y, rx, ry] of PUDDLES) puddle((px, py, color) => put(img, px, py, color), Math.round(width * x), y, rx, ry, water);
   if (filled) for (const [x, y, rx, ry] of FILLED.slice(0, 3)) filledHole((px, py, color) => put(img, px, py, color), Math.round(width * x), y, rx, ry, filled);
+  if (dapple) for (const [x, y, rx, ry] of DAPPLES) sunSpot((px, py, color) => put(img, px, py, color), Math.round(width * x), y, rx, ry, dapple);
   const [cx, cy] = project(width, [56, 60]);
   const wide = width / 118;
   if (snow) { // 内野から寄せた雪
@@ -236,6 +258,7 @@ function paintBackground(width, team, { name, field: colors, snow, puddle: water
   drawFoulLines(FOUL_LENGTH, colors.groove ?? COLORS.chalk);
   if (colors.groove) drawFoulLines(DIRT_FOUL_LENGTH, COLORS.chalk); // 雪の上は溝の線、土の上だけ白線にする
   for (const base of [[82, 61], [56, 37], [30, 61], [56, 87]]) drawBase(img, base);
+  if (dapple) drawBoughs(img, edges, colors.tree);
   if (isDeck) paintMast((x, y, color) => put(img, x, y, color), project(width, MAST_AT).map(Math.round));
   return img;
 }

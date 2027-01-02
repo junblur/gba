@@ -40,7 +40,7 @@ export function describeEffect(play) {
     // isGood は打つ側から見た成否。相手の成功は、こちらには悪い知らせ
     tone: (play.isGood ?? !isOut) === play.isOwnBatting ? 'good' : 'bad',
     title: isDecisivePlay(play) ? '勝ち越し！' : play.label ?? PLAY_LABELS[play.kind],
-    gloss: play.parkNote ?? (play.wall?.result === 'catch' ? '本塁打をもぎ取る' : play.dropped ? '三振でも一塁へ' : play.error ? ERROR_KINDS[play.error.kind].gloss : play.home?.isConceded ? '二塁へ返球' : play.cutter || (play.home?.isShown && !play.home.isSafe) ? `${play.home?.place ?? '本塁'}でアウト` : play.home?.isShown && play.home.place ? '欲張り走塁' : play.sit ? sitWord(play.sit)[0] : ''),
+    gloss: play.parkNote ?? (play.wall?.isLurk ? '葉の中から飛び出す' : play.wall?.result === 'catch' ? '本塁打をもぎ取る' : play.dropped ? '三振でも一塁へ' : play.error ? ERROR_KINDS[play.error.kind].gloss : play.home?.isConceded ? '二塁へ返球' : play.cutter || (play.home?.isShown && !play.home.isSafe) ? `${play.home?.place ?? '本塁'}でアウト` : play.home?.isShown && play.home.place ? '欲張り走塁' : play.sit ? sitWord(play.sit)[0] : ''),
     detail: `${play.error?.name ?? play.diver ?? (play.wall?.result === 'catch' ? play.wall.name : null) ?? play.cutter?.name ?? (play.home?.isShown ? play.home.name : null) ?? play.batterName}${play.runs > 0 ? `　${play.runs}点` : ''}`,
     particleCount: PARTICLE_COUNT[tier],
   };

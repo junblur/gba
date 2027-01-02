@@ -5,7 +5,7 @@ import { drawBehind, drawProfile, drawTwisted, isTwisted, twistedView } from './
 import { drawMovingCatcher } from './standing_catcher.js';
 import { drawCatcherGear, drawCatcherMask, drawUmpire, UMPIRE_FOOT, umpireSide } from './plate_gear.js';
 import { ART } from './art.js';
-import { filledHole, parkOf, puddle } from './ballparks.js';
+import { filledHole, parkOf, puddle, sunSpot } from './ballparks.js';
 import { batLine } from './batting_form.js';
 import { drawDust } from './dust.js';
 import { drawDuelFires } from './night_light.js';
@@ -17,6 +17,7 @@ import { GASPAR_ART } from './gaspar_art.js';
 import { HAYASE_ART, HAYASE_OWN_ART } from './hayase_art.js';
 import { HIMURO_ART } from './himuro_art.js';
 import { MOERUO_ART } from './moeruo_art.js';
+import { RAU_ART } from './rau_art.js';
 import { AKAI_ART } from './akai_art.js';
 import { AMAGI_ART } from './amagi_art.js';
 import { SHISHIDOU_ART } from './shishidou_art.js';
@@ -41,6 +42,7 @@ import { DECK_PARK_ART } from './deck_park_art.js';
 import { bobSea, paintDeck, paintRail } from './deck_view.js';
 import { drawFencePatches, drawMownGrass, drawRakeMarks } from './park_ground.js';
 import { HQ_PARK_ART } from './hq_park_art.js';
+import { JUNGLE_PARK_ART } from './jungle_park_art.js';
 import { WEST_PARK_ART } from './west_park_art.js';
 import { YUKIMURA_ART } from './yukimura_art.js';
 import { enemyPitcherOf } from './rivals.js';
@@ -67,6 +69,7 @@ const POST_TOP = FENCE_Y - 4;
 const PARK_ART = {
   snow: { art: SNOW_PARK_ART, sway: 1.5, lift: 2 },
   west: { art: WEST_PARK_ART, sway: 1.8, lift: 0 },
+  jungle: { art: JUNGLE_PARK_ART, sway: 1.4, lift: 0 },
   hq: { art: HQ_PARK_ART, sway: 1.8, lift: 0 },
   bridge: { art: BRIDGE_PARK_ART, sway: 1.8, lift: 0 },
   deck: { art: DECK_PARK_ART, sway: 1.2, lift: 0 }, airfield: { art: AIRFIELD_PARK_ART, sway: 1, lift: 0 },
@@ -85,7 +88,7 @@ const COLORS = {
 // 帽子のマークの中心（首の付け根から見た位置）
 const CAP_MARK = { x: 0, y: -40 };
 const SIDE_CAP_MARK = { x: -5, y: -40 };
-const UNCAPPED_ART = { ...HAYASE_ART, ...YUKIMURA_ART, ...TODOROKI_ART, ...KITOU_ART, ...MIKAGE_ART, ...HIMURO_ART, ...SHISHIDOU_ART, ...AMAGI_ART, ...SCORPION_ART, ...SHARK_ART, ...MOERUO_ART }; // 野球帽をかぶらない相手（早瀬・雪村・轟・鬼頭・御影・氷室・獅子堂・天城・黒サソリ・シャーク・燃エル男）。チームのマークを入れない
+const UNCAPPED_ART = { ...HAYASE_ART, ...YUKIMURA_ART, ...TODOROKI_ART, ...KITOU_ART, ...MIKAGE_ART, ...HIMURO_ART, ...SHISHIDOU_ART, ...AMAGI_ART, ...SCORPION_ART, ...SHARK_ART, ...MOERUO_ART, ...RAU_ART }; // 野球帽をかぶらない相手（早瀬・雪村・轟・鬼頭・御影・氷室・獅子堂・天城・黒サソリ・シャーク・燃エル男・ラウ）。チームのマークを入れない
 const hasNoMark = (name) => Object.hasOwn(UNCAPPED_ART, name);
 const capMarkOf = (name) => (hasNoMark(name) ? null : name.startsWith('head_side_') ? SIDE_CAP_MARK : name.startsWith('head_') ? CAP_MARK : null);
 
@@ -210,11 +213,24 @@ function drawPalms(img) {
 }
 
 // 横に長い絵を、左から並べて写す。透ける所は飛ばす
-function drawStrip(img, asset) {
+function drawStrip(img, asset, top = 0) {
   const strip = decodeAsset(asset);
   for (let y = 0; y < strip.h; y++) for (let x = 0; x < img.w; x++) {
     const at = (y * strip.w + (x % strip.w)) * 4;
-    if (strip.data[at + 3]) put(img, x, y, strip.data.subarray(at, at + 3));
+    if (strip.data[at + 3]) put(img, x, top + y, strip.data.subarray(at, at + 3));
+  }
+}
+
+// 木から木へ滑空する、ヒヨケザル。ときどき、奥を横切る
+const GLIDE = { everyMs: 9000, ms: 3200 };
+function drawGlider(img, ms) {
+  const share = (ms % GLIDE.everyMs) / GLIDE.ms;
+  if (share >= 1) return;
+  const body = decodeAsset(JUNGLE_PARK_ART.glider);
+  const [left, top] = [Math.round(share * (img.w + 44) - 22), Math.round(35 + 20 * share ** 1.6 + Math.sin(share * 14))];
+  for (let y = 0; y < body.h; y++) for (let x = 0; x < body.w; x++) {
+    const at = (y * body.w + x) * 4;
+    if (body.data[at + 3]) put(img, left + x, top + y, body.data.subarray(at, at + 3));
   }
 }
 
@@ -250,7 +266,10 @@ const FILLED = [[0.07, 103, 17, 3], [0.36, 94, 11, 2], [0.93, 101, 16, 3]];
 // 草の上に残った水たまり（横の割合・縦・大きさ）
 const PUDDLES = [[0.04, 101, 13, 2], [0.31, 93, 12, 2], [0.95, 112, 13, 2]];
 
-function drawGround(img, at, { duel: colors, snow, puddle: water, filled, isMown, isRaked, isDeck }) {
+// 木漏れ日（横の割合・縦・大きさ）
+const DAPPLES = [[0.05, 96, 15, 3], [0.2, 108, 12, 3], [0.34, 91, 13, 2], [0.52, 99, 16, 3], [0.7, 92, 12, 2], [0.84, 104, 15, 3], [0.97, 94, 12, 2]];
+
+function drawGround(img, at, { duel: colors, snow, puddle: water, filled, dapple, isMown, isRaked, isDeck }) {
   for (let y = GRASS_Y; y < img.h; y++) rect(img, 0, y, img.w, y + 1, colors.grass[Math.floor((y - GRASS_Y) / 9) % 2]);
   if (isMown) drawMownGrass(put, img, { plate: at.plate, top: GRASS_Y }, colors.grass);
   if (isDeck) paintDeck((x, y, color) => put(img, x, y, color), { w: img.w, h: img.h, plate: at.plate, top: GRASS_Y }, colors);
@@ -259,6 +278,8 @@ function drawGround(img, at, { duel: colors, snow, puddle: water, filled, isMown
   if (snow) drawFieldSnow({ put: (x, y, color) => put(img, x, y, color), oval: (...shape) => ellipse(img, ...shape) }, img.w, at, dirtY, colors.bare, snow);
   if (water) for (const [x, y, rx, ry] of PUDDLES) puddle((px, py, color) => put(img, px, py, color), Math.round(img.w * x), y, rx, ry, water);
   if (filled) for (const [x, y, rx, ry] of FILLED) filledHole((px, py, color) => put(img, px, py, color), Math.round(img.w * x), y, rx, ry, filled);
+  if (dapple) for (const [x, y, rx, ry] of DAPPLES) sunSpot((px, py, color) => put(img, px, py, color), Math.round(img.w * x), y, rx, ry, dapple);
+  if (dapple) drawStrip(img, JUNGLE_PARK_ART.ivy, FENCE_Y - 9); // 柵をおおうツタ
   ellipse(img, at.plate, dirtY, 262, 97, colors.dirtEdge);
   ellipse(img, at.plate, dirtY, 258, 94, colors.dirt);
   if (isRaked) drawRakeMarks(put, img, at.plate, dirtY, colors.dirtMark);
@@ -741,6 +762,7 @@ export function composeDuel(pose, width, enemyTeam, windMs = 0) {
   const { sway, lift = 0 } = PARK_ART[park.name] ?? {};
   if (park.isDeck) bobSea(img, base, POST_TOP + 1, windMs);
   swayTrees(img, base.trees, POST_TOP - lift, windMs, sway);
+  if (park.dapple) drawGlider(img, windMs);
   if (pose.isNight) drawDuelFires(img, width, windMs);
   const spots = layoutFor(width);
   // pose.mitt は、捕手がミットを動かした量
