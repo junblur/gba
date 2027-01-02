@@ -107,11 +107,19 @@ const GROUNDS = {
   bough: { label: '枝ニ当ル', gloss: '枝に当たって落ちる', text: 'の高い打球が、張り出した枝に当たって落ちた！ 安打！' },
   lost: { label: '見失ウ', gloss: '白い球が雪にまぎれる', text: 'の打球を、雪にまぎれて見失った！ 安打！' },
 };
+// 枝に当たるはずの球を、たまにオランウータンが受けて、ぽいっと落とす。場面は bough_view.js
+// 本編では1試合しか戦わないので、指示した打席（映像が出る）では、1度見るまで起きやすくし、最初は必ずオランウータンにする
+const APE_SHARE = 0.3;
+const FIRST_BOUGH = 0.18;
+const APE = { gloss: '森の人が受けて落とす', text: 'の高い打球を、枝の上のオランウータンが受けて、ぽいっと落とした！ 安打！', wall: { isBough: true, isApe: true } };
+
 // 打ち取ったはずの打球が、地面のせいで安打になるか。legHit は、固有の技で内野安打になる割合
-export function rollGround(team, legHit = 0, random = Math.random, isDusty = false) {
-  const traits = { ...traitsOf(team), ...(isDusty ? { dust: DUST_LOST } : {}) };
+export function rollGround(team, legHit = 0, random = Math.random, isDusty = false, isFirst = false) {
+  const own = traitsOf(team);
+  const traits = { ...own, ...(isFirst && own.bough ? { bough: FIRST_BOUGH } : {}), ...(isDusty ? { dust: DUST_LOST } : {}) };
   let rest = random() - legHit;
   if (rest < 0) return { label: '内野安打', text: ' 内野安打！' };
   const kind = Object.keys(GROUNDS).find((id) => (rest -= traits[id]) < 0);
+  if (kind === 'bough') return { ...GROUNDS.bough, look: kind, wall: { isBough: true }, ...(random() < APE_SHARE || isFirst ? APE : {}) };
   return kind ? { ...GROUNDS[kind], look: kind } : null;
 }

@@ -22,7 +22,7 @@ const mix = (a, b, q) => a.map((one, i) => one + (b[i] - one) * q);
 const rollOf = (n) => Math.abs(Math.sin(n * 12.9898) * 43758.5453) % 1; // 番号ごとに、いつも同じ乱数
 
 // 1枚の葉。turn の向きにとがり、上の半分が明るい
-function drawLeaf(pen, x, y, size, turn, tone) {
+export function drawLeaf(pen, x, y, size, turn, tone) {
   const [cos, sin] = [Math.cos(turn), Math.sin(turn)];
   for (let i = 0; i <= size; i++) {
     const half = Math.sin((i / size) * Math.PI) * size * 0.3;

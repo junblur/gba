@@ -14,7 +14,7 @@ const FENCE_GAP = 4; // 深く守るときの、柵とのすき間
 const REBOUND = 11; // 柵に当たって、跳ね返る長さ
 const HOLES = [[38, 50], [74, 49]]; // 内野の、埋めた爆弾の穴（fielding_view.js の FILLED）
 const LOST_LEAD_MS = 350;
-const GROUND_STYLES = { ice: 'slick', lost: 'lost', dust: 'lost', sway: 'sway' }; // 地面や雪のせいで安打になった球の飛び方（batted_spots.js）
+const GROUND_STYLES = { ice: 'slick', lost: 'lost', dust: 'lost', bough: 'lost', sway: 'sway' }; // 地面や雪のせいで安打になった球の飛び方（batted_spots.js）
 const HOP = { ms: 480, arc: 20 }; // 穴ではねてから、外野に落ちるまで
 const OUTFIELD = ['左', '中', '右'];
 
@@ -35,6 +35,7 @@ const GROUND_SHARE = { normal: 0.5, pull: 0.5, slugger: 0.2, contact: 0.4, oppos
 const MAX_GROUND_SHARE = 0.88; // 弾道が低くても、フライは残す
 const GROUND_SIDES = [['三', '遊'], ['投', '遊', '二'], ['二', '一']];
 const BUNT_SPOTS = { first: [68, 74], third: [44, 74], gap: [47, 68], push: [69, 57], pitcher: [56, 69], pop: [51, 77] };
+const BOUGH = { height: 34, dropMs: 420 }; // 枝の高さと、当たってから落ちるまで
 const GROUND_LABELS = ['併殺打', '本塁併殺', '三重殺', BROKEN_LABEL, 'ゴロの間に進塁', '内野ゴロ…'];
 // 塁に入る選手。前から順に、手の空いている人
 const COVERS = { 1: ['一', '二', '投'], 2: ['遊', '二', '中'], 3: ['三', '遊', '投'], 4: ['捕'] };
@@ -239,6 +240,7 @@ export function planField(play) {
   };
   let resultMs = 0;
   let quirk = null; // 地面のくせで、球の向きが変わった所。{ kind, by: 抜かれる野手, at, atMs, side }
+  let boughMs = null; // 打球が枝に当たった時刻
   let splash = null; // 海へ落ちた本塁打の、水しぶき
   let askMs = BASE_MS * 0.96; // 自分で選ぶ時刻。ふつうは、2塁の走者が三塁を回るころ
   let show = null; // 好守備の大写し（fine.js）。{ startMs, skipMs（大写しで見せた分、とばす時間） }
@@ -302,6 +304,10 @@ export function planField(play) {
       hit(quirk.at, quirk.atMs, 0, true);
       ball.push({ t0: quirk.atMs, t1: landMs, from: quirk.at, to: land, arc: 0, isGround: true });
       move(quirk.by, spots[quirk.by], 0, landMs); // 正面で待っていた野手は、その場で立ちつくす
+    } else if (field.ground === 'bough') { // 高い打球が枝に当たり（大写しは bough_view.js）、真下へ落ちる
+      boughMs = landMs - BOUGH.dropMs;
+      const at = [0, 1].map((i) => land[i] + (land[i] - HOME[i]) * 0.04);
+      ball.push({ t0: 0, t1: boughMs, from: HOME, to: at, arc: 10, endHeight: BOUGH.height }, { t0: boughMs, t1: landMs, from: at, to: land, arc: 0, height: BOUGH.height });
     } else hit(land, landMs, dive ? (isDouble ? 22 : 9) : shot.arc, shot.isGround && !dive);
     if (['lost', 'dust'].includes(field.ground)) { // 見上げたまま、球を見失う
       markMiss(landMs - LOST_LEAD_MS, spots[chaser]);
@@ -534,7 +540,7 @@ export function planField(play) {
     homeAskMs: askMs,
     pivot,
     callMs: field.infieldFly ? CALL_MS : null, // 内野飛球の宣告
-    clashMs: show ? show.startMs : pivot ? pivot.startMs : field.wall || field.foul?.isWall ? WALL_CLASH_MS : field.home?.isShown ? (field.home.isSafe ? arrivals.get(runners.find(({ from }) => from === (field.home.from ?? 2))) : (outRunner ?? batter).outMs) - CLASH_LEAD_MS : null, // 本塁の勝負（home_play.js）の大写しが始まる時刻
+    clashMs: show ? show.startMs : boughMs ? boughMs : pivot ? pivot.startMs : field.wall || field.foul?.isWall ? WALL_CLASH_MS : field.home?.isShown ? (field.home.isSafe ? arrivals.get(runners.find(({ from }) => from === (field.home.from ?? 2))) : (outRunner ?? batter).outMs) - CLASH_LEAD_MS : null, // 本塁の勝負（home_play.js）の大写しが始まる時刻
     cut: cut && { startMs: cut.t0, endMs: cut.t1, from: cut.from, to: cut.to },
     runners: runners.map((runner) => ({ ...runner, startMs: leaveMs.get(runner), endMs: arrivals.get(runner) })),
     endMs: Math.max(resultMs + AFTER_RESULT_MS + (kind === 'homerun' && type === 'homer' ? FAR_MS : 0), lastBallMs + 250),
@@ -714,10 +720,10 @@ export function fieldPose(plan, ms) {
   let ball;
   if (flying?.holder) ball = { at: people.find(({ name }) => name === flying.holder).at, height: 5 };
   else {
-    const { from, to, t0, t1, arc = 0, isGround } = flying ?? { ...last, from: last.to ?? people.find(({ name }) => name === last.holder).at, to: last.to ?? people.find(({ name }) => name === last.holder).at };
+    const { from, to, t0, t1, arc = 0, isGround, height = 0, endHeight = 0 } = flying ?? { ...last, from: last.to ?? people.find(({ name }) => name === last.holder).at, to: last.to ?? people.find(({ name }) => name === last.holder).at };
     const q = flying ? Math.max(0, (ms - t0) / (t1 - t0)) : 1;
     const bounce = isGround ? Math.abs(Math.sin(q * Math.PI * 3)) * 4 * (1 - q) : 0;
-    ball = { at: [from[0] + (to[0] - from[0]) * q, from[1] + (to[1] - from[1]) * q], height: arc * 4 * q * (1 - q) + bounce + (flying ? 0 : 4) };
+    ball = { at: [from[0] + (to[0] - from[0]) * q, from[1] + (to[1] - from[1]) * q], height: arc * 4 * q * (1 - q) + height * (1 - q * q) + endHeight * Math.sin(q * Math.PI / 2) + bounce + (flying ? 0 : 4) };
   }
   const runners = plan.runners.map((runner) => runnerAt(runner, ms, plan.marks, plan.resultMs)).filter(Boolean);
   const marks = plan.marks.filter(({ atMs }) => ms >= atMs && ms < atMs + 800).map((mark) => ({ ...mark, sinceMs: ms - mark.atMs }));

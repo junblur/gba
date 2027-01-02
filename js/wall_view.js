@@ -1,6 +1,7 @@
 // 塀際の美技の大写し。外野手が柵まで背走し、グラブと逆の手を柵にかけて跳び、柵の向こうの球へ腕を伸ばす。決まりは wall_catch.js
 import { parkOf } from './ballparks.js';
 import { batterHead, movingPen, partName, penOf, pitcherPart } from './duel_view.js';
+import { boughCues, boughMs, composeBough } from './bough_view.js';
 import { fenceColor } from './fence_art.js';
 import { drawBigStands } from './field_stands.js';
 import { enemyColors, fanColors, OWN_COLORS } from './fielding_view.js';
@@ -12,7 +13,7 @@ import { teamStyle } from './team_colors.js';
 
 const H = 200;
 const T = { reach: 620, hand: 760, leap: 900, top: 1160, freeze: 1560, land: 1840, turn: 1960, show: 2200 }; // 柵に着く・手をかける・踏み切る・いちばん高い・動き出す・着地・振り向く・球を見せる
-export const wallMs = ({ result, isLurk }) => (isLurk ? LURK_MS : result === 'catch' ? 3100 : 2350);
+export const wallMs = ({ result, isLurk, isBough, isApe }) => (isBough ? boughMs(isApe) : isLurk ? LURK_MS : result === 'catch' ? 3100 : 2350);
 const FENCE = { top: 96, bottom: 166 };
 const GROUND = 180;
 const WAIST = 29;
@@ -24,7 +25,7 @@ const ease = (q) => q * q * (3 - 2 * q);
 const between = (ms, from, to) => clamp01((ms - from) / (to - from));
 const mix = (a, b, q) => a.map((one, i) => one + (b[i] - one) * q);
 
-export const wallCues = ({ result, isLurk }, isOwnBatting) => (isLurk ? lurkCues(isOwnBatting) : [
+export const wallCues = ({ result, isLurk, isBough, isApe }, isOwnBatting) => (isBough ? boughCues(isApe) : isLurk ? lurkCues(isOwnBatting) : [
   ['dash', 0.7, 60], ['dash', 0.6, 380], ['bunt', 0.35, T.hand], ['swing', 0.6, T.leap], ['heart', 1, T.top],
   ...(result === 'catch' ? [['mitt', 1, T.freeze - 40], ['dash', 0.4, T.land], [isOwnBatting ? 'groan' : 'bigcheer', 0.8, T.show - 60]] : [['dash', 0.4, T.land]]),
 ]);
@@ -94,6 +95,7 @@ function drawProud(pen, blit, { look, rivalFace }, ms, x) {
 
 // scene は { result, at, look, rivalFace, rivalLook, isLeft（左投げ）, isHome, enemyTeam }。look が null なら敵
 export function composeWall(scene, ms, W = 230) {
+  if (scene.isBough) return composeBough(scene, ms, W); // 枝ニ当ル
   if (scene.isLurk) return composeLurk(scene, ms, W); // 神出鬼没
   const { result, at, isLeft = false, isHome = false, enemyTeam } = scene;
   const park = parkOf(enemyTeam);
