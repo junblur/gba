@@ -41,7 +41,7 @@ import { autoFoe, finishFoeDouble, startFoeDouble } from './foe_double.js'; impo
 import { autoRundown, catchRunner, finishRundown } from './rundown.js';
 import { advanceHalf, endIfSettled, firstHalf, orderWord } from './innings.js'; import { tickWarm } from './bullpen.js'; import { moundEdge, riseEdge, tryRise } from './ash_rise.js';
 import { countDeed } from './match_deeds.js';
-import { playHit, RUNNING_LABEL } from './hit_play.js'; import { EXTRA_OUT } from './extra_base.js'; import { hideSpeed } from './jungle_hunter.js'; import { foeWatch, isWatchStop, noteWatchEnd, ownWatch } from './record_watch.js'; import { noteBalls, pickFoeSit, straightMix, useSit } from './sit_on.js';
+import { playHit, RUNNING_LABEL } from './hit_play.js'; import { EXTRA_OUT } from './extra_base.js'; import { hideSpeed, lurkerFor } from './jungle_hunter.js'; import { foeWatch, isWatchStop, noteWatchEnd, ownWatch } from './record_watch.js'; import { noteBalls, pickFoeSit, straightMix, useSit } from './sit_on.js';
 import { measureHomer } from './homer_far.js';
 import { rollOut } from './out_play.js';
 import { notePlay } from './player_record.js';
@@ -537,7 +537,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     outcomeText = `${m.inning}：${batterName} 三振${dropped ? droppedText(dropped, battery, runsScored) : `（${m.outs}死）`}`;
   } else if (r < kProb + hitProb) {
     const onSecond = isOwnBatting ? team.find(({ name }) => name === runnerNames[1]) : null;
-    hit = playHit(m, {
+    hit = playHit(m, { isShown: Boolean(chosenTactic),
       bases, names: runnerNames, odds, homerRate: hrProb, dive: skill?.dive, touch: skill?.touch, fielders, batterName, ids: [activeBatter?.id, onSecond?.id], shift: isOwnBatting ? m.enemyShift : m.ownShift, advances: move.advances, isRunnerFree: isCutOff(onSecond), sides: sideWeights(isOwnBatting ? tendencyOf(chosenTactic?.id) : enemyBatter.tendency, forms.batter.isLeft),
       speed: isOwnBatting ? ownStats.speed + (batAbBonus.speed ?? 0) : runSpeedOf(m, batterName), runSpeed: isOwnBatting ? stealSpeedOf(onSecond, m.pinch) : runSpeedOf(m, runnerNames[1]),
     });
@@ -561,13 +561,13 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     runsScored = moved.runs;
     m.runners = formatRunners(moved.bases);
     outcomeText = `${m.inning}：${batterName} の打球で、${errorText(error)}${runsScored > 0 ? `${runsScored}点` : ''}`;
-  } else if ((ground = rollGround(m.enemyTeam, move.legHit, Math.random, isDusty(m.weather), Boolean(chosenTactic) && !m.hasSeenBough))) {
-    [kind, label] = ['single', ground.label]; if (ground.wall && chosenTactic) m.hasSeenBough = true;
+  } else if ((ground = rollGround(m.enemyTeam, move.legHit, Math.random, isDusty(m.weather), Boolean(chosenTactic) && !m.hasSeenPark))) {
+    [kind, label] = ['single', ground.label]; if (ground.look && chosenTactic) m.hasSeenPark = true;
     runsScored = bases[2] ? 1 : 0;
     m.runners = formatRunners([true, bases[0], bases[1]]);
     outcomeText = `${m.inning}：${batterName}${ground.text}${runsScored > 0 ? '1点' : ''}`;
   } else {
-    out = rollOut(bases, m.outs, { ...odds, advance: move.advances ? 1 : chosenTactic?.advanceMod ?? 0 }, { names: runnerNames, park: m.enemyTeam, shift: isOwnBatting ? m.enemyShift : m.ownShift, fielders, tendency: isOwnBatting ? tendencyOf(chosenTactic?.id) : enemyBatter.tendency, third: thirdOf(m, { speed: isOwnBatting ? stealSpeedOf(team.find(({ name }) => name === runnerNames[2]), m.pinch) : runSpeedOf(m, runnerNames[2]), ids: [activeBatter?.id, team.find(({ name }) => name === runnerNames[2])?.id, activePitcher?.id] }) });
+    out = rollOut(bases, m.outs, { ...odds, advance: move.advances ? 1 : chosenTactic?.advanceMod ?? 0 }, { names: runnerNames, park: m.enemyTeam, shift: isOwnBatting ? m.enemyShift : m.ownShift, fielders, lurker: lurkerFor(m, { fielders, shift: m.enemyShift }, Boolean(chosenTactic)), tendency: isOwnBatting ? tendencyOf(chosenTactic?.id) : enemyBatter.tendency, third: thirdOf(m, { speed: isOwnBatting ? stealSpeedOf(team.find(({ name }) => name === runnerNames[2]), m.pinch) : runSpeedOf(m, runnerNames[2]), ids: [activeBatter?.id, team.find(({ name }) => name === runnerNames[2])?.id, activePitcher?.id] }) });
     m.outs += out.outs;
     [runsScored, label] = [out.runs, out.label];
     m.runners = formatRunners(out.bases);
@@ -616,7 +616,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   const race = hit?.home ?? out?.home; // 本塁の勝負
   const home = race?.isGoing || race?.isAsked ? { ...race, ...(race.guard?.isHunter && race.isGoing && !race.isSafe ? { isSniped: true } : {}), rivalFace: rivalFaceOf(m, nineOf(m).find(({ name, pos }) => (isOwnBatting ? pos === ({ second: '遊', third: '三' }[race.kind] ?? '捕') : name === race.name)) ?? enemyBatterOf(m)), runnerId: team.find(({ name }) => name === race.name)?.id ?? null, coverId: memberAt(fielders, race.kind === 'second' ? '遊' : '三')?.id } : null;
   const isCutHome = (hit?.label ?? out?.label) === '本塁憤死';
-  const wall = hit?.wall ?? out?.wall ?? ground?.wall; // 塀ぎわで跳んだ人か、枝
+  const wall = hit?.wall ?? out?.wall ?? ground?.wall; if (wall?.isLurk && chosenTactic) m.hasSeenLurk = true; // 塀ぎわで跳んだ人か、枝
   const parkNote = ground?.gloss ?? out?.gloss ?? (hit?.offWall != null ? traitsOf(m.enemyTeam).offWall.word : hit?.kind === 'homerun' && !hit.wall && traitsOf(m.enemyTeam).overSea ? '海へ、ドボン' : hit?.label === RUNNING_LABEL ? 'ランニング本塁打' : null);
   // 打ったあとの映像（fielding.js）の材料。before・after は、塁に走者がいるか
   const field = ['strikeout', 'walk'].includes(kind) ? null : {

@@ -1,6 +1,7 @@
 // 凡退の中身を、もう一段くわしく決める。邪飛（ファウルフライ）・内野飛球（インフィールドフライ）・本塁併殺・三重殺。数字はすべてここで調整する。
 // 邪飛と内野飛球は、ふつうの凡退の一部を置きかえるだけなので、勝ちやすさは変わらない
 import { memberAt } from './fielding_skill.js';
+import { HUNT, lurkOut } from './jungle_hunter.js';
 import { isOpenAt } from './park_traits.js';
 import { BROKEN_LABEL, resolveOut } from './shift.js';
 import { playFly, rollChoice, SAC_LABEL, THIRD } from './third_runner.js';
@@ -48,7 +49,7 @@ function rollDouble(result, bases, outs, { names, shift }, random) {
   return { ...result, outAt: 0, field: { forced: names[0] } };
 }
 
-// scene は { names, park（相手の部隊の名前）, shift, fielders（守っている9人）, tendency（打球の傾向） }。
+// scene は { names, park（相手の部隊の名前）, shift, fielders（守っている9人）, lurker（jungle_hunter.js の lurkerFor）, tendency（打球の傾向） }。
 // 返り値は resolveOut に、gloss（やさしい言葉）・text（記録の文）・outAt（アウトになった走者の塁）・names・field（fielding.js の材料）・wall を足したもの
 export function rollOut(bases, outs, odds, scene, random = Math.random) {
   const { third } = scene; // 3塁の走者の材料（third_runner.js）
@@ -61,5 +62,7 @@ export function rollOut(bases, outs, odds, scene, random = Math.random) {
   if (choice) return choice;
   const share = scene.tendency === 'ground' ? OUTS.ground : 1;
   if (random() < OUTS.foul * share) return rollFoul(result, scene, random);
-  return canCallInfieldFly(bases, outs) && random() < OUTS.infield * share ? rollInfieldFly(result, random) : result;
+  if (canCallInfieldFly(bases, outs) && random() < OUTS.infield * share) return rollInfieldFly(result, random);
+  const isStill = !bases[2] && !(result.runs > 0) && result.bases.every((is, i) => Boolean(is) === Boolean(bases[i])); // 走者が動かない凡退
+  return scene.lurker && isStill && random() < HUNT.first.out ? lurkOut(result, scene.lurker) : result;
 }

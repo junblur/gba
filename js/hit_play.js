@@ -18,9 +18,9 @@ const LENGTHS = { single: 1, double: 2, triple: 3, homerun: 4 };
 const clamp = (value, { min, max }) => Math.min(max, Math.max(min, value));
 export const runRate = (speed, run) => clamp(run.base + ((speed ?? run.average) - run.average) * run.speed, run);
 
-// hit は { bases, names, odds, homerRate, dive（自操作式の守備の結果）, fielders, speed（打者）, runSpeed（2塁の走者）, batterName, ids（打者と走者の id） }。
+// hit は { bases, names, odds, homerRate, dive（自操作式の守備の結果）, fielders, speed（打者）, runSpeed（2塁の走者）, batterName, ids（打者と走者の id）, isShown（映像が出る打席か） }。
 // 返り値は { kind, label, runs, outs, runners, names, text, cutter, home, dive, isDivable, wall（柵ぎわで跳んだ外野手。wall_catch.js）, isPerfect }
-export function playHit(m, { bases, names, odds, homerRate, dive: diveResult, fielders, speed, runSpeed, batterName, ids, shift, advances, touch = null, isRunnerFree = false, sides = null }, random = Math.random) {
+export function playHit(m, { bases, names, odds, homerRate, dive: diveResult, fielders, speed, runSpeed, batterName, ids, shift, advances, touch = null, isRunnerFree = false, sides = null, isShown = false }, random = Math.random) {
   const { isOpen, run } = traitsOf(m.enemyTeam);
   const isHomer = random() < homerRate;
   const isRolling = isHomer && isOpen; // 外野の奥へ、どこまでも転がる
@@ -36,7 +36,7 @@ export function playHit(m, { bases, names, odds, homerRate, dive: diveResult, fi
   if (dive?.result === 'catch') {
     return { kind: 'out', label: '好捕', runs: 0, outs: 1, runners: formatRunners(bases), names, text: `${batterName} 好捕に倒れる！（${m.outs + 1}死）`, cutter: null, home: null, dive, isDivable: true };
   }
-  const lurk = isHomer || dive ? null : rollLurk(m, { fielders, sides, shift, isLong }, random); // 神出鬼没
+  const lurk = isHomer || dive ? null : rollLurk(m, { fielders, sides, shift, isLong, isFirst: isShown && !m.hasSeenLurk }, random); // 神出鬼没
   if (lurk) {
     const { runs, bases: next, names: kept } = playWall(bases, names, m.outs, advances);
     return { kind: 'out', label: LURK_LABEL, runs, outs: 1, runners: formatRunners(next.map(Boolean)), names: kept, text: `${batterName}の抜けそうな当たりを、葉の中から${lurk.name}が飛び出して捕った！${runs ? '3塁走者は返って1点' : ''}（${m.outs + 1}死）【${LURK_LABEL}】`, cutter: null, home: null, dive: null, isDivable: false, wall: lurk };
@@ -44,7 +44,8 @@ export function playHit(m, { bases, names, odds, homerRate, dive: diveResult, fi
   const isTripled = isLong && isTriple(speed, random, odds.triple) && dive?.result !== 'stop';
   const swung = isHalted ? 'triple' : isHomer ? 'homerun' : isTripled ? 'triple' : isLong && dive?.result !== 'stop' ? 'double' : 'single';
 
-  const offWall = ['double', 'triple'].includes(swung) && !dive ? rollOffWall(m.enemyTeam, random) : null; // 柵に当たった長打の向き
+  const offWall = ['double', 'triple'].includes(swung) && !dive ? rollOffWall(m.enemyTeam, random, isShown && !m.hasSeenPark) : null; // 柵に当たった長打の向き
+  if (isShown && offWall !== null) m.hasSeenPark = true; // 映像で見た（park_traits.js の FIRST）
   const isStuck = offWall !== null && Boolean(traitsOf(m.enemyTeam).offWall.isStuck); // 雪の壁にうまった球。試合が止まり、打者も走者も、ちょうど2つ進む
   const kind = isStuck ? 'double' : swung;
 
