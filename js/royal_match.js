@@ -561,8 +561,8 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
     runsScored = moved.runs;
     m.runners = formatRunners(moved.bases);
     outcomeText = `${m.inning}：${batterName} の打球で、${errorText(error)}${runsScored > 0 ? `${runsScored}点` : ''}`;
-  } else if ((ground = rollGround(m.enemyTeam, move.legHit, Math.random, isDusty(m.weather)))) {
-    [kind, label] = ['single', ground.label];
+  } else if ((ground = rollGround(m.enemyTeam, move.legHit, Math.random, isDusty(m.weather), Boolean(chosenTactic) && !m.hasSeenBough))) {
+    [kind, label] = ['single', ground.label]; if (ground.wall && chosenTactic) m.hasSeenBough = true;
     runsScored = bases[2] ? 1 : 0;
     m.runners = formatRunners([true, bases[0], bases[1]]);
     outcomeText = `${m.inning}：${batterName}${ground.text}${runsScored > 0 ? '1点' : ''}`;
@@ -616,7 +616,7 @@ function simulateOnePlateAppearance(state, m, chosenTactic = null, extraPower = 
   const race = hit?.home ?? out?.home; // 本塁の勝負
   const home = race?.isGoing || race?.isAsked ? { ...race, ...(race.guard?.isHunter && race.isGoing && !race.isSafe ? { isSniped: true } : {}), rivalFace: rivalFaceOf(m, nineOf(m).find(({ name, pos }) => (isOwnBatting ? pos === ({ second: '遊', third: '三' }[race.kind] ?? '捕') : name === race.name)) ?? enemyBatterOf(m)), runnerId: team.find(({ name }) => name === race.name)?.id ?? null, coverId: memberAt(fielders, race.kind === 'second' ? '遊' : '三')?.id } : null;
   const isCutHome = (hit?.label ?? out?.label) === '本塁憤死';
-  const wall = hit?.wall ?? out?.wall; // 塀ぎわで跳んだ人
+  const wall = hit?.wall ?? out?.wall ?? ground?.wall; // 塀ぎわで跳んだ人か、枝
   const parkNote = ground?.gloss ?? out?.gloss ?? (hit?.offWall != null ? traitsOf(m.enemyTeam).offWall.word : hit?.kind === 'homerun' && !hit.wall && traitsOf(m.enemyTeam).overSea ? '海へ、ドボン' : hit?.label === RUNNING_LABEL ? 'ランニング本塁打' : null);
   // 打ったあとの映像（fielding.js）の材料。before・after は、塁に走者がいるか
   const field = ['strikeout', 'walk'].includes(kind) ? null : {
