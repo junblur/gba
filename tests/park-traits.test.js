@@ -5,7 +5,7 @@ import { playHit } from '../js/hit_play.js';
 import { fieldPose, planField } from '../js/fielding.js';
 import { composeField } from '../js/fielding_view.js';
 import { metersOf } from '../js/homer_far.js';
-import { fenceY, highAt, MAST_AT, PARK_TEAMS, parkOdds, rollGround, rollOffWall, traitsOf, wallAt } from '../js/park_traits.js';
+import { fenceY, FIRST, highAt, MAST_AT, PARK_TEAMS, parkOdds, rollGround, rollOffWall, traitsOf, wallAt } from '../js/park_traits.js';
 import { createRng } from '../js/rng.js';
 import { SHIFTS } from '../js/shift.js';
 import { ICES } from '../js/snow_ground.js';
@@ -169,4 +169,17 @@ test('地面のくせで打球が変わる場面は、上からの画面の動�
   for (let i = 0; i < 200; i++) crashed += planOf('double', '第二遊撃隊').quirk?.kind === 'crash';
   assert.ok(crashed > 20 && crashed < 180, `${crashed}`);
   for (let i = 0; i < 60; i++) assert.equal(planOf('double', '近衛独立隊').quirk, null); // よく手入れされた球場では、何も起きない
+});
+
+test('映像が出る打席では、球場のくせを1度見るまで起きやすい。くせのない球場と、雪の壁は変わらない', () => {
+  for (const [team, id] of [['鉄甲連隊', 'mud'], ['黒鉄大隊', 'hole'], ['海王団', 'sway'], ['北嶺守備隊', 'ice']]) {
+    const roll = () => (traitsOf(team)[id] + traitsOf(team).lost + FIRST[id]) / 2;
+    assert.ok(FIRST[id] > traitsOf(team)[id]);
+    assert.notEqual(rollGround(team, 0, roll)?.look, id);
+    assert.equal(rollGround(team, 0, roll, false, true).look, id);
+  }
+  const wall = (team, isFirst) => { let n = 0; return rollOffWall(team, () => [0.45, 0][n++], isFirst); };
+  for (const team of ['鉄甲連隊', '海王団', '黒鉄大隊']) assert.deepEqual([wall(team, false), wall(team, true) !== null], [null, true]);
+  assert.equal(wall('近衛独立隊', true), null);
+  assert.equal(rollOffWall('北嶺守備隊', () => 0.6, true), null);
 });
